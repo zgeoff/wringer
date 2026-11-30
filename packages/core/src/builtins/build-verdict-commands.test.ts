@@ -1205,6 +1205,53 @@ test('#report marks a verdict stale after an edit to a path the repo shares', as
   ]);
 });
 
+test.each([
+  ['a search file', 'verified', 'src/search/rank.ts'],
+  ['a path the repo shares', 'verified', 'package.json'],
+  ['a checkout file the branch leaves alone', 'stale', 'src/checkout/refund.ts'],
+])(
+  '#report after a rebase onto a base that changes %s marks the checkout verdict %s',
+  async (_where, status, path) => {
+    const ctx = await setupTest();
+
+    await mkdir(join(ctx.root, 'src', 'checkout'), { recursive: true });
+    await mkdir(join(ctx.root, 'src', 'search'), { recursive: true });
+    await writeFile(join(ctx.root, 'src', 'checkout', 'pay.ts'), 'export const pay = 1;\n');
+    await writeFile(join(ctx.root, 'src', 'checkout', 'refund.ts'), 'export const refund = 1;\n');
+    await writeFile(join(ctx.root, 'src', 'search', 'rank.ts'), 'export const rank = 1;\n');
+    await writeFile(join(ctx.root, 'package.json'), '{}\n');
+
+    await ctx.git('add', '.');
+    await ctx.git('commit', '--quiet', '-m', 'add the shop');
+    await ctx.git('checkout', '--quiet', '-b', 'express');
+
+    await writeFile(join(ctx.root, 'src', 'checkout', 'pay.ts'), 'export const pay = 2;\n');
+
+    await ctx.git('commit', '--quiet', '-am', 'pay twice');
+    await ctx.run(['up']);
+    await ctx.run(['doctor']);
+    await ctx.run(['use'], { feature: 'checkout' });
+    await ctx.run(['notes', 'add'], { text: 'pay' });
+    await ctx.run(['done']);
+    await ctx.git('checkout', '--quiet', 'main');
+
+    await writeFile(join(ctx.root, path), '{"edited":true}\n');
+
+    await ctx.git('commit', '--quiet', '-am', 'edit on main');
+    await ctx.git('checkout', '--quiet', 'express');
+    await ctx.git('rebase', '--quiet', 'main');
+
+    const result = await ctx.run(['report']);
+
+    const data = ctx.parseReportData(result.envelope.data).report;
+
+    expect(data.features.map((feature) => [feature.name, feature.status])).toStrictEqual([
+      ['checkout', status],
+      ['search', 'unchanged'],
+    ]);
+  },
+);
+
 test('#done refuses on a launch target after an edit inside the feature since up', async () => {
   const ctx = await setupTest();
 

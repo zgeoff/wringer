@@ -7,7 +7,12 @@ import { reverseDiffFiles } from '../test-utils/reverse-diff-files.ts';
 import { seedShopRepo } from '../test-utils/seed-shop-repo.ts';
 import { emptyFingerprint } from './parse-patch-id.ts';
 import { readChangeFacts } from './read-change-facts.ts';
-import type { ChangeFacts, ChangeFactsHost, ChangeFactsRequest } from './read-change-facts.ts';
+import type {
+  ChangeFacts,
+  ChangeFactsHost,
+  ChangeFactsRequest,
+  FeatureScope,
+} from './read-change-facts.ts';
 import { runGit, runGitBytes } from './run-git.ts';
 
 async function setupTest() {
@@ -34,8 +39,8 @@ async function setupTest() {
       return facts.fingerprint;
     },
     scopes: [
-      { name: 'cart', globs: ['src/cart/**', 'package.json'] },
-      { name: 'checkout', globs: ['src/checkout/**', 'package.json'] },
+      { name: 'cart', paths: ['src/cart/**'], globs: ['src/cart/**', 'package.json'] },
+      { name: 'checkout', paths: ['src/checkout/**'], globs: ['src/checkout/**', 'package.json'] },
     ],
     seed: { shopRepo: () => seedShopRepo(repo) },
     git,
@@ -55,7 +60,7 @@ async function setupTest() {
       return facts.fingerprint;
     },
     readFacts: (
-      scopes: readonly { name: string; globs: readonly string[] }[],
+      scopes: readonly FeatureScope[],
       ignore: readonly string[] = [],
     ): Promise<ChangeFacts> =>
       readChangeFacts(
@@ -1523,17 +1528,46 @@ test('it changes every feature fingerprint when a shared path changes', async ()
   ]);
 });
 
-test('it gives the same fingerprint for a feature whose scope holds the whole change', async () => {
-  const ctx = await setupTest();
+test.each([
+  ['a checkout file', 'src/checkout/pay.ts', false],
+  ['the shared package.json', 'package.json', false],
+  ['a README the repo ignores', 'src/cart/README.md', false],
+  ['a cart file the branch leaves alone', 'src/cart/remove.ts', true],
+])(
+  'it changes the cart fingerprint across a rebase onto a base that edits %s: %p',
+  async (_where, path, changed) => {
+    const ctx = await setupTest();
 
-  await ctx.seed.shopRepo();
+    await ctx.seed.shopRepo();
 
-  await writeFile(join(ctx.repo, 'src', 'cart', 'add.ts'), 'export const add = 2;\n');
+    await writeFile(join(ctx.repo, 'src', 'cart', 'remove.ts'), 'export const remove = 1;\n');
+    await writeFile(join(ctx.repo, 'src', 'cart', 'README.md'), '# cart\n');
 
-  const facts = await ctx.readFacts([{ name: 'all', globs: ['**'] }]);
+    await ctx.git('add', '.');
+    await ctx.git('commit', '--quiet', '-m', 'add remove');
+    await ctx.git('checkout', '--quiet', '-b', 'express');
 
-  expect(facts.featureFingerprints.get('all')).toBe(facts.fingerprint);
-});
+    await writeFile(join(ctx.repo, 'src', 'cart', 'add.ts'), 'export const add = 2;\n');
+
+    await ctx.git('commit', '--quiet', '-am', 'add twice');
+
+    const before = await ctx.readFacts(ctx.scopes, ['**/*.md']);
+
+    await ctx.git('checkout', '--quiet', 'main');
+
+    await writeFile(join(ctx.repo, path), '{"edited":true}\n');
+
+    await ctx.git('commit', '--quiet', '-am', 'edit on main');
+    await ctx.git('checkout', '--quiet', 'express');
+    await ctx.git('rebase', '--quiet', 'main');
+
+    const after = await ctx.readFacts(ctx.scopes, ['**/*.md']);
+
+    expect(after.featureFingerprints.get('cart') !== before.featureFingerprints.get('cart')).toBe(
+      changed,
+    );
+  },
+);
 
 test('it leaves a path only an ignore glob matches out of every fingerprint and the changed paths', async () => {
   const ctx = await setupTest();
@@ -1546,7 +1580,7 @@ test('it leaves a path only an ignore glob matches out of every fingerprint and 
   await writeFile(join(ctx.repo, 'NOTES.md'), 'notes\n');
 
   const after = await ctx.readFacts(
-    [...ctx.scopes, { name: 'docs', globs: ['**/*.md'] }],
+    [...ctx.scopes, { name: 'docs', paths: ['**/*.md'], globs: ['**/*.md'] }],
     ['**/*.md'],
   );
 
@@ -1658,7 +1692,7 @@ test('it splits a path with a space, a quote and a newline into its own chunk', 
   await writeFile(join(ctx.repo, name), 'export {};\n');
 
   const facts = await ctx.readFacts([
-    { name: 'odd', globs: [name.replaceAll('"', '?')] },
+    { name: 'odd', paths: [], globs: [name.replaceAll('"', '?')] },
     ...ctx.scopes,
   ]);
 

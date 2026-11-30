@@ -3,9 +3,12 @@ import { join, resolve } from 'node:path';
 import type { ProcessResult } from '../host/run-process.ts';
 import { WringerError } from '../wringer-error.ts';
 import type { ChangeRequest } from './build-change-request.ts';
+import { buildFeatureFingerprint } from './build-feature-fingerprint.ts';
 import { buildPromisedObjectReads } from './build-promised-object-reads.ts';
 import { buildSkipWorktreeMarks } from './build-skip-worktree-marks.ts';
 import { buildSubmoduleAdds } from './build-submodule-adds.ts';
+import { collectIndexEntries } from './collect-index-entries.ts';
+import type { IndexEntry } from './collect-index-entries.ts';
 import { isGlobMatch } from './is-glob-match.ts';
 import { parseDiffOutput } from './parse-diff-output.ts';
 import { emptyFingerprint, parsePatchID } from './parse-patch-id.ts';
@@ -26,6 +29,11 @@ export interface ChangeFactsHost {
 
 export interface FeatureScope {
   readonly name: string;
+
+  // The feature's own paths. The fingerprint also holds the content of each file one matches.
+  readonly paths: readonly string[];
+
+  // The paths whose diff the fingerprint holds: the feature's own and every shared glob.
   readonly globs: readonly string[];
 }
 
@@ -144,10 +152,17 @@ export async function readChangeFacts(
 
     const fingerprint = await readPatchID(host, { root, env, patch: parsed.patch });
 
+    const counted = await host.runGitBytes({
+      cwd: root,
+      args: ['ls-files', '--stage', '-z'],
+      env,
+    });
+
     const featureFingerprints = await readFeatureFingerprints(host, {
       root,
       env,
       chunks,
+      entries: collectIndexEntries(counted, request),
       scopes: request.scopes,
     });
 
@@ -484,6 +499,7 @@ interface FeatureFingerprintsRequest {
   readonly root: string;
   readonly env: Readonly<Record<string, string>>;
   readonly chunks: readonly PathChunk[];
+  readonly entries: readonly IndexEntry[];
   readonly scopes: readonly FeatureScope[];
 }
 
@@ -505,7 +521,9 @@ async function readFeatureFingerprints(
 
         return patch === null
           ? Promise.resolve(emptyFingerprint)
-          : readPatchID(host, { root: request.root, env: request.env, patch });
+          : readPatchID(host, { root: request.root, env: request.env, patch }).then((patchID) =>
+              buildFeatureFingerprint(patchID, request.entries, scope.paths),
+            );
       }),
     );
 

@@ -51,10 +51,13 @@ owns or shared glob matches, to its content at the merge base. A doc that only t
 matches therefore drops out of the changed paths and out of every fingerprint. wringer then splits
 the diff into one part per path. A feature's fingerprint is `git patch-id --verbatim` over the parts
 whose path is one of the feature's files or matches a shared glob, or `empty` when no part matches.
+When a part matches, wringer hashes that patch ID together with the index entry, the mode and object
+id, of each of the feature's own files outside the ignore list. Shared files stay out of that list.
 `patch-id` hashes the changed lines together with the lines around them. A commit of the same change
-keeps the fingerprint, and so does a rebase that leaves the surrounding lines alone. A rebase that
-changes them changes the fingerprint. wringer needs git 2.39 or later, the first release with
-`--verbatim`.
+keeps the fingerprint, and so does a rebase that leaves the feature's files and the surrounding
+lines alone. A rebase onto a base that changes one of the feature's files changes the fingerprint,
+even when the branch never touches that file, because the journey ran the old file. wringer needs
+git 2.39 or later, the first release with `--verbatim`.
 
 ## A feature's files
 
@@ -85,10 +88,11 @@ the tree. `bun verify features` prints how many files each feature reaches, and
 
 ## Staleness
 
-A verdict goes stale only when a file the feature owns or a shared glob changes. An edit to one
-feature's files leaves every other feature's verdict standing. A change to a shared glob changes
-every feature's fingerprint, so a registry lists as shared globs only the files that affect every
-feature's behaviour, such as the lock file.
+A verdict goes stale only when a file the feature owns or a shared glob changes, on the branch or in
+a base the branch is rebased onto. An edit to one feature's files leaves every other feature's
+verdict standing. A base change to a shared file leaves every verdict standing when the branch
+leaves that file alone. A change to a shared glob changes every feature's fingerprint, so a registry
+lists as shared globs only the files that affect every feature's behaviour, such as the lock file.
 
 wringer never makes the registry's own file a shared glob by itself. Each shared glob sits in the
 registry, where a reader can see it and see why every verdict went stale. To keep the registry's

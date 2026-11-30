@@ -72,9 +72,12 @@ code as the worktree in the feature's files. A verdict on any other target is un
 
 ## Fingerprint
 
-A hash of the diff against the merge base with the PR's base branch, limited to one feature's files
-and the shared globs, with the ignore list left out. The same change gives the same fingerprint in
-any clone, and an edit to another feature's files leaves it as it was.
+A hash of two things, with the ignore list left out of both: the diff against the merge base with
+the PR's base branch, limited to one feature's files and the shared globs, and the content of each
+of the feature's own files. The same change gives the same fingerprint in any clone. An edit to
+another feature's files leaves it as it was, and so does a rebase onto a base that changes none of
+the feature's files. A rebase onto a base that changes one of the feature's files changes it, even
+when the branch never touches that file.
 
 ## Evidence
 

@@ -11,7 +11,11 @@ test('it gives each feature its own paths, then every shared glob', () => {
   });
 
   expect(scopes).toStrictEqual([
-    { name: 'cart', globs: ['src/cart/**', 'package.json', 'verify/**'] },
-    { name: 'checkout', globs: ['src/checkout/**', 'src/pay.ts', 'package.json', 'verify/**'] },
+    { name: 'cart', paths: ['src/cart/**'], globs: ['src/cart/**', 'package.json', 'verify/**'] },
+    {
+      name: 'checkout',
+      paths: ['src/checkout/**', 'src/pay.ts'],
+      globs: ['src/checkout/**', 'src/pay.ts', 'package.json', 'verify/**'],
+    },
   ]);
 });
