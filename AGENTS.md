@@ -6,7 +6,8 @@ This repo is wringer, a verification framework that each repo wraps in its own C
 ## Required reading
 
 The rules a task needs are not repeated here. Load the skill for the work before starting it. The
-skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
+shared skills are in your agent's own install. This repo's own skills are in `.agents/skills/`, and
+`.claude/skills` links to that folder.
 
 | Skill           | Load before                                                                        |
 | --------------- | ---------------------------------------------------------------------------------- |
@@ -24,11 +25,10 @@ the package's feature through `bun verify`.
 When you write or edit a skill, including a file in its `references/`, such as a feature file of the
 `verify` skill or of the `verify-shop` skill in `packages/shop-example/verify-shop/`:
 
-1. Load the `skill-writing`, `cold-read` and `deslop` skills from `.agents/skills/`. repo-sync
-   delivers them there at the `zgeoff/skills` commit that `zgeoff/tools` pins, so install none of
-   them yourself.
-2. Do every step in the "Check it" section of `.agents/skills/skill-writing/SKILL.md`. In its last
-   step, you fill in the `## Checks` section of the PR template.
+1. Load the `skill-writing`, `cold-read` and `deslop` skills from your agent's own install. This
+   repo keeps no copy of them.
+2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, you fill
+   in the `## Checks` section of the PR template.
 
 ## Operations
 
@@ -44,10 +44,9 @@ When you write or edit a skill, including a file in its `references/`, such as a
 wringer is one Bun workspace, and the README's [Layout](README.md#layout) gives each top-level
 folder's role.
 
-repo-sync delivers the shared skills, the skill-gate hook and the pull-request workflow from
-zgeoff/tools, and overwrites a local edit. The pre-push baseline comes from `@zgeoff/chex`, and
-`@zgeoff/diet` caps each hook job's memory. `review.json` lists those paths. Change one of them in
-zgeoff/tools.
+repo-sync delivers the skill-gate hook and the pull-request workflow from zgeoff/tools, and
+overwrites a local edit. The pre-push baseline comes from `@zgeoff/chex`, and `@zgeoff/diet` caps
+each hook job's memory. `review.json` lists those paths. Change one of them in zgeoff/tools.
 
 ## Packages
 
