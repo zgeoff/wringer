@@ -75,7 +75,7 @@
     "@zgeoff/chex": "0.3.14",
     "@zgeoff/commitlint-config": "0.1.2",
     "@zgeoff/diet": "0.3.5",
-    "@zgeoff/format-codemod": "0.3.6",
+    "@zgeoff/format-codemod": "0.4.0",
     "@zgeoff/oxlint-config": "catalog:",
     "@zgeoff/testing": "catalog:",
     "knip": "6.44.1",
