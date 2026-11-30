@@ -7,30 +7,20 @@ export interface IndexEntry {
   readonly bytes: Buffer;
 }
 
-export interface IndexEntryFilter {
-  readonly ignore: readonly string[];
-
-  // Root-relative folders or files, such as the state folder.
-  readonly exclude: readonly string[];
-}
-
 const tab = 0x09;
 
-// Reads the bytes of `git ls-files --stage -z`, and leaves out each path an ignore glob matches or
-// an excluded path holds: the index keeps an ignored path at its merge-base content, so that
-// content moves with the base.
+// Reads the bytes of `git ls-files --stage -z`, and leaves out each path an ignore glob matches:
+// the index keeps an ignored path at its merge-base content, so that content moves with the base.
 export function collectIndexEntries(
   stagedEntries: Uint8Array,
-  filter: IndexEntryFilter,
+  ignore: readonly string[],
 ): readonly IndexEntry[] {
-  const isIgnored = makeGlobMatch(filter.ignore);
-  const excluded = filter.exclude.map((path) => path.replace(/\/+$/u, ''));
+  const isIgnored = makeGlobMatch(ignore);
 
   return splitEntries(Buffer.from(stagedEntries)).flatMap((bytes) => {
     const path = bytes.subarray(bytes.indexOf(tab) + 1).toString('utf8');
-    const isExcluded = excluded.some((folder) => path === folder || path.startsWith(`${folder}/`));
 
-    return isExcluded || isIgnored(path) ? [] : [{ path, bytes }];
+    return isIgnored(path) ? [] : [{ path, bytes }];
   });
 }
 

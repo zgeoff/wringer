@@ -1569,6 +1569,35 @@ test.each([
   },
 );
 
+test.each(['state', 'state/', './state//'])(
+  'it leaves a committed file of the excluded folder %s out of a feature fingerprint',
+  async (exclude) => {
+    const ctx = await setupTest();
+
+    const scopes = [{ name: 'all', paths: ['**'], globs: ['**'] }];
+    const request = { cwd: ctx.repo, base: 'main', exclude: [exclude], ignore: [], scopes };
+    const host = { runGit, runGitBytes, removeDirectory };
+
+    await ctx.seed.shopRepo();
+
+    await mkdir(join(ctx.repo, 'state'));
+    await writeFile(join(ctx.repo, 'state', 'notes.txt'), 'one\n');
+
+    await ctx.git('add', '.');
+    await ctx.git('commit', '--quiet', '-m', 'add state');
+
+    await writeFile(join(ctx.repo, 'src', 'cart', 'add.ts'), 'export const add = 2;\n');
+
+    const before = await readChangeFacts(host, { ...request, deployed: null });
+
+    await writeFile(join(ctx.repo, 'state', 'notes.txt'), 'two\n');
+
+    const after = await readChangeFacts(host, { ...request, deployed: null });
+
+    expect(after.featureFingerprints.get('all')).toBe(before.featureFingerprints.get('all'));
+  },
+);
+
 test('it leaves a path only an ignore glob matches out of every fingerprint and the changed paths', async () => {
   const ctx = await setupTest();
 

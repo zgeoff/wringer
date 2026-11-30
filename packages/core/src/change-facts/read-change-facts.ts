@@ -20,6 +20,7 @@ import { pickSubmoduleRefusal } from './pick-submodule-refusal.ts';
 import type { GitRequest } from './run-git.ts';
 import { splitDiffByPath } from './split-diff-by-path.ts';
 import type { PathChunk } from './split-diff-by-path.ts';
+import { toExcludePathspec } from './to-exclude-pathspec.ts';
 
 export interface ChangeFactsHost {
   readonly runGit: (request: GitRequest) => Promise<ProcessResult>;
@@ -115,7 +116,7 @@ export async function readChangeFacts(
 
     await addSubmodules(host, root, env);
 
-    const exclusions = request.exclude.map((path) => `:(top,exclude)${path}`);
+    const exclusions = request.exclude.map((path) => toExcludePathspec(path));
 
     // Read the moves before the ignored paths go back to the merge base: a file moved into an
     // ignored folder would otherwise lose its destination and read as a plain deletion.
@@ -154,7 +155,7 @@ export async function readChangeFacts(
 
     const counted = await host.runGitBytes({
       cwd: root,
-      args: ['ls-files', '--stage', '-z'],
+      args: ['ls-files', '--stage', '-z', '--', ':(top)', ...exclusions],
       env,
     });
 
@@ -162,7 +163,7 @@ export async function readChangeFacts(
       root,
       env,
       chunks,
-      entries: collectIndexEntries(counted, request),
+      entries: collectIndexEntries(counted, request.ignore),
       scopes: request.scopes,
     });
 
@@ -572,7 +573,7 @@ async function readDeployedPaths(
       request.deployed,
       '--',
       ':(top)',
-      ...request.request.exclude.map((path) => `:(top,exclude)${path}`),
+      ...request.request.exclude.map((path) => toExcludePathspec(path)),
     ],
     env: request.env,
   });
