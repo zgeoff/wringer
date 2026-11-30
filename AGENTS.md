@@ -27,8 +27,8 @@ When you write or edit a skill, including a file in its `references/`, such as a
 1. Load the `skill-writing`, `cold-read` and `deslop` skills from `.agents/skills/`. repo-sync
    delivers them there at the `zgeoff/skills` commit that `zgeoff/tools` pins, so install none of
    them yourself.
-2. Do every step in the "Check it" section of `.agents/skills/skill-writing/SKILL.md`. In its last
-   step, you fill in the `## Checks` section of the PR template.
+2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, you fill
+   in the `## Checks` section of the PR template.
 
 ## Operations
 
