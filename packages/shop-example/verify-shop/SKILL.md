@@ -174,9 +174,9 @@ command's flags. The top-level list shows only the name of a group, such as `act
 The registry, [`create-shop-registry.ts`](../src/create-shop-registry.ts), declares each feature's
 `paths` and the ignore list.
 
-CI here runs `lint` through a test and never `gate`: list each feature you skip in your reply.
-Before you edit this skill or a feature file, follow the skill steps in
-[AGENTS.md](../../../AGENTS.md).
+In this repo, CI runs the shop's `lint` through a test and never runs its `gate`, so no check fails
+a PR that lacks a shop verdict. List each feature you skip in your reply. Before you edit this skill
+or a feature file, follow the skill steps in [AGENTS.md](../../../AGENTS.md).
 
 <!-- /repo -->
 
