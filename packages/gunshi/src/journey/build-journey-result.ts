@@ -1,5 +1,6 @@
 import { evidenceSchema } from '@wringer/core';
 import type { Envelope, Evidence } from '@wringer/core';
+import invariant from 'tiny-invariant';
 import { z } from 'zod';
 import type { JourneyCall } from './collect-journey-calls.ts';
 import type { JourneyCommandResult, JourneyJudge, JourneyResult, JourneyStop } from './types.ts';
@@ -7,6 +8,8 @@ import type { JourneyCommandResult, JourneyJudge, JourneyResult, JourneyStop } f
 export interface ResultInput {
   readonly feature: string;
   readonly target: string;
+
+  // A call whose data went to a payload file holds the file's data, or null when the file is gone.
   readonly calls: readonly JourneyCall[];
   readonly stop: JourneyStop | null;
   readonly endState: string;
@@ -18,17 +21,20 @@ export interface ResultInput {
   readonly capBytes: number;
 }
 
-// The data of `journey run`. Over the cap, it cuts `stop.data` first, then drops the passed
-// commands from the first on, then the end state, and never drops the stop.
+// The data of `journey run`, always within the cap. Each long text is cut with a marker first. Over
+// the cap, it then cuts `stop.data`, drops the passed commands from the first on, then the judge
+// items, the other commands, the end state and the final evidence, and never drops the stop.
 export function buildJourneyResult(input: ResultInput): JourneyResult {
+  const textCapBytes = Math.floor(input.capBytes / 8);
+
   const full: JourneyResult = {
     feature: input.feature,
     target: input.target,
     status: input.stop === null ? 'passed' : 'failed',
     commands: input.calls.map((call) => toCommandResult(call.envelope)),
-    judge: input.calls.flatMap((call) => collectJudge(call)),
-    stop: input.stop,
-    endState: input.endState,
+    judge: input.calls.flatMap((call) => collectJudge(call, textCapBytes)),
+    stop: input.stop === null ? null : cutStopTexts(input.stop, textCapBytes),
+    endState: cutText(input.endState, textCapBytes),
     final: pickFinalEvidence(input.calls, input.finalSnapshot),
   };
 
@@ -47,16 +53,79 @@ function toCommandResult(envelope: Envelope): JourneyCommandResult {
 
 const judgeDataSchema = z.looseObject({ text: z.string(), evidence: z.array(evidenceSchema) });
 
-function collectJudge(call: JourneyCall): JourneyJudge[] {
-  if (call.envelope.command !== 'judge' || !call.envelope.ok) {
+function collectJudge(call: JourneyCall, textCapBytes: number): JourneyJudge[] {
+  const envelope = call.envelope;
+
+  if (envelope.command !== 'judge' || !envelope.ok) {
     return [];
   }
 
-  const data = judgeDataSchema.safeParse(call.envelope.data);
+  const data = judgeDataSchema.safeParse(envelope.data);
 
-  return data.success
-    ? [{ line: call.line, text: data.data.text, evidence: data.data.evidence }]
-    : [];
+  const kept =
+    envelope.truncatedPath === undefined ? {} : { truncatedPath: envelope.truncatedPath };
+
+  if (data.success) {
+    return [
+      {
+        line: call.line,
+        text: cutText(data.data.text, textCapBytes),
+        evidence: data.data.evidence,
+        ...kept,
+      },
+    ];
+  }
+
+  return envelope.truncatedPath === undefined
+    ? []
+    : [{ line: call.line, text: null, evidence: [], ...kept }];
+}
+
+const cutMarker = '…[cut]';
+
+// The text, or its start and the marker when its JSON is over the cap.
+function cutText(text: string, capBytes: number): string {
+  if (measureBytes(text) <= capBytes) {
+    return text;
+  }
+
+  let low = 0;
+  let high = text.length;
+
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+
+    if (measureBytes(`${text.slice(0, middle)}${cutMarker}`) <= capBytes) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+
+  // A cut between the two halves of a surrogate pair would leave half a character.
+  const end = /[\uD800-\uDBFF]$/u.test(text.slice(0, low)) ? low - 1 : low;
+
+  return `${text.slice(0, end)}${cutMarker}`;
+}
+
+function measureBytes(value: unknown): number {
+  return Buffer.byteLength(JSON.stringify(value));
+}
+
+function cutStopTexts(stop: JourneyStop, textCapBytes: number): JourneyStop {
+  return {
+    ...stop,
+    shell: cutText(stop.shell, textCapBytes),
+    expect: stop.expect === null ? null : cutText(stop.expect, textCapBytes),
+    error:
+      stop.error === null
+        ? null
+        : {
+            ...stop.error,
+            message: cutText(stop.error.message, textCapBytes),
+            hint: stop.error.hint === null ? null : cutText(stop.error.hint, textCapBytes),
+          },
+  };
 }
 
 const snapshotCommand = 'browser.snapshot';
@@ -78,18 +147,35 @@ function pickFinalEvidence(
   return last === undefined ? [] : [...last.envelope.evidence];
 }
 
+// Each cut gives up less than the one after it, so the result keeps all it can.
+const cuts: readonly ((result: JourneyResult, capBytes: number) => JourneyResult)[] = [
+  (result) => ({ ...result, stop: result.stop === null ? null : { ...result.stop, data: null } }),
+  (result, capBytes) => dropPassedCommands(result, capBytes),
+  (result) => ({ ...result, judge: [] }),
+  (result) => ({ ...result, commands: [] }),
+  (result) => ({ ...result, endState: '' }),
+  (result) => ({ ...result, final: [] }),
+];
+
 function cutJourneyResult(result: JourneyResult, capBytes: number): JourneyResult {
-  if (measureBytes(result) <= capBytes) {
-    return result;
+  let cut = result;
+
+  for (const step of cuts) {
+    if (measureBytes(cut) <= capBytes) {
+      return cut;
+    }
+
+    cut = step(cut, capBytes);
   }
 
-  const withoutData: JourneyResult = {
-    ...result,
-    stop: result.stop === null ? null : { ...result.stop, data: null },
-  };
+  invariant(measureBytes(cut) <= capBytes, 'A journey result with every cut is over the cap.');
 
-  let size = measureBytes(withoutData);
-  const commands = [...withoutData.commands];
+  return cut;
+}
+
+function dropPassedCommands(result: JourneyResult, capBytes: number): JourneyResult {
+  let size = measureBytes(result);
+  const commands = [...result.commands];
 
   // Each command's JSON and its comma leave the array together.
   while (size > capBytes) {
@@ -104,13 +190,5 @@ function cutJourneyResult(result: JourneyResult, capBytes: number): JourneyResul
     commands.splice(index, 1);
   }
 
-  const withoutCommands = { ...withoutData, commands };
-
-  return measureBytes(withoutCommands) <= capBytes
-    ? withoutCommands
-    : { ...withoutCommands, endState: '' };
-}
-
-function measureBytes(value: unknown): number {
-  return Buffer.byteLength(JSON.stringify(value));
+  return { ...result, commands };
 }

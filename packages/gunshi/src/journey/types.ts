@@ -30,6 +30,9 @@ const journeyStopSchema = z.strictObject({
   // The failing CLI call's `data`, cut to 8 KiB, or null.
   data: z.unknown(),
 
+  // The payload file that held the failing call's data, when its data was over the cap.
+  truncatedPath: z.string().optional(),
+
   // The step's prose, such as its "Expect:" line.
   expect: z.string().nullable(),
 });
@@ -38,8 +41,13 @@ export type JourneyStop = z.infer<typeof journeyStopSchema>;
 
 const journeyJudgeSchema = z.strictObject({
   line: z.number().int().positive().nullable(),
-  text: z.string(),
+
+  // Null when the call's data went to a payload file that is gone.
+  text: z.string().nullable(),
   evidence: z.array(evidenceSchema),
+
+  // The payload file that held the call's data, when its data was over the cap.
+  truncatedPath: z.string().optional(),
 });
 
 export type JourneyJudge = z.infer<typeof journeyJudgeSchema>;
