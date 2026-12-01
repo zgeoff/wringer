@@ -12,6 +12,7 @@ import { listenSupervisorSocket } from '../supervisor/listen-supervisor-socket.t
 import { makeProcessSupervisorPort } from '../supervisor/make-process-supervisor-port.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
+import type { SupervisorStartRequest } from '../types.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
@@ -75,6 +76,10 @@ async function setupTest() {
     .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
     .build();
 
+  // The patient registry's own session, so its supervisor starts the patient target.
+  const patientShop = await createTestSession({ wringer: patient });
+
+  const patientStarts: SupervisorStartRequest[] = [];
   const stateDir = join(shop.repo.root, scoped.stateDir);
 
   // A command that writes nothing leaves no state folder, and the read below still finds it.
@@ -141,7 +146,29 @@ async function setupTest() {
       now: () => Date,
     ) => shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs, now }),
     runPatientWithClock: (path: readonly string[], now: () => Date) =>
-      shop.dispatch(patient, path, {}, { ...shop.session, target: 'slow', now }),
+      patientShop.dispatch(patient, path, {}, { ...patientShop.session, target: 'slow', now }),
+
+    // Each request `up` sends to start the patient target's supervisor lands in `patientStarts`.
+    runPatientWithin: (timeoutMs: number | undefined) =>
+      patientShop.dispatch(
+        patient,
+        ['up'],
+        {},
+        {
+          ...patientShop.session,
+          target: 'slow',
+          timeoutMs,
+          supervisor: {
+            ...patientShop.session.supervisor,
+            start: (request) => {
+              patientStarts.push(request);
+
+              return patientShop.session.supervisor.start(request);
+            },
+          },
+        },
+      ),
+    readPatientStarts: () => patientStarts.map((request) => request.readyTimeoutMs),
     runWithTimer: (
       target: string,
       path: readonly string[],
@@ -500,7 +527,14 @@ test('#up waits for the ready line as long as the target sets, past the default'
 
   expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
     exitCode: 0,
-    status: expect.objectContaining({ status: 'running' }),
+    status: {
+      run: expect.any(String),
+      target: 'slow',
+      status: 'running',
+      endpoints: { web: expect.any(String) },
+      services: [],
+      reused: false,
+    },
   });
 });
 
@@ -517,8 +551,26 @@ test('#up waits for the ready line until the deadline the caller passes, past th
 
   expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
     exitCode: 0,
-    status: expect.objectContaining({ status: 'running' }),
+    status: {
+      run: expect.any(String),
+      target: 'slow',
+      status: 'running',
+      endpoints: { web: expect.any(String) },
+      services: [],
+      reused: false,
+    },
   });
+});
+
+test.each([
+  { name: "the target's ready wait", timeoutMs: undefined, expected: 3_600_000 },
+  { name: "the caller's deadline", timeoutMs: 7_200_000, expected: 7_200_000 },
+])('#up gives the supervisor $name for the ready line', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.runPatientWithin(row.timeoutMs);
+
+  expect(ctx.readPatientStarts()).toStrictEqual([row.expected]);
 });
 
 test('#up waits between its readiness reads on the session timer', async () => {

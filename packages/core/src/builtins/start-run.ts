@@ -127,7 +127,6 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     const readyTimeoutMs = pickReadyTimeoutMs({
       target: ctx.target,
       sessionTimeoutMs: ctx.session.timeoutMs,
-      leftMs: ctx.deadlineAt - ctx.now().getTime(),
     });
 
     try {

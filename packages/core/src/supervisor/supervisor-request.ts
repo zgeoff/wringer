@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { maxReadyTimeoutMs } from '../builtins/pick-ready-timeout-ms.ts';
 import { envelopeErrorSchema } from '../envelope/envelope.ts';
 import { runIDSchema } from '../state/run-event.ts';
 
@@ -28,7 +29,12 @@ export const supervisorCommandName = '__wringer-supervisor';
 // The arguments after the hidden command name, which the starter writes and the supervisor
 // process parses.
 export const supervisorArgsSchema = z
-  .tuple([runIDSchema, z.string().min(1), z.string().min(1), z.coerce.number().int().positive()])
+  .tuple([
+    runIDSchema,
+    z.string().min(1),
+    z.string().min(1),
+    z.coerce.number().int().positive().max(maxReadyTimeoutMs),
+  ])
   .transform(([runID, target, root, readyTimeoutMs]) => ({ runID, target, root, readyTimeoutMs }));
 
 export interface SupervisorArgvInput {

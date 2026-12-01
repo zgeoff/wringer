@@ -352,6 +352,7 @@ test('it registers a feature with entries and extra, and empty lists for what it
 test.each([
   ['0', 0],
   ['1.5', 1.5],
+  ['2 147 483 648', 2_147_483_648],
 ])('it refuses a launch target whose readyTimeoutMs is %s', (_label, readyTimeoutMs) => {
   const builder = createWringer({ name: 'shop' }).target('local', {
     mode: 'launch',
@@ -363,6 +364,6 @@ test.each([
 
   expect(() => builder.build()).toThrowWithMessage(
     WringerError,
-    /The target `local` sets a `readyTimeoutMs` that is not a positive whole number of ms/u,
+    /The target `local` sets a `readyTimeoutMs` outside 1 to 2147483647 whole ms/u,
   );
 });

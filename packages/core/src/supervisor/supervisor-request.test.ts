@@ -26,6 +26,7 @@ test.each([
   [['mf3k2a-7q1z', 'local', '/repo']],
   [['mf3k2a-7q1z', 'local', '/repo', '0']],
   [['mf3k2a-7q1z', 'local', '/repo', 'soon']],
+  [['mf3k2a-7q1z', 'local', '/repo', '2147483648']],
 ])('#supervisorArgsSchema rejects %p', (argv) => {
   expect(supervisorArgsSchema.safeParse(argv).success).toBeFalse();
 });

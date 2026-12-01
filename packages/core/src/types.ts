@@ -356,8 +356,9 @@ export interface LaunchTarget<Ds extends AnyDrivers> extends TargetBase<Ds> {
   readonly mode: 'launch';
   readonly launch: (ctx: LaunchContext) => LaunchPlan;
 
-  // How long `up` waits for the app's ready line, in ms: a positive integer, 120 000 when unset.
-  // A caller's `--timeout-ms` replaces it with the time left before that deadline.
+  // How long `up` waits for the run to start, in ms: the app's ready line, then each driver's
+  // service. A positive integer up to 2 147 483 647, and 120 000 when unset. A caller's
+  // `--timeout-ms` takes its place.
   readonly readyTimeoutMs?: number | undefined;
   readonly endpoints?: never;
 }

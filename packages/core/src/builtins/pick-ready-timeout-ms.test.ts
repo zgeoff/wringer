@@ -15,23 +15,19 @@ test.each([
     launch: () => ({ command: ['true'], ready: () => null }),
   };
 
-  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: undefined, leftMs: 130_000 })).toBe(
-    row.expected,
-  );
+  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: undefined })).toBe(row.expected);
 });
 
 test('it waits 120 000 ms for an attach target, with no caller deadline', () => {
   const target: TargetDefinition = { mode: 'attach', access: 'read-only', host: local() };
 
-  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: undefined, leftMs: 130_000 })).toBe(
-    120_000,
-  );
+  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: undefined })).toBe(120_000);
 });
 
 test.each([
-  { name: 'longer', leftMs: 590_000 },
-  { name: 'shorter', leftMs: 4000 },
-])('it waits until a caller deadline $name than the target sets', (row) => {
+  { name: 'longer', sessionTimeoutMs: 600_000 },
+  { name: 'shorter', sessionTimeoutMs: 4000 },
+])('it waits as long as a caller deadline $name than the target sets', (row) => {
   const target: TargetDefinition = {
     mode: 'launch',
     access: 'read-write',
@@ -40,12 +36,12 @@ test.each([
     launch: () => ({ command: ['true'], ready: () => null }),
   };
 
-  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: 600_000, leftMs: row.leftMs })).toBe(
-    row.leftMs,
+  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: row.sessionTimeoutMs })).toBe(
+    row.sessionTimeoutMs,
   );
 });
 
-test('it waits 1 ms once the caller deadline has passed', () => {
+test('it waits at most 2 147 483 647 ms, the longest timer delay', () => {
   const target: TargetDefinition = {
     mode: 'launch',
     access: 'read-write',
@@ -53,5 +49,5 @@ test('it waits 1 ms once the caller deadline has passed', () => {
     launch: () => ({ command: ['true'], ready: () => null }),
   };
 
-  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: 1000, leftMs: -20 })).toBe(1);
+  expect(pickReadyTimeoutMs({ target, sessionTimeoutMs: 2 ** 40 })).toBe(2_147_483_647);
 });
