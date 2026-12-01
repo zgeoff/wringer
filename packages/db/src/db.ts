@@ -1,5 +1,6 @@
 import { WringerError, defineDriver } from '@wringer/core';
 import type { DriverSession, Fence } from '@wringer/core';
+import { systemClock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 import { dbResultSchema } from './db-result-schema.ts';
@@ -14,6 +15,7 @@ import type { QueryPlan } from './pick-query-plan.ts';
 import { createSQLClients } from './sql-client/create-sql-clients.ts';
 import { runSQLQuery } from './sql-client/run-sql-query.ts';
 import type { SQLClients } from './sql-client/run-sql-query.ts';
+import { waitForExpectedData } from './wait-for-expected-data.ts';
 
 export const dbQuerySchema = z.strictObject({
   sql: z.string().min(1),
@@ -30,6 +32,7 @@ export interface DbClient {
 const queryArgsSchema = z.strictObject({
   sql: z.string().min(1),
   write: z.boolean().default(false),
+  waitMs: z.number().int().positive().optional(),
 });
 
 // A read runs read-only in the database too, so a statement that writes without asking is refused
@@ -53,12 +56,31 @@ export const db = defineDriver({
   commands: (command) => [
     command({
       path: ['db', 'query'],
-      summary: 'Run one SQL statement; add --write for a statement that writes',
+      summary:
+        'Run one SQL statement; add --write for a statement that writes, or --wait-ms to run a read again until --expect-data matches',
       args: queryArgsSchema,
       positionals: ['sql'],
       data: dbResultSchema,
       decideEffect: (args, config) => pickQueryEffect(args.sql, args.write, config),
-      run: (args, ctx) => ctx.client.query({ sql: args.sql, write: args.write }),
+      run: (args, ctx) => {
+        const readRows = () => ctx.client.query({ sql: args.sql, write: args.write });
+
+        if (args.waitMs === undefined) {
+          return readRows();
+        }
+
+        if (ctx.expectData === null || args.write) {
+          throw new WringerError('usage', {
+            message: '`--wait-ms` runs a read again until its data matches `--expect-data`.',
+            hint: 'Add `--expect-data`, and leave out `--write`.',
+          });
+        }
+
+        return waitForExpectedData(
+          { expected: ctx.expectData.value, waitMs: args.waitMs },
+          { runQuery: readRows, clock: systemClock, timeLeftMs: ctx.session.timeLeftMs },
+        );
+      },
     }),
   ],
   checks: [
