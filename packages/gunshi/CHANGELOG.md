@@ -2,14 +2,16 @@
 
 ## [0.4.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.3.12...@wringer/gunshi@0.4.0) (2026-12-01)
 
-
 ### ⚠ BREAKING CHANGES
 
-* **browser:** a host must provide playwright-core 1.64.0 or newer. Add it beside @wringer/browser and install its headless shell build.
+- **browser:** a host must provide playwright-core 1.64.0 or newer. Add it beside @wringer/browser
+  and install its headless shell build.
 
 ### Features
 
-* **browser:** take playwright-core as a peer dependency ([#310](https://github.com/zgeoff/wringer/issues/310)) ([ae268c6](https://github.com/zgeoff/wringer/commit/ae268c60a592c15b1b9657ad7ea6ab0673c2ae3a))
+- **browser:** take playwright-core as a peer dependency
+  ([#310](https://github.com/zgeoff/wringer/issues/310))
+  ([ae268c6](https://github.com/zgeoff/wringer/commit/ae268c60a592c15b1b9657ad7ea6ab0673c2ae3a))
 
 ## [0.3.12](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.3.11...@wringer/gunshi@0.3.12) (2026-11-28)
 
