@@ -1,0 +1,145 @@
+import { expect, test } from 'bun:test';
+import { buildMockEnvelope } from '@wringer/core/test-utils/build-mock-envelope.ts';
+import { buildJourneyResult } from './build-journey-result.ts';
+
+function setupTest() {
+  const shot = { kind: 'screenshot', path: '.wringer/shot.png', sha256: 'a'.repeat(64) };
+  const page = { kind: 'snapshot', path: '.wringer/page.yaml', sha256: 'b'.repeat(64) };
+  const later = { kind: 'snapshot', path: '.wringer/later.yaml', sha256: 'c'.repeat(64) };
+
+  const stop = {
+    step: 2,
+    line: 12,
+    reason: 'command' as const,
+    shell: 'bun verify kettle boil',
+    exitCode: 1,
+    error: { code: 'check-failed' as const, message: 'Too cold.', hint: null },
+    data: { log: 'steam' },
+    expect: null,
+  };
+
+  return { shot, page, later, stop };
+}
+
+test('it passes a journey with no stop, with its commands, its judge items and its last snapshot', () => {
+  const ctx = setupTest();
+
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [
+      {
+        line: 5,
+        envelope: buildMockEnvelope({ command: 'browser.snapshot', evidence: [ctx.page] }),
+      },
+      {
+        line: 6,
+        envelope: buildMockEnvelope({
+          command: 'judge',
+          data: { text: 'The lid is shut.', evidence: [ctx.shot] },
+        }),
+      },
+    ],
+    stop: null,
+    endState: '- The water is hot.',
+    finalSnapshot: null,
+    capBytes: 32 * 1024,
+  });
+
+  expect(result).toStrictEqual({
+    feature: 'kettle',
+    target: 'local',
+    status: 'passed',
+    commands: [
+      { command: 'browser.snapshot', ok: true, durationMs: 12, error: null, evidence: [ctx.page] },
+      { command: 'judge', ok: true, durationMs: 12, error: null, evidence: [] },
+    ],
+    judge: [{ line: 6, text: 'The lid is shut.', evidence: [ctx.shot] }],
+    stop: null,
+    endState: '- The water is hot.',
+    final: [ctx.page],
+  });
+});
+
+test.each([
+  ['the snapshot after the stop when it passed', true, 'later'],
+  ["the journey's last snapshot when the one after the stop failed", false, 'page'],
+] as const)('it takes as final %s', (_case, ok, final) => {
+  const ctx = setupTest();
+
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [
+      {
+        line: 5,
+        envelope: buildMockEnvelope({ command: 'browser.snapshot', evidence: [ctx.page] }),
+      },
+    ],
+    stop: ctx.stop,
+    endState: '',
+    finalSnapshot: buildMockEnvelope({
+      command: 'browser.snapshot',
+      ok,
+      evidence: [ctx.later],
+      error: ok ? null : { code: 'timeout', message: 'Slow.', hint: null },
+    }),
+    capBytes: 32 * 1024,
+  });
+
+  expect(result.final).toStrictEqual([ctx[final]]);
+});
+
+test('it cuts the stop data first, then the passed commands from the first on, and keeps the stop', () => {
+  const ctx = setupTest();
+
+  const failed = buildMockEnvelope({
+    command: 'kettle.boil',
+    ok: false,
+    error: { code: 'check-failed', message: 'Too cold.', hint: null },
+  });
+
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [
+      { line: 5, envelope: buildMockEnvelope({ command: 'first.read' }) },
+      { line: 6, envelope: buildMockEnvelope({ command: 'second.read' }) },
+      { line: 7, envelope: failed },
+    ],
+    stop: { ...ctx.stop, data: { log: 'x'.repeat(400) } },
+    endState: 'The water is hot.',
+    finalSnapshot: null,
+    capBytes: 550,
+  });
+
+  expect({
+    commands: result.commands.map((command) => command.command),
+    stopData: result.stop?.data,
+    endState: result.endState,
+  }).toStrictEqual({
+    commands: ['second.read', 'kettle.boil'],
+    stopData: null,
+    endState: 'The water is hot.',
+  });
+});
+
+test('it drops the end state once no passed command is left to cut', () => {
+  const ctx = setupTest();
+
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [{ line: 5, envelope: buildMockEnvelope({ command: 'first.read' }) }],
+    stop: ctx.stop,
+    endState: 'x'.repeat(2000),
+    finalSnapshot: null,
+    capBytes: 1000,
+  });
+
+  expect({
+    commands: result.commands,
+    endState: result.endState,
+    line: result.stop?.line,
+  }).toStrictEqual({ commands: [], endState: '', line: 12 });
+});

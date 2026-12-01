@@ -156,6 +156,7 @@ export type {
   RunID,
 } from './state/run-event.ts';
 
+export { killProcessGroup } from './host/kill-process-group.ts';
 export { runProcess } from './host/run-process.ts';
 export type { ProcessRequest, ProcessResult } from './host/run-process.ts';
 export type { RunStatus } from './state/append-run-event.ts';
