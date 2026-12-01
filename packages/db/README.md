@@ -41,7 +41,7 @@ export const registry = createWringer({ name: 'shop' })
 ```
 
 An action calls `ctx.drivers.db.query({ sql, params, write })`. The CLI adds `db query "<sql>"`,
-with `--write` for a statement that writes, and the doctor check `db.connect`.
+with `--write`, [`--wait-ms`](../../docs/reference/check-flags.md), and the `db.connect` check.
 
 ## Connections
 
