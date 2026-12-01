@@ -18,6 +18,7 @@ import { toWringerError } from '../to-wringer-error.ts';
 import type { BuiltinContext, SupervisorExit } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { callRunSupervisor, isSupervisorGone } from './call-run-supervisor.ts';
+import { pickReadyTimeoutMs } from './pick-ready-timeout-ms.ts';
 import { pickStartAction } from './pick-start-action.ts';
 import type { StartFacts } from './pick-start-action.ts';
 
@@ -35,7 +36,6 @@ export type RunData = z.infer<typeof runDataSchema>;
 export interface StartRunRequest {
   readonly command: 'up' | 'attach';
   readonly restart: boolean;
-  readonly readyTimeoutMs: number;
 }
 
 // `up` and `attach` hold the target's lock across check-and-create, so two at once never start two
@@ -124,8 +124,14 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       await ctx.state.appendSecret(runID, secret);
     }
 
+    const readyTimeoutMs = pickReadyTimeoutMs({
+      target: ctx.target,
+      sessionTimeoutMs: ctx.session.timeoutMs,
+      leftMs: ctx.deadlineAt - ctx.now().getTime(),
+    });
+
     try {
-      await ctx.session.supervisor.start({ runID, target: ctx.targetName });
+      await ctx.session.supervisor.start({ runID, target: ctx.targetName, readyTimeoutMs });
     } catch (error) {
       // A run whose supervisor never started can never finish starting, so it ends here.
       await ctx.state.appendEvent(runID, {
@@ -138,7 +144,7 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     }
 
     try {
-      const ready = await waitForReady(ctx, runID, request.readyTimeoutMs, trackExit(ctx, runID));
+      const ready = await waitForReady(ctx, runID, readyTimeoutMs, trackExit(ctx, runID));
 
       return toRunData(ready, false);
     } catch (error) {
@@ -306,7 +312,7 @@ async function waitForReady(
 
   throw new WringerError('timeout', {
     message: `Run ${runID} was not ready within ${timeoutMs} ms.`,
-    hint: `Read .wringer/runs/${runID}/children/app.log, then run \`up\` again.`,
+    hint: `Read .wringer/runs/${runID}/children/app.log. For a slow start, raise the target's \`readyTimeoutMs\` or pass a longer \`--timeout-ms\`, then run \`up\` again.`,
   });
 }
 

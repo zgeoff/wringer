@@ -139,7 +139,12 @@ export async function dispatch(
       throw new WringerError('usage', { message: `There is no command \`${path.join(' ')}\`.` });
     }
 
-    const timeoutMs = session.timeoutMs ?? command.info.timeoutMs ?? defaultTimeoutMs;
+    const targetTimeoutMs =
+      command.kind === 'builtin' ? command.pickTimeoutMs?.(context.target) : undefined;
+
+    const timeoutMs =
+      session.timeoutMs ?? targetTimeoutMs ?? command.info.timeoutMs ?? defaultTimeoutMs;
+
     const deadline = AbortSignal.timeout(timeoutMs);
 
     const work = runCommand({

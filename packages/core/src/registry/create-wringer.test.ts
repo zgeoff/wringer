@@ -348,3 +348,21 @@ test('it registers a feature with entries and extra, and empty lists for what it
     { name: 'pay', summary: 'Pay', entries: ['src/pay.ts'], extra: ['journeys/**'], paths: [] },
   ]);
 });
+
+test.each([
+  ['0', 0],
+  ['1.5', 1.5],
+])('it refuses a launch target whose readyTimeoutMs is %s', (_label, readyTimeoutMs) => {
+  const builder = createWringer({ name: 'shop' }).target('local', {
+    mode: 'launch',
+    access: 'read-write',
+    host: local(),
+    readyTimeoutMs,
+    launch: () => ({ command: ['true'], ready: () => null }),
+  });
+
+  expect(() => builder.build()).toThrowWithMessage(
+    WringerError,
+    /The target `local` sets a `readyTimeoutMs` that is not a positive whole number of ms/u,
+  );
+});

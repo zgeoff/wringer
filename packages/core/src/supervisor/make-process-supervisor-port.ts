@@ -42,6 +42,7 @@ export function makeProcessSupervisorPort(options: ProcessSupervisorOptions): Su
             runID: request.runID,
             target: request.target,
             root: options.root,
+            readyTimeoutMs: request.readyTimeoutMs,
           }),
         ],
         { cwd: options.root, detached: true, stdio: ['ignore', log, log] },

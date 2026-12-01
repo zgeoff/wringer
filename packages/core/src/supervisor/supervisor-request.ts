@@ -28,15 +28,16 @@ export const supervisorCommandName = '__wringer-supervisor';
 // The arguments after the hidden command name, which the starter writes and the supervisor
 // process parses.
 export const supervisorArgsSchema = z
-  .tuple([runIDSchema, z.string().min(1), z.string().min(1)])
-  .transform(([runID, target, root]) => ({ runID, target, root }));
+  .tuple([runIDSchema, z.string().min(1), z.string().min(1), z.coerce.number().int().positive()])
+  .transform(([runID, target, root, readyTimeoutMs]) => ({ runID, target, root, readyTimeoutMs }));
 
 export interface SupervisorArgvInput {
   readonly runID: string;
   readonly target: string;
   readonly root: string;
+  readonly readyTimeoutMs: number;
 }
 
 export function buildSupervisorArgv(args: SupervisorArgvInput): readonly string[] {
-  return [supervisorCommandName, args.runID, args.target, args.root];
+  return [supervisorCommandName, args.runID, args.target, args.root, String(args.readyTimeoutMs)];
 }

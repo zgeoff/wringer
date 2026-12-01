@@ -60,6 +60,21 @@ async function setupTest() {
     })
     .build();
 
+  // A target whose app takes as long as `slow`'s, and that gives it an hour to print its ready line.
+  const patient = createWringer({ name: 'patient' })
+    .target('slow', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      readyTimeoutMs: 3_600_000,
+      launch: () => ({
+        command: ['sh', '-c', `sleep 0.5; echo '{"event":"listening","port":4004}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4004' } : null),
+      }),
+    })
+    .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
+    .build();
+
   const stateDir = join(shop.repo.root, scoped.stateDir);
 
   // A command that writes nothing leaves no state folder, and the read below still finds it.
@@ -119,6 +134,22 @@ async function setupTest() {
     },
     runWithClock: (target: string, path: readonly string[], now: () => Date) =>
       shop.dispatch(wringer, path, {}, { ...shop.session, target, now }),
+    runWithClockWithin: (
+      target: string,
+      path: readonly string[],
+      timeoutMs: number,
+      now: () => Date,
+    ) => shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs, now }),
+    runPatientWithClock: (path: readonly string[], now: () => Date) =>
+      shop.dispatch(patient, path, {}, { ...shop.session, target: 'slow', now }),
+    pickPatientTimeoutMs: () => {
+      const up = patient.commands.get('up');
+      const target = patient.targets.get('slow');
+
+      invariant(up?.kind === 'builtin' && target !== undefined, 'The registry has no `up`.');
+
+      return up.pickTimeoutMs?.(target);
+    },
     runWithTimer: (
       target: string,
       path: readonly string[],
@@ -462,6 +493,46 @@ test('#up gives up on readiness when its clock passes the ready timeout', async 
   });
 
   expect(result.envelope.error).toMatchObject({ code: 'timeout' });
+});
+
+test('#up waits for the ready line as long as the target sets, past the default', async () => {
+  const ctx = await setupTest();
+
+  let nowMs = Date.parse('2026-03-01T09:00:00.000Z');
+
+  const result = await ctx.runPatientWithClock(['up'], () => {
+    nowMs += 60_000;
+
+    return new Date(nowMs);
+  });
+
+  expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
+    exitCode: 0,
+    status: expect.objectContaining({ status: 'running' }),
+  });
+});
+
+test('#up waits for the ready line until the deadline the caller passes, past the default', async () => {
+  const ctx = await setupTest();
+
+  let nowMs = Date.parse('2026-03-01T09:00:00.000Z');
+
+  const result = await ctx.runWithClockWithin('slow', ['up'], 3_600_000, () => {
+    nowMs += 60_000;
+
+    return new Date(nowMs);
+  });
+
+  expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
+    exitCode: 0,
+    status: expect.objectContaining({ status: 'running' }),
+  });
+});
+
+test('#up gives a target that sets its ready wait a deadline 10 s past it', async () => {
+  const ctx = await setupTest();
+
+  expect(ctx.pickPatientTimeoutMs()).toBe(3_610_000);
 });
 
 test('#up waits between its readiness reads on the session timer', async () => {

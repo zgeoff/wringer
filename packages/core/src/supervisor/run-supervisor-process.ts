@@ -1,4 +1,3 @@
-import { launchReadyTimeoutMs } from '../builtins/build-lifecycle-commands.ts';
 import { readLaunchHost } from '../launch/read-launch-host.ts';
 import { appStopLimitMs } from '../launch/start-launch.ts';
 import { createRepoState } from '../state/create-repo-state.ts';
@@ -24,7 +23,9 @@ export async function runSupervisorProcess(
   const parsed = supervisorArgsSchema.safeParse(argv);
 
   if (!parsed.success) {
-    throw new WringerError('usage', { message: 'The supervisor needs a run ID, target and root.' });
+    throw new WringerError('usage', {
+      message: 'The supervisor needs a run ID, target, root and ready timeout.',
+    });
   }
 
   const signalled = new AbortController();
@@ -43,7 +44,7 @@ export async function runSupervisorProcess(
     state: createRepoState(parsed.data.root, wringer.stateDir),
     runID: parsed.data.runID,
     target: parsed.data.target,
-    readyTimeoutMs: launchReadyTimeoutMs,
+    readyTimeoutMs: parsed.data.readyTimeoutMs,
     stopWaitMs,
     now: () => new Date(),
 

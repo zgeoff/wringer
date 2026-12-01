@@ -44,6 +44,11 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
 
      A JSON object line arrives as that object. Any other line arrives as `{ message: <the line> }`,
      so match plain text on `line['message']`.
+
+   `up` waits 120 s for the ready line. When the app takes longer to start, such as one that builds
+   itself first, set the target's `readyTimeoutMs` to its slowest start on a loaded machine, with
+   room to spare.
+
 5. Write a target with `mode: 'attach'` for each instance that runs apart from the CLI, such as a
    staging or a production deployment. Its `endpoints` function returns the instance's URLs. Give a
    target `access: 'read-only'` when agents must never write there, such as production, and a

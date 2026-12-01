@@ -147,6 +147,20 @@ function buildWringer(parts: Parts): Wringer {
     });
   }
 
+  const badReadyTimeout = parts.targets.find(
+    ([, target]) =>
+      target.mode === 'launch' &&
+      target.readyTimeoutMs !== undefined &&
+      !(Number.isInteger(target.readyTimeoutMs) && target.readyTimeoutMs > 0),
+  );
+
+  if (badReadyTimeout !== undefined) {
+    throw new WringerError('usage', {
+      message: `The target \`${badReadyTimeout[0]}\` sets a \`readyTimeoutMs\` that is not a positive whole number of ms.`,
+      hint: 'Set `readyTimeoutMs` to a positive integer, or leave it unset for 120 000 ms.',
+    });
+  }
+
   const negated = [
     ...parts.ignore.map((glob) => ['ignore', glob] as const),
     ...parts.shared.map((glob) => ['shared', glob] as const),

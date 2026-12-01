@@ -2,13 +2,15 @@ import { z } from 'zod';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
 import type { BuiltinCommandSpec, RegisteredCommand } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
+import { getTargetReadyTimeoutMs } from './get-target-ready-timeout-ms.ts';
 import { runDataSchema, startRun } from './start-run.ts';
 import type { RunData } from './start-run.ts';
 import { stopDataSchema } from './stop-data-schema.ts';
 import type { StopData } from './stop-data-schema.ts';
 import { stopRun } from './stop-run.ts';
 
-export const launchReadyTimeoutMs = 120_000;
+// The deadline outlasts the ready wait, so a start that runs out of time stops its run first.
+const startMarginMs = 10_000;
 const startArgsSchema = z.strictObject({ restart: z.boolean().default(false) });
 
 type StartArgs = z.infer<typeof startArgsSchema>;
@@ -25,7 +27,7 @@ export function buildLifecycleCommands(): readonly RegisteredCommand[] {
     effect: 'read',
     needsRun: false,
     needsDoctor: false,
-    timeoutMs: launchReadyTimeoutMs + 10_000,
+    pickTimeoutMs: (target) => getTargetReadyTimeoutMs(target) + startMarginMs,
     run: (args, ctx) => {
       if (ctx.target.mode !== 'launch') {
         throw new WringerError('usage', {
@@ -37,7 +39,6 @@ export function buildLifecycleCommands(): readonly RegisteredCommand[] {
       return startRun(ctx, {
         command: 'up',
         restart: args.restart,
-        readyTimeoutMs: launchReadyTimeoutMs,
       });
     },
   };
@@ -50,7 +51,7 @@ export function buildLifecycleCommands(): readonly RegisteredCommand[] {
     effect: 'read',
     needsRun: false,
     needsDoctor: false,
-    timeoutMs: launchReadyTimeoutMs + 10_000,
+    pickTimeoutMs: (target) => getTargetReadyTimeoutMs(target) + startMarginMs,
     run: (args, ctx) => {
       if (ctx.target.mode !== 'attach') {
         throw new WringerError('usage', {
@@ -62,7 +63,6 @@ export function buildLifecycleCommands(): readonly RegisteredCommand[] {
       return startRun(ctx, {
         command: 'attach',
         restart: args.restart,
-        readyTimeoutMs: launchReadyTimeoutMs,
       });
     },
   };
