@@ -24,6 +24,7 @@ function setupTest() {
     type: () => Promise.resolve({ url: 'http://127.0.0.1:4000/', title: 'Shop' }),
     screenshot: () => Promise.resolve({ png: '' }),
     status: () => Promise.resolve({ connected: true }),
+    reset: () => Promise.resolve({ url: 'about:blank', title: '' }),
   });
 
   return { clickCalls, methods };

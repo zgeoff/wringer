@@ -84,6 +84,7 @@ export const pageServiceContract = {
   },
   screenshot: { args: z.null(), result: z.strictObject({ png: z.string() }) },
   status: { args: z.null(), result: z.strictObject({ connected: z.boolean() }) },
+  reset: { args: z.null(), result: pageStateSchema },
 };
 
 type PageServiceContract = typeof pageServiceContract;
