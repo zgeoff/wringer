@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createSecretSet } from '@wringer/core';
 import { buildMockEnvelope } from '@wringer/core/test-utils/build-mock-envelope.ts';
 import { buildJourneyResult } from './build-journey-result.ts';
 
@@ -43,6 +44,7 @@ test('it passes a journey with no stop, with its commands, its judge items and i
     stop: null,
     endState: '- The water is hot.',
     finalSnapshot: null,
+    scrubValue: (value) => value,
     capBytes: 32 * 1024,
   });
 
@@ -84,6 +86,7 @@ test.each([
       evidence: [ctx.later],
       error: ok ? null : { code: 'timeout', message: 'Slow.', hint: null },
     }),
+    scrubValue: (value) => value,
     capBytes: 32 * 1024,
   });
 
@@ -110,6 +113,7 @@ test('it cuts the stop data first, then the passed commands from the first on, a
     stop: { ...ctx.stop, data: { log: 'x'.repeat(400) } },
     endState: 'The water is hot.',
     finalSnapshot: null,
+    scrubValue: (value) => value,
     capBytes: 550,
   });
 
@@ -145,6 +149,7 @@ test('it cuts each long text of the result with a marker, and keeps the result w
     },
     endState: long,
     finalSnapshot: null,
+    scrubValue: (value) => value,
     capBytes: 31 * 1024,
   });
 
@@ -155,6 +160,43 @@ test('it cuts each long text of the result with a marker, and keeps the result w
     expect: result.stop?.expect?.endsWith('…[cut]'),
     message: result.stop?.error?.message.endsWith('…[cut]'),
   }).toStrictEqual({ fits: true, step: 2, shell: true, expect: true, message: true });
+});
+
+test('it scrubs the result before it cuts it, so a second scrub keeps it within the cap', () => {
+  const ctx = setupTest();
+  const secrets = createSecretSet();
+
+  secrets.add({ name: 'SAMPLE_API_TOKEN', value: 'aB93kettle', origin: 'declared' });
+
+  const long = 'aB93kettle '.repeat(780);
+
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [
+      {
+        line: 6,
+        envelope: buildMockEnvelope({ command: 'judge', data: { text: long, evidence: [] } }),
+      },
+    ],
+    stop: {
+      ...ctx.stop,
+      shell: long,
+      expect: long,
+      error: { code: 'check-failed', message: long, hint: long },
+    },
+    endState: long,
+    finalSnapshot: null,
+    scrubValue: secrets.scrubValue,
+    capBytes: 31 * 1024,
+  });
+
+  const scrubbed = JSON.stringify(secrets.scrubValue(result));
+
+  expect({
+    fits: Buffer.byteLength(scrubbed) <= 31 * 1024,
+    holdsSecret: scrubbed.includes('aB93kettle'),
+  }).toStrictEqual({ fits: true, holdsSecret: false });
 });
 
 test('it keeps a judge item whose text sits in a payload file, with the path of that file', () => {
@@ -175,6 +217,7 @@ test('it keeps a judge item whose text sits in a payload file, with the path of 
     stop: null,
     endState: '',
     finalSnapshot: null,
+    scrubValue: (value) => value,
     capBytes: 32 * 1024,
   });
 
@@ -207,6 +250,7 @@ test('it keeps a judge item with too much evidence for the cap, with its text, i
     stop: null,
     endState: 'The water is hot.',
     finalSnapshot: null,
+    scrubValue: (value) => value,
     capBytes: 31 * 1024,
   });
 
@@ -237,6 +281,7 @@ test('it drops the end state once no passed command is left to cut', () => {
     stop: ctx.stop,
     endState: 'x'.repeat(2000),
     finalSnapshot: null,
+    scrubValue: (value) => value,
     capBytes: 300,
   });
 

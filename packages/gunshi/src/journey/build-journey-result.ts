@@ -3,6 +3,7 @@ import type { Envelope, Evidence } from '@wringer/core';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
 import type { JourneyCall } from './collect-journey-calls.ts';
+import { journeyResultSchema } from './types.ts';
 import type { JourneyCommandResult, JourneyJudge, JourneyResult, JourneyStop } from './types.ts';
 
 export interface ResultInput {
@@ -19,6 +20,9 @@ export interface ResultInput {
 
   // The size the result's JSON must stay within.
   readonly capBytes: number;
+
+  // The run's scrub, which dispatch runs on the result again, so the cuts measure scrubbed text.
+  readonly scrubValue: (value: unknown) => unknown;
 }
 
 // The data of `journey run`, always within the cap. Each long text is cut with a marker first. Over
@@ -27,18 +31,29 @@ export interface ResultInput {
 export function buildJourneyResult(input: ResultInput): JourneyResult {
   const textCapBytes = Math.floor(input.capBytes / 8);
 
-  const full: JourneyResult = {
-    feature: input.feature,
-    target: input.target,
-    status: input.stop === null ? 'passed' : 'failed',
-    commands: input.calls.map((call) => toCommandResult(call.envelope)),
-    judge: input.calls.flatMap((call) => collectJudge(call, textCapBytes)),
-    stop: input.stop === null ? null : cutStopTexts(input.stop, textCapBytes),
-    endState: cutText(input.endState, textCapBytes),
-    final: pickFinalEvidence(input.calls, input.finalSnapshot),
+  const full = journeyResultSchema.parse(
+    input.scrubValue({
+      feature: input.feature,
+      target: input.target,
+      status: input.stop === null ? 'passed' : 'failed',
+      commands: input.calls.map((call) => toCommandResult(call.envelope)),
+      judge: input.calls.flatMap((call) => collectJudge(call)),
+      stop: input.stop,
+      endState: input.endState,
+      final: pickFinalEvidence(input.calls, input.finalSnapshot),
+    } satisfies JourneyResult),
+  );
+
+  const cut: JourneyResult = {
+    ...full,
+    judge: full.judge.map((item) =>
+      item.text === null ? item : { ...item, text: cutText(item.text, textCapBytes) },
+    ),
+    stop: full.stop === null ? null : cutStopTexts(full.stop, textCapBytes),
+    endState: cutText(full.endState, textCapBytes),
   };
 
-  return cutJourneyResult(full, input.capBytes);
+  return cutJourneyResult(cut, input.capBytes);
 }
 
 function toCommandResult(envelope: Envelope): JourneyCommandResult {
@@ -53,7 +68,7 @@ function toCommandResult(envelope: Envelope): JourneyCommandResult {
 
 const judgeDataSchema = z.looseObject({ text: z.string(), evidence: z.array(evidenceSchema) });
 
-function collectJudge(call: JourneyCall, textCapBytes: number): JourneyJudge[] {
+function collectJudge(call: JourneyCall): JourneyJudge[] {
   const envelope = call.envelope;
 
   if (envelope.command !== 'judge' || !envelope.ok) {
@@ -69,7 +84,7 @@ function collectJudge(call: JourneyCall, textCapBytes: number): JourneyJudge[] {
     return [
       {
         line: call.line,
-        text: cutText(data.data.text, textCapBytes),
+        text: data.data.text,
         evidence: data.data.evidence,
         ...kept,
       },
@@ -79,6 +94,25 @@ function collectJudge(call: JourneyCall, textCapBytes: number): JourneyJudge[] {
   return envelope.truncatedPath === undefined
     ? []
     : [{ line: call.line, text: null, evidence: [], ...kept }];
+}
+
+const snapshotCommand = 'browser.snapshot';
+
+// The snapshot after the stop shows the page as the failure left it; when it failed, the last
+// snapshot of the journey that kept evidence stands in.
+function pickFinalEvidence(
+  calls: readonly JourneyCall[],
+  finalSnapshot: Envelope | null,
+): Evidence[] {
+  if (finalSnapshot?.ok === true && finalSnapshot.evidence.length > 0) {
+    return [...finalSnapshot.evidence];
+  }
+
+  const last = calls.findLast(
+    (call) => call.envelope.command === snapshotCommand && call.envelope.evidence.length > 0,
+  );
+
+  return last === undefined ? [] : [...last.envelope.evidence];
 }
 
 const cutMarker = '…[cut]';
@@ -126,25 +160,6 @@ function cutStopTexts(stop: JourneyStop, textCapBytes: number): JourneyStop {
             hint: stop.error.hint === null ? null : cutText(stop.error.hint, textCapBytes),
           },
   };
-}
-
-const snapshotCommand = 'browser.snapshot';
-
-// The snapshot after the stop shows the page as the failure left it; when it failed, the last
-// snapshot of the journey that kept evidence stands in.
-function pickFinalEvidence(
-  calls: readonly JourneyCall[],
-  finalSnapshot: Envelope | null,
-): Evidence[] {
-  if (finalSnapshot?.ok === true && finalSnapshot.evidence.length > 0) {
-    return [...finalSnapshot.evidence];
-  }
-
-  const last = calls.findLast(
-    (call) => call.envelope.command === snapshotCommand && call.envelope.evidence.length > 0,
-  );
-
-  return last === undefined ? [] : [...last.envelope.evidence];
 }
 
 // Each cut gives up less than the one after it, so the result keeps all it can.

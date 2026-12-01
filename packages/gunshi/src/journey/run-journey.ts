@@ -133,6 +133,7 @@ export async function runJourney(
     endState: source.script.endState,
     finalSnapshot,
     capBytes: dataCapBytes - resultMarginBytes,
+    scrubValue: ctx.secrets.scrubValue,
   });
 }
 
