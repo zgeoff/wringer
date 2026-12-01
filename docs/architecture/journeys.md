@@ -96,8 +96,9 @@ each long text, such as `stop.shell`, `stop.expect`, a judge item's text or `end
 of the cap, and ends it with `…[cut]`. When the result is still too long, it cuts `stop.data` first,
 then drops the passed entries of `commands` from the first on, then evidence from the end of each
 judge item's list, the other `commands`, `endState`, `final` and last `judge`. A judge item that
-loses evidence keeps its text and its `truncatedPath`. It never drops `stop`. The result holds no
-secret, because the runner builds it from scrubbed envelopes.
+loses evidence keeps its text and its `truncatedPath`. It never drops `stop`. The runner scrubs the
+result with the run's secrets before it cuts anything, so the scrub that dispatch runs on it again
+can't push it past the cap.
 
 ## done
 
