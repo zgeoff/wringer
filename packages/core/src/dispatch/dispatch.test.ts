@@ -64,7 +64,7 @@ async function setupTest() {
     root: shop.repo.root,
     runWithEnv: (
       env: Readonly<Record<string, string>>,
-      target: string,
+      target: string | undefined,
       path: readonly string[],
       args: unknown = {},
     ) => shop.dispatch(wringer, path, args, { ...shop.session, env, target }),
@@ -311,6 +311,32 @@ test("it tags the logged envelope of a journey script's call with the journey an
     envelope: { command: 'notes.list' },
     journey: { id: 'journey-7c1e', line: 14 },
   });
+});
+
+test("it runs a journey script's call with no --target on the journey's target", async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.runOnPointers(['use'], { target: 'prod' });
+
+  const listed = await ctx.runWithEnv(
+    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_TARGET: 'local' },
+    undefined,
+    ['status'],
+  );
+
+  expect(listed.envelope.target).toBe('local');
+});
+
+test('it leaves the target of a call with no journey to the saved one', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.runOnPointers(['use'], { target: 'prod' });
+
+  const listed = await ctx.runWithEnv({ WRINGER_TARGET: 'local' }, undefined, ['status']);
+
+  expect(listed.envelope.target).toBe('prod');
 });
 
 test('it logs the envelope of a call made by hand with no journey', async () => {

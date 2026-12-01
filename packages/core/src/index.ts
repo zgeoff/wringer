@@ -57,7 +57,13 @@ export type { ExpectedData } from './data-check/parse-expected-data.ts';
 export { dispatch } from './dispatch/dispatch.ts';
 export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';
 export { journeyRunCommand } from './verdict/collect-journey-runs.ts';
-export { journeyIDVariable, journeyLineVariable } from './dispatch/pick-journey-tag.ts';
+
+export {
+  journeyIDVariable,
+  journeyLineVariable,
+  journeyTargetVariable,
+} from './dispatch/pick-journey-tag.ts';
+
 export type { DispatchResult } from './dispatch/dispatch.ts';
 
 export {

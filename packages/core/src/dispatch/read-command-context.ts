@@ -8,6 +8,7 @@ import type { StatePort } from '../state/create-file-state.ts';
 import type { Session, TargetDefinition, Wringer } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { pickContextTarget } from './pick-context-target.ts';
+import { journeyTargetVariable, pickJourneyTag } from './pick-journey-tag.ts';
 
 export interface CommandContext {
   readonly targetName: string;
@@ -62,6 +63,10 @@ export async function readCommandContext(
   const targetName = pickContextTarget({
     targetNames: [...wringer.targets.keys()],
     sessionTarget: sources.session.target,
+    journeyTarget:
+      pickJourneyTag(sources.session.env) === null
+        ? undefined
+        : sources.session.env[journeyTargetVariable],
     savedTarget: pointers.target,
     commandKey: path.join(' '),
   });
