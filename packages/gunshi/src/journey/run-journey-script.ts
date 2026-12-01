@@ -10,6 +10,9 @@ export interface JourneyScriptRequest {
 
   // When the runner kills the script's process group, in epoch milliseconds.
   readonly stopAtMs: number;
+
+  // When the runner stops waiting for the pipes to close, in epoch milliseconds.
+  readonly drainUntilMs: number;
   readonly nowMs: () => number;
 
   // Called with the file line of each command bash traces, as the trace arrives.
@@ -29,6 +32,10 @@ export interface JourneyScriptExit {
 // The prelude points bash's trace at this descriptor, so the trace reaches the runner, never a file.
 export const journeyTraceFD = 3;
 const signalNumbers: Readonly<Record<string, number>> = constants.signals;
+
+// How long the runner waits for the pipes to close once bash has exited, since a command that left
+// its process group can hold them open. The wait never runs past the caller's `drainUntilMs`.
+const drainGraceMs = 1000;
 
 // Runs the script in a process group of its own, so the deadline stops each command it started.
 // The runner reads stdout, stderr and the trace through pipes, and waits on the exit and the
@@ -84,7 +91,11 @@ export async function runJourneyScript(request: JourneyScriptRequest): Promise<J
   killProcessGroup(child.pid);
 
   await child.exited;
-  await waitForSinks(sinks.map((sink) => sink.done));
+
+  await waitForSinks(
+    sinks.map((sink) => sink.done),
+    Math.min(drainGraceMs, request.drainUntilMs - request.nowMs()),
+  );
 
   await Promise.all(sinks.map((sink) => sink.cancel()));
 
@@ -141,15 +152,11 @@ function readText(
   };
 }
 
-// How long the runner waits for the pipes to close once bash has exited, since a command that left
-// its process group can hold them open.
-const drainGraceMs = 1000;
-
-async function waitForSinks(done: readonly Promise<void>[]): Promise<void> {
+async function waitForSinks(done: readonly Promise<void>[], graceMs: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const grace = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, drainGraceMs);
+    timer = setTimeout(resolve, Math.max(0, graceMs));
   });
 
   await Promise.race([Promise.all(done), grace]);
