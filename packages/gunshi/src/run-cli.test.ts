@@ -7,6 +7,7 @@ import {
   envelopeSchema,
   exitCodeFor,
   makeProcessSupervisorPort,
+  runIDSchema,
   supervisorCommandName,
 } from '@wringer/core';
 import { createTestRepo } from '@wringer/core/test-utils/create-test-repo.ts';
@@ -69,13 +70,55 @@ async function setupTest() {
     repo.remove();
   });
 
+  const state = createRepoState(repo.root, wringer.stateDir);
+
   return {
     root: repo.root,
     supervised,
     run,
+    readTargetEvents: async (target: string) => {
+      const pointers = await state.readPointers();
+
+      return state.readRunEvents(runIDSchema.parse(pointers.currentRun[target]));
+    },
     parseEnvelope: (text: string) => envelopeSchema.parse(JSON.parse(text)),
   };
 }
+
+test("it logs the usage envelope of a journey call that fails to parse to the journey target's run", async () => {
+  const ctx = await setupTest();
+
+  await ctx.run(['attach', '--target', 'prod']);
+
+  await ctx.run(['label', 'top', 'jar', '--not-a-flag'], ctx.root, {
+    WRINGER_JOURNEY: 'journey-7c1e',
+    WRINGER_JOURNEY_LINE: '4',
+    WRINGER_TARGET: 'prod',
+  });
+
+  const events = await ctx.readTargetEvents('prod');
+
+  expect(events.at(-1)).toMatchObject({
+    type: 'envelope',
+    drive: false,
+    envelope: { ok: false, error: { code: 'usage' } },
+    journey: { id: 'journey-7c1e', line: 4 },
+  });
+});
+
+test('it logs nothing for a call that fails to parse outside a journey', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run(['attach', '--target', 'prod']);
+
+  const before = await ctx.readTargetEvents('prod');
+
+  await ctx.run(['label', 'top', 'jar', '--not-a-flag'], ctx.root, { WRINGER_TARGET: 'prod' });
+
+  const after = await ctx.readTargetEvents('prod');
+
+  expect(after).toStrictEqual(before);
+});
 
 test('it prints one JSON envelope that parses against the published schema', async () => {
   const ctx = await setupTest();
