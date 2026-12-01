@@ -1,5 +1,6 @@
 import { buildDoctorCommand } from '../builtins/build-doctor-command.ts';
 import { buildExecCommand } from '../builtins/build-exec-command.ts';
+import { buildJudgeCommand } from '../builtins/build-judge-command.ts';
 import { buildLifecycleCommands } from '../builtins/build-lifecycle-commands.ts';
 import { buildStateCommands } from '../builtins/build-state-commands.ts';
 import { buildVerdictCommands } from '../builtins/build-verdict-commands.ts';
@@ -246,6 +247,7 @@ function buildWringer(parts: Parts): Wringer {
     ...buildVerdictCommands(),
     buildDoctorCommand(),
     buildExecCommand(),
+    buildJudgeCommand(),
     ...driverCommands,
     ...parts.commands.map((buildEntry) => buildEntry(driverNames)),
   ];
