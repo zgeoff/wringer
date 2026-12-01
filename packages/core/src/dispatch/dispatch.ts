@@ -4,6 +4,8 @@ import { buildChangeFactsRequest } from '../change-facts/build-change-request.ts
 import { readChangeFacts } from '../change-facts/read-change-facts.ts';
 import { readDefaultBase } from '../change-facts/read-default-base.ts';
 import { readHeadSHA } from '../change-facts/read-head-sha.ts';
+import { findDataCheckFailure } from '../data-check/find-data-check-failure.ts';
+import { findDataValue } from '../data-check/find-data-value.ts';
 import { buildEnvelope } from '../envelope/build-envelope.ts';
 import { capData } from '../envelope/cap-data.ts';
 import { envelopeVersion } from '../envelope/envelope-version.ts';
@@ -46,6 +48,7 @@ import type {
 } from '../types.ts';
 import { pickLogRefusal } from '../verdict/pick-log-refusal.ts';
 import { WringerError } from '../wringer-error.ts';
+import { getDrive } from './get-drive.ts';
 import { isDriveCounted } from './is-drive-counted.ts';
 import { keepCancelledCall } from './keep-cancelled-call.ts';
 import { openDrive, unassignedFeature } from './open-drive.ts';
@@ -55,6 +58,7 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 import type { DriveReason } from './pick-command-plan.ts';
 import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
+import { readBoundRun } from './read-bound-run.ts';
 import { readCommandContext } from './read-command-context.ts';
 import type { CommandContext } from './read-command-context.ts';
 import { waitForCancelledCalls } from './wait-for-cancelled-calls.ts';
@@ -67,6 +71,9 @@ export interface DispatchResult {
   // Settles once a command that timed out has finished its own work, with any failure of that work
   // in the run's log.
   readonly late: Promise<void>;
+
+  // The value at the session's `get` path, when the command passed; null without a path.
+  readonly got: { readonly value: unknown } | null;
 }
 
 interface CommandOutcome {
@@ -254,7 +261,13 @@ export async function dispatch(
 
   const answer = settleDispatchAnswer(input, logFailure);
 
-  return { ...answer, envelope: scrubEnvelope(answer.envelope, secrets), late };
+  // Read from the scrubbed data before the cap, so a value of data over the cap is still found.
+  const got =
+    answer.envelope.ok && session.get !== undefined
+      ? { value: findDataValue(payload.data, session.get) }
+      : null;
+
+  return { ...answer, envelope: scrubEnvelope(answer.envelope, secrets), late, got };
 }
 
 interface CommandRequest {
@@ -354,6 +367,12 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
       message: `\`${info.path.join(' ')}\` returned data that does not match its schema: ${output.error.message}`,
       data: { stack: output.error.stack ?? output.error.message },
     });
+  }
+
+  const checkFailure = findDataCheckFailure(output.data, request.session);
+
+  if (checkFailure !== null) {
+    throw checkFailure;
   }
 
   return { data: output.data };
@@ -497,7 +516,12 @@ function prepareCommand(
 
       return {
         effect: prepared.effect,
-        run: () => prepared.run(request.context.feature, makeEmit(request)),
+        run: () =>
+          prepared.run(
+            request.context.feature,
+            makeEmit(request),
+            request.session.expectData ?? null,
+          ),
       };
     })
     .exhaustive();
@@ -554,29 +578,6 @@ function getRunningRun(run: RunView | undefined): RunView {
   }
 
   return run;
-}
-
-function getDrive(drive: Drive | undefined): Drive {
-  if (drive === undefined) {
-    throw new WringerError('not-running', { message: 'The command needs a running run.' });
-  }
-
-  return drive;
-}
-
-// A bound run whose log cannot be read leaves the envelope to the run the pointers name.
-async function readBoundRun(state: StatePort, runID: RunID | null): Promise<RunView | null> {
-  if (runID === null) {
-    return null;
-  }
-
-  try {
-    const view = await state.readRun(runID);
-
-    return view ?? null;
-  } catch {
-    return null;
-  }
 }
 
 async function waitForLate(works: readonly Promise<void>[]): Promise<void> {

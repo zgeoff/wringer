@@ -181,7 +181,7 @@ function openDriver<Options, TargetConfig, Client>(
     checks: (request.definition.checks ?? []).map((check) => ({
       name: check.name,
       timeoutMs: check.timeoutMs,
-      run: (feature, emit) => check.run({ session, client, feature, emit }),
+      run: (feature, emit) => check.run({ session, client, feature, emit, expectData: null }),
     })),
     prepare: (pathKey, raw) => {
       const command = request.byPath.get(pathKey);
@@ -197,7 +197,8 @@ function openDriver<Options, TargetConfig, Client>(
             ok: true,
             prepared: {
               effect: prepared.prepared.decideEffect(request.config),
-              run: (feature, emit) => prepared.prepared.run({ session, client, feature, emit }),
+              run: (feature, emit, expectData) =>
+                prepared.prepared.run({ session, client, feature, emit, expectData }),
             },
           }
         : prepared;
