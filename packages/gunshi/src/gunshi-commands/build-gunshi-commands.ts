@@ -1,5 +1,5 @@
-import { WringerError } from '@wringer/core';
-import type { CommandInfo, Wringer } from '@wringer/core';
+import { WringerError, parseDataPath, parseExpectedData } from '@wringer/core';
+import type { CommandInfo, DataPath, ExpectedData, Wringer } from '@wringer/core';
 import type { Command, CommandContext } from 'gunshi';
 import { z } from 'zod';
 import { buildGunshiArgs } from './build-gunshi-args.ts';
@@ -14,6 +14,8 @@ interface GlobalFlags {
   readonly target?: string | undefined;
   readonly feature?: string | undefined;
   readonly timeoutMs?: number | undefined;
+  readonly get?: DataPath | undefined;
+  readonly expectData?: ExpectedData | undefined;
 }
 
 export interface Invocation {
@@ -85,6 +87,16 @@ const globalArgs: GunshiArgs = {
     description: 'The feature to record evidence under',
   },
   timeoutMs: { type: 'number', description: 'The deadline of the command, in milliseconds' },
+  get: {
+    type: 'string',
+    parse: keepFlagText,
+    description: "Print the value at a path of the command's data, such as rows[0].id",
+  },
+  expectData: {
+    type: 'string',
+    parse: keepFlagText,
+    description: 'Fail the command unless its data matches this JSON',
+  },
   human: { type: 'boolean', description: 'Print text for a person' },
   json: { type: 'boolean', description: 'Print the JSON envelope' },
   brief: { type: 'boolean', description: 'Print one short line for an agent' },
@@ -194,6 +206,8 @@ const globalFlagsSchema = z.strictObject({
 
   // A longer delay overflows the 32 bits a timer keeps, and the deadline then fires at once.
   timeoutMs: z.number().int().positive().max(2_147_483_647).optional(),
+  get: z.string().optional(),
+  expectData: z.string().optional(),
 });
 
 // A command that declares its own `--target` or `--feature`, such as `use`, keeps it as an
@@ -216,5 +230,17 @@ function parseGlobalFlags(
     return new WringerError('usage', { message: z.prettifyError(parsed.error) });
   }
 
-  return parsed.data;
+  const { get, expectData, ...rest } = parsed.data;
+  const path = get === undefined ? undefined : parseDataPath(get);
+  const expected = expectData === undefined ? undefined : parseExpectedData(expectData);
+
+  if (path instanceof WringerError) {
+    return path;
+  }
+
+  if (expected instanceof WringerError) {
+    return expected;
+  }
+
+  return { ...rest, get: path, expectData: expected };
 }
