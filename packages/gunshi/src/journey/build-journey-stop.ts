@@ -31,13 +31,20 @@ export function buildJourneyStop(input: StopInput): JourneyStop {
     input.trace.at(-1)?.line ??
     1;
 
+  const last = input.calls.at(-1);
+  const failed = last !== undefined && !last.envelope.ok && last.line === line ? last : null;
+
+  // In a pipeline, bash traces each command of the line, so the failed call's words pick its own.
+  const callWords = failed?.envelope.command.replaceAll('.', ' ') ?? null;
+  const traced = input.trace.filter((entry) => entry.line === line);
+
   const shell =
-    input.trace.findLast((entry) => entry.line === line)?.text ??
+    (callWords === null ? undefined : traced.findLast((entry) => entry.text.includes(callWords)))
+      ?.text ??
+    traced.at(-1)?.text ??
     input.script.lines[line - 1]?.trim() ??
     '';
 
-  const last = input.calls.at(-1);
-  const failed = last !== undefined && !last.envelope.ok && last.line === line ? last : null;
   const step = input.script.steps.find((item) => item.startLine <= line && line <= item.endLine);
 
   return {

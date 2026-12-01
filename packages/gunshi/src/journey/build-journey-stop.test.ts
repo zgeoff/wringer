@@ -50,6 +50,25 @@ test('it stops at the line the trap wrote, with the failed call of that line', (
   });
 });
 
+test('it names the failed call, not the command after it, on a line that pipes the call', () => {
+  const ctx = setupTest();
+
+  const stop = buildJourneyStop({
+    script: ctx.script,
+    reason: 'command',
+    exitCode: 1,
+    trapped: '6 1',
+    trace: [
+      { line: 6, text: 'bun verify kettle boil' },
+      { line: 6, text: 'grep -F steam' },
+    ],
+    calls: [{ line: 6, envelope: ctx.failedBoil }],
+    output: '',
+  });
+
+  expect(stop.shell).toBe('bun verify kettle boil');
+});
+
 test('it gives a bash test that failed no error, even after a failed call on another line', () => {
   const ctx = setupTest();
 
