@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
-import { constants } from 'node:os';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   WringerError,
@@ -10,7 +9,6 @@ import {
   journeyIDVariable,
   journeyNoDriveVariable,
   journeyTargetVariable,
-  killProcessGroup,
 } from '@wringer/core';
 import type { BuiltinContext, Envelope, RunView } from '@wringer/core';
 import { parseSkillMetadata } from '../lint-command/parse-skill-metadata.ts';
@@ -23,18 +21,22 @@ import type { JourneyCall } from './collect-journey-calls.ts';
 import { parseJourneyTrace } from './parse-journey-trace.ts';
 import { pickEndedSteps } from './pick-ended-steps.ts';
 import type { StepProgress } from './pick-ended-steps.ts';
+import { readCallPayloads } from './read-call-payloads.ts';
 import { renderJourneyScript } from './render-journey-script.ts';
-import type { JourneyFiles } from './render-journey-script.ts';
-import type { JourneyResult, JourneyStop } from './types.ts';
+import { runJourneyScript } from './run-journey-script.ts';
+import type { JourneyResult } from './types.ts';
 
-// The time the runner keeps after it stops the script, to read the log and take the last snapshot.
+// The time the runner keeps after it stops the script, to read the log and take the last snapshot:
+// a quarter of the budget, at least `reserveMinMs` and at most `reserveCapMs`.
 const reserveCapMs = 15_000;
+const reserveMinMs = 1000;
 
 // The scrub that dispatch runs on the result can lengthen a value, so the result keeps clear of
 // the data cap.
 const resultMarginBytes = 1024;
 
 // Runs the journey of a feature file as one bash script, and reads what it did from the run's log.
+// What bash wrote reaches a file only once the run's secrets are scrubbed from it.
 export async function runJourney(
   feature: string,
   ctx: BuiltinContext,
@@ -47,34 +49,78 @@ export async function runJourney(
   const journeyID = `journey-${randomBytes(6).toString('hex')}`;
   const folder = join(buildRunPaths(ctx.stateDir, run.runID).directory, 'journeys', journeyID);
 
-  const files: JourneyFiles & { readonly script: string; readonly output: string } = {
+  const files = {
     script: join(folder, 'script.sh'),
     trace: join(folder, 'trace.log'),
     stop: join(folder, 'stop.txt'),
-    output: join(folder, 'output.log'),
+    stdout: join(folder, 'stdout.log'),
+    stderr: join(folder, 'stderr.log'),
   };
 
   await mkdir(folder, { recursive: true });
   await writeFile(files.script, renderJourneyScript(source.script, files));
 
   const budgetMs = ctx.deadlineAt - ctx.now().getTime();
-  const reserveMs = Math.min(reserveCapMs, Math.floor(budgetMs / 4));
+  const reserveMs = Math.min(reserveCapMs, Math.max(reserveMinMs, Math.floor(budgetMs / 4)));
+  let progress: StepProgress = { ended: 0, line: null, exit: null };
 
-  const exit = await runScript(ctx, {
-    files,
+  // Each numbered step writes one event as it ends.
+  const emitSteps = (next: StepProgress): void => {
+    const ended = pickEndedSteps(source.script.steps, next);
+
+    for (const step of ended) {
+      ctx.emit('journey-step', step);
+    }
+
+    progress = { ...next, ended: progress.ended + ended.length };
+  };
+
+  const exit = await runJourneyScript({
+    scriptPath: files.script,
+    cwd: ctx.session.root,
     env: {
       ...ctx.session.env,
       [journeyIDVariable]: journeyID,
       [journeyTargetVariable]: ctx.targetName,
     },
     stopAtMs: ctx.deadlineAt - reserveMs,
-    script: source.script,
+    nowMs: () => ctx.now().getTime(),
+    onTraceLine: (line) => {
+      emitSteps({ ...progress, line });
+    },
   });
+
+  const trace = ctx.secrets.scrubText(exit.trace);
+  const stderr = ctx.secrets.scrubText(exit.stderr);
+
+  await Promise.all([
+    writeFile(files.trace, trace),
+    writeFile(files.stdout, ctx.secrets.scrubText(exit.stdout)),
+    writeFile(files.stderr, stderr),
+  ]);
 
   const events = await ctx.state.readRunEvents(run.runID);
 
-  const calls = collectJourneyCalls(events, journeyID);
-  const stop = exit.passed ? null : await readStop(files, source.script, exit, calls);
+  const calls = await readCallPayloads(collectJourneyCalls(events, journeyID), (path) =>
+    readFile(join(ctx.session.root, path), 'utf8'),
+  );
+
+  const passed = !exit.timedOut && exit.exitCode === 0;
+
+  const stop = passed
+    ? null
+    : buildJourneyStop({
+        script: source.script,
+        reason: exit.timedOut ? 'timeout' : 'command',
+        exitCode: exit.exitCode,
+        trapped: await readOptionalText(files.stop),
+        trace: parseJourneyTrace(trace),
+        calls,
+        stderr,
+        scriptPath: files.script,
+      });
+
+  emitSteps({ ...progress, exit: { stopLine: stop?.line ?? null } });
 
   const finalSnapshot =
     stop === null ? null : await runFinalSnapshot(ctx, source, calls, journeyID);
@@ -148,127 +194,11 @@ async function readOptionalText(path: string): Promise<string | null> {
   }
 }
 
-interface ScriptRequest {
-  readonly files: JourneyFiles & { readonly script: string; readonly output: string };
-  readonly env: Readonly<Record<string, string | undefined>>;
-  readonly stopAtMs: number;
-  readonly script: JourneyScript;
-}
-
-interface ScriptExit {
-  readonly passed: boolean;
-  readonly reason: JourneyStop['reason'];
-  readonly exitCode: number;
-}
-
-const pollIntervalMs = 250;
-const signalNumbers: Readonly<Record<string, number>> = constants.signals;
-
-// Runs the script in a process group of its own, so a timeout stops each command it started, and
-// writes one event per numbered step as the step ends.
-async function runScript(ctx: BuiltinContext, request: ScriptRequest): Promise<ScriptExit> {
-  const output = await open(request.files.output, 'a');
-
-  const child = Bun.spawn(['bash', request.files.script], {
-    cwd: ctx.session.root,
-    env: { ...request.env },
-    stdin: 'ignore',
-    stdout: output.fd,
-    stderr: output.fd,
-    detached: true,
-  });
-
-  let progress: StepProgress = { ended: 0, line: null, exit: null };
-  let timedOut = false;
-
-  const emitSteps = (next: StepProgress): void => {
-    const ended = pickEndedSteps(request.script.steps, next);
-
-    for (const step of ended) {
-      ctx.emit('journey-step', step);
-    }
-
-    progress = { ...next, ended: progress.ended + ended.length };
-  };
-
-  while (child.exitCode === null && child.signalCode === null) {
-    if (ctx.now().getTime() >= request.stopAtMs) {
-      timedOut = true;
-
-      killProcessGroup(child.pid);
-      break;
-    }
-
-    await Promise.race([child.exited, ctx.wait(pollIntervalMs)]);
-
-    const traceText = await readTraceText(request.files.trace);
-
-    const trace = parseJourneyTrace(traceText);
-
-    emitSteps({ ...progress, line: trace.at(-1)?.line ?? null });
-  }
-
-  await child.exited;
-
-  const exitCode = child.exitCode ?? 128 + (signalNumbers[child.signalCode ?? 'SIGKILL'] ?? 9);
-
-  // A command the script left running in the background would outlive the journey.
-  killProcessGroup(child.pid);
-
-  await output.close();
-
-  const passed = !timedOut && exitCode === 0;
-  const stopLine = passed ? null : await readStopLine(request, timedOut);
-
-  emitSteps({ ...progress, exit: { stopLine } });
-
-  return { passed, reason: timedOut ? 'timeout' : 'command', exitCode };
-}
-
-async function readTraceText(path: string): Promise<string> {
-  const text = await readOptionalText(path);
-
-  return text ?? '';
-}
-
-async function readStopLine(request: ScriptRequest, timedOut: boolean): Promise<number> {
-  const stop = await readStop(
-    request.files,
-    request.script,
-    { passed: false, reason: timedOut ? 'timeout' : 'command', exitCode: 1 },
-    [],
-  );
-
-  return stop.line;
-}
-
-async function readStop(
-  files: JourneyFiles & { readonly output: string },
-  script: JourneyScript,
-  exit: ScriptExit,
-  calls: readonly JourneyCall[],
-): Promise<JourneyStop> {
-  const [trapped, traceText, output] = await Promise.all([
-    readOptionalText(files.stop),
-    readTraceText(files.trace),
-    readTraceText(files.output),
-  ]);
-
-  return buildJourneyStop({
-    script,
-    reason: exit.reason,
-    exitCode: exit.exitCode,
-    trapped,
-    trace: parseJourneyTrace(traceText),
-    calls,
-    output,
-  });
-}
-
 const finalSnapshotMinMs = 3000;
 
 // After a stop on a browser call, one snapshot shows the page as the failure left it. It runs as
-// the journey's calls do, under an ID of its own, so it never counts among the journey's commands.
+// the journey's calls do, under an ID of its own, so it never counts among the journey's commands,
+// and it counts as no drive.
 async function runFinalSnapshot(
   ctx: BuiltinContext,
   source: JourneySource,
