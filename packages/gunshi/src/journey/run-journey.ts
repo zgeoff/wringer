@@ -225,7 +225,7 @@ async function runFinalSnapshot(
       env: {
         ...ctx.session.env,
         [journeyIDVariable]: snapshotID,
-        [journeyNoDriveVariable]: '1',
+        [journeyNoDriveVariable]: snapshotID,
         [journeyTargetVariable]: ctx.targetName,
       },
       stdin: 'ignore',

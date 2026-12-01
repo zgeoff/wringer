@@ -320,7 +320,7 @@ test('it counts no drive for a call that `journey run` makes after its script', 
   await ctx.run('local', ['doctor']);
 
   const listed = await ctx.runWithEnv(
-    { WRINGER_JOURNEY: 'journey-7c1e-final', WRINGER_JOURNEY_NO_DRIVE: '1' },
+    { WRINGER_JOURNEY: 'journey-7c1e-final', WRINGER_JOURNEY_NO_DRIVE: 'journey-7c1e-final' },
     'local',
     ['notes', 'list'],
   );
@@ -328,6 +328,24 @@ test('it counts no drive for a call that `journey run` makes after its script', 
   const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
 
   expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: false });
+});
+
+test.each([
+  ['with no journey', { WRINGER_JOURNEY_NO_DRIVE: '1' }],
+  [
+    'of another journey',
+    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_JOURNEY_NO_DRIVE: 'journey-7c1e-final' },
+  ],
+])('it counts a drive for a call that inherits the no-drive mark %s', async (_case, env) => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const listed = await ctx.runWithEnv(env, 'local', ['notes', 'list']);
+  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
+
+  expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: true });
 });
 
 test("it runs a journey script's call with no --target on the journey's target", async () => {

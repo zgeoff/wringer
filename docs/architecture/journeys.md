@@ -56,9 +56,10 @@ journey's call that fails before dispatch, such as on a flag the parser rejects,
 envelope with the tag to the run of the journey's target too. The runner reads the journey's calls
 from the run log by its ID, so the script needs no second channel back to the runner.
 
-`journey run`, `judge`, and the snapshot the runner takes after a stop, which sets
-`WRINGER_JOURNEY_NO_DRIVE=1`, count as no drive for `done`. Each CLI call of the script counts as it
-would if the agent ran it.
+`journey run`, `judge`, and the snapshot the runner takes after a stop count as no drive for `done`.
+The runner sets `WRINGER_JOURNEY_NO_DRIVE` on the snapshot to the snapshot's own journey ID, and a
+call counts as no drive only when the two match. Each CLI call of the script counts as it would if
+the agent ran it.
 
 ## The result
 
