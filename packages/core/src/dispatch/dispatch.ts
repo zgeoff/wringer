@@ -55,7 +55,7 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 import type { DriveReason } from './pick-command-plan.ts';
 import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
-import { pickJourneyTag } from './pick-journey-tag.ts';
+import { journeyNoDriveVariable, pickJourneyTag } from './pick-journey-tag.ts';
 import { probeFingerprintChanged } from './probe-fingerprint-changed.ts';
 import { readBoundRun } from './read-bound-run.ts';
 import { readCommandContext } from './read-command-context.ts';
@@ -313,7 +313,8 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     needsDoctor: needs.needsDoctor,
     isRepoCommand: request.command.kind === 'repo',
     isFeatureCommand: isFeatureCommand(request.wringer.features, context.feature, info.path),
-    countsAsDrive: info.countsAsDrive !== false,
+    countsAsDrive:
+      info.countsAsDrive !== false && request.session.env[journeyNoDriveVariable] !== '1',
     run: context.run,
     targetName: context.targetName,
     mode: context.target.mode,
