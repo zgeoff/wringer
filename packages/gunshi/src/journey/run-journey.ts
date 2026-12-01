@@ -25,7 +25,7 @@ import { renderJourneyScript } from './render-journey-script.ts';
 import type { JourneyFiles } from './render-journey-script.ts';
 import type { JourneyResult, JourneyStop } from './types.ts';
 
-export const journeyTargetVariable = 'WRINGER_TARGET';
+const journeyTargetVariable = 'WRINGER_TARGET';
 
 // The time the runner keeps after it stops the script, to read the log and take the last snapshot.
 const reserveCapMs = 15_000;

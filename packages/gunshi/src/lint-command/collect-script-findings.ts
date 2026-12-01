@@ -8,7 +8,7 @@ export type CallWord =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'variable'; readonly text: string };
 
-export interface ScriptCall {
+interface ScriptCall {
   readonly line: number;
 
   // The call as the file writes it, from the CLI's first word on.
@@ -18,7 +18,7 @@ export interface ScriptCall {
   readonly words: readonly CallWord[];
 }
 
-export interface ScriptFinding {
+interface ScriptFinding {
   readonly line: number;
   readonly problem: string;
 }
@@ -82,10 +82,9 @@ export function collectScriptFindings(script: string, cliWords: readonly string[
 function makeLineFinder(text: string): (pos: number) => number {
   const starts = [0];
 
-  for (const [index, character] of [...text].entries()) {
-    if (character === '\n') {
-      starts.push(index + 1);
-    }
+  // unbash gives string indices, so scan by index, never by code point.
+  for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n', index + 1)) {
+    starts.push(index + 1);
   }
 
   return (pos) => starts.findLastIndex((start) => start <= pos) + 1;
