@@ -50,9 +50,20 @@ test('it reports the match position and the screen of a wait', async () => {
 
   expect(result.envelope.data).toMatchObject({
     session: 'echo-1',
-    match: { row: 3, col: 0 },
+    match: { row: 3, col: 0, text: 'ready' },
     screen: { cols: 60, rows: 12 },
   });
+});
+
+test('it reports the whole text a regex wait matched', async () => {
+  const ctx = await setupTest();
+
+  await ctx.start('local');
+  await ctx.run('local', ['terminal', 'start'], { program: 'echo' });
+
+  const result = await ctx.run('local', ['terminal', 'wait'], { regex: 're[a-z]+' });
+
+  expect(result.envelope.data).toMatchObject({ match: { row: 3, col: 0, text: 'ready' } });
 });
 
 test('it fails a wait that finds no match with check-failed and the last screen', async () => {
