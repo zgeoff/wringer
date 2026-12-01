@@ -1,6 +1,7 @@
 # Journey runner
 
-- **Status:** draft
+- **Status:** agreed
+- **Decision records:** [0002](../decisions/0002-a-journey-is-a-bash-script.md)
 
 This doc uses the words the [terms](../reference/terms.md) page defines: registry, target, command,
 action, feature, journey, run, doctor, verdict, evidence and report.
@@ -96,6 +97,9 @@ CODE=$(bun verify terminal wait --regex '[A-Z0-9]{5}-[A-Z0-9]{5}' --get 'match.t
   value. An object matches when each of its keys matches the same key of the data, which may hold
   more keys. An array matches an array of the same length whose elements match in order. Any other
   value matches an equal value of the same JSON type: `1` never matches `"1"`.
+- When `--expect-data` fails, its error lists each key path or array position that differs, such as
+  `rows[1].private`, with the expected and the actual value, and nothing that matched. An array of
+  the wrong length names the expected and the actual length.
 - `judge <text>` is a built-in command. It needs a run, and its `data` is the text and the evidence
   of the last command in the run log with evidence.
 - `browser reset`, the repeatable `--until-text` and `--until-no-text`, `--until-url` and
@@ -219,16 +223,18 @@ interface JourneyStop {
 
 ### Lint
 
-`lint` builds each journey's script as the runner does, and reports each failure with the file and
-the line:
+`lint` builds each journey's script as the runner does, parses it with `unbash`, a bash parser in
+JavaScript, and walks the syntax tree. It reports each failure with the file and the line:
 
-- `bash -n` fails on the script;
-- a CLI call fails the parser or its command's schema. `lint` finds each call wherever it sits, such
-  as in `$(…)`, after `||` or in a pipeline. A word that is one variable, such as `"$PRIVATE_ID"`,
-  passes the value checks of the flag it fills;
+- `unbash` fails to parse the script, or `bash -n` fails on it;
+- a CLI call fails the parser or its command's schema. `lint` finds each call as a command node of
+  the tree, wherever it sits: in `$(…)`, after `||` or `&&`, in a pipeline, a heredoc or a continued
+  line. A word that is one quoted variable, such as `"$PRIVATE_ID"`, passes the value checks of the
+  flag it fills;
 - a CLI call runs `up`, `down`, `attach`, `detach`, `done`, `publish` or `journey`, or sets the
   target with `use --target` or the global `--target`;
-- a line turns off the stop at the first failure, such as `set +e`;
+- a line turns off the stop at the first failure: `set +e`, or an or-list whose left side holds a
+  CLI call and whose right side is `true` or `:`, such as `bun verify … || true`;
 - a `local` or `export` line assigns a command's output, which hides the command's failure;
 - a `--get` path or an `--expect-data` value fails to parse.
 
@@ -236,6 +242,7 @@ the line:
 
 - **A journey is a bash script.** The same lines run by hand and in the runner, and bash already
   gives variables, tests and loops, so wringer adds no language of its own.
+  [0002](../decisions/0002-a-journey-is-a-bash-script.md)
 - **`--expect-data` stays beside `--get`.** In the host's 47 journeys, 69 of the 210 data checks
   compare two or more values, 192 values in all. One `--expect-data` checks each of them in one
   command, and `--get` would need a command or a variable per value. `--get` takes the captures and
