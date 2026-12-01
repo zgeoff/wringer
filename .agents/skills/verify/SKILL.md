@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, run a feature journey, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:ad08498bb056'
+  wringer-template: 'sha256:c6dc7fffa351'
   wringer-command: bun verify
 ---
 
@@ -50,8 +50,8 @@ Read a feature's file before you run its journey.
 
 1. Run `bun verify report`. A feature in `data.report.features` shows `changed: true` when a file
    that matches its `paths` or a `.shared` glob differs from the default branch. The
-   [registry](#edit-the-skill-and-the-registry) gives each feature its `paths`, the file globs it
-   owns, and lists the `.shared` globs, which mark every feature changed.
+   [registry](#edit-the-skill-and-the-registry) holds each feature's `paths`, the file globs it
+   owns, and the `.shared` globs, which mark every feature changed.
 2. Run `bun verify use --target local`, `bun verify up` and `bun verify doctor`. Expect: `doctor`
    returns `data.passed: true`. `up` starts a run, which lasts until `down`. Run every journey on
    `local`: each one writes, and the read-only `demo` target refuses writes. `use` saves the target
@@ -62,9 +62,9 @@ Read a feature's file before you run its journey.
 4. Judge the result's `data` in one turn, then act on it:
    - Open each file in the `evidence` of each `data.judge` item, and decide whether its `text`
      holds. Compare the app, and the page in `data.final`, with `data.endState`.
-   - When `journey run` failed with `check-failed`, read `data.stop`: `line` and `shell` give the
-     command that stopped the journey, `error` and `data` what it returned, and `expect` the prose
-     of its step.
+   - When `journey run` failed with `check-failed`, read `data.stop`: the command that stopped the
+     journey is at `line` and `shell`, what it returned is in `error` and `data`, and the prose of
+     its step is in `expect`.
    - When the journey passed, each judge item holds and the end state matches, go on to step 5.
    - When your change broke the feature, fix the package, run `bun verify up --restart` and
      `bun verify doctor`, and run `journey run` again.
@@ -74,7 +74,7 @@ Read a feature's file before you run its journey.
      your reply with the end state you expected and the `data` you got.
 5. Once the end state matches in step 4, run `bun verify done`. Expect: `ok: true`. `done` never
    reads the end state. It fails with `check-failed` until a journey command succeeds, and while the
-   feature's last `journey run` on the run failed.
+   feature's last `journey run` in this run failed.
 6. Repeat steps 3 to 5 for each changed feature. An edit to a file that matches a feature's `paths`
    after `done` makes its verdict `stale`: run `bun verify up --restart` and `bun verify doctor`,
    then repeat steps 3 to 5 for it.
@@ -114,8 +114,8 @@ passed. The line holds:
 
 `--brief` leaves out `error.hint`. Run the command again without `--brief` to read the hint.
 
-- `check-failed`: when `journey run` or `done` failed, do what step 4 of
-  [Check a change](#check-a-change) says. Else read the files the envelope lists in `evidence`.
+- `check-failed`: when `journey run` or `done` failed, follow step 4 of
+  [Check a change](#check-a-change). Else read the files in the envelope's `evidence`.
 - `usage`: fix the command; `--help` shows its flags.
 - `read-only`: leave the write undone, skip `done`, and list the write in your reply.
 - `doctor-required` or `not-running`: run the commands in `error.hint`, then the journey.
