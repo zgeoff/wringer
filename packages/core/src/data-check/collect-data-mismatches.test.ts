@@ -20,7 +20,7 @@ test.each<{ name: string; expected: unknown; actual: unknown }>([
   { name: 'an empty object against any object', expected: {}, actual: { replies: 4 } },
   { name: 'an empty array against an empty array', expected: [], actual: [] },
 ])('#collectDataMismatches finds nothing for $name', (row) => {
-  expect(collectDataMismatches(row.expected, row.actual)).toStrictEqual([]);
+  expect(collectDataMismatches(row.expected, row.actual, (text) => text)).toStrictEqual([]);
 });
 
 test.each<{ name: string; expected: unknown; actual: unknown; mismatches: string[] }>([
@@ -85,11 +85,30 @@ test.each<{ name: string; expected: unknown; actual: unknown; mismatches: string
     mismatches: ['replies: expected 1, got 2', 'unread: expected 0, got 3'],
   },
 ])('#collectDataMismatches lists $mismatches for $name', (row) => {
-  expect(collectDataMismatches(row.expected, row.actual)).toStrictEqual(row.mismatches);
+  expect(collectDataMismatches(row.expected, row.actual, (text) => text)).toStrictEqual(
+    row.mismatches,
+  );
 });
 
 test('#collectDataMismatches cuts a long actual value to 120 characters', () => {
-  const [mismatch] = collectDataMismatches({ body: 'short' }, { body: 'x'.repeat(500) });
+  const [mismatch] = collectDataMismatches(
+    { body: 'short' },
+    { body: 'x'.repeat(500) },
+    (text) => text,
+  );
 
   expect(mismatch).toBe(`body: expected "short", got "${'x'.repeat(118)}…`);
+});
+
+test('#collectDataMismatches scrubs a value before it cuts it, so no part of a secret is left', () => {
+  const secret = 'planted-long-shop-token';
+  const scrubText = (text: string) => text.replaceAll(secret, '[redacted:SHOP_TOKEN]');
+
+  const [mismatch] = collectDataMismatches(
+    { body: `${'x'.repeat(115)}${secret}` },
+    { body: 'short' },
+    scrubText,
+  );
+
+  expect(mismatch).toBe(`body: expected "${'x'.repeat(115)}[re…, got "short"`);
 });

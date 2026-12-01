@@ -601,3 +601,16 @@ test('it answers --expect-data that is not JSON with a usage envelope and exit c
     code: ctx.parseEnvelope(result.stdout).error?.code,
   }).toStrictEqual({ exitCode: 2, code: 'usage' });
 });
+
+test.each([
+  { flag: '--get', value: 'synthetic-run-only-secret' },
+  { flag: '--expect-data', value: 'syntheticrunonlysecret' },
+])('it never quotes a $flag value that fails to parse', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', row.flag, row.value]);
+
+  expect({
+    exitCode: result.exitCode,
+    quoted: `${result.stdout}${result.stderr}`.includes(row.value),
+  }).toStrictEqual({ exitCode: 2, quoted: false });
+});

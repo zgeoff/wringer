@@ -4,53 +4,87 @@ import type { DataPath } from './parse-data-path.ts';
 
 // An object matches when each of its keys matches the same key of the actual object, which may hold
 // more keys. An array matches an array of the same length, element by element. Any other value
-// matches an equal value of the same JSON type.
-export function collectDataMismatches(expected: unknown, actual: unknown): string[] {
-  return collectMismatchesAt(expected, actual, []);
+// matches an equal value of the same JSON type. Scrub before the cut, or a cut secret slips by.
+export function collectDataMismatches(
+  expected: unknown,
+  actual: unknown,
+  scrubText: (text: string) => string,
+): string[] {
+  return collectMismatchesAt({ expected, actual, path: [], scrubText });
 }
 
-function collectMismatchesAt(expected: unknown, actual: unknown, path: DataPath): string[] {
+interface MismatchSearch {
+  readonly expected: unknown;
+  readonly actual: unknown;
+  readonly path: DataPath;
+  readonly scrubText: (text: string) => string;
+}
+
+function collectMismatchesAt(search: MismatchSearch): string[] {
+  const expected = search.expected;
+  const actual = search.actual;
+  const path = search.path;
+
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual)) {
-      return [formatMismatch(path, expected, actual)];
+      return [formatMismatch(search)];
     }
 
     if (actual.length !== expected.length) {
-      return [`${formatDataPath(path)}: expected ${expected.length} items, got ${actual.length}`];
+      return [`${formatPath(search)}: expected ${expected.length} items, got ${actual.length}`];
     }
 
     return expected.flatMap((item: unknown, index) =>
-      collectMismatchesAt(item, actual[index], [...path, index]),
+      collectMismatchesAt({
+        ...search,
+        expected: item,
+        actual: actual[index],
+        path: [...path, index],
+      }),
     );
   }
 
   if (isDataRecord(expected)) {
     if (!isDataRecord(actual)) {
-      return [formatMismatch(path, expected, actual)];
+      return [formatMismatch(search)];
     }
 
     return Object.entries(expected).flatMap(([key, value]) => {
       const actualValue = Object.hasOwn(actual, key) ? actual[key] : undefined;
 
-      return collectMismatchesAt(value, actualValue, [...path, key]);
+      return collectMismatchesAt({
+        ...search,
+        expected: value,
+        actual: actualValue,
+        path: [...path, key],
+      });
     });
   }
 
-  return expected === actual ? [] : [formatMismatch(path, expected, actual)];
+  return expected === actual ? [] : [formatMismatch(search)];
 }
 
-function formatMismatch(path: DataPath, expected: unknown, actual: unknown): string {
-  return `${formatDataPath(path)}: expected ${formatDataValue(expected)}, got ${formatDataValue(actual)}`;
+function formatMismatch(search: MismatchSearch): string {
+  const expected = formatValue(search.expected, search.scrubText);
+  const actual = formatValue(search.actual, search.scrubText);
+
+  return `${formatPath(search)}: expected ${expected}, got ${actual}`;
 }
 
-const valueTextLimit = 120;
-
-function formatDataValue(value: unknown): string {
+function formatValue(value: unknown, scrubText: (text: string) => string): string {
   if (value === undefined) {
     return 'nothing';
   }
 
-  const text = JSON.stringify(value);
+  return cutText(scrubText(JSON.stringify(value)));
+}
 
-  return text.length > valueTextLimit ? `${text.slice(0, valueTextLimit - 1)}…` : text;
+const textLimit = 120;
+
+function cutText(text: string): string {
+  return text.length > textLimit ? `${text.slice(0, textLimit - 1)}…` : text;
+}
+
+function formatPath(search: MismatchSearch): string {
+  return cutText(search.scrubText(formatDataPath(search.path)));
 }

@@ -172,7 +172,7 @@ async function setupTest() {
     runWithChecks: (
       path: readonly string[],
       args: unknown,
-      checks: Pick<Session, 'expectData' | 'get'>,
+      checks: Partial<Pick<Session, 'expectData' | 'get' | 'env'>>,
     ) => shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', ...checks }),
     runAsFeature: (feature: string, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', feature }),
@@ -1247,4 +1247,30 @@ test('it gives no value for a command with no --get path', async () => {
   const result = await ctx.run('local', ['echo-runless'], { text: 'teapot' });
 
   expect(result.got).toBeNull();
+});
+
+test('it keeps every part of a secret out of a mismatch that a long value cuts', async () => {
+  const ctx = await setupTest();
+
+  const token = 'synthetic-long-secret';
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { env: { GITHUB_TOKEN: token }, expectData: { value: { text: `${'x'.repeat(115)}${token}` } } },
+  );
+
+  expect(result.envelope.error?.message).not.toContain(`${'x'.repeat(115)}syn`);
+});
+
+test('it fails a --get path whose key the scrubber renames, and prints no value', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { env: { GITHUB_TOKEN: 'text' }, get: ['text'] },
+  );
+
+  expect({ exitCode: result.exitCode, got: result.got }).toStrictEqual({ exitCode: 1, got: null });
 });

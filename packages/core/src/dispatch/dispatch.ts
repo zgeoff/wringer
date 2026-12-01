@@ -1,11 +1,8 @@
 import { join } from 'node:path';
 import { match } from 'ts-pattern';
-import { buildChangeFactsRequest } from '../change-facts/build-change-request.ts';
-import { readChangeFacts } from '../change-facts/read-change-facts.ts';
-import { readDefaultBase } from '../change-facts/read-default-base.ts';
 import { readHeadSHA } from '../change-facts/read-head-sha.ts';
-import { findDataCheckFailure } from '../data-check/find-data-check-failure.ts';
-import { findDataValue } from '../data-check/find-data-value.ts';
+import { findExpectDataRefusal } from '../data-check/find-expect-data-refusal.ts';
+import { pickDataCheckOutcome } from '../data-check/pick-data-check-outcome.ts';
 import { buildEnvelope } from '../envelope/build-envelope.ts';
 import { capData } from '../envelope/cap-data.ts';
 import { envelopeVersion } from '../envelope/envelope-version.ts';
@@ -58,6 +55,7 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 import type { DriveReason } from './pick-command-plan.ts';
 import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
+import { probeFingerprintChanged } from './probe-fingerprint-changed.ts';
 import { readBoundRun } from './read-bound-run.ts';
 import { readCommandContext } from './read-command-context.ts';
 import type { CommandContext } from './read-command-context.ts';
@@ -78,6 +76,7 @@ export interface DispatchResult {
 
 interface CommandOutcome {
   readonly data: unknown;
+  readonly got: { readonly value: unknown } | null;
 }
 
 // What a command has done so far, filled in as it runs, so a command that fails or misses its
@@ -260,12 +259,7 @@ export async function dispatch(
         });
 
   const answer = settleDispatchAnswer(input, logFailure);
-
-  // Read from the scrubbed data before the cap, so a value of data over the cap is still found.
-  const got =
-    answer.envelope.ok && session.get !== undefined
-      ? { value: findDataValue(payload.data, session.get) }
-      : null;
+  const got = answer.envelope.ok ? (outcome?.got ?? null) : null;
 
   return { ...answer, envelope: scrubEnvelope(answer.envelope, secrets), late, got };
 }
@@ -290,6 +284,16 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
   const info = request.command.info;
   const context = request.context;
 
+  const expectDataRefusal = findExpectDataRefusal({
+    expectDataArgs: info.expectDataArgs ?? [],
+    rawArgs: request.rawArgs,
+    hasExpectData: request.session.expectData !== undefined,
+  });
+
+  if (expectDataRefusal !== null) {
+    throw expectDataRefusal;
+  }
+
   const needs = pickCommandNeeds({
     isBuiltin: request.command.kind === 'builtin',
     needsRun: info.needsRun,
@@ -299,14 +303,16 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
   });
 
   const fingerprintChanged = needs.readsFingerprint
-    ? await probeFingerprintChanged(request)
+    ? await probeFingerprintChanged(request.wringer, request.session, request.context.run)
     : false;
 
   const plan = pickCommandPlan({
     needsRun: needs.needsRun,
     needsDoctor: needs.needsDoctor,
     isRepoCommand: request.command.kind === 'repo',
-    isFeatureCommand: isFeatureCommand(request.wringer.features, context.feature, info.path),
+    isFeatureCommand:
+      info.countsAsDrive !== false &&
+      isFeatureCommand(request.wringer.features, context.feature, info.path),
     run: context.run,
     targetName: context.targetName,
     mode: context.target.mode,
@@ -369,24 +375,13 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     });
   }
 
-  const checkFailure = findDataCheckFailure(output.data, request.session);
+  const checked = pickDataCheckOutcome(output.data, request.session, request.secrets);
 
-  if (checkFailure !== null) {
-    throw checkFailure;
+  if (checked.failure !== null) {
+    throw checked.failure;
   }
 
-  return { data: output.data };
-}
-
-async function probeFingerprintChanged(request: CommandRequest): Promise<boolean> {
-  const base = await readDefaultBase(request.session.repoHost, request.session.root);
-
-  const facts = await readChangeFacts(
-    request.session.repoHost,
-    buildChangeFactsRequest(request.wringer, request.session.root, base),
-  );
-
-  return facts.fingerprint !== request.context.run?.fingerprint;
+  return { data: output.data, got: checked.got };
 }
 
 function openCommandDrive(

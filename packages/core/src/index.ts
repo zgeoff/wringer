@@ -152,6 +152,7 @@ export type { PrefixLayer, SSHOptions } from './host/ssh.ts';
 export { supervisorCommandName } from './supervisor/supervisor-request.ts';
 export type * from './feature-definition.ts';
 export type * from './types.ts';
+export type * from './repo-host/pull-request-host.ts';
 export { createNodePullRequestHost } from './repo-host/create-node-pull-request-host.ts';
 export { createNodeRepoHost } from './repo-host/create-node-repo-host.ts';
 export { scrubFailure } from './secrets/scrub-envelope.ts';

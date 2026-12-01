@@ -6,6 +6,7 @@ export type DataPath = readonly (string | number)[];
 const partPattern = /^(?<key>[A-Za-z_][A-Za-z0-9_]*)(?:\[(?<index>\d+)\])?$/u;
 
 // A `--get` path is `<key>` or `<key>[<index>]` parts joined by dots, such as `rows[0].short_id`.
+// The error never quotes the text, which may hold a secret that no scrubber knows yet.
 export function parseDataPath(text: string): DataPath | WringerError {
   const parts: (string | number)[] = [];
 
@@ -16,7 +17,7 @@ export function parseDataPath(text: string): DataPath | WringerError {
 
     if (key === undefined) {
       return new WringerError('usage', {
-        message: `\`--get ${text}\` is not a path into the data.`,
+        message: 'The `--get` value is not a path into the data.',
         hint: 'Join keys with dots, each with an optional index, such as `rows[0].short_id`.',
       });
     }

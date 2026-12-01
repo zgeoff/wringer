@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { decideGuard } from '../dispatch/decide-guard.ts';
 import { evidenceSchema } from '../envelope/envelope.ts';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
 import type { RegisteredCommand } from '../types.ts';
@@ -13,7 +14,7 @@ const judgeDataSchema = z.strictObject({
 });
 
 // Hands the agent a claim to judge, beside the evidence of the run's last command that kept any.
-// It reads the run's log and drives nothing, so it never counts toward `done`.
+// It checks for a run itself, so dispatch opens no driver for it, and it never counts as a drive.
 export function buildJudgeCommand(): RegisteredCommand {
   return buildBuiltinCommand({
     path: ['judge'],
@@ -23,12 +24,22 @@ export function buildJudgeCommand(): RegisteredCommand {
     positionals: ['text'],
     data: judgeDataSchema,
     effect: 'read',
-    needsRun: true,
+    needsRun: false,
     needsDoctor: false,
     touchesTarget: false,
+    countsAsDrive: false,
     run: async (args, ctx) => {
-      if (ctx.run === undefined) {
-        throw new WringerError('not-running', { message: 'The target has no running run.' });
+      const refusal = decideGuard({
+        needsRun: true,
+        needsDoctor: false,
+        run: ctx.run,
+        targetName: ctx.targetName,
+        mode: ctx.target.mode,
+        fingerprintChanged: false,
+      });
+
+      if (refusal !== null || ctx.run === undefined) {
+        throw refusal ?? new WringerError('not-running');
       }
 
       const events = await ctx.state.readRunEvents(ctx.run.runID);
