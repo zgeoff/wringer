@@ -1,6 +1,6 @@
 import { WringerError } from '@wringer/core';
 import type { ServiceInstance } from '@wringer/core';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { createActor } from 'xstate';
 import { findSnapshotElement } from '../find-snapshot-element.ts';
 import { createBrowserPageMachine } from './create-browser-page-machine.ts';
@@ -241,12 +241,13 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
         }),
 
       // The page queue runs it, so no other command acts on a tab it closes. An empty snapshot drops
-      // the refs of the old page.
+      // the refs of the old page. A reset that its cancel overtook keeps the old tabs.
       reset: (_args, signal) =>
         runPageAction(signal, async (tabSet) => {
           const fresh = await browser.newContext();
+          const old = await tabSet.reset(fresh, signal);
 
-          await tabSet.reset(fresh);
+          void closeOldContext(old, options.reportError);
 
           return { data: await readPageState(tabSet.getActive()), snapshot: '' };
         }),
@@ -311,4 +312,16 @@ function requireOpenPage(tabSet: TabSet): Page {
   }
 
   return page;
+}
+
+// The tab set has moved on, so a cancel that lands now finds only the new context's tab.
+async function closeOldContext(
+  old: BrowserContext,
+  reportError: (message: string) => void,
+): Promise<void> {
+  try {
+    await old.close();
+  } catch (error) {
+    reportError(`The browser could not close the context that a reset replaced: ${String(error)}`);
+  }
 }

@@ -1,3 +1,4 @@
+import { WringerError } from '@wringer/core';
 import type { BrowserContext, Download, Page } from 'playwright-core';
 import type { DownloadInfo } from './types.ts';
 
@@ -35,8 +36,9 @@ export interface TabSet {
   // True for a tab that the driver closed to replace it, as against one that closed by itself.
   readonly wasReplaced: (page: Page) => boolean;
 
-  // Closes the context, with every tab, and moves to the fresh context with one blank tab.
-  readonly reset: (fresh: BrowserContext) => Promise<void>;
+  // Opens a blank tab in the fresh context and moves to it, unless the signal has fired by then, and
+  // returns the old context for the caller to close. A cancelled reset closes the fresh context.
+  readonly reset: (fresh: BrowserContext, signal: AbortSignal) => Promise<BrowserContext>;
 }
 
 export async function createTabSet(
@@ -153,9 +155,12 @@ export async function createTabSet(
       active = fresh;
     },
     getReplacedURL: () => replacedURL,
-    reset: async (fresh) => {
-      await context.close();
+    reset: async (fresh, signal) => {
+      const page = await openResetPage(fresh, signal);
 
+      const old = context;
+
+      // Nothing awaits between here and the return, so a cancel cannot land halfway.
       context = fresh;
       pages = [];
       replacing = null;
@@ -163,11 +168,15 @@ export async function createTabSet(
       downloads.length = 0;
 
       downloadWaiters.clear();
+
+      register(page);
+
       context.on('page', register);
 
-      first = await open();
+      first = page;
+      active = page;
 
-      active = first;
+      return old;
     },
     wasReplaced: (page) => replaced.has(page),
     listDownloads: () => downloads,
@@ -211,5 +220,23 @@ async function recordOpener(page: Page, openers: WeakMap<Page, Page>): Promise<v
     }
   } catch {
     // A page with no known opener goes back to a neighbour when it closes.
+  }
+}
+
+async function openResetPage(fresh: BrowserContext, signal: AbortSignal): Promise<Page> {
+  try {
+    const page = await fresh.newPage();
+
+    if (signal.aborted) {
+      throw new WringerError('timeout', {
+        message: 'The reset ran past its deadline, so the browser kept its tabs.',
+      });
+    }
+
+    return page;
+  } catch (error) {
+    await fresh.close();
+
+    throw error;
   }
 }
