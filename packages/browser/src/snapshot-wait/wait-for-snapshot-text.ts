@@ -1,7 +1,7 @@
 import type { Clock } from '@zgeoff/std';
 import type { PageSnapshot } from '../browser.ts';
 import { collectUnmetConditions } from './collect-unmet-conditions.ts';
-import type { SnapshotTextConditions } from './collect-unmet-conditions.ts';
+import type { SnapshotConditions } from './collect-unmet-conditions.ts';
 
 const pollEveryMs = 250;
 const noSnapshotCondition = 'never finished a snapshot';
@@ -10,8 +10,9 @@ const noSnapshotCondition = 'never finished a snapshot';
 // cancelled the page call.
 const deadlineReserveMs = 2000;
 
-export interface SnapshotTextWait extends SnapshotTextConditions {
-  readonly actionTimeoutMs: number;
+export interface SnapshotTextWait extends SnapshotConditions {
+  // How long to wait, within the command's deadline.
+  readonly waitMs: number;
 }
 
 export interface SnapshotTextWaitDependencies {
@@ -31,9 +32,8 @@ export type SnapshotTextWaitOutcome =
       readonly unmet: readonly string[];
     };
 
-// Takes a snapshot at once, then again every 250 ms, until one holds the first text and lacks the
-// second. A snapshot that stalls ends the wait like the time running out does, with the last
-// snapshot that finished.
+// Takes a snapshot at once, then again every 250 ms, until one meets every condition. A snapshot
+// that stalls ends the wait like the time running out does, with the last snapshot that finished.
 export async function waitForSnapshotText(
   request: SnapshotTextWait,
   dependencies: SnapshotTextWaitDependencies,
@@ -42,14 +42,13 @@ export async function waitForSnapshotText(
 
   const readBudgetMs = (): number =>
     Math.min(
-      request.actionTimeoutMs - (startLeftMs - dependencies.timeLeftMs()),
+      request.waitMs - (startLeftMs - dependencies.timeLeftMs()),
       dependencies.timeLeftMs() - deadlineReserveMs,
     );
 
   let last = await raceSnapshot(dependencies, readBudgetMs());
 
-  let unmet =
-    last === null ? [noSnapshotCondition] : collectUnmetConditions(last.snapshot, request);
+  let unmet = last === null ? [noSnapshotCondition] : collectUnmetConditions(last, request);
 
   while (last !== null && unmet.length > 0) {
     const budgetMs = readBudgetMs();
@@ -69,7 +68,7 @@ export async function waitForSnapshotText(
     }
 
     last = next;
-    unmet = collectUnmetConditions(next.snapshot, request);
+    unmet = collectUnmetConditions(next, request);
   }
 
   if (last !== null && unmet.length === 0) {

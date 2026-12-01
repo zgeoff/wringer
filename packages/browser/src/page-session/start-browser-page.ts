@@ -239,6 +239,17 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
             await page.close();
           });
         }),
+
+      // The page queue runs it, so no other command acts on a tab it closes. An empty snapshot drops
+      // the refs of the old page.
+      reset: (_args, signal) =>
+        runPageAction(signal, async (tabSet) => {
+          const fresh = await browser.newContext();
+
+          await tabSet.reset(fresh);
+
+          return { data: await readPageState(tabSet.getActive()), snapshot: '' };
+        }),
       activeURL: () => Promise.resolve({ url: tabs.getActive().url() }),
       status: () => Promise.resolve({ connected: browser.isConnected() }),
     }),

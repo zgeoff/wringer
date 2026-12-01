@@ -1,6 +1,6 @@
 import type { PageSnapshot } from '../browser.ts';
 import { buildSnapshotWaitError } from './build-snapshot-wait-error.ts';
-import type { SnapshotTextConditions } from './collect-unmet-conditions.ts';
+import type { SnapshotConditions } from './collect-unmet-conditions.ts';
 import { waitForSnapshotText } from './wait-for-snapshot-text.ts';
 import type { SnapshotTextWaitDependencies } from './wait-for-snapshot-text.ts';
 
@@ -9,13 +9,18 @@ export interface SnapshotReadDependencies extends SnapshotTextWaitDependencies {
   readonly writeSnapshot: (text: string) => Promise<void>;
 }
 
-// Keeps the snapshot it returns as evidence once. With a text to wait for, a timeout keeps the last
-// finished snapshot, if any, and fails.
+export interface SnapshotRead extends SnapshotConditions {
+  // How long to wait for the conditions, in place of the action timeout.
+  readonly timeoutMs?: number | undefined;
+}
+
+// Keeps the snapshot it returns as evidence once. With a condition to wait for, a timeout keeps the
+// last finished snapshot, if any, and fails.
 export async function readSnapshot(
-  request: SnapshotTextConditions,
+  request: SnapshotRead,
   dependencies: SnapshotReadDependencies,
 ): Promise<PageSnapshot> {
-  if (request.untilText === undefined && request.untilNoText === undefined) {
+  if (!hasCondition(request)) {
     const snapshot = await dependencies.takeSnapshot();
 
     await dependencies.writeSnapshot(snapshot.snapshot);
@@ -24,7 +29,7 @@ export async function readSnapshot(
   }
 
   const outcome = await waitForSnapshotText(
-    { ...request, actionTimeoutMs: dependencies.actionTimeoutMs },
+    { ...request, waitMs: request.timeoutMs ?? dependencies.actionTimeoutMs },
     dependencies,
   );
 
@@ -39,4 +44,12 @@ export async function readSnapshot(
   await dependencies.writeSnapshot(outcome.snapshot.snapshot);
 
   return outcome.snapshot;
+}
+
+function hasCondition(request: SnapshotConditions): boolean {
+  return (
+    (request.untilText?.length ?? 0) > 0 ||
+    (request.untilNoText?.length ?? 0) > 0 ||
+    request.untilURL !== undefined
+  );
 }

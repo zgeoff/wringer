@@ -24,8 +24,14 @@ const adminEnablingPage = `<!doctype html>
 // A page that says Saving, and says Saved instead after a moment.
 const changingPage = `<!doctype html>
 <title>Changing</title>
+<h1>Order 12</h1>
 <p id="state">Saving</p>
-<script>setTimeout(() => { document.getElementById('state').textContent = 'Saved'; }, 600);</script>`;
+<script>
+setTimeout(() => {
+  document.getElementById('state').textContent = 'Saved';
+  history.replaceState(null, '', '/changing?saved=1');
+}, 600);
+</script>`;
 
 const closingPage = `<!doctype html>
 <title>Closing</title>
