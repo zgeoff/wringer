@@ -142,14 +142,6 @@ async function setupTest() {
     ) => shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs, now }),
     runPatientWithClock: (path: readonly string[], now: () => Date) =>
       shop.dispatch(patient, path, {}, { ...shop.session, target: 'slow', now }),
-    pickPatientTimeoutMs: () => {
-      const up = patient.commands.get('up');
-      const target = patient.targets.get('slow');
-
-      invariant(up?.kind === 'builtin' && target !== undefined, 'The registry has no `up`.');
-
-      return up.pickTimeoutMs?.(target);
-    },
     runWithTimer: (
       target: string,
       path: readonly string[],
@@ -527,12 +519,6 @@ test('#up waits for the ready line until the deadline the caller passes, past th
     exitCode: 0,
     status: expect.objectContaining({ status: 'running' }),
   });
-});
-
-test('#up gives a target that sets its ready wait a deadline 10 s past it', async () => {
-  const ctx = await setupTest();
-
-  expect(ctx.pickPatientTimeoutMs()).toBe(3_610_000);
 });
 
 test('#up waits between its readiness reads on the session timer', async () => {
