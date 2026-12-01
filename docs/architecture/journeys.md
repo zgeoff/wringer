@@ -44,9 +44,11 @@ flowchart LR
   as in a function an earlier step defined, fails the current step.
 - `journeyTimeoutMs` in `build-journey-command.ts` sets the default deadline, and the global
   `--timeout-ms` overrides it. The runner waits on the script's exit and its own deadline together.
-  It kills the script's process group a quarter of the time before the outer deadline, at least
-  `reserveMinMs` and at most `reserveCapMs`, so it has time to build the result. The stop then has
-  reason `timeout`, and `done` reads it as a failure.
+  It kills the script's process group a quarter of the time before the outer deadline, at most
+  `reserveCapMs`, so it has time to build the result. The stop then has reason `timeout`, and `done`
+  reads it as a failure. A command that left the process group can hold the pipes open, so the
+  runner stops reading them a second after bash exits, or half that reserve before the deadline when
+  that comes first.
 
 ## The run log
 
