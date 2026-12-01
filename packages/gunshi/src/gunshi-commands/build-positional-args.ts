@@ -1,8 +1,7 @@
-import type { CommandInfo } from '@wringer/core';
+import { parseArgProperties, scalarTypeSchema } from '@wringer/core';
+import type { ArgProperty, CommandInfo, ScalarType } from '@wringer/core';
 import type { ArgSchema } from 'gunshi';
 import type { GunshiArgs } from './build-gunshi-args.ts';
-import { parseArgProperties, scalarTypeSchema } from './parse-arg-properties.ts';
-import type { ArgProperty, ScalarType } from './parse-arg-properties.ts';
 
 // gunshi gives the words that no declared positional takes to this hidden one, so the adapter can
 // refuse them.

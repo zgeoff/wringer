@@ -1,8 +1,7 @@
-import type { CommandInfo } from '@wringer/core';
+import { parseArgProperties, scalarTypeSchema } from '@wringer/core';
+import type { ArgProperty, CommandInfo, ScalarType } from '@wringer/core';
 import type { ArgSchema } from 'gunshi';
 import { keepFlagText } from './keep-flag-text.ts';
-import { parseArgProperties, scalarTypeSchema } from './parse-arg-properties.ts';
-import type { ArgProperty, ScalarType } from './parse-arg-properties.ts';
 
 export type GunshiArgs = Readonly<Record<string, ArgSchema>>;
 

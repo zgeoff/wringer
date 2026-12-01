@@ -1,6 +1,6 @@
-import { findOwnValue } from '@wringer/core';
-import type { CommandInfo } from '@wringer/core';
 import { z } from 'zod';
+import { findOwnValue } from '../find-own-value.ts';
+import type { CommandInfo } from '../types.ts';
 
 export const scalarTypeSchema = z.enum(['string', 'number', 'integer', 'boolean']);
 

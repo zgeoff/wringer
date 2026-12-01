@@ -36,6 +36,8 @@ export { createWringer, defaultStateDir } from './registry/create-wringer.ts';
 export type { WringerBuilder, WringerOptions } from './registry/create-wringer.ts';
 export { defineDriver } from './registry/define-driver.ts';
 export { prepareArgs } from './registry/prepare-args.ts';
+export { parseArgProperties, scalarTypeSchema } from './registry/parse-arg-properties.ts';
+export type { ArgProperty, ScalarType } from './registry/parse-arg-properties.ts';
 export { findOwnValue } from './find-own-value.ts';
 
 export type {
