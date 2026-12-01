@@ -5,9 +5,8 @@ import { chromium } from 'playwright-core';
 import { z } from 'zod';
 import { buildAppURL } from './build-app-url.ts';
 import { callPage } from './call-page.ts';
-import { buildInstallCommand } from './chromium-launch/build-install-command.ts';
 import { makeChromiumLauncher } from './chromium-launch/make-chromium-launcher.ts';
-import { resolvePlaywrightCLI } from './chromium-launch/resolve-playwright-cli.ts';
+import { resolveInstallCommand } from './chromium-launch/resolve-install-command.ts';
 import { runBrowserInstall } from './chromium-launch/run-browser-install.ts';
 import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
@@ -157,7 +156,7 @@ export const browser = defineDriver({
   services: {
     page: {
       start: (ctx) => {
-        const installCommand = buildInstallCommand(resolvePlaywrightCLI().cliPath);
+        const installCommand = resolveInstallCommand().text;
 
         return startBrowserPage({
           launchBrowser: makeChromiumLauncher(

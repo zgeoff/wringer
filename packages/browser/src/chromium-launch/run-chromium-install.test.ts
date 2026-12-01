@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { updateEnv } from '@zgeoff/testing';
+import { updateEnv, waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
+import invariant from 'tiny-invariant';
 import { runChromiumInstall } from './run-chromium-install.ts';
 import type { ChromiumInstallRequest } from './run-chromium-install.ts';
 
@@ -133,7 +134,7 @@ test("it fails with the install's output and the command to run by hand when the
     code: 'environment',
     message:
       'The install of chromium-headless-shell 158.0.8127.18 (revision 1254) failed with exit code 1: download failed: 403 Forbidden',
-    hint: 'Run `bun "/opt/shop/node_modules/playwright-core/cli.js" install chromium-headless-shell`, then run `up` again.',
+    hint: 'Run `bun "/opt/shop/node_modules/playwright-core/cli.js" install chromium-headless-shell`, then start the run again.',
   });
 });
 
@@ -147,14 +148,58 @@ test('it fails when the browser is still missing after the install', () => {
   });
 });
 
-test('it stops the install when the command is cancelled', async () => {
+test('it fails with the command to run by hand when the install cannot start', () => {
+  const ctx = setupTest();
+  const installing = ctx.install({ installArgv: [join(ctx.folder, 'no-such-bun')] });
+
+  expect(installing).rejects.toMatchObject({
+    code: 'environment',
+    message: expect.stringMatching(
+      /^The install of chromium-headless-shell 158\.0\.8127\.18 \(revision 1254\) could not start:/u,
+    ),
+    hint: 'Run `bun "/opt/shop/node_modules/playwright-core/cli.js" install chromium-headless-shell`, then start the run again.',
+  });
+});
+
+test("it keeps the end of each output stream, so a long one never hides the other's cause", () => {
+  const ctx = setupTest();
+
+  const installing = ctx.install({
+    installArgv: [
+      'sh',
+      '-c',
+      'echo "download failed: 403 Forbidden"; printf "%2100s" "" | tr " " "#" >&2; exit 1',
+    ],
+  });
+
+  expect(installing).rejects.toMatchObject({
+    message: expect.stringContaining(`download failed: 403 Forbidden\n${'#'.repeat(1000)}`),
+  });
+});
+
+test('it kills a cancelled install that ignores the stop, before it gives up', async () => {
   const ctx = setupTest();
 
   const controller = new AbortController();
 
-  const installing = ctx.install({ installArgv: ['sleep', '30'], signal: controller.signal });
+  const pidPath = join(ctx.folder, 'pid');
+
+  const installing = ctx.install({
+    installArgv: ['sh', '-c', `trap "" TERM; echo $$ > "${pidPath}"; exec sleep 30`],
+    signal: controller.signal,
+  });
+
+  const pid = await waitFor(async () => {
+    const text = await readFile(pidPath, 'utf8');
+
+    invariant(text.trim() !== '', 'The install has not started yet.');
+
+    return Number(text.trim());
+  });
 
   controller.abort();
 
-  await expect(installing).toReject();
+  await Promise.allSettled([installing]);
+
+  expect(() => process.kill(pid, 0)).toThrow();
 });

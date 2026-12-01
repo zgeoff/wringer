@@ -1,7 +1,7 @@
 import type { DriverInstallContext } from '@wringer/core';
 import { chromium } from 'playwright-core';
-import { buildInstallCommand } from './build-install-command.ts';
 import { readHeadlessShellBuild } from './read-headless-shell-build.ts';
+import { resolveInstallCommand } from './resolve-install-command.ts';
 import { resolvePlaywrightCLI } from './resolve-playwright-cli.ts';
 import { runChromiumInstall } from './run-chromium-install.ts';
 
@@ -12,12 +12,13 @@ export function runBrowserInstall(
   ctx: DriverInstallContext,
 ): Promise<void> {
   const cli = resolvePlaywrightCLI();
+  const install = resolveInstallCommand();
 
   return runChromiumInstall({
     executablePath,
     launchChromium: () => chromium.launch({ headless: true }),
-    installArgv: [process.execPath, cli.cliPath, 'install', 'chromium-headless-shell'],
-    installCommand: buildInstallCommand(cli.cliPath),
+    installArgv: install.argv,
+    installCommand: install.text,
     readBuild: () => readHeadlessShellBuild(cli.browsersPath),
     signal: ctx.signal,
     emit: ctx.emit,
