@@ -6,5 +6,5 @@ import { dirname, join } from 'node:path';
 export function resolveInstallCommand(): string {
   const packagePath = Bun.resolveSync('playwright-core/package.json', import.meta.dir);
 
-  return `bun ${join(dirname(packagePath), 'cli.js')} install chromium-headless-shell`;
+  return `bun "${join(dirname(packagePath), 'cli.js')}" install chromium-headless-shell`;
 }

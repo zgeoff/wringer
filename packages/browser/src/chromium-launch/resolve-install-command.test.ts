@@ -10,5 +10,5 @@ test('it runs the CLI of the playwright-core copy that the driver loads', () => 
   const ctx = setupTest();
   const loadedFolder = dirname(Bun.resolveSync('playwright-core', import.meta.dir));
 
-  expect(ctx.resolve()).toBe(`bun ${loadedFolder}/cli.js install chromium-headless-shell`);
+  expect(ctx.resolve()).toBe(`bun "${loadedFolder}/cli.js" install chromium-headless-shell`);
 });
