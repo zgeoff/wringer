@@ -1,21 +1,55 @@
 import { expect, test } from 'bun:test';
+import { local } from '../host/local.ts';
+import { createWringer } from '../registry/create-wringer.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
+import { notes } from '../test-utils/notes.ts';
 
+// `judging` is a registry whose feature `notebook` names `judge`, and whose notes driver config
+// throws once `breakConfig` is called.
 async function setupTest() {
   const wringer = createShopWringer();
+  let broken = false;
+
+  const judging = createWringer({ name: 'judging' })
+    .use(notes({ prefix: '' }))
+    .target('local', {
+      mode: 'attach',
+      access: 'read-write',
+      host: local(),
+      drivers: {
+        notes: () => {
+          if (broken) {
+            throw new Error('The notes config broke.');
+          }
+
+          return {};
+        },
+      },
+    })
+    .feature({ name: 'notebook', summary: 'Keep notes', paths: ['src/**'], commands: ['judge'] })
+    .build();
 
   const shop = await createTestSession({ wringer });
+  const judgingShop = await createTestSession({ wringer: judging });
+
+  const readDrives = async (state: typeof shop.state, runID: string) => {
+    const events = await state.readRunEvents(runID);
+
+    return events.flatMap((event) =>
+      event.type === 'envelope' && event.drive ? [event.envelope.command] : [],
+    );
+  };
 
   return {
     run: (path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local' }),
-    readLoggedDrives: async (runID: string) => {
-      const events = await shop.state.readRunEvents(runID);
-
-      return events.flatMap((event) =>
-        event.type === 'envelope' && event.drive ? [event.envelope.command] : [],
-      );
+    readLoggedDrives: (runID: string) => readDrives(shop.state, runID),
+    runJudging: (path: readonly string[], args: unknown = {}) =>
+      judgingShop.dispatch(judging, path, args, { ...judgingShop.session, target: 'local' }),
+    readJudgingDrives: (runID: string) => readDrives(judgingShop.state, runID),
+    breakConfig: () => {
+      broken = true;
     },
   };
 }
@@ -69,4 +103,32 @@ test('it never counts a judge as a drive in the run log', async () => {
   const drives = await ctx.readLoggedDrives(judged.envelope.instance ?? '');
 
   expect(drives).toStrictEqual(['action.receipt']);
+});
+
+test('it never counts a judge as a drive when the feature names judge', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runJudging(['attach']);
+  await ctx.runJudging(['doctor']);
+  await ctx.runJudging(['use'], { feature: 'notebook' });
+
+  const judged = await ctx.runJudging(['judge'], { text: 'The note shows.' });
+  const drives = await ctx.readJudgingDrives(judged.envelope.instance ?? '');
+
+  expect({ ok: judged.envelope.ok, drives }).toStrictEqual({ ok: true, drives: [] });
+});
+
+test('it judges without opening a driver whose config fails', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runJudging(['attach']);
+
+  ctx.breakConfig();
+
+  const result = await ctx.runJudging(['judge'], { text: 'The note shows.' });
+
+  expect({ exitCode: result.exitCode, error: result.envelope.error }).toStrictEqual({
+    exitCode: 0,
+    error: null,
+  });
 });

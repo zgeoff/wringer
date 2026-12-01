@@ -11,9 +11,10 @@ export function parseExpectedData(text: string): ExpectedData | WringerError {
     const value: unknown = JSON.parse(text);
 
     return { value };
-  } catch (error) {
+  } catch {
+    // The parser's message quotes the text, which may hold a secret that no scrubber knows yet.
     return new WringerError('usage', {
-      message: `\`--expect-data\` is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+      message: 'The `--expect-data` value is not valid JSON.',
       hint: 'Quote the JSON for the shell, such as `--expect-data \'{"rows":[{"n":1}]}\'`.',
     });
   }

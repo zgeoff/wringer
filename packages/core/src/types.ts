@@ -9,6 +9,7 @@ import type { Access, Host } from './host/host.ts';
 import type { ProcessResult } from './host/run-process.ts';
 import type { LaunchLine } from './launch/launch-line-schema.ts';
 import type { DriverInstallContext } from './registry/define-driver.ts';
+import type { PullRequestHost } from './repo-host/pull-request-host.ts';
 import type { Secret, SecretSet } from './secrets/create-secret-set.ts';
 import type { DeclaredSecretSource } from './secrets/declared-secret-source.ts';
 import type { RunView } from './state/build-run-view.ts';
@@ -144,6 +145,12 @@ export interface CommandShape<Args, Data> {
   // Default true. A command that writes somewhere other than the target sets false, so a read-only
   // target does not refuse it for its effect.
   readonly touchesTarget?: boolean | undefined;
+
+  // Arguments that work only with `--expect-data`, such as a wait for the data to match.
+  readonly expectDataArgs?: readonly string[] | undefined;
+
+  // Default true. False keeps the command from counting as a drive, even when a feature names it.
+  readonly countsAsDrive?: boolean | undefined;
 }
 
 // A command with its argument and data types erased, as the registry and the CLI adapter see it. A
@@ -556,30 +563,6 @@ export interface FileFacts {
 // its evidence.
 export interface RepoHost extends ChangeFactsHost, EvidenceFiles {
   readonly readText: (path: string) => Promise<string>;
-}
-
-export interface PullRequestView {
-  readonly number: number;
-  readonly url: string;
-  readonly body: string;
-  readonly baseBranch: string;
-  readonly state: 'open' | 'closed' | 'merged';
-}
-
-export type PullRequestFound =
-  | { readonly kind: 'one'; readonly pr: PullRequestView }
-  | { readonly kind: 'none' }
-  | { readonly kind: 'many'; readonly numbers: readonly number[] };
-
-// A PR host's pull requests, as a command reads and writes their descriptions. A failure throws a
-// WringerError with code `environment`, whose message never carries the host's token.
-export interface PullRequestHost {
-  // `branch` is the current branch. `number` comes from `--pr`, and finds that PR in any state.
-  readonly findOpen: (
-    request: { readonly branch: string } | { readonly number: number },
-  ) => Promise<PullRequestFound>;
-  readonly readBody: (number: number) => Promise<PullRequestView>;
-  readonly writeBody: (number: number, body: string) => Promise<void>;
 }
 
 // What the CLI adapter knows about one invocation.

@@ -17,3 +17,12 @@ test.each(['', 'rows.', '.rows', 'rows[]', 'rows[-1]', 'rows[0][1]', '2rows', 'r
     expect(parseDataPath(text)).toMatchObject({ code: 'usage' });
   },
 );
+
+test('#parseDataPath refuses a path with a usage error that never quotes it', () => {
+  const error = parseDataPath('synthetic-run-only-secret');
+
+  expect({
+    code: error instanceof Error ? error.code : null,
+    message: error instanceof Error ? error.message : null,
+  }).toStrictEqual({ code: 'usage', message: 'The `--get` value is not a path into the data.' });
+});

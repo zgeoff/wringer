@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PullRequestView } from '../types.ts';
+import type { PullRequestView } from './pull-request-host.ts';
 
 const pullRequestSchema = z.object({
   number: z.number().int(),

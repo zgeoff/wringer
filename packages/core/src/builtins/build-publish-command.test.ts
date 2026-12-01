@@ -5,13 +5,14 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { createHostUploader } from '../evidence/create-host-uploader.ts';
 import type { EvidenceUploader } from '../evidence/evidence-uploader.ts';
+import type { PullRequestHost } from '../repo-host/pull-request-host.ts';
 import { runIDSchema } from '../state/run-event.ts';
 import { createFakePullRequestHost } from '../test-utils/create-fake-pull-request-host.ts';
 import type { FakePullRequestHost } from '../test-utils/create-fake-pull-request-host.ts';
 import { createFileHostStandIn } from '../test-utils/create-file-host-stand-in.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
-import type { PullRequestHost, Wringer } from '../types.ts';
+import type { Wringer } from '../types.ts';
 
 async function setupTest() {
   const token = 'planted-upload-token';

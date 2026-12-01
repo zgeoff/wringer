@@ -6,6 +6,7 @@ import type { UploadRefusal } from '../evidence/pick-upload-refusal.ts';
 import { uploadEvidence } from '../evidence/upload-evidence.ts';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
 import { pickPullRequest } from '../repo-host/pick-pull-request.ts';
+import type { PullRequestView } from '../repo-host/pull-request-host.ts';
 import { buildFileKey, buildLinkedDocument } from '../report-document/build-linked-document.ts';
 import { buildLocalDocument } from '../report-document/build-local-document.ts';
 import { buildRefusedDocument } from '../report-document/build-refused-document.ts';
@@ -20,12 +21,7 @@ import type { ReportPlan } from '../report-plan/report-plan.ts';
 import { renderReport } from '../report/render-report.ts';
 import { readRunSecrets } from '../secrets/read-run-secrets.ts';
 import { runIDSchema } from '../state/run-event.ts';
-import type {
-  BuiltinCommandSpec,
-  BuiltinContext,
-  PullRequestView,
-  RegisteredCommand,
-} from '../types.ts';
+import type { BuiltinCommandSpec, BuiltinContext, RegisteredCommand } from '../types.ts';
 import { maxBaseLength } from '../verdict/report-schema.ts';
 import { WringerError } from '../wringer-error.ts';
 import { readCurrentReport } from './read-current-report.ts';

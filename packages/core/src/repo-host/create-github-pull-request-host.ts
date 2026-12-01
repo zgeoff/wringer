@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import type { GitRequest } from '../change-facts/run-git.ts';
 import type { ProcessRequest, ProcessResult } from '../host/run-process.ts';
-import type { PullRequestFound, PullRequestHost, PullRequestView } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { parseGitHubRepo } from './parse-github-repo.ts';
 import type { GitHubRepo } from './parse-github-repo.ts';
 import { parsePullRequestView } from './parse-pull-request-view.ts';
 import { pickGitHubFailure } from './pick-github-failure.ts';
+import type { PullRequestFound, PullRequestHost, PullRequestView } from './pull-request-host.ts';
 
 export interface GitHubPullRequestHostOptions {
   readonly root: string;

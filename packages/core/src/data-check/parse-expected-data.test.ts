@@ -9,9 +9,11 @@ test.each<{ text: string; value: unknown }>([
   expect(parseExpectedData(row.text)).toStrictEqual({ value: row.value });
 });
 
-test('#parseExpectedData refuses text that is not JSON with a usage error', () => {
-  expect(parseExpectedData('{rows: 1}')).toMatchObject({
-    code: 'usage',
-    message: expect.stringMatching(/^`--expect-data` is not valid JSON: /u),
-  });
+test('#parseExpectedData refuses text that is not JSON with a usage error that never quotes it', () => {
+  const error = parseExpectedData('syntheticrunonlysecret');
+
+  expect({
+    code: error instanceof Error ? error.code : null,
+    message: error instanceof Error ? error.message : null,
+  }).toStrictEqual({ code: 'usage', message: 'The `--expect-data` value is not valid JSON.' });
 });
