@@ -130,19 +130,19 @@ test('it runs the first query with less time left than the deadline reserve', as
 test('it fails with a timeout when the first query outlasts the wait, even when it would match', async () => {
   const ctx = setupTest([{ count: 1, delayMs: 900 }]);
 
-  await expect(ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 600 })).rejects.toMatchObject(
-    {
-      code: 'timeout',
-    },
-  );
+  const [outcome] = await Promise.allSettled([
+    ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 600 }),
+  ]);
+
+  expect(outcome).toMatchObject({ status: 'rejected', reason: { code: 'timeout' } });
 });
 
 test('it fails with a timeout when the first query runs past the command deadline', async () => {
   const ctx = setupTest([{ count: 1, delayMs: 7000 }], 6000);
 
-  await expect(
+  const [outcome] = await Promise.allSettled([
     ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 }),
-  ).rejects.toMatchObject({
-    code: 'timeout',
-  });
+  ]);
+
+  expect(outcome).toMatchObject({ status: 'rejected', reason: { code: 'timeout' } });
 });
