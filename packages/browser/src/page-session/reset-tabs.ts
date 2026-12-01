@@ -10,8 +10,8 @@ export interface TabReset {
 
   readonly signal: AbortSignal;
 
-  // Stops passing the caller's cancel on to the page queue, once the reset has moved to the new
-  // tab, so a later cancel finds the reset done.
+  // Stops passing the caller's cancel on to the page queue. The queue closes the active tab of a
+  // cancelled command, so the reset stops the forwarding as it starts, and handles its own cancel.
   readonly stopCancelForwarding: () => void;
   readonly reportError: (message: string) => void;
 }
@@ -21,16 +21,62 @@ export interface TabReset {
 export async function resetTabs(
   reset: TabReset,
 ): Promise<{ readonly data: PageResult<'goto'>; readonly snapshot: string }> {
-  const fresh = await reset.browser.newContext();
-  const opened = await openResetPage(fresh, reset.signal);
-
   reset.stopCancelForwarding();
+
+  const fresh = await openFreshContext(reset.browser, reset.signal);
+  const opened = await openResetPage(fresh, reset.signal);
 
   const old = reset.tabSet.reset(fresh, opened.page);
 
   await closeOldContext(old, reset.signal, reset.reportError);
 
   return { data: opened.state, snapshot: '' };
+}
+
+// A cancel answers at once, and the context closes once the browser opens it.
+async function openFreshContext(browser: Browser, signal: AbortSignal): Promise<BrowserContext> {
+  const opening = browser.newContext();
+  const aborted = Promise.withResolvers<null>();
+
+  const onAbort = (): void => {
+    aborted.resolve(null);
+  };
+
+  signal.addEventListener('abort', onAbort, { once: true });
+
+  if (signal.aborted) {
+    onAbort();
+  }
+
+  try {
+    const fresh = await Promise.race([opening, aborted.promise]);
+
+    if (fresh === null) {
+      void closeLateContext(opening);
+      throw cancelledReset();
+    }
+
+    return fresh;
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
+// A context that fails to open has nothing to close.
+async function closeLateContext(opening: Promise<BrowserContext>): Promise<void> {
+  try {
+    const late = await opening;
+
+    await late.close();
+  } catch {
+    // Nothing opened, or it closed already.
+  }
+}
+
+function cancelledReset(): WringerError {
+  return new WringerError('timeout', {
+    message: 'The reset ran past its deadline, so the browser kept its tabs.',
+  });
 }
 
 async function openResetPage(
@@ -42,9 +88,7 @@ async function openResetPage(
     const state = await readPageState(page);
 
     if (signal.aborted) {
-      throw new WringerError('timeout', {
-        message: 'The reset ran past its deadline, so the browser kept its tabs.',
-      });
+      throw cancelledReset();
     }
 
     return { page, state };

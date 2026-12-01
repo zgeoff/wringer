@@ -347,9 +347,21 @@ test('it keeps the old tabs when a reset is cancelled before its new context ope
 
   await service.methods['goto']?.({ url: ctx.url }, new AbortController().signal);
 
+  const [oldPage] = launched.listContexts()[0]?.pages() ?? [];
+
   const cancelled = new AbortController();
 
   const reset = service.methods['reset']?.(null, cancelled.signal);
+
+  // The cancel lands once the queue has started the reset, which waits on its new context.
+  await waitFor(() => {
+    invariant(
+      launched.readClosed().length === 2,
+      'The reset has not asked for its new context yet.',
+    );
+
+    return true;
+  });
 
   cancelled.abort();
 
@@ -366,9 +378,10 @@ test('it keeps the old tabs when a reset is cancelled before its new context ope
 
   const active = await service.methods['activeURL']?.(null, new AbortController().signal);
 
-  expect({ status: answered.status, active }).toStrictEqual({
+  expect({ status: answered.status, active, oldPageClosed: oldPage?.isClosed() }).toStrictEqual({
     status: 'rejected',
     active: { url: ctx.url },
+    oldPageClosed: false,
   });
 });
 
