@@ -108,6 +108,27 @@ test('it keeps a secret out of the journey files and the stop, in each form bash
   });
 });
 
+test('it keeps a secret that starts with a byte order mark out of the journey files', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeJourney([`printf '%s' "$DEMO_API_TOKEN"`]);
+  await ctx.run('up');
+  await ctx.run('doctor');
+
+  const byteOrderMark = String.fromCodePoint(0xfe_ff);
+
+  await ctx.runWithEnv(
+    { DEMO_API_TOKEN: `${byteOrderMark}planted-demo-token` },
+    'journey',
+    'run',
+    'greeting',
+  );
+
+  const files = await ctx.readJourneyFiles();
+
+  expect(files.includes('planted')).toBe(false);
+});
+
 test('it stops a journey that runs out of time with a timeout stop in its data', async () => {
   const ctx = await setupTest();
 

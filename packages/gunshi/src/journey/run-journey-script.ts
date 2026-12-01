@@ -122,7 +122,8 @@ function readText(
 ): TextSink {
   const reader = stream.getReader();
 
-  const decoder = new TextDecoder();
+  // A leading byte order mark stays in the text, so a secret that starts with one is still scrubbed.
+  const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 
   let text = '';
 
