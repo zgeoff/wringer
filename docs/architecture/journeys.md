@@ -39,7 +39,8 @@ flowchart LR
   call with `WRINGER_JOURNEY` set and no `--target` runs on. A `DEBUG` trap keeps
   `WRINGER_JOURNEY_LINE` at the line that runs.
 - `journey run` writes a `journey-step` event as each numbered step passes or fails. `--brief`
-  leaves the events out.
+  leaves the events out. Progress never moves back: a stop on a line before the current step, such
+  as in a function an earlier step defined, fails the current step.
 - `journeyTimeoutMs` in `build-journey-command.ts` sets the default deadline, and the global
   `--timeout-ms` overrides it. The runner kills the script's process group `reserveCapMs` before the
   deadline, or a quarter of the time when that is less, so it has time to build the result. The stop
