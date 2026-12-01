@@ -90,6 +90,11 @@ the hint tells the agent to fix the app or the journey, run `up --restart`, `doc
 `journey run` again, or report the feature as not verified. When no `journey run` of the feature ran
 since the doctor, `done` checks only for a drive, as [Verdicts and the gate](./verdicts.md) says.
 
+`done` reads the journey runs from the newest back, and opens a run's payload file only until it
+finds the feature's run. A payload file that is gone refuses with `check-failed`, and the hint says
+to run the journey again. `done` checks again under the run's lock as it writes the verdict, so a
+`journey run` of the feature that fails in the meantime still refuses it.
+
 ## Lint
 
 `lint` builds each journey's script as the runner does, parses it with `unbash`, a bash parser in
