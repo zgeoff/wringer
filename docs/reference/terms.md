@@ -46,7 +46,9 @@ lists `paths`, the globs of its files.
 ## Journey
 
 The commands that use one feature, and the end state that shows it works. The repo's `verify` skill,
-which tells an agent how to drive the app, gives one journey for each feature.
+which tells an agent how to drive the app, gives one journey for each feature, as numbered steps
+with `bash` blocks. `bun verify journey run <feature>` runs those blocks as one bash script that
+stops at the first command that fails. [Journeys](../architecture/journeys.md) covers the runner.
 
 ## Run
 

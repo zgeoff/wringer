@@ -59,14 +59,14 @@ repo can define each one in its own file.
   [`judge`](../../docs/reference/check-flags.md#judge). `done` records a
   [verdict](../../docs/reference/terms.md#verdict) at the feature's
   [fingerprint](../../docs/reference/terms.md#fingerprint), so an edit to another feature's files
-  leaves the verdict standing. For the git version a fingerprint needs, and when it changes or
-  fails, see the [change facts](../../docs/architecture/verdicts.md#change-facts) in the verdicts
-  doc. `report` lists each path changed since the merge base with the base branch that no feature,
-  shared glob or ignore glob matches.
+  leaves the verdict standing, and refuses while the feature's last
+  [`journey run`](../../docs/architecture/journeys.md#done) failed. The
+  [change facts](../../docs/architecture/verdicts.md#change-facts) give a fingerprint's git version
+  and failures. `report` lists each changed path that no feature, shared glob or ignore glob
+  matches.
 - The [gate](../../docs/reference/terms.md#gate), and its policy:
   `.gate({ unpinned: 'allow' | 'refuse' })` sets whether `gate` accepts a verdict on an
-  [attach target](../../docs/reference/terms.md#target) that reports no commit. The default is
-  `allow`; `refuse` fails the gate on such a verdict.
+  [attach target](../../docs/reference/terms.md#target) that reports no commit (default `allow`).
 - A feature's files: `entries` name the files or folders whose imports wringer follows, and `extra`
   the globs of files no import reaches. `paths` still works beside them. See
   [a feature's files](../../docs/architecture/verdicts.md#a-features-files).

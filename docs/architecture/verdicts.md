@@ -106,6 +106,9 @@ command counts for the feature when all of these hold:
 - it succeeded;
 - it touched the app, as a driver command does, or the feature's `commands` list names it.
 
+`journey run` and `judge` never count. `done` also refuses while the feature's last `journey run` on
+the run failed, as [Journeys](./journeys.md#done) says.
+
 A feature whose journey never touches the app lists the commands that check it in `commands`.
 wringer's own `guide` feature, which checks the guide text the CLI prints, is one. A command that
 another feature's `commands` list names never counts for this feature.

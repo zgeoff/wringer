@@ -8,6 +8,8 @@
   how it goes stale, and how `gate` decides.
 - [PR report](./architecture/pr-report.md): how `publish` writes the report into the PR description,
   fits it to GitHub's limit, and uploads its evidence.
+- [Journeys](./architecture/journeys.md): how `journey run` runs a feature's journey as one bash
+  script, what its result holds, and how `lint` checks the script.
 - [Redaction](./architecture/redaction.md): how secrets stay out of everything a run publishes.
 - [Self-verify](./architecture/self-verify.md): how wringer verifies its own changes.
 
@@ -15,6 +17,8 @@
 
 - [0001: Fingerprint each feature separately](./decisions/0001-fingerprint-each-feature-separately.md):
   why a verdict goes stale only when its own feature's code changes.
+- [0002: A journey is a bash script](./decisions/0002-a-journey-is-a-bash-script.md): why a
+  journey's checks are flags and bash tests on plain shell lines.
 
 ## Runbooks and reference
 
