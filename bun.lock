@@ -28,7 +28,7 @@
     },
     "packages/browser": {
       "name": "@wringer/browser",
-      "version": "0.2.2",
+      "version": "0.3.0",
       "dependencies": {
         "@zgeoff/std": "catalog:",
         "tiny-invariant": "catalog:",
@@ -87,7 +87,7 @@
     },
     "packages/gunshi": {
       "name": "@wringer/gunshi",
-      "version": "0.3.12",
+      "version": "0.4.0",
       "bin": {
         "wringer-gunshi": "./src/wringer-gunshi.ts",
       },

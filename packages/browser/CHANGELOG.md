@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.2.2...@wringer/browser@0.3.0) (2026-12-01)
+
+### ⚠ BREAKING CHANGES
+
+- **browser:** a host must provide playwright-core 1.64.0 or newer. Add it beside @wringer/browser
+  and install its headless shell build.
+
+### Features
+
+- **browser:** take playwright-core as a peer dependency
+  ([#310](https://github.com/zgeoff/wringer/issues/310))
+  ([ae268c6](https://github.com/zgeoff/wringer/commit/ae268c60a592c15b1b9657ad7ea6ab0673c2ae3a))
+
 ## [0.2.2](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.2.1...@wringer/browser@0.2.2) (2026-11-28)
 
 ### Dependencies
