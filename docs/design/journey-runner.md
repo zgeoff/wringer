@@ -3,29 +3,29 @@
 - **Status:** draft
 
 This doc uses the words the [terms](../reference/terms.md) page defines: registry, target, command,
-feature, journey, run, doctor, verdict, evidence and report.
+action, feature, journey, run, doctor, verdict, evidence and report.
 
 Today an agent runs a feature's journey one `bun verify` command at a time, and reads each result
 before it runs the next, so a journey of 40 commands costs about 50 model turns.
-`bun verify journey run <feature>` runs the journey's commands in one process and stops at the first
-command that fails. The agent then judges the screenshots and the end state in one turn, and runs
-`done` as before. Each mechanical check is a flag on the command it checks, which makes the command
-fail when the check fails, so the runner checks only exit codes.
+`bun verify journey run <feature>` takes the `bash` blocks of the feature's file, in order, and runs
+them as one bash script that stops at the first command that fails. Every line of the script is a
+plain shell line, so an agent runs it by hand the same way. The agent then judges the screenshots
+and the end state in one turn, and runs `done` as before.
 
-The owner approves this design, and then a builder builds `journey run`, the check flags and the
-`done` refusal from it. A host that moves its feature files to the runner follows
-[Migration](#migration).
+The owner approves this design, and then a builder builds it. A host that moves its feature files to
+the runner follows [Migration](#migration).
 
 ## Shape
 
 ```mermaid
 flowchart LR
-  file[feature file] -->|"parse"| journey[commands]
-  journey --> fill[fill placeholders]
-  fill -->|"dispatch, in process"| app[the app]
-  app -->|"exit 0: keep values"| fill
-  app -->|"first failure, or the end"| result[journey result]
-  result -->|"judge, then done"| agent[agent]
+  file[feature file] -->|"bash blocks"| script[bash script]
+  script -->|"each bun verify line"| cli[verify CLI]
+  cli --> app[the app]
+  cli -->|"envelope, tagged"| log[run log]
+  script -->|"first failure, or the end"| runner[journey run]
+  log --> runner
+  runner -->|"result: judge, then done"| agent[agent]
 ```
 
 ## Contracts
@@ -33,81 +33,102 @@ flowchart LR
 ### The feature file
 
 A feature file keeps its `## Journey` and `## End state` sections, its numbered steps, its `bash`
-blocks of plain CLI lines and its "Expect:" prose. It gains two kinds of comment line, each under
-the command it reads. The shell ignores both, so a person can still paste a block into a shell once
-they fill its placeholders.
+blocks and its "Expect:" prose. A shell variable carries a value from one command to a later one.
+Each mechanical check is a flag that makes its command fail, or a bash test.
 
 ````markdown
 1. List the notes, and keep the ID of the private one:
 
    ```bash
    bun verify use --feature notebook-pages
-   bun verify db query "select short_id as id, is_private as private from notes order by is_private" --expect-data '{"rows":[{"private":0},{"private":1}]}'
-   # wringer:keep private-id = data.rows[1].id
+   bun verify db query "select is_private as private from notes order by is_private" --expect-data '{"rows":[{"private":0},{"private":1}]}'
+   PRIVATE_ID=$(bun verify db query "select short_id from notes where is_private = 1" --get 'rows[0].short_id')
    ```
 
 2. Open the private note:
 
    ```bash
-   bun verify browser goto '/notebook/<private-id>'
+   bun verify browser goto "/notebook/$PRIVATE_ID"
    bun verify browser snapshot --until-text 'marked this note private' --until-no-text 'Dear diary'
    bun verify browser screenshot
-   # wringer:judge The body is folded, and the page shows an Open button.
+   bun verify judge 'The body is folded, and the page shows an Open button.'
    ```
 
    Expect: the line "The assistant marked this note private." above the Open button.
 ````
 
-```text
-keep       # wringer:keep <name> = <path>
-judge      # wringer:judge <text>
-
-<name>     [a-z][a-z0-9-]*, written '<name>' inside single or double quotes in a later command
-<path>     data ( .<key> | [<index>] )*
-<key>      [A-Za-z_][A-Za-z0-9_]*
-<index>    a whole number from 0
-```
-
-- `keep` takes the value at the path in the command's `data`. A string fills the placeholder as it
-  is, a number or a boolean as its text, and any other value as its JSON.
-- `judge` hands the agent something to look at, with the evidence of the command above it.
-- A command never holds a literal `<name>`: `--until-text '<h1>'` reads as a placeholder. Match such
-  text without its brackets.
-
-### The check flags
-
-Each flag makes its command fail with `check-failed` when the check fails, with the expected and the
-actual value in the error's message. Each flag works the same when an agent runs the command by
-hand.
+### The commands
 
 ```bash
-# Every command: a partial match of the command's `data`.
-bun verify db query "select kind from records order by sequence" --expect-data '{"rows":[{"kind":"erasure.started"},{"kind":"erasure.finished"}]}'
+# Print one value of the command's `data`, in place of the envelope.
+ID=$(bun verify db query "select short_id from notes" --get 'rows[0].short_id')
+# stdout → n9a
+
+# Fail the command unless its `data` matches the JSON. Every command takes it.
 bun verify action script-reply --text 'Done.' --expect-data '{"replies":1}'
 
-# browser snapshot: repeatable text waits, a URL wait and a longer wait.
+# Hand the agent something to look at, with the evidence of the run's last command.
+bun verify judge 'The body is folded.'
+
+# A browser with no cookies, storage or open tabs, as `up` starts it.
+bun verify browser reset
+
+# Waits that fail on timeout: repeatable text, a URL, and a longer wait than the default.
 bun verify browser snapshot --until-text 'Winter diary' --until-text 'Show private' --until-no-text 'Boiler notes'
 bun verify browser snapshot --until-url '?private=1' --timeout-ms 60000
 
-# db query: run the query again until --expect-data holds.
+# Run the query again until --expect-data holds.
 bun verify db query "select count(*) as n from mails" --expect-data '{"rows":[{"n":1}]}' --wait-ms 30000
 
-# browser reset: a browser with no cookies, storage or open tabs, as `up` starts it.
-bun verify browser reset
-
-# terminal wait: the matched text in data.match.text.
-bun verify terminal wait --regex '[A-Z0-9]{5}-[A-Z0-9]{5}'
-# → { session: 'enrol-code', match: { row: 3, col: 6, text: 'K3D9Q-7XW2M' }, screen: { ... } }
+# The matched text of a terminal wait.
+CODE=$(bun verify terminal wait --regex '[A-Z0-9]{5}-[A-Z0-9]{5}' --get 'match.text')
 ```
 
-`--expect-data` matches like this:
+- `--get <path>` is a global flag. The path is `<key>` or `<key>[<index>]` parts joined by dots,
+  such as `rows[0].short_id`, read from `data`. A key is `[A-Za-z_][A-Za-z0-9_]*`, and an index is a
+  whole number from 0.
+- With `--get`, the command prints the value and a newline on stdout: a string as it is, a number or
+  a boolean as its text, and any other value as its JSON. It prints the envelope to stderr.
+- With `--get`, a command that fails, or a path that holds no value, prints nothing on stdout and
+  exits with the command's exit code, or with `check-failed` for a missing value.
+- `--expect-data <json>` is a global flag. After the command succeeds, it fails the command with
+  `check-failed` unless the data matches, and the error's message gives the expected and the actual
+  value. An object matches when each of its keys matches the same key of the data, which may hold
+  more keys. An array matches an array of the same length whose elements match in order. Any other
+  value matches an equal value of the same JSON type: `1` never matches `"1"`.
+- `judge <text>` is a built-in command. It needs a run, and its `data` is the text and the evidence
+  of the last command in the run log with evidence.
+- `browser reset`, the repeatable `--until-text` and `--until-no-text`, `--until-url` and
+  `--timeout-ms` belong to `@wringer/browser`, `--wait-ms` to `@wringer/db`, and `match.text` to
+  `@wringer/terminal`.
 
-- An object matches when each of its keys matches the same key of the data. The data may hold more
-  keys.
-- An array matches an array of the same length whose elements match in order.
-- Any other value matches an equal value of the same JSON type: `1` never matches `"1"`.
+### A sign-in command
 
-### The command
+A host defines a step that many journeys share, such as signing a browser in, as a repo command in
+its registry. A repo command's `run` gets the driver clients, so it drives the browser and the
+terminal as a journey would, and it writes one envelope.
+
+```ts
+// The host's registry. `ctx.drivers.browser` and `ctx.drivers.terminal` are the driver clients.
+wringer.command({
+  path: ['sign-in'],
+  summary: 'Sign the browser in with an enrol code',
+  args: z.strictObject({ reset: z.boolean().default(false) }),
+  data: z.strictObject({ device: z.string() }),
+  effect: 'write',
+  run: async (args, ctx) => {
+    if (args.reset) await ctx.drivers.browser.reset();
+    // …get a code, fill the enrol form, wait for the conversation
+    return { device: 'hallway tablet' };
+  },
+});
+```
+
+```bash
+bun verify sign-in --reset
+```
+
+### `journey run`
 
 `journey run <feature>` needs a run and a passed doctor. Its envelope passes when `status` is
 `passed`, and fails with `check-failed` when `status` is `failed`, with the same `data`.
@@ -119,49 +140,33 @@ interface JourneyResult {
   readonly target: string;
   readonly status: 'passed' | 'failed';
 
-  // Every journey command that ran, in order. The command that stopped the run is last.
+  // The envelope of each CLI call the script made, in order, cut as The result says.
   readonly commands: readonly JourneyCommandResult[];
 
-  // Every value a `keep` line took.
-  readonly kept: Readonly<Record<string, unknown>>;
-
-  // Each `judge` line whose command ran, in order.
-  readonly judge: readonly JudgeRequest[];
+  // The `judge` calls, in order.
+  readonly judge: readonly { line: number; text: string; evidence: readonly Evidence[] }[];
   readonly stop: JourneyStop | null;
-
-  // The text of the `## End state` section.
-  readonly endState: string;
-
-  // The evidence of the last snapshot. See The result in Constraints.
-  readonly final: readonly Evidence[]; // `Evidence` from core
+  readonly endState: string; // the text of `## End state`
+  readonly final: readonly Evidence[]; // the last snapshot's evidence; `Evidence` from core
 }
 
 interface JourneyCommandResult {
-  readonly step: number | null; // the numbered item of `## Journey`; null in a journey with none
-  readonly line: number;
-  readonly command: string; // as it ran, with placeholders filled
+  readonly command: string; // the envelope's command, such as `db.query`
   readonly ok: boolean;
   readonly durationMs: number;
-  readonly dataPath: string; // a file under the state folder with the command's full `data`
-  readonly evidence: readonly Evidence[];
-}
-
-interface JudgeRequest {
-  readonly step: number | null;
-  readonly line: number;
-  readonly text: string;
+  readonly error: { code: string; message: string; hint: string | null } | null;
   readonly evidence: readonly Evidence[];
 }
 
 interface JourneyStop {
-  readonly step: number | null;
-  readonly line: number;
-  readonly reason: 'command' | 'keep' | 'placeholder' | 'timeout';
-  readonly command: string | null; // the line as it ran, or as written when it never ran
-  readonly error: { code: string; message: string; hint: string | null } | null;
-  readonly data: unknown; // the stopping command's `data`, cut to 8 KiB
-  readonly expect: string | null; // the stopping step's prose, such as its "Expect:" line
-  readonly notRun: number; // the journey commands after the stop that never ran
+  readonly step: number | null; // the numbered item of `## Journey`; null in a journey with none
+  readonly line: number; // the line of the feature file
+  readonly reason: 'command' | 'timeout';
+  readonly shell: string; // the failing shell line, as bash ran it, with its variables filled
+  readonly exitCode: number;
+  readonly error: { code: string; message: string; hint: string | null } | null; // null for a bash test
+  readonly data: unknown; // the failing CLI call's `data`, cut to 8 KiB, or null
+  readonly expect: string | null; // the step's prose, such as its "Expect:" line
 }
 ```
 
@@ -169,50 +174,34 @@ interface JourneyStop {
 
 ### Running
 
-- The runner reads the `bash` blocks of `## Journey` in file order, and runs each CLI line through
-  core's `dispatch`, in the process of `journey run`. Each command writes its own envelope to the
-  run log, and `done` counts it as it counts a command the agent ran.
-- Each inner `dispatch` gets a copy of the session of `journey run` with these changes:
-  - the target is the target of `journey run`, so a command never falls back to another saved
-    target;
-  - the feature is unset, so the journey's own `use --feature` line decides the feature;
-  - the output writes nothing, so stdout carries only the events of `journey run` and its envelope;
-  - the timeout is the line's `--timeout-ms`, or else the command's own, cut to the time left before
-    the deadline of `journey run`.
-- The default timeout of `journey run` is 30 minutes, and `--timeout-ms` sets it. With less than 5
-  seconds left before the next command, the run stops with reason `timeout`, so the envelope still
-  holds the whole result.
+- The runner builds the script from the feature file with one script line per file line. Each line
+  inside a `bash` block of `## Journey` keeps its text, and every other line is blank, so bash's
+  line number is the file's line number.
+- The script starts with `set -eo pipefail` and `shopt -s inherit_errexit`, and an `ERR` trap that
+  writes the line number and the exit code to a file. bash writes each command, with its variables
+  filled, to a trace file through `BASH_XTRACEFD`.
+- The runner runs the script with bash from the repo root, with stdin closed. It writes the script's
+  stdout and stderr to a file under the state folder, and never to its own stdout.
+- The runner sets `WRINGER_JOURNEY` to a fresh ID in the script's environment. Each CLI call under
+  it adds the ID to its envelope's event in the run log, and the runner reads its commands and its
+  `judge` calls from the run log by that ID.
+- The runner sets `WRINGER_TARGET` to the run's target, so a step that differs by target can test it
+  with `case`.
+- When the script exits non-zero, the runner builds the stop from the `ERR` trap's line, the trace's
+  last command, and the last CLI call of the journey when it failed.
+- The default timeout of `journey run` is 30 minutes, and `--timeout-ms` sets it. At the deadline,
+  the runner kills the script's process group, and the run stops with reason `timeout`.
 - `journey run` writes one event per numbered step as the step ends, which `--brief` leaves out.
-- The runner splits a line into words, then fills each placeholder into its word, so a value that
-  holds a quote or a space stays one word.
-- When a command fails, the run stops with reason `command`.
-- When a `keep` path holds no value, the run stops with reason `keep`.
-- When a kept value holds a `[redacted:` marker of core's secret scrub, the run stops with reason
-  `keep`, because the value can't fill a later command.
-- When a command uses a placeholder that no earlier `keep` filled, the run stops with reason
-  `placeholder` before the command runs.
-- The runner refuses a journey with any of these lines, with `usage`, before its first command, and
-  its `data` is `{ problems: [{ path, line, problem }] }`:
-  - a `# wringer:` line that fails to parse, or one with no command above it in its block;
-  - a line of a `bash` block that doesn't call the CLI, such as `sleep 5`;
-  - a CLI line with an environment assignment before it;
-  - a CLI line that runs `up`, `down`, `attach`, `detach`, `done`, `publish`, `journey` or
-    `use --target`;
-  - a CLI line with the global `--target` or `--feature` flag.
 
 ### The result
 
-- The runner writes every command's full `data` to a file under the state folder, and lists its path
-  in `dataPath`. When `dispatch` wrote the data to `truncatedPath`, the runner reads that file
-  first, so a `keep` reads the full data. `publish` never uploads these files.
 - The envelope's `data` stays under core's 32 KiB data cap. When the result is too long, the runner
-  cuts `stop.data` first, then drops the passed entries of `commands` from the first step on, and
-  then `endState`. It never drops `stop`.
-- `final` holds the evidence of the last `browser snapshot` the journey ran. When the run stops
-  after a `browser` command ran, and the registry has a `browser snapshot` command, the runner runs
-  it once with no arguments, so `final` shows the page as the failure left it. That snapshot counts
-  as a drive, as any command does, and `commands` never lists it. When it fails, `final` keeps the
-  evidence of the last snapshot before it.
+  cuts `stop.data` first, then drops the passed entries of `commands` from the first on, and then
+  `endState`. It never drops `stop`.
+- `final` holds the evidence of the journey's last `browser snapshot`. When the run stops after a
+  browser call, and the registry has a `browser snapshot` command, the runner runs it once with no
+  arguments, so `final` shows the page as the failure left it. When that snapshot fails, `final`
+  keeps the evidence of the last snapshot before it.
 - The result never holds a secret: the runner builds it from scrubbed envelopes.
 
 ### `done`
@@ -223,47 +212,53 @@ interface JourneyStop {
   `up --restart` and `doctor`, and run `journey run` again, or to report the feature as not
   verified.
 - When no `journey run` of the feature ran on the current run, `done` works as it does today.
-- `done` never counts the envelope of `journey run` as a drive. It counts each command that
-  `journey run` dispatches: the journey commands, and the snapshot after a stop.
+- `done` counts each CLI call of the script as it counts a command the agent runs. `journey run` and
+  `judge` count as no drive.
 - The report, the gate and the fingerprints stay as they are.
   [Verdicts and the gate](../architecture/verdicts.md) gives their rules.
 
 ### Lint
 
-`lint` reports each journey line that the runner refuses, and each placeholder that no earlier
-`keep` in the same journey fills, with the file and the line. It keeps its check that each command
-parses against its schema. A word that is a placeholder and nothing else passes the value checks of
-the flag it fills: lint gives it `0` on a number flag and its own text elsewhere.
+`lint` builds each journey's script as the runner does, and reports each failure with the file and
+the line:
+
+- `bash -n` fails on the script;
+- a CLI call fails the parser or its command's schema. `lint` finds each call wherever it sits, such
+  as in `$(…)`, after `||` or in a pipeline. A word that is one variable, such as `"$PRIVATE_ID"`,
+  passes the value checks of the flag it fills;
+- a CLI call runs `up`, `down`, `attach`, `detach`, `done`, `publish` or `journey`, or sets the
+  target with `use --target` or the global `--target`;
+- a line turns off the stop at the first failure, such as `set +e`;
+- a `local` or `export` line assigns a command's output, which hides the command's failure;
+- a `--get` path or an `--expect-data` value fails to parse.
 
 ## Decisions
 
-- **Checks are command flags.** A flag makes its command fail, so a journey's commands check the app
-  whether the runner or an agent runs them, and the runner needs no checker of its own.
-- **`--expect-data` is one flag for every command.** A partial match of JSON covers the row checks
-  of `db query` and the counts of each action with no flag per command, and JSON adds no syntax to
-  learn.
-- **The runner stops at the first failure.** Each later command of a journey depends on the state
-  the earlier ones left.
-- **`journey run` lives in gunshi, beside `lint`.** Only gunshi knows the skill folder, the CLI's
-  words and the parser that turns a line into a command, and the runner needs all three.
+- **A journey is a bash script.** The same lines run by hand and in the runner, and bash already
+  gives variables, tests and loops, so wringer adds no language of its own.
+- **`--expect-data` stays beside `--get`.** In the host's 47 journeys, 69 of the 210 data checks
+  compare two or more values, 192 values in all. One `--expect-data` checks each of them in one
+  command, and `--get` would need a command or a variable per value. `--get` takes the captures and
+  the 27 checks that need a bash test, such as "above 0".
+- **The runner reads the commands from the run log.** Each call already writes its envelope there,
+  so the runner needs no second channel from the script.
+- **A shared step is a repo command.** The host writes it once with the driver clients, and wringer
+  holds no sign-in of its own.
 - **The agent still judges and runs `done`.** The runner returns what it can't check, and never
   records a verdict.
 
 ## Builder decides
 
 - The names of internal functions, files and event types.
-- How `done` finds the last `journey run` envelope of the feature in the run log.
-- How `--expect-data` reaches every command: a global flag that `dispatch` checks after the command
-  succeeds is one way.
+- Where gunshi writes the script, the trace and the output under the state folder.
+- How `done` finds the last `journey run` of the feature in the run log.
 - The wording of each error, lint failure and stop message.
 - The tests, which include a run of a shop example journey through `journey run`.
 
 ## Out of scope
 
-- A comment line that checks a value, a dependency between journeys, reuse of an earlier pass, and a
-  block that runs on one target only.
-- Retries of a whole step. A command that waits takes a wait flag, such as `--until-text` or
-  `--wait-ms`.
+- A dependency between journeys, and reuse of an earlier pass. A journey that needs a shared step
+  calls the host's command for it.
 - A run of several features in one call.
 
 ## Migration
@@ -275,11 +270,15 @@ template.
 
 For each feature file, a host:
 
-1. turns each mechanical clause of an "Expect:" line into a check flag on its command, and deletes
-   it from the prose;
-2. adds a `keep` line under each command whose output a later command uses, and renames a
-   placeholder with a space, such as `<first id>` to `<first-id>`;
+1. turns each mechanical clause of an "Expect:" line into a flag on its command, such as
+   `--expect-data` or `--until-no-text`, or into a bash test on a `--get` value, and deletes the
+   clause from the prose;
+2. turns each value that a later command uses into a variable set from `--get`, and puts `"$NAME"`
+   in place of its placeholder;
 3. clicks an element by `--text` or by `--role` and `--name` in place of a `--ref` it copied from a
-   snapshot;
-4. starts a journey that needs a signed-in browser with `browser reset` and the sign-in steps;
-5. runs `bun verify lint`, then `bun verify journey run <feature>` on a launch target.
+   snapshot, or reads the ref with `--get snapshot` and `grep`;
+4. turns each "run it again, up to 5 times" into a wait flag, such as `--wait-ms`, or an `until`
+   loop;
+5. puts a `judge` line after each screenshot that the agent must look at;
+6. replaces "run sign-in first" with the host's sign-in command;
+7. runs `bun verify lint`, then `bun verify journey run <feature>` on a launch target.
