@@ -482,7 +482,7 @@ test.each([
   ],
   [
     'its Journey starts with another command',
-    '# greeting\n\n## Journey\n\n```bash\nbun verify up\n```\n\n## End state\n\n- Done.\n',
+    '# greeting\n\n## Journey\n\n```bash\nbun verify status\n```\n\n## End state\n\n- Done.\n',
     'greeting.md:6',
     'must be `bun verify use --feature greeting`',
   ],
@@ -516,6 +516,156 @@ test.each([
       problem: expect.stringContaining(problem),
     },
   ]);
+});
+
+test.each([
+  [
+    'a call that the parser refuses, inside $(…)',
+    'N=$(bun verify action greet --nmae Wren --get greeting)',
+    expect.stringContaining('`bun verify action greet --nmae Wren --get greeting`:'),
+  ],
+  [
+    'a call that fails the schema after ||',
+    'false || bun verify tilt --degrees many',
+    expect.stringContaining('`bun verify tilt --degrees many`:'),
+  ],
+  [
+    'a call in a pipeline that runs up',
+    'bun verify up | cat',
+    '`bun verify up`: A journey never runs `up`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call that runs done',
+    'bun verify done',
+    '`bun verify done`: A journey never runs `done`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call that runs another journey',
+    'bun verify journey run greeting',
+    '`bun verify journey run greeting`: A journey never runs `journey run`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call that sets the target with use',
+    'bun verify use --target prod',
+    '`bun verify use --target prod`: A journey never sets the target. Run `use --target` by hand, before `journey run`.',
+  ],
+  [
+    'a call that sets the global target',
+    'bun verify status --target prod',
+    '`bun verify status --target prod`: A journey never sets the target. Run `use --target` by hand, before `journey run`.',
+  ],
+  [
+    'set +e',
+    'set +e',
+    '`set +e` turns off the stop at the first failure, so a later failure goes unseen.',
+  ],
+  [
+    'a call followed by || true',
+    'bun verify status || true',
+    expect.stringContaining('`|| true` after a CLI call hides its failure'),
+  ],
+  [
+    'a call in $(…) followed by || :',
+    'N=$(bun verify status --get target) || :',
+    expect.stringContaining('`|| :` after a CLI call hides its failure'),
+  ],
+  [
+    'an export that assigns $(…)',
+    'export N=$(bun verify status --get target)',
+    expect.stringContaining('`export` with `$(…)` takes its own exit status'),
+  ],
+  [
+    'a --get path that fails to parse',
+    'N=$(bun verify status --get "rows[x]")',
+    expect.stringContaining('`bun verify status --get "rows[x]"`:'),
+  ],
+  [
+    'an --expect-data value that is no JSON',
+    "bun verify status --expect-data '{target:'",
+    expect.stringContaining("`bun verify status --expect-data '{target:'`:"),
+  ],
+  [
+    'a line bash cannot parse',
+    'if true; then bun verify status',
+    "bash cannot parse the journey: expected 'fi' to close 'if'.",
+  ],
+])('it fails a journey with %s, at its line', async (_case, line, problem) => {
+  const wringer = createDemoWringer({ ignore: ['skill/**'] });
+
+  const fixture = buildLintFixture(
+    wringer,
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n',
+  );
+
+  const result = await resolveLintFailures({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path.endsWith('feature-greeting.md')
+        ? {
+            path: file.path,
+            text: `# greeting\n\n## Journey\n\n\`\`\`bash\nbun verify use --feature greeting\n${line}\n\`\`\`\n\n## End state\n\n- Done.\n`,
+          }
+        : file,
+    ),
+    registryFile: null,
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result.failures).toStrictEqual([
+    { check: 'journey', where: 'skill/references/feature-greeting.md:7', problem },
+  ]);
+});
+
+test('it passes a journey whose quoted variables fill a number flag, a positional and a JSON check', async () => {
+  const wringer = createDemoWringer({ ignore: ['skill/**'] });
+
+  const fixture = buildLintFixture(
+    wringer,
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n',
+  );
+
+  const result = await resolveLintFailures({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path.endsWith('feature-greeting.md')
+        ? {
+            path: file.path,
+            text: [
+              '# greeting',
+              '',
+              '## Journey',
+              '',
+              '```bash',
+              'bun verify use --feature greeting',
+              'TIMES=$(bun verify action greet --name Wren --get greeting | wc -w)',
+              [
+                'bun verify action greet --name "$NAME" --times "$',
+                '{TIMES}" --expect-data "$EXPECTED"',
+              ].join(''),
+              'bun verify lean "$DEGREES" \\',
+              '  --timeout-ms "$WAIT"',
+              'cat <<EOF',
+              '$(bun verify status)',
+              'EOF',
+              '```',
+              '',
+              '## End state',
+              '',
+              '- Done.',
+            ].join('\n'),
+          }
+        : file,
+    ),
+    registryFile: null,
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect({ failures: result.failures, commands: result.commands }).toStrictEqual({
+    failures: [],
+    commands: 5,
+  });
 });
 
 test('it fails a feature table that an edit changed, and a missing span', async () => {

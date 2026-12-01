@@ -21,6 +21,43 @@ export async function resolveJourneyProblem(
     .exhaustive();
 }
 
+const lifecycleCommands = new Set(['up', 'down', 'attach', 'detach', 'done', 'publish', 'journey']);
+
+// Why one CLI call of a journey script would fail, or must not run there: a journey never starts or
+// ends a run, records a verdict, publishes, runs a journey, or moves the target. The agent does
+// each of those by hand, around `journey run`.
+export async function resolveScriptCallProblem(
+  wringer: Wringer,
+  argv: readonly string[],
+): Promise<string | null> {
+  const [named = '', next] = argv;
+
+  // `journey run` is a command only of the CLI's own registry, so the check reads the words.
+  if (lifecycleCommands.has(named)) {
+    const command = named === 'journey' && next === 'run' ? 'journey run' : named;
+
+    return `A journey never runs \`${command}\`. Run it by hand, before or after \`journey run\`.`;
+  }
+
+  const parsed = await resolveInvocation(wringer, argv);
+
+  if (parsed.kind !== 'invoked') {
+    return parsed.kind === 'failed' ? parsed.error.message : null;
+  }
+
+  const invocation = parsed.invocation;
+  const [first = ''] = invocation.path;
+
+  if (
+    invocation.globals.target !== undefined ||
+    (first === 'use' && invocation.raw['target'] !== undefined)
+  ) {
+    return 'A journey never sets the target. Run `use --target` by hand, before `journey run`.';
+  }
+
+  return findInvocationProblem(wringer, invocation);
+}
+
 function findInvocationProblem(wringer: Wringer, invocation: Invocation): string | null {
   const command = wringer.commands.get(invocation.path.join(' '));
 
