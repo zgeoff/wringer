@@ -3,6 +3,7 @@ import { buildExecCommand } from '../builtins/build-exec-command.ts';
 import { buildLifecycleCommands } from '../builtins/build-lifecycle-commands.ts';
 import { buildStateCommands } from '../builtins/build-state-commands.ts';
 import { buildVerdictCommands } from '../builtins/build-verdict-commands.ts';
+import { maxReadyTimeoutMs } from '../builtins/pick-ready-timeout-ms.ts';
 import type { FeatureDefinition, RegisteredFeature } from '../feature-definition.ts';
 import type {
   ActionDefinition,
@@ -144,6 +145,24 @@ function buildWringer(parts: Parts): Wringer {
     throw new WringerError('usage', {
       message: `The ${longName[0]} name \`${longName[1]}\` is longer than ${maxNameLength} characters.`,
       hint: 'Shorten the name.',
+    });
+  }
+
+  const badReadyTimeout = parts.targets.find(
+    ([, target]) =>
+      target.mode === 'launch' &&
+      target.readyTimeoutMs !== undefined &&
+      !(
+        Number.isInteger(target.readyTimeoutMs) &&
+        target.readyTimeoutMs > 0 &&
+        target.readyTimeoutMs <= maxReadyTimeoutMs
+      ),
+  );
+
+  if (badReadyTimeout !== undefined) {
+    throw new WringerError('usage', {
+      message: `The target \`${badReadyTimeout[0]}\` sets a \`readyTimeoutMs\` outside 1 to ${maxReadyTimeoutMs} whole ms.`,
+      hint: 'Set `readyTimeoutMs` to a whole number of ms in that range, or leave it unset for 120 000 ms.',
     });
   }
 

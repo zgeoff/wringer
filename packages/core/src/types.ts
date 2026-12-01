@@ -355,6 +355,11 @@ export interface EndpointsContext {
 export interface LaunchTarget<Ds extends AnyDrivers> extends TargetBase<Ds> {
   readonly mode: 'launch';
   readonly launch: (ctx: LaunchContext) => LaunchPlan;
+
+  // How long `up` waits for the run to start, in ms: the app's ready line, then each driver's
+  // service. A positive integer up to 2 147 483 647, and 120 000 when unset. A caller's
+  // `--timeout-ms` takes its place.
+  readonly readyTimeoutMs?: number | undefined;
   readonly endpoints?: never;
 }
 
@@ -428,6 +433,9 @@ export interface BuiltinContext {
 }
 
 export interface BuiltinCommandSpec<Args, Data> extends CommandShape<Args, Data> {
+  // The deadline when the caller passes no `--timeout-ms`, for a command whose own work lasts as
+  // long as its target says. It takes the place of `timeoutMs`.
+  readonly pickTimeoutMs?: ((target: TargetDefinition) => number) | undefined;
   readonly run: (args: Args, ctx: BuiltinContext) => Promise<Data>;
 }
 
@@ -446,6 +454,7 @@ export type RegisteredCommand =
   | {
       readonly kind: 'builtin';
       readonly info: CommandInfo;
+      readonly pickTimeoutMs?: ((target: TargetDefinition) => number) | undefined;
       readonly prepare: (raw: unknown) => ArgsResult<PreparedCommand<BuiltinContext>>;
     }
   | { readonly kind: 'driver'; readonly info: CommandInfo; readonly driver: string };
@@ -488,6 +497,9 @@ export interface Wringer {
 export interface SupervisorStartRequest {
   readonly runID: string;
   readonly target: string;
+
+  // How long the supervisor waits for the app's ready line before it fails the start.
+  readonly readyTimeoutMs: number;
 }
 
 // How a supervisor process ended: its exit code, or the signal that killed it.

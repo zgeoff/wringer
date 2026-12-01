@@ -9,6 +9,7 @@ export function buildBuiltinCommand<Args, Data>(
   return {
     kind: 'builtin',
     info: spec,
+    pickTimeoutMs: spec.pickTimeoutMs,
     prepare: (raw) =>
       prepareArgs(spec.args, raw, (args) => ({
         effect: spec.effect ?? 'write',

@@ -12,6 +12,7 @@ import { listenSupervisorSocket } from '../supervisor/listen-supervisor-socket.t
 import { makeProcessSupervisorPort } from '../supervisor/make-process-supervisor-port.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
+import type { SupervisorStartRequest } from '../types.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
@@ -60,6 +61,32 @@ async function setupTest() {
     })
     .build();
 
+  // A target whose app takes as long as `slow`'s, and that gives it an hour to print its ready line.
+  const patient = createWringer({ name: 'patient' })
+    .target('slow', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      readyTimeoutMs: 3_600_000,
+      launch: () => ({
+        command: ['sh', '-c', `sleep 0.5; echo '{"event":"listening","port":4004}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4004' } : null),
+      }),
+    })
+    .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
+    .build();
+
+  // The patient registry's own session, so its supervisor starts the patient target. Only a test
+  // that runs the patient target creates its repo.
+  let patientSession: ReturnType<typeof createTestSession> | undefined;
+
+  const openPatientShop = () => {
+    patientSession ??= createTestSession({ wringer: patient });
+
+    return patientSession;
+  };
+
+  const patientStarts: SupervisorStartRequest[] = [];
   const stateDir = join(shop.repo.root, scoped.stateDir);
 
   // A command that writes nothing leaves no state folder, and the read below still finds it.
@@ -119,6 +146,47 @@ async function setupTest() {
     },
     runWithClock: (target: string, path: readonly string[], now: () => Date) =>
       shop.dispatch(wringer, path, {}, { ...shop.session, target, now }),
+    runWithClockWithin: (
+      target: string,
+      path: readonly string[],
+      timeoutMs: number,
+      now: () => Date,
+    ) => shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs, now }),
+    runPatientWithClock: async (path: readonly string[], now: () => Date) => {
+      const patientShop = await openPatientShop();
+
+      return patientShop.dispatch(
+        patient,
+        path,
+        {},
+        { ...patientShop.session, target: 'slow', now },
+      );
+    },
+
+    // Each request `up` sends to start the patient target's supervisor lands in `patientStarts`.
+    runPatientWithin: async (timeoutMs: number | undefined) => {
+      const patientShop = await openPatientShop();
+
+      return patientShop.dispatch(
+        patient,
+        ['up'],
+        {},
+        {
+          ...patientShop.session,
+          target: 'slow',
+          timeoutMs,
+          supervisor: {
+            ...patientShop.session.supervisor,
+            start: (request) => {
+              patientStarts.push(request);
+
+              return patientShop.session.supervisor.start(request);
+            },
+          },
+        },
+      );
+    },
+    readPatientStarts: () => patientStarts.map((request) => request.readyTimeoutMs),
     runWithTimer: (
       target: string,
       path: readonly string[],
@@ -462,6 +530,65 @@ test('#up gives up on readiness when its clock passes the ready timeout', async 
   });
 
   expect(result.envelope.error).toMatchObject({ code: 'timeout' });
+});
+
+test('#up waits for the ready line as long as the target sets, past the default', async () => {
+  const ctx = await setupTest();
+
+  let nowMs = Date.parse('2026-03-01T09:00:00.000Z');
+
+  const result = await ctx.runPatientWithClock(['up'], () => {
+    nowMs += 60_000;
+
+    return new Date(nowMs);
+  });
+
+  expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
+    exitCode: 0,
+    status: {
+      run: expect.any(String),
+      target: 'slow',
+      status: 'running',
+      endpoints: { web: expect.any(String) },
+      services: [],
+      reused: false,
+    },
+  });
+});
+
+test('#up waits for the ready line until the deadline the caller passes, whatever its clock reads', async () => {
+  const ctx = await setupTest();
+
+  let nowMs = Date.parse('2026-03-01T09:00:00.000Z');
+
+  const result = await ctx.runWithClockWithin('slow', ['up'], 3_600_000, () => {
+    nowMs += 3_600_000;
+
+    return new Date(nowMs);
+  });
+
+  expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
+    exitCode: 0,
+    status: {
+      run: expect.any(String),
+      target: 'slow',
+      status: 'running',
+      endpoints: { web: expect.any(String) },
+      services: [],
+      reused: false,
+    },
+  });
+});
+
+test.each([
+  { name: "the target's ready wait", timeoutMs: undefined, expected: 3_600_000 },
+  { name: "the caller's deadline", timeoutMs: 7_200_000, expected: 7_200_000 },
+])('#up gives the supervisor $name for the ready line', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.runPatientWithin(row.timeoutMs);
+
+  expect(ctx.readPatientStarts()).toStrictEqual([row.expected]);
 });
 
 test('#up waits between its readiness reads on the session timer', async () => {

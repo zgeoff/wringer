@@ -53,6 +53,7 @@ import { openRunlessDrive } from './open-runless-drive.ts';
 import { pickCommandNeeds } from './pick-command-needs.ts';
 import { pickCommandPlan } from './pick-command-plan.ts';
 import type { DriveReason } from './pick-command-plan.ts';
+import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
 import { readCommandContext } from './read-command-context.ts';
 import type { CommandContext } from './read-command-context.ts';
@@ -67,8 +68,6 @@ export interface DispatchResult {
   // in the run's log.
   readonly late: Promise<void>;
 }
-
-export const defaultTimeoutMs = 120_000;
 
 interface CommandOutcome {
   readonly data: unknown;
@@ -139,7 +138,7 @@ export async function dispatch(
       throw new WringerError('usage', { message: `There is no command \`${path.join(' ')}\`.` });
     }
 
-    const timeoutMs = session.timeoutMs ?? command.info.timeoutMs ?? defaultTimeoutMs;
+    const timeoutMs = pickCommandTimeoutMs(command, context.target, session.timeoutMs);
     const deadline = AbortSignal.timeout(timeoutMs);
 
     const work = runCommand({

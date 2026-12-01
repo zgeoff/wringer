@@ -39,7 +39,8 @@ export { prepareArgs } from './registry/prepare-args.ts';
 export { findOwnValue } from './find-own-value.ts';
 export type { DriverDefinition, DriverFactory } from './registry/define-driver.ts';
 export { dataCapBytes } from './envelope/cap-data.ts';
-export { defaultTimeoutMs, dispatch } from './dispatch/dispatch.ts';
+export { dispatch } from './dispatch/dispatch.ts';
+export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';
 export type { DispatchResult } from './dispatch/dispatch.ts';
 
 export {
