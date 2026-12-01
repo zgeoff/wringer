@@ -675,6 +675,56 @@ test('#report lists the named commands that verified a feature as its journey st
   }).toStrictEqual({ features: true, use: false });
 });
 
+test.each([
+  ['refuses', 'failed', { exitCode: 1, ok: false, code: 'check-failed' }],
+  ['records a verdict', 'passed', { exitCode: 0, ok: true, code: undefined }],
+] as const)(
+  '#done %s for a feature whose last journey run on the run %s',
+  async (_outcome, status, expected) => {
+    const ctx = await setupTest();
+
+    await ctx.run(['up']);
+    await ctx.run(['doctor']);
+    await ctx.run(['use'], { feature: 'checkout' });
+
+    const receipt = await ctx.run(['action', 'receipt']);
+
+    const runID = runIDSchema.parse(receipt.envelope.instance);
+
+    await ctx.appendEvent(runID, {
+      type: 'envelope',
+      at: new Date().toISOString(),
+      drive: false,
+      envelope: {
+        ...receipt.envelope,
+        ok: status === 'passed',
+        command: 'journey.run',
+        evidence: [],
+        data: {
+          feature: 'checkout',
+          status,
+          stop:
+            status === 'passed'
+              ? null
+              : { line: 12, reason: 'command', shell: 'bun verify action receipt' },
+        },
+        error:
+          status === 'passed'
+            ? null
+            : { code: 'check-failed', message: 'The journey stopped.', hint: null },
+      },
+    });
+
+    const result = await ctx.run(['done']);
+
+    expect({
+      exitCode: result.exitCode,
+      ok: result.envelope.ok,
+      code: result.envelope.error?.code,
+    }).toStrictEqual(expected);
+  },
+);
+
 test('#done refuses a run whose doctor has not passed, with exit code 3', async () => {
   const ctx = await setupTest();
 

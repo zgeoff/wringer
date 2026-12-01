@@ -15,6 +15,8 @@ import { noCuts } from '../report-plan/report-plan.ts';
 import { renderReport } from '../report/render-report.ts';
 import type { BuiltinCommandSpec, BuiltinContext, RegisteredCommand } from '../types.ts';
 import { buildReport } from '../verdict/build-report.ts';
+import { collectJourneyRuns } from '../verdict/collect-journey-runs.ts';
+import { findJourneyRefusal } from '../verdict/find-journey-refusal.ts';
 import { doneCommand } from '../verdict/read-verdicts.ts';
 import {
   featureStatusSchema,
@@ -156,6 +158,14 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
     });
   }
 
+  const journeyResults = await readJourneyResults(ctx, ctx.run.runID);
+
+  const journeyRefusal = findJourneyRefusal(journeyResults, feature, ctx.run.runID);
+
+  if (journeyRefusal !== null) {
+    throw journeyRefusal;
+  }
+
   const drives = ctx.run.drivesAfterDoctor.filter((envelope) => envelope.feature === feature);
 
   if (drives.length === 0) {
@@ -213,6 +223,38 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
     pin,
     evidence: drives.flatMap((envelope) => envelope.evidence),
   };
+}
+
+// The data of each `journey run` on the run since the doctor last ran. A result over the data cap
+// sits in the payload file its envelope names.
+async function readJourneyResults(ctx: BuiltinContext, runID: string): Promise<unknown[]> {
+  const events = await ctx.state.readRunEvents(runID);
+
+  const runs = collectJourneyRuns(events);
+
+  return Promise.all(
+    runs.map(async (envelope): Promise<unknown> => {
+      if (envelope.truncatedPath === undefined) {
+        return envelope.data;
+      }
+
+      const text = await ctx.session.repoHost.readText(
+        join(ctx.session.root, envelope.truncatedPath),
+      );
+
+      return parseJSON(text);
+    }),
+  );
+}
+
+function parseJSON(text: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(text);
+
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 function readBase(ctx: BuiltinContext, givenBase: string | undefined): Promise<string> {
