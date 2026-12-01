@@ -38,6 +38,7 @@ export function buildJourneyStop(input: StopInput): JourneyStop {
   const span = findStatementSpan(input.script.lines.join('\n'), stopLine) ?? {
     startLine: stopLine,
     endLine: stopLine,
+    text: null,
   };
 
   const failed =
@@ -49,13 +50,17 @@ export function buildJourneyStop(input: StopInput): JourneyStop {
         call.line <= span.endLine,
     ) ?? null;
 
-  const line = failed?.line ?? stopLine;
+  // With no failed call, a statement over several lines has no one line to blame, so the stop
+  // gives its first line and its whole text.
+  const wholeStatement = failed === null && span.startLine < span.endLine ? span.text : null;
+  const line = failed?.line ?? (wholeStatement === null ? stopLine : span.startLine);
 
   // In a pipeline, bash traces each command of the line, so the failed call's words pick its own.
   const callWords = failed?.envelope.command.replaceAll('.', ' ') ?? null;
   const traced = input.trace.filter((entry) => entry.line === line);
 
   const shell =
+    wholeStatement ??
     (callWords === null ? undefined : traced.findLast((entry) => entry.text.includes(callWords)))
       ?.text ??
     traced.at(-1)?.text ??

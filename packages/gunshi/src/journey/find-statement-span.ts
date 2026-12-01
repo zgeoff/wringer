@@ -4,6 +4,9 @@ import type { SyntaxNode } from 'unbash';
 export interface StatementSpan {
   readonly startLine: number;
   readonly endLine: number;
+
+  // The statement as the script writes it.
+  readonly text: string;
 }
 
 // The lines of the innermost statement of the script that holds the line, or null when none does.
@@ -19,10 +22,16 @@ export function findStatementSpan(script: string, line: number): StatementSpan |
       const span = {
         startLine: toLine(node.pos),
         endLine: toLine(Math.max(node.pos, node.end - 1)),
+        text: script.slice(node.pos, node.end),
       };
 
       if (span.startLine <= line && line <= span.endLine) {
         found = span;
+      }
+
+      // A pipeline or an `&&` and `||` list is one unit, even when a part is a subshell or a group.
+      if (node.command.type === 'Pipeline' || node.command.type === 'AndOr') {
+        return;
       }
     }
 
