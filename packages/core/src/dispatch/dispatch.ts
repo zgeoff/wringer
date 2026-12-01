@@ -55,6 +55,7 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 import type { DriveReason } from './pick-command-plan.ts';
 import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
+import { pickJourneyTag } from './pick-journey-tag.ts';
 import { probeFingerprintChanged } from './probe-fingerprint-changed.ts';
 import { readBoundRun } from './read-bound-run.ts';
 import { readCommandContext } from './read-command-context.ts';
@@ -256,6 +257,7 @@ export async function dispatch(
           failure: input.error,
           now,
           refuse: pickLogRefusal(envelope, before?.run),
+          journey: pickJourneyTag(session.env),
         });
 
   const answer = settleDispatchAnswer(input, logFailure);
@@ -310,9 +312,8 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     needsRun: needs.needsRun,
     needsDoctor: needs.needsDoctor,
     isRepoCommand: request.command.kind === 'repo',
-    isFeatureCommand:
-      info.countsAsDrive !== false &&
-      isFeatureCommand(request.wringer.features, context.feature, info.path),
+    isFeatureCommand: isFeatureCommand(request.wringer.features, context.feature, info.path),
+    countsAsDrive: info.countsAsDrive !== false,
     run: context.run,
     targetName: context.targetName,
     mode: context.target.mode,

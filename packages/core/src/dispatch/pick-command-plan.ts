@@ -10,6 +10,9 @@ export interface CommandFacts {
   readonly needsDoctor: boolean;
   readonly isRepoCommand: boolean;
   readonly isFeatureCommand: boolean;
+
+  // False for a command that never counts as a drive, such as `judge`, whatever it needs.
+  readonly countsAsDrive: boolean;
   readonly run: RunView | undefined;
   readonly targetName: string;
   readonly mode: Mode;
@@ -54,6 +57,10 @@ export function pickCommandPlan(facts: CommandFacts): CommandPlan {
 }
 
 function pickDriveReason(facts: CommandFacts): DriveReason {
+  if (!facts.countsAsDrive) {
+    return 'none';
+  }
+
   if (facts.needsRun && facts.needsDoctor) {
     return 'app';
   }

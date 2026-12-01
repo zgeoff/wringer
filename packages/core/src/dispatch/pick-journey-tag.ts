@@ -1,0 +1,17 @@
+import { journeyTagSchema } from '../state/run-event.ts';
+import type { JourneyTag } from '../state/run-event.ts';
+
+export const journeyIDVariable = 'WRINGER_JOURNEY';
+export const journeyLineVariable = 'WRINGER_JOURNEY_LINE';
+
+// The journey tag of a CLI call that a journey script made, read from the call's environment, or
+// null for a call with no journey ID, or one that is no ID.
+export function pickJourneyTag(
+  env: Readonly<Record<string, string | undefined>>,
+): JourneyTag | null {
+  const lineText = env[journeyLineVariable] ?? '';
+  const line = /^[1-9]\d{0,8}$/u.test(lineText) ? Number(lineText) : null;
+  const parsed = journeyTagSchema.safeParse({ id: env[journeyIDVariable], line });
+
+  return parsed.success ? parsed.data : null;
+}

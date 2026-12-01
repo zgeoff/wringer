@@ -56,6 +56,7 @@ export { parseExpectedData } from './data-check/parse-expected-data.ts';
 export type { ExpectedData } from './data-check/parse-expected-data.ts';
 export { dispatch } from './dispatch/dispatch.ts';
 export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';
+export { journeyIDVariable, journeyLineVariable } from './dispatch/pick-journey-tag.ts';
 export type { DispatchResult } from './dispatch/dispatch.ts';
 
 export {
@@ -141,10 +142,19 @@ export {
   endpointsSchema,
   modeSchema,
   runEventSchema,
+  journeyTagSchema,
   runIDSchema,
 } from './state/run-event.ts';
 
-export type { CheckResult, Endpoints, Mode, RunEvent, RunID } from './state/run-event.ts';
+export type {
+  CheckResult,
+  Endpoints,
+  JourneyTag,
+  Mode,
+  RunEvent,
+  RunID,
+} from './state/run-event.ts';
+
 export { runProcess } from './host/run-process.ts';
 export type { ProcessRequest, ProcessResult } from './host/run-process.ts';
 export type { RunStatus } from './state/append-run-event.ts';
