@@ -371,3 +371,92 @@ test('it keeps the old tabs when a reset is cancelled before its new context ope
     active: { url: ctx.url },
   });
 });
+
+test('it answers a reset that a cancel overtakes after the move to the new tab, with the new tab', async () => {
+  const ctx = setupTest();
+
+  const launched = await createGatedContextBrowser();
+
+  onTestFinished(() => launched.browser.close());
+
+  launched.release();
+
+  const service = await ctx.startPageOn(launched.gated);
+
+  onTestFinished(() => service.stop());
+
+  await service.methods['goto']?.({ url: ctx.url }, new AbortController().signal);
+
+  const cancelled = new AbortController();
+
+  // The cancel lands as the reset starts to close the old context, after its move to the new tab.
+  launched.setCloseHook((index) => {
+    if (index === 0) {
+      cancelled.abort();
+    }
+  });
+
+  const [answered] = await Promise.allSettled([service.methods['reset']?.(null, cancelled.signal)]);
+  const active = await service.methods['activeURL']?.(null, new AbortController().signal);
+
+  expect({ answered, active }).toStrictEqual({
+    answered: { status: 'fulfilled', value: { url: 'about:blank', title: '' } },
+    active: { url: 'about:blank' },
+  });
+});
+
+test('it closes the old context before a reset answers, and lists none of its tabs', async () => {
+  const ctx = setupTest();
+
+  const launched = await createGatedContextBrowser();
+
+  onTestFinished(() => launched.browser.close());
+
+  launched.release();
+
+  const service = await ctx.startPageOn(launched.gated);
+
+  onTestFinished(() => service.stop());
+
+  await service.methods['goto']?.({ url: ctx.url }, new AbortController().signal);
+
+  const closeStarted = Promise.withResolvers<undefined>();
+  const holdClose = Promise.withResolvers<undefined>();
+
+  launched.setCloseHook(async (index) => {
+    if (index === 0) {
+      closeStarted.resolve(undefined);
+
+      await holdClose.promise;
+    }
+  });
+
+  const answered = (async () => {
+    await service.methods['reset']?.(null, new AbortController().signal);
+
+    return true;
+  })();
+
+  await closeStarted.promise;
+
+  const [old] = launched.listContexts();
+
+  invariant(old, 'The browser opened no context.');
+
+  // A tab that the old context opens while it closes, such as a popup.
+  await old.newPage();
+
+  const answeredBeforeClose = await Promise.race([answered, Promise.resolve(false)]);
+
+  // The tabs command queues behind the reset, so it lists the tabs as the reset left them.
+  const listing = service.methods['tabs']?.(null, new AbortController().signal);
+
+  holdClose.resolve(undefined);
+
+  await answered;
+
+  expect({ answeredBeforeClose, tabs: await listing }).toStrictEqual({
+    answeredBeforeClose: false,
+    tabs: { tabs: [{ index: 0, url: 'about:blank', title: '', active: true }] },
+  });
+});
