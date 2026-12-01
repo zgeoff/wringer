@@ -86,10 +86,12 @@ runs it once more, so `final` shows the page as the failure left it. When that s
 The runner builds the stop from the `ERR` trap's line, or from the line of a syntax error that bash
 names on stderr after the script's own path, or from the trace's last line. The stop takes the last
 failed call of the statement that holds that line, such as a pipeline over several lines, and uses
-its line, `error` and `data`, so a failed bash test has no error. The shell line is the traced
-command on that line that holds the failed call's words. The stop reads `data` from the call's
-payload file when it went to one, and keeps the file's `truncatedPath`. `data` over
-`stopDataCapBytes` becomes the start of its JSON, as a string.
+its line, `error` and `data`, so a failed bash test has no error. A pipeline or an `&&` and `||`
+list counts as one statement, even when a part of it is a subshell or a group. The shell line is the
+traced command on that line that holds the failed call's words. When no call failed in a statement
+over several lines, the stop takes the statement's first line and its whole text. The stop reads
+`data` from the call's payload file when it went to one, and keeps the file's `truncatedPath`.
+`data` over `stopDataCapBytes` becomes the start of its JSON, as a string.
 
 The result always stays under core's `dataCapBytes`, so its `data` is never null. The runner cuts
 each long text, such as `stop.shell`, `stop.expect`, a judge item's text or `endState`, to an eighth

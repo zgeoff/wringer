@@ -166,6 +166,53 @@ test('it stops a pipeline that bash traps at its last line at the failed call of
   });
 });
 
+test('it stops a pipeline with no failed call at its first line, with the whole pipeline', () => {
+  const ctx = setupTest();
+
+  const stop = buildJourneyStop({
+    script: { ...ctx.script, lines: ['', '', '', '', "bash -c 'exit 8' |", '  cat', ''] },
+    reason: 'command',
+    exitCode: 8,
+    trapped: '6 8',
+    trace: [
+      { line: 5, text: "bash -c 'exit 8'" },
+      { line: 6, text: 'cat' },
+    ],
+    calls: [],
+    stderr: '',
+    scriptPath: '/journeys/script.sh',
+  });
+
+  expect({ line: stop.line, shell: stop.shell, error: stop.error }).toStrictEqual({
+    line: 5,
+    shell: "bash -c 'exit 8' |\n  cat",
+    error: null,
+  });
+});
+
+test('it finds the failed call of a pipeline whose last command is a subshell', () => {
+  const ctx = setupTest();
+
+  const stop = buildJourneyStop({
+    script: { ...ctx.script, lines: ['', '', '', '', 'bun verify kettle boil |', '  ( cat )', ''] },
+    reason: 'command',
+    exitCode: 1,
+    trapped: '6 1',
+    trace: [
+      { line: 5, text: 'bun verify kettle boil' },
+      { line: 6, text: 'cat' },
+    ],
+    calls: [{ line: 5, envelope: ctx.failedBoil }],
+    stderr: '',
+    scriptPath: '/journeys/script.sh',
+  });
+
+  expect({ line: stop.line, error: stop.error }).toStrictEqual({
+    line: 5,
+    error: ctx.failedBoil.error,
+  });
+});
+
 test.each([
   ['a line a command printed', ': line 99: syntax error\n'],
   ['the error of another script', "/other.sh: line 99: syntax error near unexpected token `)'\n"],
