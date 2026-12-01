@@ -124,6 +124,65 @@ test('it cuts the stop data first, then the passed commands from the first on, a
   });
 });
 
+test('it cuts each long text of the result with a marker, and keeps the result within the cap', () => {
+  const ctx = setupTest();
+  const long = 'x'.repeat(33_000);
+
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [
+      {
+        line: 6,
+        envelope: buildMockEnvelope({ command: 'judge', data: { text: long, evidence: [] } }),
+      },
+    ],
+    stop: {
+      ...ctx.stop,
+      shell: long,
+      expect: long,
+      error: { code: 'check-failed', message: long, hint: long },
+    },
+    endState: long,
+    finalSnapshot: null,
+    capBytes: 31 * 1024,
+  });
+
+  expect({
+    fits: Buffer.byteLength(JSON.stringify(result)) <= 31 * 1024,
+    step: result.stop?.step,
+    shell: result.stop?.shell.endsWith('…[cut]'),
+    expect: result.stop?.expect?.endsWith('…[cut]'),
+    message: result.stop?.error?.message.endsWith('…[cut]'),
+  }).toStrictEqual({ fits: true, step: 2, shell: true, expect: true, message: true });
+});
+
+test('it keeps a judge item whose text sits in a payload file, with the path of that file', () => {
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [
+      {
+        line: 6,
+        envelope: buildMockEnvelope({
+          command: 'judge',
+          data: null,
+          truncated: true,
+          truncatedPath: '.wringer/payload.json',
+        }),
+      },
+    ],
+    stop: null,
+    endState: '',
+    finalSnapshot: null,
+    capBytes: 32 * 1024,
+  });
+
+  expect(result.judge).toStrictEqual([
+    { line: 6, text: null, evidence: [], truncatedPath: '.wringer/payload.json' },
+  ]);
+});
+
 test('it drops the end state once no passed command is left to cut', () => {
   const ctx = setupTest();
 
@@ -134,7 +193,7 @@ test('it drops the end state once no passed command is left to cut', () => {
     stop: ctx.stop,
     endState: 'x'.repeat(2000),
     finalSnapshot: null,
-    capBytes: 1000,
+    capBytes: 300,
   });
 
   expect({
