@@ -2,6 +2,7 @@ export { bindDrivers } from './registry/bind-drivers.ts';
 export type { BoundHelpers } from './registry/bind-drivers.ts';
 export { buildBuiltinCommand } from './registry/build-builtin-command.ts';
 export { buildEnvelope } from './envelope/build-envelope.ts';
+export { writeJourneyFailureLog } from './envelope/write-journey-failure-log.ts';
 export type { EnvelopeInput } from './envelope/build-envelope.ts';
 export { buildEnvelopeJSONSchema } from './envelope/build-envelope-json-schema.ts';
 export { buildRunView } from './state/build-run-view.ts';
