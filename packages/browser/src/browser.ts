@@ -2,6 +2,7 @@ import { WringerError, defineDriver, evidenceSchema } from '@wringer/core';
 import type { DriverSession, Evidence, Fence } from '@wringer/core';
 import { systemClock } from '@zgeoff/std';
 import { chromium } from 'playwright-core';
+import playwrightPackage from 'playwright-core/package.json' with { type: 'json' };
 import { z } from 'zod';
 import { buildAppURL } from './build-app-url.ts';
 import { callPage } from './call-page.ts';
@@ -158,6 +159,7 @@ export const browser = defineDriver({
           launchBrowser: makeChromiumLauncher(
             (options) => chromium.launch(options),
             ctx.options.executablePath,
+            playwrightPackage.version,
           ),
           actionTimeoutMs: ctx.options.actionTimeoutMs,
 

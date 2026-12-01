@@ -33,17 +33,18 @@
   },
   "dependencies": {
     "@zgeoff/std": "catalog:",
-    "playwright-core": "catalog:",
     "tiny-invariant": "catalog:",
     "xstate": "catalog:"
   },
   "devDependencies": {
     "@wringer/core": "workspace:*",
     "@zgeoff/testing": "catalog:",
+    "playwright-core": "catalog:",
     "zod": "catalog:"
   },
   "peerDependencies": {
     "@wringer/core": "workspace:*",
+    "playwright-core": "^1.64.0",
     "zod": "^4.0.0"
   },
   "engines": {

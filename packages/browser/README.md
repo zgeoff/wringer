@@ -13,12 +13,12 @@ run keeps open between commands.
 ## Install
 
 ```bash
-bun add @wringer/core @wringer/browser
+bun add @wringer/core @wringer/browser playwright-core
 bunx playwright-core install chromium-headless-shell
 ```
 
-The package runs on [Bun](https://bun.sh) 1.3 or newer. Pass `executablePath` to use a Chromium that
-is already installed.
+Your repo's `playwright-core`, 1.64 or newer, launches Chromium, so run the install command in the
+package that lists it, or pass `executablePath`. Bun 1.3 or newer runs the package.
 
 ## Usage
 

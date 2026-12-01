@@ -7,9 +7,10 @@ export type LaunchChromium = (options: LaunchOptions) => Promise<Browser>;
 export function makeChromiumLauncher(
   launchChromium: LaunchChromium,
   executablePath: string | undefined,
+  playwrightVersion: string,
 ): () => Promise<Browser> {
   if (executablePath === undefined) {
-    return makeInstallHintLauncher(() => launchChromium({ headless: true }));
+    return makeInstallHintLauncher(() => launchChromium({ headless: true }), playwrightVersion);
   }
 
   return () => launchChromium({ headless: true, executablePath });

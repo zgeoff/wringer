@@ -3,11 +3,12 @@ import type { Browser } from 'playwright-core';
 
 const missingBrowserText = "Executable doesn't exist";
 
-// playwright-core's own message tells the user to run `npx playwright install`, a command for a
-// package this driver does not use, so a missing browser gets the install command that the
-// package README gives.
+// playwright-core's own message names `npx playwright install`, and a bare `bunx playwright-core`
+// can run another copy than the driver's, whose browser build differs, so the hint pins the version
+// the driver loads.
 export function makeInstallHintLauncher(
   launchBrowser: () => Promise<Browser>,
+  playwrightVersion: string,
 ): () => Promise<Browser> {
   return async () => {
     try {
@@ -16,7 +17,7 @@ export function makeInstallHintLauncher(
       if (error instanceof Error && error.message.includes(missingBrowserText)) {
         throw new WringerError('environment', {
           message: 'The browser that the driver needs is not installed.',
-          hint: 'bunx playwright-core install chromium-headless-shell',
+          hint: `bunx playwright-core@${playwrightVersion} install chromium-headless-shell`,
         });
       }
 
