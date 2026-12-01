@@ -89,12 +89,11 @@ only code block lines that start with them, after an optional `$ ` prompt and as
   short options, and the usage envelope's hint gives the joined form. Put a negative positional
   after `--`, as in `lean -- -15`.
 - A flag of an object or a list of objects takes JSON text, such as `--address '{"town":"Hollin"}'`.
-- When a command's arguments are a union of objects, each branch's fields are flags, and the
-  command's schema picks the branch.
+- When a command's arguments are a union of objects, each branch's fields are flags.
 - Every command takes `--target`, `--feature`, `--timeout-ms` and the
-  [check flags](../../docs/reference/check-flags.md), unless it declares one of the same name.
-  `use --target` sets the target for later commands, where `status --target` reads one target once.
-  On `up` and `attach`, `--timeout-ms` also sets the ready wait.
+  [check flags](../../docs/reference/check-flags.md), and may declare its own of the first three.
+  `use --target` sets the target for later commands, and `--timeout-ms` also sets the ready wait of
+  `up` and `attach`.
 - `--help` marks each command `[read]` or `[write]`, so a reader sees which commands a read-only
   target refuses. A command whose arguments decide, such as `db query`, shows `[read or write]`.
 - The script starts itself again, detached, as the run's supervisor, so `up` and `attach` need no
