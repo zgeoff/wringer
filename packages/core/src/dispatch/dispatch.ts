@@ -314,7 +314,8 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     isRepoCommand: request.command.kind === 'repo',
     isFeatureCommand: isFeatureCommand(request.wringer.features, context.feature, info.path),
     countsAsDrive:
-      info.countsAsDrive !== false && request.session.env[journeyNoDriveVariable] !== '1',
+      info.countsAsDrive !== false &&
+      request.session.env[journeyNoDriveVariable] !== pickJourneyTag(request.session.env)?.id,
     run: context.run,
     targetName: context.targetName,
     mode: context.target.mode,

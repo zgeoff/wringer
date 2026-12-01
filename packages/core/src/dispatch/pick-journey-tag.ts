@@ -7,8 +7,8 @@ export const journeyLineVariable = 'WRINGER_JOURNEY_LINE';
 // The target `journey run` runs on, which each call of its script takes in place of the saved one.
 export const journeyTargetVariable = 'WRINGER_TARGET';
 
-// Set to 1 on a call that `journey run` makes itself, such as its last snapshot, so the call counts
-// as no drive.
+// Set to the call's own journey ID on a call that `journey run` makes itself, such as its last
+// snapshot, so the call counts as no drive. A value inherited without that ID changes nothing.
 export const journeyNoDriveVariable = 'WRINGER_JOURNEY_NO_DRIVE';
 
 // The journey tag of a CLI call that a journey script made, read from the call's environment, or
