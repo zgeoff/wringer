@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.3](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.2...@wringer/core@0.4.3) (2026-12-01)
+
+
+### Features
+
+* **browser:** install a missing browser build when up starts a run ([#313](https://github.com/zgeoff/wringer/issues/313)) ([470fd87](https://github.com/zgeoff/wringer/commit/470fd87be70d5400cc574f4f6bd8e21c5b213e7b))
+* **core:** let a launch target set how long up waits for it ([#312](https://github.com/zgeoff/wringer/issues/312)) ([cf288ac](https://github.com/zgeoff/wringer/commit/cf288acc81e953663ef4707dbb36049ab8e69066))
+
 ## [0.4.2](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.1...@wringer/core@0.4.2) (2026-11-28)
 
 ### Features
