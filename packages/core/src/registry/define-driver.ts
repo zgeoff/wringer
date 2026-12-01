@@ -8,6 +8,7 @@ import type {
   DriverCommand,
   DriverCommandContext,
   DriverCommandHelper,
+  DriverInstallContext,
   DriverSession,
   Fence,
   OpenedDriver,
@@ -37,6 +38,10 @@ export interface DriverDefinition<
 
   // The secret values of a parsed target config, such as an API token.
   readonly secrets?: (config: TargetConfig) => readonly CollectedSecret[];
+
+  // `up` and `attach` run it before a new run starts, on a target that configures the driver, so
+  // a service never fails its start for want of something the driver can install.
+  readonly install?: (ctx: DriverInstallContext & { readonly options: Options }) => Promise<void>;
 }
 
 export type DriverFactory<Name extends string, OptionsInput, ConfigInput, Client> = (
@@ -69,6 +74,8 @@ export function defineDriver<
 
   const byPath = new Map(commands.map((command) => [command.info.path.join(' '), command]));
 
+  const install = definition.install;
+
   return (input) => {
     const options = definition.options.parse(input);
 
@@ -77,6 +84,7 @@ export function defineDriver<
       name: definition.name,
       commands: commands.map((command) => command.info),
       serviceNames: Object.keys(definition.services ?? {}),
+      install: install === undefined ? undefined : (ctx) => install({ ...ctx, options }),
       configure: (configInput) => {
         const parsed = definition.targetConfig.safeParse(configInput);
 

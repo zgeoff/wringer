@@ -21,9 +21,9 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
    | `@wringer/terminal` | a text program, through its screen           |
    | `@wringer/mcp`      | the tools of an MCP server                   |
 
-   For `@wringer/browser`, also add `playwright-core` with `bun add --dev --exact playwright-core`,
-   then run `bunx playwright-core install chromium-headless-shell`. Expect: `playwright-core` in
-   `devDependencies`, and one Chromium headless shell download.
+   For `@wringer/browser`, also add `playwright-core` with `bun add --dev --exact playwright-core`.
+   Expect: `playwright-core` in `devDependencies`. The first `bun verify up` installs the Chromium
+   headless shell build that this copy launches.
 
    Each driver adds its own commands and its own doctor check. Its README in `node_modules/` gives
    its config for a target.

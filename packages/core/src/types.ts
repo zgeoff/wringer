@@ -253,6 +253,13 @@ export interface DriverTypes<Client, ConfigInput> {
   readonly config: ConfigInput;
 }
 
+export interface DriverInstallContext {
+  readonly signal: AbortSignal;
+
+  // Prints an event line before the command's envelope, such as one that names what it installs.
+  readonly emit: Emit;
+}
+
 // A driver as a repo lists it, bound to the repo-wide options, with its own types closed over.
 export interface Driver<Name extends string, Client, ConfigInput> {
   readonly kind: 'driver';
@@ -260,6 +267,9 @@ export interface Driver<Name extends string, Client, ConfigInput> {
   readonly commands: readonly CommandInfo[];
   readonly serviceNames: readonly string[];
   readonly configure: (input: unknown) => ArgsResult<ConfiguredDriver>;
+
+  // Installs what the driver's services need on this machine and lack, such as a browser build.
+  readonly install?: ((ctx: DriverInstallContext) => Promise<void>) | undefined;
   readonly types?: DriverTypes<Client, ConfigInput>;
 }
 

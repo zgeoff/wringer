@@ -5,8 +5,10 @@ import { chromium } from 'playwright-core';
 import { z } from 'zod';
 import { buildAppURL } from './build-app-url.ts';
 import { callPage } from './call-page.ts';
+import { buildInstallCommand } from './chromium-launch/build-install-command.ts';
 import { makeChromiumLauncher } from './chromium-launch/make-chromium-launcher.ts';
-import { resolveInstallCommand } from './chromium-launch/resolve-install-command.ts';
+import { resolvePlaywrightCLI } from './chromium-launch/resolve-playwright-cli.ts';
+import { runBrowserInstall } from './chromium-launch/run-browser-install.ts';
 import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
 import type { SnapshotElement } from './find-snapshot-element.ts';
@@ -154,12 +156,14 @@ export const browser = defineDriver({
   targetConfig: targetConfigSchema,
   services: {
     page: {
-      start: (ctx) =>
-        startBrowserPage({
+      start: (ctx) => {
+        const installCommand = buildInstallCommand(resolvePlaywrightCLI().cliPath);
+
+        return startBrowserPage({
           launchBrowser: makeChromiumLauncher(
             (options) => chromium.launch(options),
             ctx.options.executablePath,
-            resolveInstallCommand(),
+            installCommand,
           ),
           actionTimeoutMs: ctx.options.actionTimeoutMs,
 
@@ -167,9 +171,11 @@ export const browser = defineDriver({
           reportError: (message) => {
             process.stderr.write(`${message}\n`);
           },
-        }),
+        });
+      },
     },
   },
+  install: (ctx) => runBrowserInstall(ctx.options.executablePath, ctx),
   client: (session, fence): BrowserClient => {
     const page = session.service('page');
 

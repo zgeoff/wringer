@@ -61,6 +61,8 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       return toRunData(reused, true);
     }
 
+    await runDriverInstalls(ctx);
+
     const runID = buildRunID(ctx.now());
 
     ctx.bindRun(runID);
@@ -221,6 +223,18 @@ function toRunData(view: RunView, reused: boolean): RunData {
     services: [...view.services],
     reused,
   };
+}
+
+// Each install runs before the run exists, so one that fails leaves no run behind, and its error
+// is the command's own.
+async function runDriverInstalls(ctx: BuiltinContext): Promise<void> {
+  const configured = ctx.target.drivers ?? {};
+
+  for (const driver of ctx.wringer.drivers) {
+    if (driver.install !== undefined && Object.hasOwn(configured, driver.name)) {
+      await driver.install({ signal: ctx.signal, emit: ctx.emit });
+    }
+  }
 }
 
 function buildRunID(date: Date): string {
