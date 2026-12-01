@@ -177,6 +177,16 @@ test("it keeps the end of each output stream, so a long one never hides the othe
   });
 });
 
+test('it starts no install once the command is cancelled', async () => {
+  const ctx = setupTest();
+
+  await Promise.allSettled([ctx.install({ signal: AbortSignal.abort() })]);
+
+  const installed = await ctx.readInstalled();
+
+  expect(installed).toBeFalse();
+});
+
 test('it kills a cancelled install that ignores the stop, before it gives up', async () => {
   const ctx = setupTest();
 

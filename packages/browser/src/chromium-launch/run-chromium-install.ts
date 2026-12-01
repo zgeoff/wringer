@@ -89,6 +89,9 @@ type InstallResult =
 // The command's work waits for the install to exit, so a cancelled one never outlives it.
 async function runInstall(argv: readonly string[], signal: AbortSignal): Promise<InstallResult> {
   const [command = 'bun', ...args] = argv;
+
+  signal.throwIfAborted();
+
   let install: Bun.Subprocess<'ignore', 'pipe', 'pipe'>;
 
   try {
