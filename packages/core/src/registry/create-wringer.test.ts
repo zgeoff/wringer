@@ -56,6 +56,43 @@ test('it refuses a repo command whose path a built-in already holds', () => {
   expect(() => builder.build()).toThrow('Two commands share the name `status`.');
 });
 
+test.each(['get', 'expectData'])(
+  'it refuses a repo command with an argument named %p, which a global flag keeps',
+  (name) => {
+    const builder = createWringer({ name: 'shop' })
+      .target('local', { mode: 'attach', access: 'read-write', host: local() })
+      .command({
+        path: ['sample'],
+        summary: 'Sample the shelf',
+        args: z.strictObject({ [name]: z.string().optional() }),
+        data: z.strictObject({}),
+        run: () => Promise.resolve({}),
+      });
+
+    expect(() => builder.build()).toThrow(
+      `The command \`sample\` declares an argument \`${name}\`, which the global check flag keeps.`,
+    );
+  },
+);
+
+test('it refuses an action with a union branch that holds an argument named get', () => {
+  const shelfInput = z.strictObject({ shelf: z.string() });
+  const getInput = z.strictObject({ get: z.string() });
+
+  const builder = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .action({
+      name: 'sample',
+      summary: 'Sample the shelf',
+      effect: 'read',
+      input: z.union([shelfInput, getInput]),
+      data: z.strictObject({}),
+      run: () => Promise.resolve({}),
+    });
+
+  expect(() => builder.build()).toThrow('declares an argument `get`');
+});
+
 test('it refuses a driver command that declares it needs no run', () => {
   const shelf = defineDriver({
     name: 'shelf',

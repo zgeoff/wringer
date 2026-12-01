@@ -24,6 +24,7 @@ import { WringerError } from '../wringer-error.ts';
 import { buildActionCommand } from './build-action-command.ts';
 import { buildRepoCheck } from './build-repo-check.ts';
 import { buildRepoCommand } from './build-repo-command.ts';
+import { findReservedArg } from './find-reserved-arg.ts';
 
 export interface WringerOptions {
   readonly name: string;
@@ -241,6 +242,20 @@ function buildWringer(parts: Parts): Wringer {
     });
   }
 
+  const ownCommands = [
+    ...driverCommands,
+    ...parts.commands.map((buildEntry) => buildEntry(driverNames)),
+  ];
+
+  const reserved = findReservedArg(ownCommands.map((command) => command.info));
+
+  if (reserved !== undefined) {
+    throw new WringerError('usage', {
+      message: `The command \`${reserved.path}\` declares an argument \`${reserved.name}\`, which the global check flag keeps.`,
+      hint: 'Rename the argument.',
+    });
+  }
+
   const registered = [
     ...buildLifecycleCommands(),
     ...buildStateCommands(),
@@ -248,8 +263,7 @@ function buildWringer(parts: Parts): Wringer {
     buildDoctorCommand(),
     buildExecCommand(),
     buildJudgeCommand(),
-    ...driverCommands,
-    ...parts.commands.map((buildEntry) => buildEntry(driverNames)),
+    ...ownCommands,
   ];
 
   return Object.freeze({
