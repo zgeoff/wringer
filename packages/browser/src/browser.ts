@@ -2,11 +2,11 @@ import { WringerError, defineDriver, evidenceSchema } from '@wringer/core';
 import type { DriverSession, Evidence, Fence } from '@wringer/core';
 import { systemClock } from '@zgeoff/std';
 import { chromium } from 'playwright-core';
-import playwrightPackage from 'playwright-core/package.json' with { type: 'json' };
 import { z } from 'zod';
 import { buildAppURL } from './build-app-url.ts';
 import { callPage } from './call-page.ts';
 import { makeChromiumLauncher } from './chromium-launch/make-chromium-launcher.ts';
+import { resolveInstallCommand } from './chromium-launch/resolve-install-command.ts';
 import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
 import type { SnapshotElement } from './find-snapshot-element.ts';
@@ -159,7 +159,7 @@ export const browser = defineDriver({
           launchBrowser: makeChromiumLauncher(
             (options) => chromium.launch(options),
             ctx.options.executablePath,
-            playwrightPackage.version,
+            resolveInstallCommand(),
           ),
           actionTimeoutMs: ctx.options.actionTimeoutMs,
 
