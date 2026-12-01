@@ -22,8 +22,8 @@ export interface ResultInput {
 }
 
 // The data of `journey run`, always within the cap. Each long text is cut with a marker first. Over
-// the cap, it then cuts `stop.data`, drops the passed commands from the first on, then the judge
-// items, the other commands, the end state and the final evidence, and never drops the stop.
+// the cap, it cuts `stop.data`, the passed commands from the first on, the judge items' evidence,
+// the other commands, the end state, the final evidence and last the judge items, never the stop.
 export function buildJourneyResult(input: ResultInput): JourneyResult {
   const textCapBytes = Math.floor(input.capBytes / 8);
 
@@ -151,10 +151,11 @@ function pickFinalEvidence(
 const cuts: readonly ((result: JourneyResult, capBytes: number) => JourneyResult)[] = [
   (result) => ({ ...result, stop: result.stop === null ? null : { ...result.stop, data: null } }),
   (result, capBytes) => dropPassedCommands(result, capBytes),
-  (result) => ({ ...result, judge: [] }),
+  (result, capBytes) => dropJudgeEvidence(result, capBytes),
   (result) => ({ ...result, commands: [] }),
   (result) => ({ ...result, endState: '' }),
   (result) => ({ ...result, final: [] }),
+  (result) => ({ ...result, judge: [] }),
 ];
 
 function cutJourneyResult(result: JourneyResult, capBytes: number): JourneyResult {
@@ -191,4 +192,29 @@ function dropPassedCommands(result: JourneyResult, capBytes: number): JourneyRes
   }
 
   return { ...result, commands };
+}
+
+// Each judge item keeps its text and its path, and gives up evidence from the end of its list,
+// the longest list first. The payload file at its path still holds the whole list.
+function dropJudgeEvidence(result: JourneyResult, capBytes: number): JourneyResult {
+  let size = measureBytes(result);
+  const judge = result.judge.map((item) => ({ ...item, evidence: [...item.evidence] }));
+
+  while (size > capBytes) {
+    const longest = judge.reduce<JourneyJudge | undefined>(
+      (most, item) => (item.evidence.length > (most?.evidence.length ?? 0) ? item : most),
+      undefined,
+    );
+
+    const dropped = longest?.evidence.pop();
+
+    if (dropped === undefined) {
+      break;
+    }
+
+    // The evidence's JSON leaves with its comma, or with the comma before it when it was last.
+    size -= measureBytes(dropped) + 1;
+  }
+
+  return { ...result, judge };
 }
