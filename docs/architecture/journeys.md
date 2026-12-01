@@ -55,9 +55,10 @@ flowchart LR
 Each CLI call reads `WRINGER_JOURNEY` and `WRINGER_JOURNEY_LINE` from its environment, and adds them
 to its envelope's event in the run log as `journey: {id, line}`. A call run by hand has no tag. A
 journey's call that fails before dispatch, such as on a flag the parser rejects, logs its usage
-envelope with the tag to the run of the journey's target too, scrubbed with the run's secrets. A log
-write that fails is dropped, and the usage envelope still answers. The runner reads the journey's
-calls from the run log by its ID, so the script needs no second channel back to the runner.
+envelope with the tag to the run of the journey's target too, scrubbed with the run's secrets. When
+that log write fails, the CLI drops it and still prints the usage envelope. The runner reads the
+journey's calls from the run log by its ID, so the script needs no second channel back to the
+runner.
 
 `journey run`, `judge`, and the snapshot the runner takes after a stop count as no drive for `done`.
 The runner sets `WRINGER_JOURNEY_NO_DRIVE` on the snapshot to the snapshot's own journey ID, and a
@@ -114,9 +115,9 @@ describes.
 `done` reads the journey runs from the newest back, and opens a run's payload file only until it
 finds the feature's run. When that payload file is gone, `done` refuses with `check-failed`, with a
 hint to run the journey again. `done` checks again under the run's lock as it writes the verdict, so
-it still refuses the verdict when a `journey run` of the feature fails in the meantime. That check
-takes the feature from the call and its context, so it holds when the verdict went to a payload
-file.
+it still refuses the verdict when a `journey run` of the feature fails in the meantime. For that
+check, `done` reads the feature from the call and its context, so the check holds when the verdict
+went to a payload file.
 
 ## Lint
 
@@ -140,7 +141,7 @@ the file and the line on each of these:
 - a `local`, `export`, `declare`, `readonly` or `typeset` line that assigns `$(…)`, quoted or not,
   which hides the command's failure;
 - `eval`, or `bash`, `sh`, `dash` or `zsh` with `-c`, `-s` or no script file, which run lines lint
-  cannot check. `--version` and `--help` only print.
+  cannot check. A shell run with only `--version` or `--help` passes, because it runs no lines.
 
 `lint` reads a word that is one quoted expansion, such as `"$ORDER_ID"`, as a valid value of the
 flag it fills: 1 for a number, the first choice of an enum, and `null` for `--expect-data`. In any
