@@ -76,8 +76,8 @@ test('it keeps an indented block of a numbered step, and gives each step its lin
     steps: script.steps,
     endState: script.endState,
   }).toStrictEqual({
-    line6: '   bun verify use --feature kettle',
-    line12: '   bun verify kettle boil --expect-data \'{"celsius":100}\'',
+    line6: 'bun verify use --feature kettle',
+    line12: 'bun verify kettle boil --expect-data \'{"celsius":100}\'',
     steps: [
       { number: 1, startLine: 3, endLine: 8, prose: '1. Fill the kettle:' },
       {
@@ -89,6 +89,36 @@ test('it keeps an indented block of a numbered step, and gives each step its lin
     ],
     endState: '- The water is hot.',
   });
+});
+
+test("it strips each line of a block by its fence's indent, so a heredoc ends at its delimiter", () => {
+  const text = [
+    '## Journey',
+    '',
+    '1. Write a note:',
+    '',
+    '   ```bash',
+    '   cat <<EOF',
+    '     indented text',
+    ' EOF',
+    '   EOF',
+    '   bun verify kettle read',
+    '   ```',
+  ].join('\n');
+
+  expect(buildJourneyScript(text).lines).toStrictEqual([
+    '',
+    '',
+    '',
+    '',
+    '',
+    'cat <<EOF',
+    '  indented text',
+    'EOF',
+    'EOF',
+    'bun verify kettle read',
+    '',
+  ]);
 });
 
 test('it keeps a tilde block open past a backtick fence inside it', () => {

@@ -22,7 +22,7 @@ export interface JourneyScript {
   readonly endState: string;
 }
 
-const openingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*(?<info>.*)$/u;
+const openingFencePattern = /^(?<indent>[ \t]*)(?<marker>`{3,}|~{3,})\s*(?<info>.*)$/u;
 const closingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*$/u;
 const sectionPattern = /^##\s+(?<title>.*?)\s*#*\s*$/u;
 const stepPattern = /^(?<number>\d+)[.)]\s/u;
@@ -30,6 +30,9 @@ const stepPattern = /^(?<number>\d+)[.)]\s/u;
 interface OpenFence {
   readonly marker: string;
   readonly isJourneyBash: boolean;
+
+  // The opening fence's indent, which CommonMark strips from each line of the block.
+  readonly indent: number;
 }
 
 // The journey of a feature file as bash runs it: the lines of each `bash` block under
@@ -66,7 +69,7 @@ export function buildJourneyScript(text: string): JourneyScript {
 
         lines.push('');
       } else {
-        const kept = fence.isJourneyBash ? line : '';
+        const kept = fence.isJourneyBash ? stripIndent(line, fence.indent) : '';
 
         lines.push(kept);
       }
@@ -84,6 +87,7 @@ export function buildJourneyScript(text: string): JourneyScript {
       fence = {
         marker: opened['marker'] ?? '```',
         isJourneyBash: isJourney && language === 'bash',
+        indent: opened['indent']?.length ?? 0,
       };
 
       continue;
@@ -126,4 +130,10 @@ export function buildJourneyScript(text: string): JourneyScript {
   }));
 
   return { lines, steps, endState: endState.join('\n').trim() };
+}
+
+function stripIndent(line: string, indent: number): string {
+  const leading = /^[ \t]*/u.exec(line)?.[0].length ?? 0;
+
+  return line.slice(Math.min(leading, indent));
 }
