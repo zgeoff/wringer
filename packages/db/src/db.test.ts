@@ -366,9 +366,7 @@ test('it fails a waited query whose rows never match, with the last rows as data
     data: result.envelope.data,
   }).toStrictEqual({
     exitCode: 1,
-    message: expect.stringMatching(
-      /^The data still did not match --expect-data after 0\.\d s: rows\[0\]\.count: expected 1, got 0\.$/u,
-    ),
+    message: 'The data does not match --expect-data: rows[0].count: expected 1, got 0.',
     data: { columns: ['count'], rows: [{ count: 0 }], rowCount: 1 },
   });
 });
@@ -407,4 +405,14 @@ test('it refuses --wait-ms on a write with a usage error', async () => {
   });
 
   expect(result.envelope.error?.code).toBe('usage');
+});
+
+test('it refuses --wait-ms without --expect-data with a usage error before it asks for a run', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run('local', ['db', 'query'], { sql: 'select 1', waitMs: 500 });
+
+  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+    exitCode: 2,
+    code: 'usage',
+  });
 });

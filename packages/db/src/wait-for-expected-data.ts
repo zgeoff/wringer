@@ -18,41 +18,66 @@ export interface ExpectedDataWaitDependencies {
   readonly timeLeftMs: () => number;
 }
 
-// Runs the query at once, then again about every 500 ms, until its result matches. When the time
-// runs out, it fails with the last result's differences, and keeps that result as the data.
+// Runs the query at once, then again about every 500 ms, until its result matches. A query that
+// outlasts the wait is dropped. A last result that still differs fails dispatch's own check.
 export async function waitForExpectedData(
   wait: ExpectedDataWait,
   dependencies: ExpectedDataWaitDependencies,
 ): Promise<DbResult> {
   const startLeftMs = dependencies.timeLeftMs();
+  const reserveLeftMs = (): number => dependencies.timeLeftMs() - deadlineReserveMs;
 
   const readBudgetMs = (): number =>
-    Math.min(
-      wait.waitMs - (startLeftMs - dependencies.timeLeftMs()),
-      dependencies.timeLeftMs() - deadlineReserveMs,
-    );
+    Math.min(wait.waitMs - (startLeftMs - dependencies.timeLeftMs()), reserveLeftMs());
 
-  let result = await dependencies.runQuery();
+  const first = await raceQuery(dependencies, reserveLeftMs());
 
-  let mismatches = collectDataMismatches(wait.expected, result);
-
-  while (mismatches.length > 0 && readBudgetMs() >= pollEveryMs) {
-    await dependencies.clock.sleep(pollEveryMs);
-
-    result = await dependencies.runQuery();
-
-    mismatches = collectDataMismatches(wait.expected, result);
-  }
-
-  if (mismatches.length > 0) {
-    const seconds = ((startLeftMs - dependencies.timeLeftMs()) / 1000).toFixed(1);
-
-    throw new WringerError('check-failed', {
-      message: `The data still did not match --expect-data after ${seconds} s: ${mismatches.join('; ')}.`,
-      hint: "Read the envelope's data for the last result.",
-      data: result,
+  if (first === null) {
+    throw new WringerError('timeout', {
+      message: 'The query did not finish before the reserve at the end of the command deadline.',
     });
   }
 
+  let result = first;
+
+  while (!isMatch(wait.expected, result) && readBudgetMs() > pollEveryMs) {
+    await dependencies.clock.sleep(pollEveryMs);
+
+    const next = await raceQuery(dependencies, readBudgetMs());
+
+    if (next === null) {
+      break;
+    }
+
+    result = next;
+  }
+
   return result;
+}
+
+async function raceQuery(
+  dependencies: ExpectedDataWaitDependencies,
+  budgetMs: number,
+): Promise<DbResult | null> {
+  if (budgetMs <= 0) {
+    return null;
+  }
+
+  const cancel = new AbortController();
+
+  const expire = async (): Promise<null> => {
+    await dependencies.clock.sleep(budgetMs, cancel.signal);
+
+    return null;
+  };
+
+  try {
+    return await Promise.race([dependencies.runQuery(), expire()]);
+  } finally {
+    cancel.abort();
+  }
+}
+
+function isMatch(expected: unknown, result: DbResult): boolean {
+  return collectDataMismatches(expected, result, (text) => text).length === 0;
 }
