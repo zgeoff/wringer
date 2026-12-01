@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { buildAppURL } from './build-app-url.ts';
 import { callPage } from './call-page.ts';
 import { makeChromiumLauncher } from './chromium-launch/make-chromium-launcher.ts';
+import { resolveInstallCommand } from './chromium-launch/resolve-install-command.ts';
 import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
 import type { SnapshotElement } from './find-snapshot-element.ts';
@@ -158,6 +159,7 @@ export const browser = defineDriver({
           launchBrowser: makeChromiumLauncher(
             (options) => chromium.launch(options),
             ctx.options.executablePath,
+            resolveInstallCommand(),
           ),
           actionTimeoutMs: ctx.options.actionTimeoutMs,
 
