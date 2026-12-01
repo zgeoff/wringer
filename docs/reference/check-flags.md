@@ -1,9 +1,8 @@
 # Check flags
 
-Read this page when you write a step of a journey, or run a verify command by hand, and need the
-step to check a value. Put a flag on the command that makes the command fail when the check fails,
-or test a value that `--get` prints with bash. The
-[error codes](../../packages/core/README.md#error-codes) table lists the exit code of each error,
+When a journey step, or a verify command you run by hand, needs to check a value, put a flag on the
+command so that it fails when the check fails, or test a value that `--get` prints with bash. The
+[error codes](../../packages/core/README.md#error-codes) table gives the exit code of each error,
 and the [terms](./terms.md) page defines run, doctor and evidence.
 
 ```bash
@@ -14,8 +13,8 @@ bun verify judge 'The body is folded.'
 
 ## `--get`
 
-Every command takes `--get <path>`. The path joins keys with dots, and a key may end in an index,
-such as `rows[0].short_id`. A key is `[A-Za-z_][A-Za-z0-9_]*`, and an index is a whole number
+Every command takes `--get <path>`. Join keys with dots, and end a key with an index if you need
+one, such as `rows[0].short_id`. A key is `[A-Za-z_][A-Za-z0-9_]*`, and an index is a whole number
 from 0. A path that fails to parse is a usage error.
 
 - The CLI prints the value at the path and a newline on stdout. It prints a string as it is, a
@@ -23,7 +22,8 @@ from 0. A path that fails to parse is a usage error.
 - The CLI prints the envelope, and any events, on stderr.
 - When the command fails, the CLI prints nothing on stdout and exits with the command's code.
 - When the path holds no value, the command fails with `check-failed`, and stdout stays empty.
-- The CLI reads the value before the 32 KiB data cap, so a value of a large result still prints.
+- The CLI reads the value before it applies the 32 KiB data cap, so a value inside a large result
+  still prints.
 
 ## `--expect-data`
 
@@ -42,10 +42,10 @@ command's `data`, so you can read the actual values.
 
 ## `judge`
 
-`judge <text>` names something for the agent to judge by eye, such as a screenshot. Its `data` holds
-the text and the evidence of the last envelope in the run's log that kept evidence, or no evidence
-when none did. It needs a run but no doctor pass, it reads only the run's log, and `done` never
-counts it as a command that drove the feature, as
+Use `judge <text>` to name something for the agent to judge by eye, such as a screenshot. Its `data`
+holds the text and the evidence of the last envelope in the run's log that kept evidence, or no
+evidence when none did. It needs a run but no doctor pass, it reads only the run's log, and `done`
+never counts it as a command that drove the feature, as
 [Recording a verdict](../architecture/verdicts.md#recording-a-verdict) describes.
 
 ## Waits
@@ -61,8 +61,8 @@ counts it as a command that drove the feature, as
 Each wait fails with `check-failed` when its time runs out, and keeps the last snapshot, result or
 screen. `browser snapshot --wait-ms <n>` waits that long for its `--until-*` flags, in place of the
 `actionTimeoutMs` that the registry gives the browser driver. A wait always ends 2 s before the
-command's deadline, which the global `--timeout-ms` sets. Each driver's README in `packages/` gives
-its commands' other flags. `terminal wait` puts the matched text in `match.text`, so
+command's deadline, which the global `--timeout-ms` sets. For the other flags of a driver's
+commands, read its README in `packages/`. `terminal wait` puts the matched text in `match.text`, so
 `--get match.text` prints it.
 
 ## `browser reset`
