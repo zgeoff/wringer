@@ -47,6 +47,7 @@ import { pickLogRefusal } from '../verdict/pick-log-refusal.ts';
 import { WringerError } from '../wringer-error.ts';
 import { getDrive } from './get-drive.ts';
 import { isDriveCounted } from './is-drive-counted.ts';
+import { isNoDriveCall } from './is-no-drive-call.ts';
 import { keepCancelledCall } from './keep-cancelled-call.ts';
 import { openDrive, unassignedFeature } from './open-drive.ts';
 import { openRunlessDrive } from './open-runless-drive.ts';
@@ -55,7 +56,7 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 import type { DriveReason } from './pick-command-plan.ts';
 import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
-import { journeyNoDriveVariable, pickJourneyTag } from './pick-journey-tag.ts';
+import { pickJourneyTag } from './pick-journey-tag.ts';
 import { probeFingerprintChanged } from './probe-fingerprint-changed.ts';
 import { readBoundRun } from './read-bound-run.ts';
 import { readCommandContext } from './read-command-context.ts';
@@ -256,7 +257,7 @@ export async function dispatch(
             isDriveCounted(trace.drive, before, { pointers, sessionFeature: session.feature }),
           failure: input.error,
           now,
-          refuse: pickLogRefusal(envelope, before?.run),
+          refuse: pickLogRefusal(envelope, before?.run, rawArgs),
           journey: pickJourneyTag(session.env),
         });
 
@@ -313,9 +314,7 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     needsDoctor: needs.needsDoctor,
     isRepoCommand: request.command.kind === 'repo',
     isFeatureCommand: isFeatureCommand(request.wringer.features, context.feature, info.path),
-    countsAsDrive:
-      info.countsAsDrive !== false &&
-      request.session.env[journeyNoDriveVariable] !== pickJourneyTag(request.session.env)?.id,
+    countsAsDrive: info.countsAsDrive !== false && !isNoDriveCall(request.session.env),
     run: context.run,
     targetName: context.targetName,
     mode: context.target.mode,
