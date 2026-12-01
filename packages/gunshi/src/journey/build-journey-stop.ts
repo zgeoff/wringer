@@ -1,5 +1,6 @@
 import type { JourneyScript } from './build-journey-script.ts';
 import type { JourneyCall } from './collect-journey-calls.ts';
+import { findStatementSpan } from './find-statement-span.ts';
 import type { TraceEntry } from './parse-journey-trace.ts';
 import type { JourneyStop } from './types.ts';
 
@@ -13,26 +14,42 @@ export interface StopInput {
   // What the `ERR` trap wrote: `<line> <exit code>`, or null when it wrote nothing.
   readonly trapped: string | null;
   readonly trace: readonly TraceEntry[];
+
+  // A call whose data went to a payload file holds the file's data, or null when the file is gone.
   readonly calls: readonly JourneyCall[];
 
-  // The script's stdout and stderr, where bash reports a syntax error with its line.
-  readonly output: string;
+  // The script's stderr, where bash reports a syntax error with the script's path and the line.
+  readonly stderr: string;
+  readonly scriptPath: string;
 }
 
-// Where and why a journey stopped: the line the `ERR` trap gave, or the last line bash traced
-// before a timeout or a syntax error, the command as bash ran it, and the error and data of the
-// journey's last CLI call when that call failed on the same line.
+// Where and why a journey stopped: the line the `ERR` trap gave, or the line of bash's own syntax
+// error, or the last line bash traced before a timeout. The last failed call of the statement that
+// holds the line gives the stop its line, its error and its data, and the command as bash ran it.
 export function buildJourneyStop(input: StopInput): JourneyStop {
   const trapped = parseTrapped(input.trapped);
 
-  const line =
+  const stopLine =
     (input.reason === 'command' ? trapped?.line : undefined) ??
-    findSyntaxErrorLine(input.output) ??
+    findSyntaxErrorLine(input.stderr, input.scriptPath) ??
     input.trace.at(-1)?.line ??
     1;
 
-  const last = input.calls.at(-1);
-  const failed = last !== undefined && !last.envelope.ok && last.line === line ? last : null;
+  const span = findStatementSpan(input.script.lines.join('\n'), stopLine) ?? {
+    startLine: stopLine,
+    endLine: stopLine,
+  };
+
+  const failed =
+    input.calls.findLast(
+      (call) =>
+        !call.envelope.ok &&
+        call.line !== null &&
+        span.startLine <= call.line &&
+        call.line <= span.endLine,
+    ) ?? null;
+
+  const line = failed?.line ?? stopLine;
 
   // In a pipeline, bash traces each command of the line, so the failed call's words pick its own.
   const callWords = failed?.envelope.command.replaceAll('.', ' ') ?? null;
@@ -46,6 +63,7 @@ export function buildJourneyStop(input: StopInput): JourneyStop {
     '';
 
   const step = input.script.steps.find((item) => item.startLine <= line && line <= item.endLine);
+  const truncatedPath = failed?.envelope.truncatedPath;
 
   return {
     step: step?.number ?? null,
@@ -55,6 +73,7 @@ export function buildJourneyStop(input: StopInput): JourneyStop {
     exitCode: (input.reason === 'command' ? trapped?.exitCode : undefined) ?? input.exitCode,
     error: failed?.envelope.error ?? null,
     data: failed === null ? null : cutStopData(failed.envelope.data),
+    ...(truncatedPath === undefined ? {} : { truncatedPath }),
     expect: step?.prose ?? null,
   };
 }
@@ -73,10 +92,22 @@ function parseTrapped(
   return line > 0 ? { line, exitCode: Number(groups['code']) } : null;
 }
 
-function findSyntaxErrorLine(output: string): number | undefined {
-  const found = /: line (?<line>\d+): syntax error/u.exec(output)?.groups?.['line'];
+// Bash starts its own message with the path of the script it runs, so a line a command printed
+// never reads as one.
+function findSyntaxErrorLine(stderr: string, scriptPath: string): number | undefined {
+  const prefix = `${scriptPath}: line `;
 
-  return found === undefined ? undefined : Number(found);
+  for (const entry of stderr.split('\n')) {
+    const found = entry.startsWith(prefix)
+      ? /^(?<line>\d+): syntax error/u.exec(entry.slice(prefix.length))?.groups?.['line']
+      : undefined;
+
+    if (found !== undefined) {
+      return Number(found);
+    }
+  }
+
+  return undefined;
 }
 
 const stopDataCapBytes = 8 * 1024;

@@ -10,6 +10,9 @@ export interface CLIRunnerOptions {
   readonly script: string;
   readonly cwd: string;
 
+  // The CLI's environment; the test process's when omitted.
+  readonly env?: Readonly<Record<string, string | undefined>>;
+
   // Registers the cleanup that kills a run's process group, such as `onTestFinished`.
   readonly onCleanup: (cleanup: () => void) => void;
 }
@@ -29,6 +32,7 @@ export function createCLIRunner(options: CLIRunnerOptions): CLIRunner {
   const start = (argv: readonly string[]) =>
     Bun.spawn([process.execPath, options.script, ...argv], {
       cwd: options.cwd,
+      env: { ...(options.env ?? process.env) },
       detached: true,
       stdin: 'ignore',
       stdout: 'pipe',

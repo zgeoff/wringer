@@ -31,9 +31,10 @@ flowchart LR
   number.
 - Line 1, which is always blank in the file, holds the prelude: `set -eo pipefail`,
   `shopt -s inherit_errexit`, an `ERR` trap that writes the line and the exit code to a stop file,
-  and `set -x` with a trace file on `BASH_XTRACEFD`.
-- The runner writes the script, the trace, the stop file and the script's output to
-  `runs/<run>/journeys/<journey>/` in the state folder. It never prints the script's output.
+  and `set -x` with the trace on `BASH_XTRACEFD`, a pipe to the runner.
+- The runner reads the trace, stdout and stderr through pipes, scrubs the run's secrets from them,
+  in each form bash's trace quotes a value, and only then writes them beside the script and the stop
+  file in `runs/<run>/journeys/<journey>/` in the state folder. It never prints the script's output.
 - The runner starts bash from the repo root, with stdin closed, in a process group of its own. It
   sets `WRINGER_JOURNEY` to a fresh journey ID and `WRINGER_TARGET` to the run's target, which a
   call with `WRINGER_JOURNEY` set and no `--target` runs on. A `DEBUG` trap keeps
@@ -42,9 +43,10 @@ flowchart LR
   leaves the events out. Progress never moves back: a stop on a line before the current step, such
   as in a function an earlier step defined, fails the current step.
 - `journeyTimeoutMs` in `build-journey-command.ts` sets the default deadline, and the global
-  `--timeout-ms` overrides it. The runner kills the script's process group `reserveCapMs` before the
-  deadline, or a quarter of the time when that is less, so it has time to build the result. The stop
-  then has reason `timeout`.
+  `--timeout-ms` overrides it. The runner waits on the script's exit and its own deadline together,
+  and kills the script's process group a quarter of the time before the outer deadline, at least
+  `reserveMinMs` and at most `reserveCapMs`, so it has time to build the result. The stop then has
+  reason `timeout`, and `done` reads it as a failure.
 
 ## The run log
 
@@ -64,7 +66,9 @@ envelopes hold the same `data`, which `journeyResultSchema` in
 `packages/gunshi/src/journey/types.ts` describes:
 
 - `commands`: each CLI call of the journey, with its command, `ok`, duration, error and evidence;
-- `judge`: the text, line and evidence of each `judge` call that passed;
+- `judge`: the text, line and evidence of each `judge` call that passed, read from the payload file
+  when the call's data went to one, or with a null text and the file's `truncatedPath` when that
+  file is gone;
 - `stop`: on a failure, the step, the file line, the reason, the shell line as bash ran it, the exit
   code, the failed call's `error` and `data`, and the step's prose; or null;
 - `endState`: the text of `## End state`;
@@ -75,10 +79,12 @@ runs it once more, so `final` shows the page as the failure left it. When that s
 `final` keeps the evidence of the last snapshot before it.
 
 The runner builds the stop from the `ERR` trap's line, or from the line of a syntax error that bash
-names, or from the trace's last line. The shell line is the traced command on that line that holds
-the failed call's words. The stop takes the failed call's `error` and `data` only when that call ran
-on the stop's line, so a failed bash test has no error. `data` over `stopDataCapBytes` becomes the
-start of its JSON, as a string.
+names on stderr after the script's own path, or from the trace's last line. The stop takes the last
+failed call of the statement that holds that line, such as a pipeline over several lines, and uses
+its line, `error` and `data`, so a failed bash test has no error. The shell line is the traced
+command on that line that holds the failed call's words. The stop reads `data` from the call's
+payload file when it went to one, and keeps the file's `truncatedPath`. `data` over
+`stopDataCapBytes` becomes the start of its JSON, as a string.
 
 The result always stays under core's `dataCapBytes`, so its `data` is never null. The runner cuts
 each long text, such as `stop.shell`, `stop.expect`, a judge item's text or `endState`, to an eighth

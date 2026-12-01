@@ -4,7 +4,7 @@ import { renderJourneyScript } from './render-journey-script.ts';
 test('it puts the whole prelude on the first line, so every later line keeps its file line', () => {
   const script = renderJourneyScript(
     { lines: ['', '', 'bun verify use --feature kettle', ''], steps: [], endState: '' },
-    { trace: '/state/trace.log', stop: "/state/it's/stop.txt" },
+    { stop: "/state/it's/stop.txt" },
   );
 
   const lines = script.split('\n');

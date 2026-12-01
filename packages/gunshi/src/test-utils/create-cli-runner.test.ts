@@ -22,6 +22,11 @@ function setupTest() {
   return {
     directory,
     runner: createCLIRunner({ script, cwd: directory, onCleanup: cleanups.register }),
+    runWithEnv: (env: Readonly<Record<string, string>>, ...argv: readonly string[]) =>
+      createCLIRunner({ script, cwd: directory, env, onCleanup: cleanups.register }).runToEnd(
+        argv,
+        3000,
+      ),
     writeScript: (source: string) => writeFile(script, source),
     runCleanups: () => {
       cleanups.runAll();
@@ -151,6 +156,21 @@ test.each(['stdout', 'stderr'])(
     expect(done).toBe(true);
   },
 );
+
+test('it starts the CLI with the environment it is given', async () => {
+  const ctx = setupTest();
+  const shelfPath = join(ctx.directory, 'shelf');
+
+  await ctx.writeScript(
+    `await Bun.write(${JSON.stringify(shelfPath)}, process.env.SHELF ?? '');\n`,
+  );
+
+  await ctx.runWithEnv({ SHELF: 'top' }, 'restock');
+
+  const shelf = await Bun.file(shelfPath).text();
+
+  expect(shelf).toBe('top');
+});
 
 test('it ends a CLI that runs past the deadline of a run to its end', async () => {
   const ctx = setupTest();
