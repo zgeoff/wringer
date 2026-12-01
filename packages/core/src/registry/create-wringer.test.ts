@@ -7,6 +7,41 @@ import { bindDrivers } from './bind-drivers.ts';
 import { createWringer } from './create-wringer.ts';
 import { defineDriver } from './define-driver.ts';
 
+function setupTest() {
+  const shelf = z.strictObject({ kind: z.literal('shelf'), shelf: z.string() });
+  const get = z.strictObject({ kind: z.literal('get'), get: z.string() });
+  const expectData = z.strictObject({ kind: z.literal('check'), expectData: z.string() });
+  const namedBranch = expectData.meta({ id: 'ReservedNamedBranch' });
+  const namedDiscriminated = z.discriminatedUnion('kind', [shelf, get]);
+  const defaulted = z.strictObject({ get: z.string().default('rows') });
+
+  const reservedArgShapes: Readonly<Record<string, z.ZodType>> = {
+    'a named union': z.union([shelf, get]).meta({ id: 'ReservedNamedUnion' }),
+    'a union with a named branch': z.union([shelf, namedBranch]),
+    'a described union': z.union([shelf, get]).describe('What to sample'),
+    'a discriminated union': z.discriminatedUnion('kind', [shelf, expectData]),
+    'a named discriminated union': namedDiscriminated.meta({ id: 'ReservedNamedDiscriminated' }),
+    'an intersection': z.intersection(z.object({ shelf: z.string() }), get),
+    'an optional object': z.strictObject({ expectData: z.string() }).optional(),
+    'a union with a defaulted field': z.union([shelf, defaulted]),
+  };
+
+  return {
+    reservedArgShapes,
+    createSampleWringer: (args: z.ZodType | undefined) =>
+      createWringer({ name: 'shop' })
+        .target('local', { mode: 'attach', access: 'read-write', host: local() })
+        .command({
+          path: ['sample'],
+          summary: 'Sample the shelf',
+          args: args ?? z.strictObject({}),
+          data: z.strictObject({}),
+          run: () => Promise.resolve({}),
+        })
+        .build(),
+  };
+}
+
 test('it registers the built-ins, the driver commands and each action under `action`', () => {
   const wringer = createWringer({ name: 'shop' })
     .use(notes({}))
@@ -91,6 +126,23 @@ test('it refuses an action with a union branch that holds an argument named get'
     });
 
   expect(() => builder.build()).toThrow('declares an argument `get`');
+});
+
+test.each([
+  ['a named union', 'get'],
+  ['a union with a named branch', 'expectData'],
+  ['a described union', 'get'],
+  ['a discriminated union', 'expectData'],
+  ['a named discriminated union', 'get'],
+  ['an intersection', 'get'],
+  ['an optional object', 'expectData'],
+  ['a union with a defaulted field', 'get'],
+] as const)('it refuses a repo command whose args are %s with a reserved name', (shape, name) => {
+  const ctx = setupTest();
+
+  expect(() => ctx.createSampleWringer(ctx.reservedArgShapes[shape])).toThrow(
+    `declares an argument \`${name}\``,
+  );
 });
 
 test('it refuses a driver command that declares it needs no run', () => {
