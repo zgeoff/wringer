@@ -8,6 +8,7 @@ import {
   buildRunPaths,
   dataCapBytes,
   journeyIDVariable,
+  journeyTargetVariable,
   killProcessGroup,
 } from '@wringer/core';
 import type { BuiltinContext, Envelope, RunView } from '@wringer/core';
@@ -24,8 +25,6 @@ import type { StepProgress } from './pick-ended-steps.ts';
 import { renderJourneyScript } from './render-journey-script.ts';
 import type { JourneyFiles } from './render-journey-script.ts';
 import type { JourneyResult, JourneyStop } from './types.ts';
-
-const journeyTargetVariable = 'WRINGER_TARGET';
 
 // The time the runner keeps after it stops the script, to read the log and take the last snapshot.
 const reserveCapMs = 15_000;
