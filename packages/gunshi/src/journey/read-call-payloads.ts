@@ -1,3 +1,4 @@
+import type { Envelope } from '@wringer/core';
 import type { JourneyCall } from './collect-journey-calls.ts';
 
 // The calls, where each one the result reads, a `judge` that passed or a call that failed, holds the
@@ -21,18 +22,19 @@ async function readCallPayload(
     return call;
   }
 
-  let data: unknown = null;
+  let data: Envelope['data'] = null;
 
   try {
     const text = await readText(path);
 
-    data = JSON.parse(text);
+    const parsed: unknown = JSON.parse(text);
+
+    if (parsed !== undefined) {
+      data = parsed;
+    }
   } catch {
     // A payload file that is gone or holds no JSON leaves the data null, beside the file's path.
   }
 
-  return {
-    ...call,
-    envelope: { ...call.envelope, data: data === undefined || data === null ? null : data },
-  };
+  return { ...call, envelope: { ...call.envelope, data } };
 }
