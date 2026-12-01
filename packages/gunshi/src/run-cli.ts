@@ -15,6 +15,7 @@ import { pickCLIOutcome } from './invocation/pick-cli-outcome.ts';
 import { pickDispatchPlan } from './invocation/pick-dispatch-plan.ts';
 import { resolveInvocation } from './invocation/resolve-invocation.ts';
 import { scrubParsedInvocation } from './invocation/scrub-parsed-invocation.ts';
+import { formatDataValue } from './output/format-data-value.ts';
 import { pickOutputMode } from './output/pick-output-mode.ts';
 import type { OutputMode } from './output/pick-output-mode.ts';
 import { renderEnvelope } from './output/render-envelope.ts';
@@ -44,6 +45,9 @@ export interface CLIPorts {
   // Where `up` reads the values of the registry's declared secrets once, in place of `env`.
   readonly declaredSecrets?: DeclaredSecretSource | undefined;
   readonly writeStdout: (text: string) => void;
+
+  // Under `--get`, the envelope and the events go here, and stdout holds only the value.
+  readonly writeStderr: (text: string) => void;
   readonly readRepoRoot: (cwd: string) => Promise<string | WringerError>;
   readonly openRepo: (root: string) => RepoPorts;
   readonly runSupervisor: (
@@ -78,7 +82,11 @@ export async function runCLI(wringer: Wringer, ports: CLIPorts): Promise<number>
     return dispatchInvocation(wringer, ports, mode, outcome.invocation);
   }
 
-  ports.writeStdout(outcome.text);
+  // A failed parse under `--get` keeps stdout empty, so a shell capture of it holds no envelope.
+  const getsValue = tokens.some((token) => token.kind === 'option' && token.name === 'get');
+  const write = getsValue && outcome.exitCode !== 0 ? ports.writeStderr : ports.writeStdout;
+
+  write(outcome.text);
 
   return outcome.exitCode;
 }
@@ -91,10 +99,13 @@ async function dispatchInvocation(
 ): Promise<number> {
   const root = await ports.readRepoRoot(ports.cwd);
 
+  const writeEnvelope =
+    invocation.globals.get === undefined ? ports.writeStdout : ports.writeStderr;
+
   const plan = pickDispatchPlan(invocation, root);
 
   if (plan.kind === 'refuse') {
-    ports.writeStdout(renderEnvelope(plan.envelope, mode));
+    writeEnvelope(renderEnvelope(plan.envelope, mode));
 
     return plan.exitCode;
   }
@@ -112,14 +123,20 @@ async function dispatchInvocation(
     target: invocation.globals.target,
     feature: invocation.globals.feature,
     timeoutMs: invocation.globals.timeoutMs,
+    get: invocation.globals.get,
+    expectData: invocation.globals.expectData,
     output: {
       writeLine: (line) => {
-        ports.writeStdout(renderEvent(line, mode));
+        writeEnvelope(renderEvent(line, mode));
       },
     },
   });
 
-  ports.writeStdout(renderEnvelope(result.envelope, mode));
+  writeEnvelope(renderEnvelope(result.envelope, mode));
+
+  if (result.got !== null) {
+    ports.writeStdout(`${formatDataValue(result.got.value)}\n`);
+  }
 
   return result.exitCode;
 }

@@ -39,6 +39,7 @@ async function setupTest(
     writeStdout: (text: string) => {
       stdout.push(text);
     },
+    writeStderr: () => {},
     readRepoRoot,
     openRepo: (root: string) => ({
       state: createRepoState(root, wringer.stateDir),
