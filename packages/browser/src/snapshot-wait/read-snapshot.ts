@@ -11,7 +11,7 @@ export interface SnapshotReadDependencies extends SnapshotTextWaitDependencies {
 
 export interface SnapshotRead extends SnapshotConditions {
   // How long to wait for the conditions, in place of the action timeout.
-  readonly timeoutMs?: number | undefined;
+  readonly waitMs?: number | undefined;
 }
 
 // Keeps the snapshot it returns as evidence once. With a condition to wait for, a timeout keeps the
@@ -29,7 +29,7 @@ export async function readSnapshot(
   }
 
   const outcome = await waitForSnapshotText(
-    { ...request, waitMs: request.timeoutMs ?? dependencies.actionTimeoutMs },
+    { ...request, waitMs: request.waitMs ?? dependencies.actionTimeoutMs },
     dependencies,
   );
 

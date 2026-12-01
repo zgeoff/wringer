@@ -11,7 +11,7 @@ export interface SnapshotRequest {
   readonly untilURL?: string | undefined;
 
   // How long to wait, in place of the action timeout, within the command's deadline.
-  readonly timeoutMs?: number | undefined;
+  readonly waitMs?: number | undefined;
 }
 
 // The client takes one text or a list, and the wait takes lists.
@@ -20,7 +20,7 @@ export function toSnapshotRead(request: SnapshotRequest): SnapshotRead {
     untilText: toTexts(request.untilText),
     untilNoText: toTexts(request.untilNoText),
     untilURL: request.untilURL,
-    timeoutMs: request.timeoutMs,
+    waitMs: request.waitMs,
   };
 }
 

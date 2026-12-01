@@ -1436,7 +1436,7 @@ test('it names a URL the page never reached', async () => {
   );
 });
 
-test('it waits for --timeout-ms in place of the action timeout', async () => {
+test('it waits for --wait-ms in place of the action timeout', async () => {
   const ctx = await setupTest();
 
   await ctx.run('local', ['attach']);
@@ -1445,12 +1445,22 @@ test('it waits for --timeout-ms in place of the action timeout', async () => {
 
   const result = await ctx.run('local', ['browser', 'snapshot'], {
     untilText: ['Shipped'],
-    timeoutMs: 400,
+    waitMs: 400,
   });
 
   expect(result.envelope.error?.message).toMatch(
     /^The page never showed the text "Shipped" after 0\.\d s\.$/u,
   );
+});
+
+test('it leaves --timeout-ms to the command deadline, so snapshot takes no argument of that name', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('local');
+
+  const result = await ctx.run('local', ['browser', 'snapshot'], { timeoutMs: 60_000 });
+
+  expect(result.envelope.error?.code).toBe('usage');
 });
 
 test('it resets the browser to one blank tab with no cookies', async () => {

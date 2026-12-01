@@ -5,5 +5,5 @@ export const snapshotArgsSchema = z.strictObject({
   untilText: z.array(z.string().min(1)).default([]),
   untilNoText: z.array(z.string().min(1)).default([]),
   untilUrl: z.string().min(1).optional(),
-  timeoutMs: z.number().int().positive().optional(),
+  waitMs: z.number().int().positive().optional(),
 });

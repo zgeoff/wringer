@@ -59,10 +59,11 @@ counts it as a command that drove the feature, as
 | `--text <text>` or `--regex <regex>`  | `terminal wait`    | the screen shows a match                          |
 
 Each wait fails with `check-failed` when its time runs out, and keeps the last snapshot, result or
-screen. `browser snapshot --timeout-ms <n>` waits that long in place of the `actionTimeoutMs` that
-the registry gives the browser driver. A wait always ends 2 s before the command's deadline, which
-the global `--timeout-ms` sets. Each driver's README in `packages/` gives its commands' other flags.
-`terminal wait` puts the matched text in `match.text`, so `--get match.text` prints it.
+screen. `browser snapshot --wait-ms <n>` waits that long for its `--until-*` flags, in place of the
+`actionTimeoutMs` that the registry gives the browser driver. A wait always ends 2 s before the
+command's deadline, which the global `--timeout-ms` sets. Each driver's README in `packages/` gives
+its commands' other flags. `terminal wait` puts the matched text in `match.text`, so
+`--get match.text` prints it.
 
 ## `browser reset`
 

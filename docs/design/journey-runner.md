@@ -76,7 +76,7 @@ bun verify browser reset
 
 # Waits that fail on timeout: repeatable text, a URL, and a longer wait than the default.
 bun verify browser snapshot --until-text 'Winter diary' --until-text 'Show private' --until-no-text 'Boiler notes'
-bun verify browser snapshot --until-url '?private=1' --timeout-ms 60000
+bun verify browser snapshot --until-url '?private=1' --wait-ms 60000
 
 # Run the query again until --expect-data holds.
 bun verify db query "select count(*) as n from mails" --expect-data '{"rows":[{"n":1}]}' --wait-ms 30000
@@ -102,9 +102,9 @@ CODE=$(bun verify terminal wait --regex '[A-Z0-9]{5}-[A-Z0-9]{5}' --get 'match.t
   the wrong length names the expected and the actual length.
 - `judge <text>` is a built-in command. It needs a run, and its `data` is the text and the evidence
   of the last command in the run log with evidence.
-- `browser reset`, the repeatable `--until-text` and `--until-no-text`, `--until-url` and
-  `--timeout-ms` belong to `@wringer/browser`, `--wait-ms` to `@wringer/db`, and `match.text` to
-  `@wringer/terminal`.
+- `browser reset`, the repeatable `--until-text` and `--until-no-text`, `--until-url` and the
+  snapshot's `--wait-ms` belong to `@wringer/browser`, the query's `--wait-ms` to `@wringer/db`, and
+  `match.text` to `@wringer/terminal`.
 
 ### A sign-in command
 
