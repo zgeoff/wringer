@@ -1,8 +1,10 @@
 # Check flags
 
-A journey step checks a value with a flag that makes its command fail, or with a bash test on a
-value that `--get` prints. These flags and commands carry those checks. The
-[error codes](../../packages/core/README.md#error-codes) table lists the exit code of each error.
+Read this page when you write a step of a journey, or run a verify command by hand, and need the
+step to check a value. Put a flag on the command that makes the command fail when the check fails,
+or test a value that `--get` prints with bash. The
+[error codes](../../packages/core/README.md#error-codes) table lists the exit code of each error,
+and the [terms](./terms.md) page defines run, doctor and evidence.
 
 ```bash
 ID=$(bun verify db query "select short_id from notes" --get 'rows[0].short_id')
@@ -42,8 +44,9 @@ command's `data`, so you can read the actual values.
 
 `judge <text>` names something for the agent to judge by eye, such as a screenshot. Its `data` holds
 the text and the evidence of the last envelope in the run's log that kept evidence, or no evidence
-when none did. It needs a run but no doctor pass, it reads only the run's log, and it never counts
-as a drive for `done`.
+when none did. It needs a run but no doctor pass, it reads only the run's log, and `done` never
+counts it as a command that drove the feature, as
+[Recording a verdict](../architecture/verdicts.md#recording-a-verdict) describes.
 
 ## Waits
 
@@ -56,13 +59,14 @@ as a drive for `done`.
 | `--text <text>` or `--regex <regex>`  | `terminal wait`    | the screen shows a match                          |
 
 Each wait fails with `check-failed` when its time runs out, and keeps the last snapshot, result or
-screen. `browser snapshot --timeout-ms <n>` waits that long in place of `actionTimeoutMs`. A wait
-always ends 2 s before the command's deadline. `terminal wait` puts the matched text in
-`match.text`, so `--get match.text` prints it.
+screen. `browser snapshot --timeout-ms <n>` waits that long in place of the `actionTimeoutMs` that
+the registry gives the browser driver. A wait always ends 2 s before the command's deadline, which
+the global `--timeout-ms` sets. Each driver's README in `packages/` gives its commands' other flags.
+`terminal wait` puts the matched text in `match.text`, so `--get match.text` prints it.
 
 ## `browser reset`
 
-`browser reset` closes every tab and opens one blank tab in a new browser context, with no cookies
-or storage, as `up` leaves the browser. It keeps the browser process, and it is a write, so a
-read-only target refuses it. A repo command calls `ctx.drivers.browser.reset()` to start a shared
-step, such as a sign-in, from a clean browser.
+`bun verify browser reset` closes every tab and opens one blank tab in a new browser context, with
+no cookies or storage, as `up` leaves the browser. It keeps the browser process, and it is a write,
+so a read-only target refuses it. A repo command calls `ctx.drivers.browser.reset()` to start a
+shared step, such as a sign-in, from a clean browser.
