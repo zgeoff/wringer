@@ -83,6 +83,7 @@ export async function runJourney(
       [journeyTargetVariable]: ctx.targetName,
     },
     stopAtMs: ctx.deadlineAt - reserveMs,
+    drainUntilMs: ctx.deadlineAt - Math.ceil(reserveMs / 2),
     nowMs: () => ctx.now().getTime(),
     onTraceLine: (line) => {
       emitSteps({ ...progress, line });

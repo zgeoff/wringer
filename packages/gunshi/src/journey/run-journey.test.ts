@@ -135,6 +135,21 @@ test('it runs a short journey to its end under a short budget', async () => {
   expect(journeyResultSchema.parse(result.envelope.data).status).toBe('passed');
 });
 
+test('it answers with a timeout stop when a command outside the process group holds the pipes', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeJourney(['setsid sleep 5 &', 'sleep 10']);
+  await ctx.run('up');
+  await ctx.run('doctor');
+
+  const result = await ctx.run('journey', 'run', 'greeting', '--timeout-ms=2000');
+
+  expect({
+    code: result.envelope.error?.code,
+    stop: journeyResultSchema.safeParse(result.envelope.data).data?.stop?.reason,
+  }).toStrictEqual({ code: 'check-failed', stop: 'timeout' });
+});
+
 test('it keeps a judge item whose text went to a payload file, with the text read back', async () => {
   const ctx = await setupTest();
 
