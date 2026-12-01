@@ -34,8 +34,9 @@ flowchart LR
 - The runner writes the script, the trace, the stop file and the script's output to
   `runs/<run>/journeys/<journey>/` in the state folder. It never prints the script's output.
 - The runner starts bash from the repo root, with stdin closed, in a process group of its own. It
-  sets `WRINGER_JOURNEY` to a fresh journey ID and `WRINGER_TARGET` to the run's target. A `DEBUG`
-  trap keeps `WRINGER_JOURNEY_LINE` at the line that runs.
+  sets `WRINGER_JOURNEY` to a fresh journey ID and `WRINGER_TARGET` to the run's target, which a
+  call with `WRINGER_JOURNEY` set and no `--target` runs on. A `DEBUG` trap keeps
+  `WRINGER_JOURNEY_LINE` at the line that runs.
 - `journey run` writes a `journey-step` event as each numbered step passes or fails. `--brief`
   leaves the events out.
 - `journeyTimeoutMs` in `build-journey-command.ts` sets the default deadline, and the global
@@ -50,7 +51,8 @@ to its envelope's event in the run log as `journey: {id, line}`. A call run by h
 runner reads the journey's calls from the run log by the ID, so the script needs no second channel
 back to it.
 
-`journey run` and `judge` count as no drive for `done`. Each CLI call of the script counts as it
+`journey run`, `judge`, and the snapshot the runner takes after a stop, which sets
+`WRINGER_JOURNEY_NO_DRIVE=1`, count as no drive for `done`. Each CLI call of the script counts as it
 would if the agent ran it.
 
 ## The result

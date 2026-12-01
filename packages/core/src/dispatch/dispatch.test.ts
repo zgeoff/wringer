@@ -313,6 +313,23 @@ test("it tags the logged envelope of a journey script's call with the journey an
   });
 });
 
+test('it counts no drive for a call that `journey run` makes after its script', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const listed = await ctx.runWithEnv(
+    { WRINGER_JOURNEY: 'journey-7c1e-final', WRINGER_JOURNEY_NO_DRIVE: '1' },
+    'local',
+    ['notes', 'list'],
+  );
+
+  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
+
+  expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: false });
+});
+
 test("it runs a journey script's call with no --target on the journey's target", async () => {
   const ctx = await setupTest();
 

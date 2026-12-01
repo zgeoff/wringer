@@ -61,6 +61,7 @@ export { journeyRunCommand } from './verdict/collect-journey-runs.ts';
 export {
   journeyIDVariable,
   journeyLineVariable,
+  journeyNoDriveVariable,
   journeyTargetVariable,
 } from './dispatch/pick-journey-tag.ts';
 

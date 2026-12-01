@@ -8,6 +8,7 @@ import {
   buildRunPaths,
   dataCapBytes,
   journeyIDVariable,
+  journeyNoDriveVariable,
   journeyTargetVariable,
   killProcessGroup,
 } from '@wringer/core';
@@ -294,6 +295,7 @@ async function runFinalSnapshot(
       env: {
         ...ctx.session.env,
         [journeyIDVariable]: snapshotID,
+        [journeyNoDriveVariable]: '1',
         [journeyTargetVariable]: ctx.targetName,
       },
       stdin: 'ignore',
