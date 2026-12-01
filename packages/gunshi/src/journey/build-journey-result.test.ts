@@ -183,6 +183,50 @@ test('it keeps a judge item whose text sits in a payload file, with the path of 
   ]);
 });
 
+test('it keeps a judge item with too much evidence for the cap, with its text, its path and less evidence', () => {
+  const shots = Array.from({ length: 270 }, (_, index) => ({
+    kind: 'screenshot',
+    path: `.wringer/shot-${index}.png`,
+    sha256: 'a'.repeat(64),
+  }));
+
+  const result = buildJourneyResult({
+    feature: 'kettle',
+    target: 'local',
+    calls: [
+      {
+        line: 6,
+        envelope: buildMockEnvelope({
+          command: 'judge',
+          data: { text: 'The lid is shut.', evidence: shots },
+          truncated: true,
+          truncatedPath: '.wringer/payload.json',
+        }),
+      },
+    ],
+    stop: null,
+    endState: 'The water is hot.',
+    finalSnapshot: null,
+    capBytes: 31 * 1024,
+  });
+
+  const [judge] = result.judge;
+
+  expect({
+    fits: Buffer.byteLength(JSON.stringify(result)) <= 31 * 1024,
+    text: judge?.text,
+    truncatedPath: judge?.truncatedPath,
+    firstShot: judge?.evidence[0],
+    cut: (judge?.evidence.length ?? 0) < shots.length,
+  }).toStrictEqual({
+    fits: true,
+    text: 'The lid is shut.',
+    truncatedPath: '.wringer/payload.json',
+    firstShot: shots[0],
+    cut: true,
+  });
+});
+
 test('it drops the end state once no passed command is left to cut', () => {
   const ctx = setupTest();
 

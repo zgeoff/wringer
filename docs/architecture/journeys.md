@@ -92,9 +92,10 @@ payload file when it went to one, and keeps the file's `truncatedPath`. `data` o
 The result always stays under core's `dataCapBytes`, so its `data` is never null. The runner cuts
 each long text, such as `stop.shell`, `stop.expect`, a judge item's text or `endState`, to an eighth
 of the cap, and ends it with `…[cut]`. When the result is still too long, it cuts `stop.data` first,
-then drops the passed entries of `commands` from the first on, then `judge`, the other `commands`,
-`endState` and `final`. It never drops `stop`. The result holds no secret, because the runner builds
-it from scrubbed envelopes.
+then drops the passed entries of `commands` from the first on, then evidence from the end of each
+judge item's list, the other `commands`, `endState`, `final` and last `judge`. A judge item that
+loses evidence keeps its text and its `truncatedPath`. It never drops `stop`. The result holds no
+secret, because the runner builds it from scrubbed envelopes.
 
 ## done
 
