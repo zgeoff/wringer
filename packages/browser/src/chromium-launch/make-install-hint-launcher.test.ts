@@ -20,6 +20,8 @@ test('it gives a missing browser an environment error that installs the build of
 
   expect(launch()).rejects.toMatchObject({
     code: 'environment',
+    message:
+      'The browser that the driver needs is not installed. Install it with `bunx playwright-core@1.70.3 install chromium-headless-shell`',
     hint: 'bunx playwright-core@1.70.3 install chromium-headless-shell',
   });
 

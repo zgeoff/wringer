@@ -15,9 +15,12 @@ export function makeInstallHintLauncher(
       return await launchBrowser();
     } catch (error) {
       if (error instanceof Error && error.message.includes(missingBrowserText)) {
+        const installCommand = `bunx playwright-core@${playwrightVersion} install chromium-headless-shell`;
+
+        // `up` reports a service that fails to start by its message alone.
         throw new WringerError('environment', {
-          message: 'The browser that the driver needs is not installed.',
-          hint: `bunx playwright-core@${playwrightVersion} install chromium-headless-shell`,
+          message: `The browser that the driver needs is not installed. Install it with \`${installCommand}\``,
+          hint: installCommand,
         });
       }
 
