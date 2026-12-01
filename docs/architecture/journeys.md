@@ -53,8 +53,9 @@ flowchart LR
 Each CLI call reads `WRINGER_JOURNEY` and `WRINGER_JOURNEY_LINE` from its environment, and adds them
 to its envelope's event in the run log as `journey: {id, line}`. A call run by hand has no tag. A
 journey's call that fails before dispatch, such as on a flag the parser rejects, logs its usage
-envelope with the tag to the run of the journey's target too. The runner reads the journey's calls
-from the run log by its ID, so the script needs no second channel back to the runner.
+envelope with the tag to the run of the journey's target too, scrubbed with the run's secrets. A log
+write that fails is dropped, and the usage envelope still answers. The runner reads the journey's
+calls from the run log by its ID, so the script needs no second channel back to the runner.
 
 `journey run`, `judge`, and the snapshot the runner takes after a stop count as no drive for `done`.
 The runner sets `WRINGER_JOURNEY_NO_DRIVE` on the snapshot to the snapshot's own journey ID, and a

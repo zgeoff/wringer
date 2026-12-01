@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import type { StatePort } from '../state/create-file-state.ts';
 import { createRepoState } from '../state/create-repo-state.ts';
 import { buildMockEnvelope } from '../test-utils/build-mock-envelope.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
@@ -35,8 +36,57 @@ async function setupTest() {
         }),
         { state, env, now: new Date('2026-11-04T10:00:01.000Z') },
       ),
+    writeMessage: (message: string, env: Readonly<Record<string, string>>) =>
+      writeJourneyFailureLog(
+        wringer,
+        buildMockEnvelope({ ok: false, error: { code: 'usage', message, hint: null } }),
+        { state, env, now: new Date('2026-11-04T10:00:01.000Z') },
+      ),
+    writeLogTo: (refusingState: StatePort, env: Readonly<Record<string, string>>) =>
+      writeJourneyFailureLog(
+        wringer,
+        buildMockEnvelope({
+          ok: false,
+          error: { code: 'usage', message: 'Unknown flag.', hint: null },
+        }),
+        { state: refusingState, env, now: new Date('2026-11-04T10:00:01.000Z') },
+      ),
   };
 }
+
+test("it scrubs a secret that only the run's secrets file holds", async () => {
+  const ctx = await setupTest();
+
+  await ctx.startCurrentRun('local', 'mf3k2a-7q1z');
+  await ctx.state.createSecrets('mf3k2a-7q1z');
+  await ctx.state.appendSecret('mf3k2a-7q1z', { name: 'notes.session', value: 'planted-run-only' });
+
+  await ctx.writeMessage('Unknown option: --planted-run-only', {
+    WRINGER_JOURNEY: 'journey-7c1e',
+    WRINGER_TARGET: 'local',
+  });
+
+  const events = await ctx.state.readRunEvents('mf3k2a-7q1z');
+
+  expect(events.at(-1)).toMatchObject({
+    envelope: { error: { message: 'Unknown option: --[redacted:notes.session]' } },
+  });
+});
+
+test('it swallows a log write that fails, so the usage envelope still answers', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startCurrentRun('local', 'mf3k2a-7q1z');
+
+  const refusing: StatePort = {
+    ...ctx.state,
+    appendEvent: () => Promise.reject(new Error('append unavailable')),
+  };
+
+  await expect(
+    ctx.writeLogTo(refusing, { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_TARGET: 'local' }),
+  ).resolves.toBeUndefined();
+});
 
 test("it logs the failure to the run of the journey's target, with its journey", async () => {
   const ctx = await setupTest();
