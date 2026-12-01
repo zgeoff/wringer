@@ -14,11 +14,11 @@ run keeps open between commands.
 
 ```bash
 bun add @wringer/core @wringer/browser playwright-core
-bunx playwright-core install chromium-headless-shell
 ```
 
-Run the install command in the package that lists `playwright-core` 1.64 or newer, the copy that
-launches Chromium, or pass `executablePath`. `@wringer/browser` needs Bun 1.3 or newer.
+List `playwright-core` 1.64 or newer. When its Chromium headless shell build is missing, `up` prints
+a `browser-install` event and installs it with that copy's CLI, in `PLAYWRIGHT_BROWSERS_PATH` when
+set. Pass `executablePath` to launch your own Chromium. `@wringer/browser` needs Bun 1.3 or newer.
 
 ## Usage
 

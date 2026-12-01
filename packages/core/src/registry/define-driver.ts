@@ -9,13 +9,26 @@ import type {
   DriverCommandContext,
   DriverCommandHelper,
   DriverSession,
+  Emit,
   Fence,
   OpenedDriver,
-  ServiceDefinition,
+  ServiceContext,
+  ServiceInstance,
   SessionParts,
 } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { prepareArgs } from './prepare-args.ts';
+
+export interface ServiceDefinition<Options, TargetConfig> {
+  readonly start: (ctx: ServiceContext<Options, TargetConfig>) => Promise<ServiceInstance>;
+}
+
+export interface DriverInstallContext {
+  readonly signal: AbortSignal;
+
+  // Prints an event line before the command's envelope, such as one that names what it installs.
+  readonly emit: Emit;
+}
 
 export interface DriverDefinition<
   Name extends string,
@@ -37,6 +50,10 @@ export interface DriverDefinition<
 
   // The secret values of a parsed target config, such as an API token.
   readonly secrets?: (config: TargetConfig) => readonly CollectedSecret[];
+
+  // `up` and `attach` run it before a new run starts, on a target that configures the driver, so
+  // a service never fails its start for want of something the driver can install.
+  readonly install?: (ctx: DriverInstallContext & { readonly options: Options }) => Promise<void>;
 }
 
 export type DriverFactory<Name extends string, OptionsInput, ConfigInput, Client> = (
@@ -69,6 +86,8 @@ export function defineDriver<
 
   const byPath = new Map(commands.map((command) => [command.info.path.join(' '), command]));
 
+  const install = definition.install;
+
   return (input) => {
     const options = definition.options.parse(input);
 
@@ -77,6 +96,7 @@ export function defineDriver<
       name: definition.name,
       commands: commands.map((command) => command.info),
       serviceNames: Object.keys(definition.services ?? {}),
+      install: install === undefined ? undefined : (ctx) => install({ ...ctx, options }),
       configure: (configInput) => {
         const parsed = definition.targetConfig.safeParse(configInput);
 

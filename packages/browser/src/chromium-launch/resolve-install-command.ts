@@ -1,10 +1,17 @@
-import { dirname, join } from 'node:path';
+import { buildInstallArgv } from './build-install-argv.ts';
+import { formatInstallCommand } from './format-install-command.ts';
+import { resolvePlaywrightCLI } from './resolve-playwright-cli.ts';
 
-// Each playwright-core release launches its own browser build, and with
-// `PLAYWRIGHT_BROWSERS_PATH=0` keeps it inside its own folder, so only the CLI of the copy the
-// driver loads installs the build it launches.
-export function resolveInstallCommand(): string {
-  const packagePath = Bun.resolveSync('playwright-core/package.json', import.meta.dir);
+export interface InstallCommand {
+  readonly argv: readonly string[];
 
-  return `bun "${join(dirname(packagePath), 'cli.js')}" install chromium-headless-shell`;
+  // The same command, as a user runs it by hand.
+  readonly text: string;
+}
+
+// The Bun that runs this process, so the command works with no `bun` on the PATH.
+export function resolveInstallCommand(): InstallCommand {
+  const argv = buildInstallArgv(process.execPath, resolvePlaywrightCLI().cliPath);
+
+  return { argv, text: formatInstallCommand(argv) };
 }

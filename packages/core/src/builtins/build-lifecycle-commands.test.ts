@@ -5,14 +5,17 @@ import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
+import { z } from 'zod';
 import { runGit } from '../change-facts/run-git.ts';
 import { local } from '../host/local.ts';
 import { createWringer } from '../registry/create-wringer.ts';
+import { defineDriver } from '../registry/define-driver.ts';
 import { listenSupervisorSocket } from '../supervisor/listen-supervisor-socket.ts';
 import { makeProcessSupervisorPort } from '../supervisor/make-process-supervisor-port.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
 import type { SupervisorStartRequest } from '../types.ts';
+import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
@@ -87,6 +90,76 @@ async function setupTest() {
   };
 
   const patientStarts: SupervisorStartRequest[] = [];
+  const installs: string[] = [];
+
+  // `kiln` installs and says so, `loom` installs, and `jam` fails its install.
+  const kiln = defineDriver({
+    name: 'kiln',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    install: (installCtx) => {
+      installs.push('kiln');
+      installCtx.emit('kiln-install', { build: 'glaze 4' });
+
+      return Promise.resolve();
+    },
+  });
+
+  const loom = defineDriver({
+    name: 'loom',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    install: () => {
+      installs.push('loom');
+
+      return Promise.resolve();
+    },
+  });
+
+  const jam = defineDriver({
+    name: 'jam',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    install: () =>
+      Promise.reject(
+        new WringerError('environment', {
+          message: 'The install of glaze 4 failed with exit code 1: no network',
+          hint: 'Run `kiln-install glaze`, then run `up` again.',
+        }),
+      ),
+  });
+
+  const workshop = createWringer({ name: 'workshop' })
+    .use(kiln({}), loom({}), jam({}))
+    .target('local', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      drivers: { kiln: () => ({}) },
+      launch: () => ({
+        command: ['sh', '-c', `echo '{"event":"listening","port":4005}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4005' } : null),
+      }),
+    })
+    .target('jammed', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      drivers: { jam: () => ({}) },
+      launch: () => ({
+        command: ['sh', '-c', `echo '{"event":"listening","port":4006}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4006' } : null),
+      }),
+    })
+    .feature({ name: 'firing', summary: 'Fire a pot', paths: ['src/firing/**'] })
+    .build();
+
+  // The workshop registry's own session, so its supervisor starts the workshop's targets.
+  const workshopShop = await createTestSession({ wringer: workshop });
+
   const stateDir = join(shop.repo.root, scoped.stateDir);
 
   // A command that writes nothing leaves no state folder, and the read below still finds it.
@@ -110,6 +183,11 @@ async function setupTest() {
 
       return texts.join('\n');
     },
+    runWorkshop: (target: string) =>
+      workshopShop.dispatch(workshop, ['up'], {}, { ...workshopShop.session, target }),
+    readWorkshopLines: () => workshopShop.lines,
+    readWorkshopPointers: () => workshopShop.state.readPointers(),
+    readInstalls: () => installs,
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
     runWithin: (target: string, path: readonly string[], timeoutMs: number) =>
@@ -475,6 +553,54 @@ test('#up removes the secrets file of a crashed run it replaces', async () => {
   const secrets = await ctx.state.readSecrets('crashed-run');
 
   expect(secrets).toStrictEqual([]);
+});
+
+test("#up runs the install of each driver the target configures, and prints the install's event", async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWorkshop('local');
+
+  expect({
+    exitCode: result.exitCode,
+    installs: ctx.readInstalls(),
+    lines: ctx.readWorkshopLines().map((line): unknown => JSON.parse(line)),
+  }).toStrictEqual({
+    exitCode: 0,
+    installs: ['kiln'],
+    lines: [{ wringer: 1, event: 'kiln-install', data: { build: 'glaze 4' } }],
+  });
+});
+
+test("#up fails with a driver install's error and hint, and starts no run", async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWorkshop('jammed');
+
+  expect({ exitCode: result.exitCode, error: result.envelope.error }).toStrictEqual({
+    exitCode: 4,
+    error: {
+      code: 'environment',
+      message: 'The install of glaze 4 failed with exit code 1: no network',
+      hint: 'Run `kiln-install glaze`, then run `up` again.',
+    },
+  });
+});
+
+test('#up starts no run when a driver install fails', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runWorkshop('jammed');
+
+  const pointers = await ctx.readWorkshopPointers();
+
+  expect(pointers.currentRun['jammed']).toBeUndefined();
+});
+
+test('#up reuses a running run without running any driver install', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runWorkshop('local');
+  await ctx.runWorkshop('local');
+
+  expect(ctx.readInstalls()).toStrictEqual(['kiln']);
 });
 
 test('#up fails with an environment error when the app exits before it is ready', async () => {
