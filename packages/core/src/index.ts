@@ -37,7 +37,14 @@ export type { WringerBuilder, WringerOptions } from './registry/create-wringer.t
 export { defineDriver } from './registry/define-driver.ts';
 export { prepareArgs } from './registry/prepare-args.ts';
 export { findOwnValue } from './find-own-value.ts';
-export type { DriverDefinition, DriverFactory } from './registry/define-driver.ts';
+
+export type {
+  DriverDefinition,
+  DriverFactory,
+  DriverInstallContext,
+  ServiceDefinition,
+} from './registry/define-driver.ts';
+
 export { dataCapBytes } from './envelope/cap-data.ts';
 export { dispatch } from './dispatch/dispatch.ts';
 export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';

@@ -8,15 +8,27 @@ import type {
   DriverCommand,
   DriverCommandContext,
   DriverCommandHelper,
-  DriverInstallContext,
   DriverSession,
+  Emit,
   Fence,
   OpenedDriver,
-  ServiceDefinition,
+  ServiceContext,
+  ServiceInstance,
   SessionParts,
 } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { prepareArgs } from './prepare-args.ts';
+
+export interface ServiceDefinition<Options, TargetConfig> {
+  readonly start: (ctx: ServiceContext<Options, TargetConfig>) => Promise<ServiceInstance>;
+}
+
+export interface DriverInstallContext {
+  readonly signal: AbortSignal;
+
+  // Prints an event line before the command's envelope, such as one that names what it installs.
+  readonly emit: Emit;
+}
 
 export interface DriverDefinition<
   Name extends string,

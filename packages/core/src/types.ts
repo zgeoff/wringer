@@ -6,6 +6,7 @@ import type { RegisteredFeature } from './feature-definition.ts';
 import type { Access, Host } from './host/host.ts';
 import type { ProcessResult } from './host/run-process.ts';
 import type { LaunchLine } from './launch/launch-line-schema.ts';
+import type { DriverInstallContext } from './registry/define-driver.ts';
 import type { Secret, SecretSet } from './secrets/create-secret-set.ts';
 import type { DeclaredSecretSource } from './secrets/declared-secret-source.ts';
 import type { RunView } from './state/build-run-view.ts';
@@ -125,10 +126,6 @@ export type ServiceMethod = (args: unknown, signal: AbortSignal) => Promise<unkn
 export interface ServiceInstance {
   readonly methods: Readonly<Record<string, ServiceMethod>>;
   readonly stop: () => Promise<void>;
-}
-
-export interface ServiceDefinition<Options, TargetConfig> {
-  readonly start: (ctx: ServiceContext<Options, TargetConfig>) => Promise<ServiceInstance>;
 }
 
 export interface CommandShape<Args, Data> {
@@ -251,13 +248,6 @@ export interface ConfiguredDriver {
 export interface DriverTypes<Client, ConfigInput> {
   readonly client: Client;
   readonly config: ConfigInput;
-}
-
-export interface DriverInstallContext {
-  readonly signal: AbortSignal;
-
-  // Prints an event line before the command's envelope, such as one that names what it installs.
-  readonly emit: Emit;
 }
 
 // A driver as a repo lists it, bound to the repo-wide options, with its own types closed over.
