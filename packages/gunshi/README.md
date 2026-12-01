@@ -33,7 +33,8 @@ Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or
 `bun verify.ts action seed --count 3`. The CLI lists the built-in commands, such as `up`, `doctor`
 and `lint`, beside the commands that the registry declares and that its drivers add. A registry
 can't declare a command named `lint`: `runVerify` throws `Two commands share the name`, as `build()`
-does on any duplicate name.
+does on any duplicate name. `journey run <feature>` runs a feature's journey as one bash script, as
+[Journeys](../../docs/architecture/journeys.md) says.
 
 `skill` is the path, from the repo root, of the folder that holds the repo's verify skill: the
 Markdown that tells the repo's agents how to use each feature. `lint` reads that folder. The path
@@ -68,13 +69,11 @@ on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
 - a `SKILL.md` feature table, between the `wringer:features` markers, that differs from
   `features --markdown`;
 - a registry file that no `.shared()` glob and no feature's files cover;
-- a line in a fenced code block of the skill's Markdown files that calls the CLI and fails to parse,
-  fails the command's schema, or names a feature or target the registry lacks;
+- a CLI call in a code block, which starts with the `metadata.wringer-command` words, that fails to
+  parse, fails the command's schema, or names a feature or target the registry lacks;
+- a journey script that fails a check [Journeys](../../docs/architecture/journeys.md#lint) lists;
 - a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or
   `metadata.wringer-command`, or another template hash. The `maintain` guide topic upgrades it.
-
-`metadata.wringer-command` holds the words that call the CLI, such as `bun verify`. `lint` checks
-only code block lines that start with them, after an optional `$ ` prompt and assignments.
 
 ## Behaviour
 

@@ -25,8 +25,9 @@ flowchart LR
 1. The agent starts a run on a target with `up`, which launches the app or attaches to one that runs
    elsewhere.
 2. The agent runs `doctor`, whose checks show that the app and each driver are ready.
-3. The agent drives each changed feature's journey with the driver commands, such as a browser click
-   or an http request. Each command writes its evidence.
+3. The agent runs each changed feature's journey with `journey run`, which runs the driver commands,
+   such as a browser click or an http request, as one bash script. Each command writes its evidence,
+   and the agent judges the result. [Journeys](./journeys.md) covers the runner.
 4. The agent runs `done`, which records the feature's verdict together with the feature's
    fingerprint, a hash of the feature's part of the branch diff.
    [Verdicts and the gate](./verdicts.md) covers how a verdict is tied to the feature's code.
