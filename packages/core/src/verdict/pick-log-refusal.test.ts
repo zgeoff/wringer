@@ -18,6 +18,38 @@ test.each([
   expect(pickLogRefusal(row.envelope, buildMockRunView({ doctor: 'passed' }))).toBeNull();
 });
 
+test.each([
+  [
+    'a failed journey run of the feature',
+    { feature: 'checkout', status: 'failed', stop: { line: 4, reason: 'command', shell: 'x' } },
+    'check-failed',
+  ],
+  [
+    'a passed journey run of the feature',
+    { feature: 'checkout', status: 'passed', stop: null },
+    null,
+  ],
+  [
+    "another feature's failed journey run",
+    { feature: 'search', status: 'failed', stop: { line: 4, reason: 'command', shell: 'x' } },
+    null,
+  ],
+] as const)('it answers %s logged while done judged with %s', (_case, data, code) => {
+  const refuse = pickLogRefusal(
+    buildMockEnvelope({ command: 'done', data: { feature: 'checkout' } }),
+    buildMockRunView({ doctor: 'passed' }),
+  );
+
+  const refusal = refuse?.(
+    buildMockRunView({
+      doctor: 'passed',
+      journeyRunsAfterDoctor: [buildMockEnvelope({ command: 'journey.run', data })],
+    }),
+  );
+
+  expect(refusal?.code ?? null).toBe(code);
+});
+
 test('it refuses the verdict of a done whose doctor failed by the time its log is written', () => {
   const refuse = pickLogRefusal(
     buildMockEnvelope({ command: 'done' }),

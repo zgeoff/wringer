@@ -1,23 +1,9 @@
-import { z } from 'zod';
 import { WringerError } from '../wringer-error.ts';
-
-// The fields of a `journey run` result that `done` reads. A result that holds no feature, such as
-// the data of a usage error, is no journey run.
-const journeyOutcomeSchema = z.looseObject({
-  feature: z.string(),
-  status: z.enum(['passed', 'failed']),
-  stop: z
-    .looseObject({
-      line: z.number(),
-      reason: z.enum(['command', 'timeout']),
-      shell: z.string(),
-    })
-    .nullable(),
-});
+import { pickJourneyOutcome } from './pick-journey-outcome.ts';
 
 // Why `done` refuses a feature whose last `journey run` on the run failed, or null when the feature
-// has no journey run on the run, or its last one passed. `results` holds the data of each journey
-// run since the doctor last ran, in order.
+// has no journey run on the run, or its last one passed. `results` holds the data of journey runs
+// since the doctor last ran, in order.
 export function findJourneyRefusal(
   results: readonly unknown[],
   feature: string,
@@ -25,9 +11,9 @@ export function findJourneyRefusal(
 ): WringerError | null {
   const last = results
     .flatMap((result) => {
-      const parsed = journeyOutcomeSchema.safeParse(result);
+      const outcome = pickJourneyOutcome(result, feature);
 
-      return parsed.success && parsed.data.feature === feature ? [parsed.data] : [];
+      return outcome === null ? [] : [outcome];
     })
     .at(-1);
 

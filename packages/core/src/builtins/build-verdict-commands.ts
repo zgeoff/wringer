@@ -12,10 +12,11 @@ import type { CommentRead } from '../report-document/parse-report-comment.ts';
 import { readReportDocument } from '../report-document/read-report-document.ts';
 import { noCuts } from '../report-plan/report-plan.ts';
 import { renderReport } from '../report/render-report.ts';
+import type { RunView } from '../state/build-run-view.ts';
 import type { BuiltinCommandSpec, BuiltinContext, RegisteredCommand } from '../types.ts';
 import { buildReport } from '../verdict/build-report.ts';
-import { collectJourneyRuns } from '../verdict/collect-journey-runs.ts';
 import { findJourneyRefusal } from '../verdict/find-journey-refusal.ts';
+import { pickJourneyOutcome } from '../verdict/pick-journey-outcome.ts';
 import { doneCommand } from '../verdict/read-verdicts.ts';
 import {
   featureStatusSchema,
@@ -157,9 +158,9 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
     });
   }
 
-  const journeyResults = await readJourneyResults(ctx, ctx.run.runID);
+  const journeyResult = await readLastJourneyResult(ctx, ctx.run, feature);
 
-  const journeyRefusal = findJourneyRefusal(journeyResults, feature, ctx.run.runID);
+  const journeyRefusal = findJourneyRefusal([journeyResult], feature, ctx.run.runID);
 
   if (journeyRefusal !== null) {
     throw journeyRefusal;
@@ -224,26 +225,45 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
   };
 }
 
-// The data of each `journey run` on the run since the doctor last ran. A result over the data cap
-// sits in the payload file its envelope names.
-async function readJourneyResults(ctx: BuiltinContext, runID: string): Promise<unknown[]> {
-  const events = await ctx.state.readRunEvents(runID);
+// The data of the feature's last `journey run` since the doctor last ran, or null when it has none.
+// It reads from the newest run back, and opens a run's payload file, which holds a result over the
+// data cap, only until it finds the feature's.
+async function readLastJourneyResult(
+  ctx: BuiltinContext,
+  run: RunView,
+  feature: string,
+): Promise<unknown> {
+  for (const envelope of run.journeyRunsAfterDoctor.toReversed()) {
+    const result =
+      envelope.truncatedPath === undefined
+        ? envelope.data
+        : await readJourneyPayload(ctx, envelope.truncatedPath, feature);
 
-  const runs = collectJourneyRuns(events);
+    if (pickJourneyOutcome(result, feature) !== null) {
+      return result;
+    }
+  }
 
-  return Promise.all(
-    runs.map(async (envelope): Promise<unknown> => {
-      if (envelope.truncatedPath === undefined) {
-        return envelope.data;
-      }
+  return null;
+}
 
-      const text = await ctx.session.repoHost.readText(
-        join(ctx.session.root, envelope.truncatedPath),
-      );
+async function readJourneyPayload(
+  ctx: BuiltinContext,
+  path: string,
+  feature: string,
+): Promise<unknown> {
+  const text = await ctx.session.repoHost.readText(join(ctx.session.root, path)).catch(() => null);
 
-      return parseJSON(text);
-    }),
-  );
+  const parsed = text === null ? null : parseJSON(text);
+
+  if (parsed === null) {
+    throw new WringerError('check-failed', {
+      message: `The result of a \`journey run\` on the run is missing from ${path}.`,
+      hint: `Run \`journey run ${feature}\` again, then run \`done\`.`,
+    });
+  }
+
+  return parsed;
 }
 
 function parseJSON(text: string): unknown {

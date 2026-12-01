@@ -32,6 +32,9 @@ export interface RunView {
   // The revision the latest passed doctor read from the deployment, or null when it read none.
   readonly revisionRead: string | null;
   readonly drivesAfterDoctor: readonly Envelope[];
+
+  // The envelopes of `journey run` since the doctor last ran, in order.
+  readonly journeyRunsAfterDoctor: readonly Envelope[];
 }
 
 export interface BuildRunViewInput {
@@ -68,6 +71,7 @@ export function buildRunView(input: BuildRunViewInput): RunView | undefined {
     doctorResults: [],
     revisionRead: null,
     drivesAfterDoctor: [],
+    journeyRunsAfterDoctor: [],
   };
 
   // The doctor writes `revision-read` just before its verdict event, so the value waits here until
@@ -109,6 +113,7 @@ function buildNextRunView(view: RunView, event: RunEvent, pendingRevision: strin
       doctorResults: doctor.results,
       revisionRead: pendingRevision,
       drivesAfterDoctor: [],
+      journeyRunsAfterDoctor: [],
     }))
     .with({ type: 'doctor-failed' }, (doctor) => ({
       ...moved,
@@ -116,11 +121,10 @@ function buildNextRunView(view: RunView, event: RunEvent, pendingRevision: strin
       doctorResults: doctor.results,
       revisionRead: null,
       drivesAfterDoctor: [],
+      journeyRunsAfterDoctor: [],
     }))
     .with({ type: 'envelope' }, (logged) =>
-      logged.drive && moved.doctor === 'passed'
-        ? { ...moved, drivesAfterDoctor: [...moved.drivesAfterDoctor, logged.envelope] }
-        : moved,
+      buildLoggedRunView(moved, logged.drive, logged.envelope),
     )
     .with({ type: 'crashed' }, (crashed) =>
       moved === view ? view : { ...moved, crashReason: crashed.reason },
@@ -147,6 +151,20 @@ function buildMovedRunView(view: RunView, event: RunEvent): RunView {
   }
 
   return { ...view, status: next };
+}
+
+export const journeyRunCommand = 'journey.run';
+
+function buildLoggedRunView(view: RunView, drive: boolean, envelope: Envelope): RunView {
+  if (view.doctor !== 'passed') {
+    return view;
+  }
+
+  if (envelope.command === journeyRunCommand) {
+    return { ...view, journeyRunsAfterDoctor: [...view.journeyRunsAfterDoctor, envelope] };
+  }
+
+  return drive ? { ...view, drivesAfterDoctor: [...view.drivesAfterDoctor, envelope] } : view;
 }
 
 function pickPendingRevision(pending: string | null, event: RunEvent): string | null {
