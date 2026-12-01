@@ -52,16 +52,16 @@ on the machine where the run lives, so use the driver with a `local()` host.
 
 ## Commands
 
-| Command                                     | Effect | Answer                            |
-| ------------------------------------------- | ------ | --------------------------------- |
-| `terminal start <program>`                  | write  | `{ session, pid }`                |
-| `terminal type --text <text>`               | write  | types the text as key events      |
-| `terminal type --secret-env <NAME>`         | write  | types the value of `$NAME`        |
-| `terminal press <key>...`                   | write  | presses each key in order         |
-| `terminal wait --text <t>` or `--regex <r>` | read   | `{ match: { row, col }, screen }` |
-| `terminal screen`                           | read   | `{ text, cursor, cols, rows }`    |
-| `terminal stop`                             | write  | `{ exitCode }`                    |
-| `terminal list`                             | read   | the sessions of the run           |
+| Command                                     | Effect | Answer                                  |
+| ------------------------------------------- | ------ | --------------------------------------- |
+| `terminal start <program>`                  | write  | `{ session, pid }`                      |
+| `terminal type --text <text>`               | write  | types the text as key events            |
+| `terminal type --secret-env <NAME>`         | write  | types the value of `$NAME`              |
+| `terminal press <key>...`                   | write  | presses each key in order               |
+| `terminal wait --text <t>` or `--regex <r>` | read   | `{ match: { row, col, text }, screen }` |
+| `terminal screen`                           | read   | `{ text, cursor, cols, rows }`          |
+| `terminal stop`                             | write  | `{ exitCode }`                          |
+| `terminal list`                             | read   | the sessions of the run                 |
 
 Every command except `start` and `list` takes `--session <id>`. It is optional while one session
 runs, and required while more than one runs. Sessions are named `<program>-<n>`, such as `tui-1`.

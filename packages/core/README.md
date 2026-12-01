@@ -55,7 +55,8 @@ repo can define each one in its own file.
 - Read-only targets: each driver client and exec refuses a write there with `read-only` and the
   target's hint. A target's driver config lists the writes it grants.
 - One supervisor process per run, which owns the app and every driver service.
-- The built-in commands, such as `up`, `doctor`, `done`, `report` and `gate`. `done` records a
+- The built-in commands, such as `up`, `doctor`, `done`, `report`, `gate` and
+  [`judge`](../../docs/reference/check-flags.md#judge). `done` records a
   [verdict](../../docs/reference/terms.md#verdict) at the feature's
   [fingerprint](../../docs/reference/terms.md#fingerprint), so an edit to another feature's files
   leaves the verdict standing. For the git version a fingerprint needs, and when it changes or

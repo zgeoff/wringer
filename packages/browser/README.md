@@ -51,6 +51,7 @@ An action calls `ctx.drivers.browser`, and the CLI adds the matching commands:
 | `press({ key, element })`  | `browser press Enter --label Email`                  | write  |
 | `tabs()`, `tab({ index })` | `browser tabs`, `browser tab 1`, `browser tab close` | read   |
 | `screenshot()`             | `browser screenshot`                                 | read   |
+| `reset()`                  | `browser reset`, with no cookies, storage or tabs    | write  |
 
 `click` names an element by `--ref`, by `--role` with `--name`, by `--label`, or by the `--text` it
 shows, as [Browser locators](../../docs/reference/browser-locators.md) says. `check`, `uncheck`,
@@ -75,9 +76,8 @@ every later command until `up --restart`.
 and keeps it as evidence. A ref acts on the last snapshot's element, so snapshot again after the
 page changes. `screenshot` keeps a PNG. Both need a `goto` first.
 
-`--until-text <text>` and `--until-no-text <text>` make `snapshot` poll every 250 ms until the page
-has the first text and lacks the second (case-sensitive). When `actionTimeoutMs` runs out, or 2 s
-before the command's deadline, it fails with `check-failed` and keeps the last snapshot as evidence.
+`snapshot` waits on the repeatable `--until-text` and `--until-no-text`, and on `--until-url`, as
+[Check flags](../../docs/reference/check-flags.md) says, which also covers `browser reset`.
 
 ## Tabs
 
