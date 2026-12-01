@@ -8,23 +8,26 @@ import { findVerdictRefusal } from './find-verdict-refusal.ts';
 import { pickJourneyOutcome } from './pick-journey-outcome.ts';
 import { doneCommand } from './read-verdicts.ts';
 
-const verdictFeatureSchema = z.looseObject({ feature: z.string() });
+const doneArgsSchema = z.looseObject({ feature: z.string().optional() });
 
 // Only a verdict that `done` gave needs the run, as it stands under the lock, to still match the
-// run `done` read: the same doctor, and no failed `journey run` of the feature since.
+// run `done` read: the same doctor, and no failed `journey run` of the feature since. The feature
+// comes from the call, as `done` picks it, since a verdict over the data cap is no longer inline.
 export function pickLogRefusal(
   envelope: Envelope,
   read: RunView | undefined,
+  rawArgs: unknown,
 ): RunViewRefusal | null {
   if (envelope.command !== doneCommand || !envelope.ok) {
     return null;
   }
 
-  const verdict = verdictFeatureSchema.safeParse(envelope.data);
+  const args = doneArgsSchema.safeParse(rawArgs);
+  const feature = (args.success ? args.data.feature : undefined) ?? envelope.feature;
 
   return (current) =>
     findVerdictRefusal(read, current) ??
-    (verdict.success ? findLateJourneyRefusal(read, current, verdict.data.feature) : null);
+    (feature === null ? null : findLateJourneyRefusal(read, current, feature));
 }
 
 // `done` read the journey runs it saw before it took the lock, so only a later one can change the
