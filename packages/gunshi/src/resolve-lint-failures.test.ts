@@ -589,6 +589,65 @@ test.each([
     'if true; then bun verify status',
     "bash cannot parse the journey: expected 'fi' to close 'if'.",
   ],
+  [
+    'a call behind command that runs down',
+    'command bun verify down',
+    '`bun verify down`: A journey never runs `down`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call behind env, with a flag and an assignment, that runs down',
+    'env -u HOME SHELF=top bun verify down',
+    '`bun verify down`: A journey never runs `down`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call behind exec that runs down',
+    'exec bun verify down',
+    '`bun verify down`: A journey never runs `down`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call behind nice that runs down',
+    'nice -n 5 bun verify down',
+    '`bun verify down`: A journey never runs `down`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call behind time that runs down',
+    'time bun verify down',
+    '`bun verify down`: A journey never runs `down`. Run it by hand, before or after `journey run`.',
+  ],
+  [
+    'a call that runs down after a global flag',
+    'bun verify --json down',
+    '`bun verify --json down`: A journey never runs `down`. Run it by hand, before or after `journey run`.',
+  ],
+  ['bash -c', "bash -c 'bun verify down'", expect.stringContaining('`bash -c`')],
+  [
+    'sh reading its script from a heredoc',
+    "sh <<'EOF'\nbun verify down\nEOF",
+    expect.stringContaining('`sh`'),
+  ],
+  ['eval', 'eval "bun verify down"', expect.stringContaining('`eval`')],
+  [
+    'a call on the left of &&',
+    'bun verify status && echo ok',
+    expect.stringContaining('on the left of `&&`'),
+  ],
+  [
+    'an export of a quoted assignment of $(…)',
+    'export "N=$(bun verify status --get target)"',
+    expect.stringContaining('`export` with `$(…)` takes its own exit status'),
+  ],
+  [
+    'a call followed by || : with a redirect',
+    'bun verify status || : >/dev/null',
+    expect.stringContaining('`|| :` after a CLI call hides its failure'),
+  ],
+  [
+    'a call followed by || true with an argument',
+    'bun verify status || true ignored',
+    expect.stringContaining('`|| true` after a CLI call hides its failure'),
+  ],
+  ['set +o errexit', 'set +o errexit', expect.stringContaining('`set +o errexit` turns off')],
+  ['set +o pipefail', 'set +o pipefail', expect.stringContaining('`set +o pipefail`')],
 ])('it fails a journey with %s, at its line', async (_case, line, problem) => {
   const wringer = createDemoWringer({ ignore: ['skill/**'] });
 
