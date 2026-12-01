@@ -43,8 +43,8 @@ flowchart LR
   leaves the events out. Progress never moves back: a stop on a line before the current step, such
   as in a function an earlier step defined, fails the current step.
 - `journeyTimeoutMs` in `build-journey-command.ts` sets the default deadline, and the global
-  `--timeout-ms` overrides it. The runner waits on the script's exit and its own deadline together,
-  and kills the script's process group a quarter of the time before the outer deadline, at least
+  `--timeout-ms` overrides it. The runner waits on the script's exit and its own deadline together.
+  It kills the script's process group a quarter of the time before the outer deadline, at least
   `reserveMinMs` and at most `reserveCapMs`, so it has time to build the result. The stop then has
   reason `timeout`, and `done` reads it as a failure.
 
@@ -54,7 +54,7 @@ Each CLI call reads `WRINGER_JOURNEY` and `WRINGER_JOURNEY_LINE` from its enviro
 to its envelope's event in the run log as `journey: {id, line}`. A call run by hand has no tag. A
 journey's call that fails before dispatch, such as on a flag the parser rejects, logs its usage
 envelope with the tag to the run of the journey's target too. The runner reads the journey's calls
-from the run log by the ID, so the script needs no second channel back to it.
+from the run log by its ID, so the script needs no second channel back to the runner.
 
 `journey run`, `judge`, and the snapshot the runner takes after a stop, which sets
 `WRINGER_JOURNEY_NO_DRIVE=1`, count as no drive for `done`. Each CLI call of the script counts as it
@@ -97,15 +97,16 @@ it from scrubbed envelopes.
 ## done
 
 `done` refuses a verdict with `check-failed` when the feature's last `journey run` on the run, since
-the doctor last passed, failed. The message gives the line where the journey stopped and why, and
-the hint tells the agent to fix the app or the journey, run `up --restart`, `doctor` and
+the doctor last passed, failed. The message holds the line where the journey stopped and why. The
+hint lists the agent's next steps: fix the app or the journey, run `up --restart`, `doctor` and
 `journey run` again, or report the feature as not verified. When no `journey run` of the feature ran
-since the doctor, `done` checks only for a drive, as [Verdicts and the gate](./verdicts.md) says.
+since the doctor, `done` checks only for a drive, as [Verdicts and the gate](./verdicts.md)
+describes.
 
 `done` reads the journey runs from the newest back, and opens a run's payload file only until it
-finds the feature's run. A payload file that is gone refuses with `check-failed`, and the hint says
-to run the journey again. `done` checks again under the run's lock as it writes the verdict, so a
-`journey run` of the feature that fails in the meantime still refuses it.
+finds the feature's run. When that payload file is gone, `done` refuses with `check-failed`, with a
+hint to run the journey again. `done` checks again under the run's lock as it writes the verdict, so
+it still refuses the verdict when a `journey run` of the feature fails in the meantime.
 
 ## Lint
 
@@ -119,14 +120,17 @@ JavaScript, and walks the syntax tree. It finds each CLI call as a command node 
   lacks;
 - a CLI call runs `up`, `down`, `attach`, `detach`, `done`, `publish` or `journey`, as the CLI's
   parser resolves its command, or sets the target with `use --target` or the global `--target`;
-- `set +e`, `set +o errexit` or `set +o pipefail`, read up to the first word that is no option, or
-  `|| true` or `|| :` after a CLI call, with any arguments or redirects, which hides a failure;
+- `set +e`, `set +o errexit` or `set +o pipefail`, read up to the first word that is not an option,
+  which hides a failure;
+- `|| true` or `|| :` after a CLI call, with any arguments or redirects, which hides the call's
+  failure;
 - a CLI call on the left of `&&`, whose failure bash does not stop on;
 - a `local`, `export`, `declare`, `readonly` or `typeset` line that assigns `$(…)`, quoted or not,
   which hides the command's failure;
 - `eval`, or `bash`, `sh`, `dash` or `zsh` with `-c` or with no script file, which run lines lint
   cannot check.
 
-A word that is one quoted expansion, such as `"$ORDER_ID"`, stands in for a valid value of the flag
-it fills: 1 for a number, the first choice of an enum, and `null` for `--expect-data`. In any other
-word, each expansion reads as 1, so `"{\"count\":$((N + 1))}"` is checked as the JSON it holds.
+`lint` reads a word that is one quoted expansion, such as `"$ORDER_ID"`, as a valid value of the
+flag it fills: 1 for a number, the first choice of an enum, and `null` for `--expect-data`. In any
+other word, it reads each expansion as 1, so `"{\"count\":$((N + 1))}"` is checked as the JSON it
+holds.
