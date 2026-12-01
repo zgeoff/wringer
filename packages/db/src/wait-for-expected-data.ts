@@ -4,7 +4,7 @@ import type { DbResult } from './db-result-schema.ts';
 
 const pollEveryMs = 500;
 
-// The wait ends this long before the command's deadline, so the command reports the last result.
+// A retry ends this long before the command's deadline, so the command reports the last result.
 const deadlineReserveMs = 2000;
 
 export interface ExpectedDataWait {
@@ -18,8 +18,9 @@ export interface ExpectedDataWaitDependencies {
   readonly timeLeftMs: () => number;
 }
 
-// Runs the query at once, then again about every 500 ms, until its result matches. A query that
-// outlasts the wait is dropped. A last result that still differs fails dispatch's own check.
+// Runs the query at once, then again about every 500 ms, until its result matches. A first query
+// that outlasts the wait or the command's deadline fails with a timeout; a later one is dropped. A
+// last result that still differs fails dispatch's own check.
 export async function waitForExpectedData(
   wait: ExpectedDataWait,
   dependencies: ExpectedDataWaitDependencies,
@@ -30,11 +31,11 @@ export async function waitForExpectedData(
   const readBudgetMs = (): number =>
     Math.min(wait.waitMs - (startLeftMs - dependencies.timeLeftMs()), reserveLeftMs());
 
-  const first = await raceQuery(dependencies, reserveLeftMs());
+  const first = await raceQuery(dependencies, Math.min(wait.waitMs, startLeftMs));
 
   if (first === null) {
     throw new WringerError('timeout', {
-      message: 'The query did not finish before the reserve at the end of the command deadline.',
+      message: 'The query did not finish within `--wait-ms` and the command deadline.',
     });
   }
 

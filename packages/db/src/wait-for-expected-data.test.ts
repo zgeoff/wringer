@@ -116,10 +116,33 @@ test('it stops 2 seconds before the command deadline, a slow query included', as
   });
 });
 
-test('it fails with a timeout when the first query runs into the deadline reserve', () => {
-  const ctx = setupTest([{ count: 1, delayMs: 5000 }], 6000);
+test('it runs the first query with less time left than the deadline reserve', async () => {
+  const ctx = setupTest([{ count: 1 }], 1500);
 
-  expect(ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 })).rejects.toMatchObject({
+  const result = await ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 });
+
+  expect({ count: result.rows[0], queries: ctx.queries() }).toStrictEqual({
+    count: { count: 1 },
+    queries: 1,
+  });
+});
+
+test('it fails with a timeout when the first query outlasts the wait, even when it would match', async () => {
+  const ctx = setupTest([{ count: 1, delayMs: 900 }]);
+
+  await expect(ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 600 })).rejects.toMatchObject(
+    {
+      code: 'timeout',
+    },
+  );
+});
+
+test('it fails with a timeout when the first query runs past the command deadline', async () => {
+  const ctx = setupTest([{ count: 1, delayMs: 7000 }], 6000);
+
+  await expect(
+    ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 }),
+  ).rejects.toMatchObject({
     code: 'timeout',
   });
 });
