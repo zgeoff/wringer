@@ -123,6 +123,18 @@ test('it stops a journey that runs out of time with a timeout stop in its data',
   }).toStrictEqual({ code: 'check-failed', stop: 'timeout' });
 });
 
+test('it runs a short journey to its end under a short budget', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeJourney(['sleep 0.4']);
+  await ctx.run('up');
+  await ctx.run('doctor');
+
+  const result = await ctx.run('journey', 'run', 'greeting', '--timeout-ms=1200');
+
+  expect(journeyResultSchema.parse(result.envelope.data).status).toBe('passed');
+});
+
 test('it keeps a judge item whose text went to a payload file, with the text read back', async () => {
   const ctx = await setupTest();
 

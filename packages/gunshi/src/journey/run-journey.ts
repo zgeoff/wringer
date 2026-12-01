@@ -27,9 +27,8 @@ import { runJourneyScript } from './run-journey-script.ts';
 import type { JourneyResult } from './types.ts';
 
 // The time the runner keeps after it stops the script, to read the log and take the last snapshot:
-// a quarter of the budget, at least `reserveMinMs` and at most `reserveCapMs`.
+// a quarter of the budget, and at most `reserveCapMs`, so a short budget still runs the script.
 const reserveCapMs = 15_000;
-const reserveMinMs = 1000;
 
 // The scrub that dispatch runs on the result can lengthen a value, so the result keeps clear of
 // the data cap.
@@ -61,7 +60,7 @@ export async function runJourney(
   await writeFile(files.script, renderJourneyScript(source.script, files));
 
   const budgetMs = ctx.deadlineAt - ctx.now().getTime();
-  const reserveMs = Math.min(reserveCapMs, Math.max(reserveMinMs, Math.floor(budgetMs / 4)));
+  const reserveMs = Math.min(reserveCapMs, Math.max(0, Math.floor(budgetMs / 4)));
   let progress: StepProgress = { ended: 0, line: null, exit: null };
 
   // Each numbered step writes one event as it ends.
