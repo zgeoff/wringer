@@ -83,9 +83,15 @@ test('it swallows a log write that fails, so the usage envelope still answers', 
     appendEvent: () => Promise.reject(new Error('append unavailable')),
   };
 
-  await expect(
-    ctx.writeLogTo(refusing, { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_TARGET: 'local' }),
-  ).resolves.toBeUndefined();
+  let threw = false;
+
+  try {
+    await ctx.writeLogTo(refusing, { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_TARGET: 'local' });
+  } catch {
+    threw = true;
+  }
+
+  expect(threw).toBe(false);
 });
 
 test("it logs the failure to the run of the journey's target, with its journey", async () => {
