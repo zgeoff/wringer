@@ -61,6 +61,7 @@ export const db = defineDriver({
       args: queryArgsSchema,
       positionals: ['sql'],
       data: dbResultSchema,
+      expectDataArgs: ['waitMs'],
       decideEffect: (args, config) => pickQueryEffect(args.sql, args.write, config),
       run: (args, ctx) => {
         const readRows = () => ctx.client.query({ sql: args.sql, write: args.write });

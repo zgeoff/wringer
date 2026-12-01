@@ -5,22 +5,33 @@ import type { DbResult } from './db-result-schema.ts';
 import { waitForExpectedData } from './wait-for-expected-data.ts';
 import type { ExpectedDataWait } from './wait-for-expected-data.ts';
 
-// Each query returns the next count in `counts`, then the last one again.
-function setupTest(counts: readonly number[], deadlineMs = 120_000) {
+interface PlannedQuery {
+  readonly count: number;
+
+  // How long the query takes on the fake clock.
+  readonly delayMs?: number;
+}
+
+// Each query answers as the next plan in `queries`, then as the last one again.
+function setupTest(queries: readonly PlannedQuery[], deadlineMs = 120_000) {
   const clock = createFakeClock();
-  let queries = 0;
+  let ran = 0;
 
-  const runQuery = (): Promise<DbResult> => {
-    const count = counts[Math.min(queries, counts.length - 1)] ?? 0;
+  const runQuery = async (): Promise<DbResult> => {
+    const plan = queries[Math.min(ran, queries.length - 1)] ?? { count: 0 };
 
-    queries += 1;
+    ran += 1;
 
-    return Promise.resolve({ columns: ['count'], rows: [{ count }], rowCount: 1 });
+    if (plan.delayMs !== undefined) {
+      await clock.sleep(plan.delayMs);
+    }
+
+    return { columns: ['count'], rows: [{ count: plan.count }], rowCount: 1 };
   };
 
   return {
     clock,
-    queries: () => queries,
+    queries: () => ran,
     wait: async (wait: ExpectedDataWait) => {
       let settled = false;
 
@@ -49,7 +60,7 @@ function setupTest(counts: readonly number[], deadlineMs = 120_000) {
 }
 
 test('it returns the first result at once when it matches', async () => {
-  const ctx = setupTest([1]);
+  const ctx = setupTest([{ count: 1 }]);
 
   const result = await ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 });
 
@@ -61,36 +72,54 @@ test('it returns the first result at once when it matches', async () => {
 });
 
 test('it runs the query again every 500 ms until the result matches', async () => {
-  const ctx = setupTest([0, 0, 1]);
+  const ctx = setupTest([{ count: 0 }, { count: 0 }, { count: 1 }]);
 
-  await ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 });
+  const result = await ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 });
 
-  expect({ queries: ctx.queries(), nowMs: ctx.clock.now() }).toStrictEqual({
+  expect({ count: result.rows[0], queries: ctx.queries(), nowMs: ctx.clock.now() }).toStrictEqual({
+    count: { count: 1 },
     queries: 3,
     nowMs: 1000,
   });
 });
 
-test('it fails with the last differences and the last result once the wait runs out', () => {
-  const ctx = setupTest([0]);
+test('it returns the last result that differs once the wait runs out', async () => {
+  const ctx = setupTest([{ count: 0 }]);
 
-  expect(ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 2000 })).rejects.toMatchObject({
-    code: 'check-failed',
-    message:
-      'The data still did not match --expect-data after 2.0 s: rows[0].count: expected 1, got 0.',
-    data: { columns: ['count'], rows: [{ count: 0 }], rowCount: 1 },
+  const result = await ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 2000 });
+
+  expect({ result, nowMs: ctx.clock.now() }).toStrictEqual({
+    result: { columns: ['count'], rows: [{ count: 0 }], rowCount: 1 },
+    nowMs: 1500,
   });
 });
 
-test('it stops 2 seconds before the command deadline', async () => {
-  const ctx = setupTest([0], 3000);
+test('it drops a query that finishes after the wait ends, even when it would match', async () => {
+  const ctx = setupTest([{ count: 0 }, { count: 1, delayMs: 1300 }]);
 
-  const [outcome] = await Promise.allSettled([
-    ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 }),
-  ]);
+  const result = await ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 600 });
 
-  expect({ status: outcome.status, nowMs: ctx.clock.now() }).toStrictEqual({
-    status: 'rejected',
+  expect({ count: result.rows[0], nowMs: ctx.clock.now() }).toStrictEqual({
+    count: { count: 0 },
+    nowMs: 600,
+  });
+});
+
+test('it stops 2 seconds before the command deadline, a slow query included', async () => {
+  const ctx = setupTest([{ count: 0 }, { count: 1, delayMs: 1300 }], 3000);
+
+  const result = await ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 });
+
+  expect({ count: result.rows[0], nowMs: ctx.clock.now() }).toStrictEqual({
+    count: { count: 0 },
     nowMs: 1000,
+  });
+});
+
+test('it fails with a timeout when the first query runs into the deadline reserve', () => {
+  const ctx = setupTest([{ count: 1, delayMs: 5000 }], 6000);
+
+  expect(ctx.wait({ expected: { rows: [{ count: 1 }] }, waitMs: 30_000 })).rejects.toMatchObject({
+    code: 'timeout',
   });
 });
