@@ -1,5 +1,6 @@
+import { match } from 'ts-pattern';
 import { forEachChild, parse } from 'unbash';
-import type { AndOr, Command, SyntaxNode, Word } from 'unbash';
+import type { AndOr, Command, DoubleQuotedChild, SyntaxNode, Word, WordPart } from 'unbash';
 
 // One word of a CLI call: its text as the command gets it, or the name of the one variable a quoted
 // word holds, such as `"$NOTE_ID"`, whose value only the run knows.
@@ -115,25 +116,61 @@ function toCall(
   };
 }
 
+// A word that is one quoted expansion, such as `"$NOTE_ID"` or `"$((COUNT + 1))"`, is a variable.
+// In any other word, each expansion reads as 1, so a value such as `"{\"count\":$((N + 1))}"` is
+// checked as the JSON it holds.
 function toCallWord(word: Word): CallWord {
   const [part, ...rest] = word.parts ?? [];
 
   if (part?.type === 'DoubleQuoted' && rest.length === 0 && part.parts.length === 1) {
     const [child] = part.parts;
 
-    const isVariable =
-      child?.type === 'SimpleExpansion' ||
-      (child?.type === 'ParameterExpansion' &&
-        child.operation === undefined &&
-        child.prefix === undefined &&
-        child.index === undefined);
-
-    if (isVariable) {
+    if (child !== undefined && isWholeExpansion(child)) {
       return { kind: 'variable', text: word.value };
     }
   }
 
-  return { kind: 'text', text: word.value };
+  return { kind: 'text', text: word.parts === undefined ? word.value : renderParts(word.parts) };
+}
+
+function isWholeExpansion(part: DoubleQuotedChild): boolean {
+  return (
+    part.type === 'SimpleExpansion' ||
+    part.type === 'ArithmeticExpansion' ||
+    part.type === 'CommandExpansion' ||
+    (part.type === 'ParameterExpansion' &&
+      part.operation === undefined &&
+      part.prefix === undefined &&
+      part.index === undefined)
+  );
+}
+
+const expansionStandIn = '1';
+
+function renderParts(parts: readonly (WordPart | DoubleQuotedChild)[]): string {
+  return parts
+    .map((part) =>
+      match(part)
+        .with(
+          { type: 'Literal' },
+          { type: 'SingleQuoted' },
+          { type: 'AnsiCQuoted' },
+          (plain) => plain.value,
+        )
+        .with({ type: 'DoubleQuoted' }, { type: 'LocaleString' }, (quoted) =>
+          renderParts(quoted.parts),
+        )
+        .with(
+          { type: 'SimpleExpansion' },
+          { type: 'ParameterExpansion' },
+          { type: 'CommandExpansion' },
+          { type: 'ArithmeticExpansion' },
+          { type: 'ProcessSubstitution' },
+          () => expansionStandIn,
+        )
+        .otherwise((other) => other.text),
+    )
+    .join('');
 }
 
 const declarationCommands = new Set(['local', 'export', 'declare', 'readonly', 'typeset']);

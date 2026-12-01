@@ -36,7 +36,7 @@ test('it finds a call in a heredoc and on a continued line, at the line it start
   ]);
 });
 
-test('it marks a word that holds one quoted variable, and keeps any other word as its text', () => {
+test('it marks a word that holds one quoted expansion, and reads each other expansion as 1', () => {
   const found = collectScriptFindings(
     ['bun verify kettle fill "$LITRES" "$', '{CUP}" "/cups/$CUP" $RAW \'$KEPT\''].join(''),
     ['bun', 'verify'],
@@ -47,8 +47,8 @@ test('it marks a word that holds one quoted variable, and keeps any other word a
     { kind: 'text', text: 'fill' },
     { kind: 'variable', text: '$LITRES' },
     { kind: 'variable', text: ['$', '{CUP}'].join('') },
-    { kind: 'text', text: '/cups/$CUP' },
-    { kind: 'text', text: '$RAW' },
+    { kind: 'text', text: '/cups/1' },
+    { kind: 'text', text: '1' },
     { kind: 'text', text: '$KEPT' },
   ]);
 });
