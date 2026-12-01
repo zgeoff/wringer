@@ -98,11 +98,14 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
 
     Then delete `references/feature-add-item.md` and write one `references/feature-<name>.md` per
     feature, in the template's form: what it does, how a user reaches it, a `## Journey` section
-    whose first `bash` block starts with `bun verify use --feature <name>` and runs as written, and
-    a `## End state` section. Replace the feature table between the `wringer:features` markers with
-    the output of `bun verify features --markdown`.
+    whose first `bash` block starts with `bun verify use --feature <name>`, and a `## End state`
+    section. Write the journey as numbered steps that `bun verify journey run` runs as one bash
+    script, as the template's `references/edit-the-skill.md` says: a check flag or a bash test for
+    each value, a `--get` variable for each value a later command takes, and a `judge` line after
+    each screenshot. Replace the feature table between the `wringer:features` markers with the
+    output of `bun verify features --markdown`.
 
-13. Run `bun verify lint`. Expect: `ok: true`, and `data.commands`, the count of journey lines it
+13. Run `bun verify lint`. Expect: `ok: true`, and `data.commands`, the count of CLI calls it
     parsed, above 0. A count of 0 means it found no journey.
 14. Run `bun verify --help`, then `bun verify <group> --help` for each group it lists, such as
     `action`. Expect: every action and repo command, each marked `[read]` or `[write]`.
