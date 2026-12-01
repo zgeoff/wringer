@@ -41,9 +41,14 @@ export function pickEndedSteps(
     return steps.slice(progress.ended).map((step) => ({ step: step.number, status: 'passed' }));
   }
 
-  const stopIndex = steps.findIndex(
-    (step) => step.startLine <= stopLine && stopLine <= step.endLine,
-  );
+  // A function that an earlier step defined runs at that step's lines, so a stop before the current
+  // step counts as the current step: progress never moves back.
+  const current = steps[progress.ended];
+
+  const stopIndex =
+    current !== undefined && stopLine < current.startLine
+      ? progress.ended
+      : steps.findIndex((step) => step.startLine <= stopLine && stopLine <= step.endLine);
 
   if (stopIndex === -1) {
     return [];

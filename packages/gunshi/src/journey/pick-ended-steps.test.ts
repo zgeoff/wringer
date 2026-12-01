@@ -39,6 +39,16 @@ test.each([
       { step: 2, status: 'failed' },
     ],
   ],
+  [
+    'the current step as failed for a stop in a step that already passed',
+    { ended: 1, line: 11, exit: { stopLine: 5 } },
+    [{ step: 2, status: 'failed' }],
+  ],
+  [
+    'nothing when bash goes back to a step that already passed',
+    { ended: 1, line: 5, exit: null },
+    [],
+  ],
 ] as const)('it picks %s', (_case, progress, ended) => {
   const ctx = setupTest();
 
