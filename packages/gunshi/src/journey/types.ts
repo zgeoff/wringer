@@ -1,7 +1,7 @@
 import { envelopeErrorSchema, evidenceSchema } from '@wringer/core';
 import { z } from 'zod';
 
-export const journeyCommandResultSchema = z.strictObject({
+const journeyCommandResultSchema = z.strictObject({
   // The envelope's command, such as `db.query`.
   command: z.string(),
   ok: z.boolean(),
@@ -12,7 +12,7 @@ export const journeyCommandResultSchema = z.strictObject({
 
 export type JourneyCommandResult = z.infer<typeof journeyCommandResultSchema>;
 
-export const journeyStopSchema = z.strictObject({
+const journeyStopSchema = z.strictObject({
   // The numbered item of `## Journey`; null in a journey with none.
   step: z.number().int().nullable(),
 
@@ -36,7 +36,7 @@ export const journeyStopSchema = z.strictObject({
 
 export type JourneyStop = z.infer<typeof journeyStopSchema>;
 
-export const journeyJudgeSchema = z.strictObject({
+const journeyJudgeSchema = z.strictObject({
   line: z.number().int().positive().nullable(),
   text: z.string(),
   evidence: z.array(evidenceSchema),

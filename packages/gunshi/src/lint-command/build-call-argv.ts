@@ -91,7 +91,7 @@ function pickStandIn(
   const [choice] = property.enum ?? [];
 
   if (choice !== undefined) {
-    return String(choice);
+    return typeof choice === 'string' ? choice : JSON.stringify(choice);
   }
 
   return property.type === 'number' || property.type === 'integer' ? '1' : text;
