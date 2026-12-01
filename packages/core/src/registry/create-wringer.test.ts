@@ -35,6 +35,7 @@ test('it registers the built-ins, the driver commands and each action under `act
     'publish',
     'doctor',
     'exec',
+    'judge',
     'notes add',
     'notes list',
     'action seed',
