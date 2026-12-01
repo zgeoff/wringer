@@ -11,6 +11,13 @@ export interface GatedContextBrowser {
 
   // Whether each context the stand-in opened has closed, in the order they opened.
   readonly readClosed: () => readonly boolean[];
+
+  // The contexts the stand-in opened, in the order they opened.
+  readonly listContexts: () => readonly BrowserContext[];
+
+  // Runs as a context starts to close, with the index it opened at, and holds the close until it
+  // settles.
+  readonly setCloseHook: (hook: (index: number) => Promise<void> | void) => void;
 }
 
 export async function createGatedContextBrowser(): Promise<GatedContextBrowser> {
@@ -18,6 +25,8 @@ export async function createGatedContextBrowser(): Promise<GatedContextBrowser> 
 
   const gate = Promise.withResolvers<undefined>();
   const closed: boolean[] = [];
+  const contexts: BrowserContext[] = [];
+  let closeHook: (index: number) => Promise<void> | void = skipCloseHook;
 
   const newContext = async (): Promise<BrowserContext> => {
     const index = closed.length;
@@ -29,6 +38,15 @@ export async function createGatedContextBrowser(): Promise<GatedContextBrowser> 
     }
 
     const context = await browser.newContext();
+
+    const close = context.close.bind(context);
+
+    contexts.push(context);
+
+    context.close = async (options) => {
+      await closeHook(index);
+      await close(options);
+    };
 
     context.on('close', () => {
       closed[index] = true;
@@ -57,5 +75,13 @@ export async function createGatedContextBrowser(): Promise<GatedContextBrowser> 
       gate.resolve(undefined);
     },
     readClosed: () => [...closed],
+    listContexts: () => [...contexts],
+    setCloseHook: (hook) => {
+      closeHook = hook;
+    },
   };
+}
+
+function skipCloseHook(): void {
+  // A close goes ahead at once until a test sets a hook.
 }
