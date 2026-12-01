@@ -26,8 +26,9 @@ flowchart LR
 ## The script
 
 - The runner builds the script with one line for each line of the feature file. A line inside a
-  `bash` block of `## Journey` keeps its text, and every other line is blank, so bash's line number
-  is the file's line number.
+  `bash` block of `## Journey` keeps its text, less the indent of the block's opening fence as
+  CommonMark strips it, and every other line is blank, so bash's line number is the file's line
+  number.
 - Line 1, which is always blank in the file, holds the prelude: `set -eo pipefail`,
   `shopt -s inherit_errexit`, an `ERR` trap that writes the line and the exit code to a stop file,
   and `set -x` with a trace file on `BASH_XTRACEFD`.
