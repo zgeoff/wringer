@@ -4,12 +4,26 @@ The core runs the app, keeps each run and the evidence of each command, and repo
 
 ## Journey
 
-```bash
-bun verify use --feature core
-bun verify status
-bun verify action place-order
-bun verify orders count
-```
+1. Check the run's status:
+
+   ```bash
+   bun verify use --feature core
+   bun verify status --expect-data '{"target":"local","doctor":"passed","feature":"core"}'
+   ```
+
+2. Place an order, and look at the evidence it kept:
+
+   ```bash
+   bun verify action place-order
+   bun verify judge 'The evidence file under .wringer/ holds the request that placed the order.'
+   ```
+
+3. Count the orders:
+
+   ```bash
+   ORDERS=$(bun verify orders count --get orders)
+   [ "$ORDERS" -ge 1 ]
+   ```
 
 ## End state
 
