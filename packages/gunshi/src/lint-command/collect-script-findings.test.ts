@@ -54,6 +54,16 @@ test('it marks a word that holds one quoted expansion, and reads each other expa
 });
 
 test.each([
+  ['command -v, which only names the command', 'command -v bun verify down', []],
+  ['command -V, which only names the command', 'command -V bun verify down', []],
+  ['builtin command', 'builtin command bun verify down', ['bun verify down']],
+])('it finds the calls of %s', (_case, line, sources) => {
+  const found = collectScriptFindings(line, ['bun', 'verify']);
+
+  expect(found.calls.map((call) => call.source)).toStrictEqual(sources);
+});
+
+test.each([
   ['set +e', 'set +e', '`set +e` turns off'],
   ['set +eu', 'set +eu', '`set +e` turns off'],
   ['|| true after a call', 'bun verify kettle read || true', '`|| true` after a CLI call'],
@@ -61,6 +71,9 @@ test.each([
   ['local with $(…)', 'local T=$(bun verify kettle read)', '`local` with `$(…)`'],
   ['export with $(…) in quotes', 'export T="$(bun verify kettle read)"', '`export` with `$(…)`'],
   ['an unclosed quote', "bun verify kettle fill 'cold", 'bash cannot parse the journey'],
+  ['bash -s with operands, which reads stdin', 'bash -s -- ignored', '`bash` with no script file'],
+  ['a shell command on the left of &&', 'false && echo skipped', 'on the left of `&&`'],
+  ['|| command true after a call', 'bun verify kettle read || command true', '`|| true`'],
 ])('it reports %s', (_case, line, problem) => {
   const found = collectScriptFindings(`\n${line}\n`, ['bun', 'verify']);
 
@@ -73,8 +86,13 @@ test.each([
   ['set -e', 'set -e'],
   ['set -- +e, which sets a positional argument', 'set -- +e'],
   ['bash running a script file', 'bash ./seed.sh'],
-  ['a call on the right of &&', 'true && bun verify kettle read'],
+  ['a call on the right of a [ test and &&', '[ -n "$T" ] && bun verify kettle read'],
+  ['a [[ test on the left of &&', '[[ -n "$T" ]] && echo set'],
+  ['a test command on the left of &&', 'test -n "$T" && echo set'],
   ['an export with no command', 'export T=hot'],
+  ['bash --version', 'bash --version'],
+  ['sh --help', 'sh --help'],
+  ['a shell function named constructor', 'constructor() { printf ok; }; constructor --foo'],
 ])('it accepts %s', (_case, line) => {
   expect(collectScriptFindings(line, ['bun', 'verify']).findings).toStrictEqual([]);
 });

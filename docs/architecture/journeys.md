@@ -112,8 +112,9 @@ it still refuses the verdict when a `journey run` of the feature fails in the me
 
 `lint` builds each journey's script as the runner does, parses it with `unbash`, a bash parser in
 JavaScript, and walks the syntax tree. It finds each CLI call as a command node wherever it sits: in
-`$(…)`, after `||` or `&&`, in a pipeline, a heredoc or a continued line, and behind `command`,
-`exec`, `env`, `time` or `nice`. It fails with the file and the line on each of these:
+`$(…)`, after `||` or `&&`, in a pipeline, a heredoc or a continued line, and behind `builtin`,
+`command`, `exec`, `env`, `time` or `nice`. `command -v` and `command -V` run nothing. It fails with
+the file and the line on each of these:
 
 - the script fails to parse;
 - a CLI call fails the parser or its command's schema, or holds a feature or target the registry
@@ -122,13 +123,14 @@ JavaScript, and walks the syntax tree. It finds each CLI call as a command node 
   parser resolves its command, or sets the target with `use --target` or the global `--target`;
 - `set +e`, `set +o errexit` or `set +o pipefail`, read up to the first word that is not an option,
   which hides a failure;
-- `|| true` or `|| :` after a CLI call, with any arguments or redirects, which hides the call's
-  failure;
-- a CLI call on the left of `&&`, whose failure bash does not stop on;
+- `|| true` or `|| :` after a CLI call, with any wrapper, arguments or redirects, which hides the
+  call's failure;
+- any command on the left of `&&` but a test with `[`, `[[` or `test`, whose failure bash does not
+  stop on;
 - a `local`, `export`, `declare`, `readonly` or `typeset` line that assigns `$(…)`, quoted or not,
   which hides the command's failure;
-- `eval`, or `bash`, `sh`, `dash` or `zsh` with `-c` or with no script file, which run lines lint
-  cannot check.
+- `eval`, or `bash`, `sh`, `dash` or `zsh` with `-c`, `-s` or no script file, which run lines lint
+  cannot check. `--version` and `--help` only print.
 
 `lint` reads a word that is one quoted expansion, such as `"$ORDER_ID"`, as a valid value of the
 flag it fills: 1 for a number, the first choice of an enum, and `null` for `--expect-data`. In any

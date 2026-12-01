@@ -117,23 +117,25 @@ function toCall(
 
 // The options of each command that runs the command after it, and of those, the ones that take a
 // value as the next word.
-const wrapperOptions: Readonly<Record<string, ReadonlySet<string>>> = {
-  command: new Set(),
-  exec: new Set(['-a']),
-  env: new Set(['-u', '-C', '-S', '--unset', '--chdir', '--split-string']),
-  nice: new Set(['-n', '--adjustment']),
-  time: new Set(['-f', '-o', '--format', '--output']),
-};
+const wrapperOptions: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ['builtin', new Set<string>()],
+  ['command', new Set<string>()],
+  ['exec', new Set(['-a'])],
+  ['env', new Set(['-u', '-C', '-S', '--unset', '--chdir', '--split-string'])],
+  ['nice', new Set(['-n', '--adjustment'])],
+  ['time', new Set(['-f', '-o', '--format', '--output'])],
+]);
 
 const assignmentPattern = /^[A-Za-z_][A-Za-z0-9_]*=/u;
 
-// The words of the command a node runs, past `command`, `exec`, `env`, `nice` and `time`, and past
-// their options and the assignments `env` takes.
+// The words of the command a node runs, past `builtin`, `command`, `exec`, `env`, `nice` and
+// `time`, and past their options and the assignments `env` takes. `command -v` and `command -V`
+// only name a command, so they run none.
 function collectRunWords(node: Command): Word[] {
   const words = [node.name, ...node.suffix].filter((part): part is Word => part?.type === 'Word');
   let start = 0;
 
-  for (let options = wrapperOptions[words[start]?.value ?? '']; options !== undefined;) {
+  for (let options = wrapperOptions.get(words[start]?.value ?? ''); options !== undefined;) {
     const wrapper = words[start]?.value;
 
     start += 1;
@@ -150,10 +152,14 @@ function collectRunWords(node: Command): Word[] {
         break;
       }
 
+      if (wrapper === 'command' && /^-[a-zA-Z]*[vV]/u.test(word)) {
+        return [];
+      }
+
       start += options.has(word) ? 2 : 1;
     }
 
-    options = wrapperOptions[words[start]?.value ?? ''];
+    options = wrapperOptions.get(words[start]?.value ?? '');
   }
 
   return words.slice(start);
@@ -304,10 +310,21 @@ function hasCommandExpansion(node: SyntaxNode): boolean {
   return found;
 }
 
-// A shell started with `-c`, or with no script file, which reads its lines from stdin.
+// A shell started with `-c`, or with `-s` or no script file, which reads its lines from stdin.
+// `--version` and `--help` only print.
 function collectShellFindings(name: string, words: readonly string[]): string[] {
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index] ?? '';
+
+    if (word === '--version' || word === '--help') {
+      return [];
+    }
+
+    if (/^-[a-zA-Z]*s/u.test(word)) {
+      return [
+        `\`${name}\` with no script file runs lines from stdin that lint cannot check. ${uncheckedHint}`,
+      ];
+    }
 
     if (word === '--' || !/^[-+]/u.test(word)) {
       const hasScript = word !== '--' || index + 1 < words.length;
@@ -333,20 +350,20 @@ function collectShellFindings(name: string, words: readonly string[]): string[] 
   ];
 }
 
-// Bash runs the left side of `&&` without `set -e`, so a CLI call there that fails lets the journey
-// go on; and a `true` or `:` after `||`, whatever its arguments or redirects, hides the failure of
-// a CLI call before it.
+// Bash runs the left side of `&&` without `set -e`, so any command there but a test that fails
+// lets the journey go on; and a `true` or `:` after `||`, whatever its wrappers, arguments or
+// redirects, hides the failure of a CLI call before it.
 function collectAndOrFindings(node: AndOr, cliWords: readonly string[]): string[] {
   const findings: string[] = [];
 
   for (const [index, operator] of node.operators.entries()) {
     const left = node.commands[index];
     const right = node.commands[index + 1];
-    const name = right?.type === 'Command' ? right.name?.value : undefined;
+    const name = right?.type === 'Command' ? collectRunWords(right)[0]?.value : undefined;
 
-    if (operator === '&&' && left !== undefined && hasCall(left, cliWords)) {
+    if (operator === '&&' && left !== undefined && !isTest(left)) {
       findings.push(
-        'A CLI call on the left of `&&` does not stop the journey when it fails. Run the call on its own line.',
+        'A command on the left of `&&` does not stop the journey when it fails. Run it on its own line, or test a value with `[`, `[[` or `test`.',
       );
     }
 
@@ -362,6 +379,16 @@ function collectAndOrFindings(node: AndOr, cliWords: readonly string[]): string[
   }
 
   return findings;
+}
+
+const testCommands = new Set(['[', 'test']);
+
+function isTest(node: SyntaxNode): boolean {
+  if (node.type === 'TestCommand') {
+    return true;
+  }
+
+  return node.type === 'Command' && testCommands.has(collectRunWords(node)[0]?.value ?? '');
 }
 
 function hasCall(node: SyntaxNode, cliWords: readonly string[]): boolean {
