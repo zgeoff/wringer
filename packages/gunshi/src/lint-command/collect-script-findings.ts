@@ -59,13 +59,13 @@ export function collectScriptFindings(script: string, cliWords: readonly string[
       );
     }
 
-    const hider = node.type === 'AndOr' ? findFailureHider(node, cliWords) : null;
-
-    if (hider !== null) {
-      findings.push({
-        line: toLine(node.pos),
-        problem: `\`|| ${hider}\` after a CLI call hides its failure, and the journey goes on. Put a check flag on the call, or test its \`--get\` value with bash.`,
-      });
+    if (node.type === 'AndOr') {
+      findings.push(
+        ...collectAndOrFindings(node, cliWords).map((problem) => ({
+          line: toLine(node.pos),
+          problem,
+        })),
+      );
     }
 
     forEachChild(node, visit);
@@ -101,7 +101,7 @@ function toCall(
   script: string,
   cliWords: readonly string[],
 ): Omit<ScriptCall, 'line'> | null {
-  const words = [node.name, ...node.suffix].filter((part): part is Word => part?.type === 'Word');
+  const words = collectRunWords(node);
 
   if (!cliWords.every((cliWord, index) => words[index]?.value === cliWord)) {
     return null;
@@ -113,6 +113,50 @@ function toCall(
     source: script.slice(start, node.end),
     words: words.slice(cliWords.length).map((word) => toCallWord(word)),
   };
+}
+
+// The options of each command that runs the command after it, and of those, the ones that take a
+// value as the next word.
+const wrapperOptions: Readonly<Record<string, ReadonlySet<string>>> = {
+  command: new Set(),
+  exec: new Set(['-a']),
+  env: new Set(['-u', '-C', '-S', '--unset', '--chdir', '--split-string']),
+  nice: new Set(['-n', '--adjustment']),
+  time: new Set(['-f', '-o', '--format', '--output']),
+};
+
+const assignmentPattern = /^[A-Za-z_][A-Za-z0-9_]*=/u;
+
+// The words of the command a node runs, past `command`, `exec`, `env`, `nice` and `time`, and past
+// their options and the assignments `env` takes.
+function collectRunWords(node: Command): Word[] {
+  const words = [node.name, ...node.suffix].filter((part): part is Word => part?.type === 'Word');
+  let start = 0;
+
+  for (let options = wrapperOptions[words[start]?.value ?? '']; options !== undefined;) {
+    const wrapper = words[start]?.value;
+
+    start += 1;
+
+    for (let word = words[start]?.value; word !== undefined; word = words[start]?.value) {
+      const isAssignment = wrapper === 'env' && assignmentPattern.test(word);
+
+      if (!isAssignment && (!word.startsWith('-') || word === '-')) {
+        break;
+      }
+
+      if (word === '--') {
+        start += 1;
+        break;
+      }
+
+      start += options.has(word) ? 2 : 1;
+    }
+
+    options = wrapperOptions[words[start]?.value ?? ''];
+  }
+
+  return words.slice(start);
 }
 
 // A word that is one quoted expansion, such as `"$NOTE_ID"` or `"$((COUNT + 1))"`, is a variable.
@@ -173,14 +217,21 @@ function renderParts(parts: readonly (WordPart | DoubleQuotedChild)[]): string {
 }
 
 const declarationCommands = new Set(['local', 'export', 'declare', 'readonly', 'typeset']);
+const shellCommands = new Set(['bash', 'sh', 'dash', 'zsh']);
 
-// `set +e` turns the stop off, and a declaration that assigns `$(…)` takes the declaration's own
-// exit status, which is 0 even when the command inside failed.
+const uncheckedHint = 'Write those lines in the journey itself.';
+
+// `set +e` turns the stop off; a declaration that assigns `$(…)` takes the declaration's own exit
+// status, which is 0 even when the command inside failed; and a shell that runs a string or its
+// stdin, or `eval`, runs lines lint never sees.
 function collectCommandFindings(node: Command): string[] {
-  const name = node.name?.value;
+  const words = collectRunWords(node).map((word) => word.value);
+  const [name, ...rest] = words;
 
-  if (name === 'set' && node.suffix.some((part) => isStopOff(part))) {
-    return ['`set +e` turns off the stop at the first failure, so a later failure goes unseen.'];
+  if (name === 'set') {
+    const stopOff = findStopOff(rest);
+
+    return stopOff === null ? [] : [stopOff];
   }
 
   if (name !== undefined && declarationCommands.has(name) && hasAssignedSubstitution(node)) {
@@ -189,17 +240,57 @@ function collectCommandFindings(node: Command): string[] {
     ];
   }
 
+  if (name === 'eval') {
+    return [`\`eval\` runs lines that lint cannot check. ${uncheckedHint}`];
+  }
+
+  if (name !== undefined && shellCommands.has(name)) {
+    return collectShellFindings(name, rest);
+  }
+
   return [];
 }
 
-function isStopOff(part: Command['suffix'][number]): boolean {
-  return part.type === 'Word' && /^\+[a-zA-Z]*e/u.test(part.value);
+// What a `set` line turns off, read as bash reads its options: up to the first word that is no
+// option, so `set -- +e` only sets a positional argument.
+function findStopOff(words: readonly string[]): string | null {
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index] ?? '';
+
+    if (word === '--' || word === '-' || !/^[-+]/u.test(word)) {
+      return null;
+    }
+
+    if (/^\+[a-zA-Z]*e/u.test(word)) {
+      return '`set +e` turns off the stop at the first failure, so a later failure goes unseen.';
+    }
+
+    if (word.endsWith('o')) {
+      index += 1;
+
+      const option = words[index];
+
+      if (word.startsWith('+') && option === 'errexit') {
+        return '`set +o errexit` turns off the stop at the first failure, so a later failure goes unseen.';
+      }
+
+      if (word.startsWith('+') && option === 'pipefail') {
+        return '`set +o pipefail` lets a failure inside a pipeline go unseen.';
+      }
+    }
+  }
+
+  return null;
 }
 
+// A quoted word such as `"N=$(…)"` assigns as an `N=$(…)` does.
 function hasAssignedSubstitution(node: Command): boolean {
   return node.suffix.some(
     (part) =>
-      part.type === 'Assignment' && part.value.type === 'Word' && hasCommandExpansion(part.value),
+      (part.type === 'Assignment' &&
+        part.value.type === 'Word' &&
+        hasCommandExpansion(part.value)) ||
+      (part.type === 'Word' && assignmentPattern.test(part.value) && hasCommandExpansion(part)),
   );
 }
 
@@ -213,23 +304,64 @@ function hasCommandExpansion(node: SyntaxNode): boolean {
   return found;
 }
 
-// The `true` or `:` on the right of an or-list whose left side holds a CLI call, or null.
-function findFailureHider(node: AndOr, cliWords: readonly string[]): string | null {
-  for (const [index, operator] of node.operators.entries()) {
-    const right = node.commands[index + 1];
-    const name = right?.type === 'Command' && right.suffix.length === 0 ? right.name?.value : null;
-    const isNoOp = name === 'true' || name === ':';
+// A shell started with `-c`, or with no script file, which reads its lines from stdin.
+function collectShellFindings(name: string, words: readonly string[]): string[] {
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index] ?? '';
 
-    if (
-      operator === '||' &&
-      isNoOp &&
-      node.commands.slice(0, index + 1).some((left) => hasCall(left, cliWords))
-    ) {
-      return name;
+    if (word === '--' || !/^[-+]/u.test(word)) {
+      const hasScript = word !== '--' || index + 1 < words.length;
+
+      return hasScript
+        ? []
+        : [
+            `\`${name}\` with no script file runs lines from stdin that lint cannot check. ${uncheckedHint}`,
+          ];
+    }
+
+    if (/^-[a-zA-Z]*c/u.test(word)) {
+      return [`\`${name} -c\` runs lines that lint cannot check. ${uncheckedHint}`];
+    }
+
+    if (word.endsWith('o')) {
+      index += 1;
     }
   }
 
-  return null;
+  return [
+    `\`${name}\` with no script file runs lines from stdin that lint cannot check. ${uncheckedHint}`,
+  ];
+}
+
+// Bash runs the left side of `&&` without `set -e`, so a CLI call there that fails lets the journey
+// go on; and a `true` or `:` after `||`, whatever its arguments or redirects, hides the failure of
+// a CLI call before it.
+function collectAndOrFindings(node: AndOr, cliWords: readonly string[]): string[] {
+  const findings: string[] = [];
+
+  for (const [index, operator] of node.operators.entries()) {
+    const left = node.commands[index];
+    const right = node.commands[index + 1];
+    const name = right?.type === 'Command' ? right.name?.value : undefined;
+
+    if (operator === '&&' && left !== undefined && hasCall(left, cliWords)) {
+      findings.push(
+        'A CLI call on the left of `&&` does not stop the journey when it fails. Run the call on its own line.',
+      );
+    }
+
+    if (
+      operator === '||' &&
+      (name === 'true' || name === ':') &&
+      node.commands.slice(0, index + 1).some((command) => hasCall(command, cliWords))
+    ) {
+      findings.push(
+        `\`|| ${name}\` after a CLI call hides its failure, and the journey goes on. Put a check flag on the call, or test its \`--get\` value with bash.`,
+      );
+    }
+  }
+
+  return findings;
 }
 
 function hasCall(node: SyntaxNode, cliWords: readonly string[]): boolean {

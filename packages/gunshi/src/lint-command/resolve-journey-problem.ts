@@ -48,6 +48,12 @@ export async function resolveScriptCallProblem(
   const invocation = parsed.invocation;
   const [first = ''] = invocation.path;
 
+  // A global flag before the command, such as `--json down`, hides it from the words, never from
+  // the path the parser resolved.
+  if (lifecycleCommands.has(first)) {
+    return `A journey never runs \`${invocation.path.join(' ')}\`. Run it by hand, before or after \`journey run\`.`;
+  }
+
   if (
     invocation.globals.target !== undefined ||
     (first === 'use' && invocation.raw['target'] !== undefined)

@@ -71,6 +71,9 @@ test.each([
   ['|| true after a command that is no CLI call', 'grep hot log || true'],
   ['|| with a fallback that does something', 'bun verify kettle read || bun verify kettle fill'],
   ['set -e', 'set -e'],
+  ['set -- +e, which sets a positional argument', 'set -- +e'],
+  ['bash running a script file', 'bash ./seed.sh'],
+  ['a call on the right of &&', 'true && bun verify kettle read'],
   ['an export with no command', 'export T=hot'],
 ])('it accepts %s', (_case, line) => {
   expect(collectScriptFindings(line, ['bun', 'verify']).findings).toStrictEqual([]);

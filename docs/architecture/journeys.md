@@ -111,17 +111,21 @@ to run the journey again. `done` checks again under the run's lock as it writes 
 
 `lint` builds each journey's script as the runner does, parses it with `unbash`, a bash parser in
 JavaScript, and walks the syntax tree. It finds each CLI call as a command node wherever it sits: in
-`$(…)`, after `||` or `&&`, in a pipeline, a heredoc or a continued line. It fails with the file and
-the line on each of these:
+`$(…)`, after `||` or `&&`, in a pipeline, a heredoc or a continued line, and behind `command`,
+`exec`, `env`, `time` or `nice`. It fails with the file and the line on each of these:
 
 - the script fails to parse;
 - a CLI call fails the parser or its command's schema, or holds a feature or target the registry
   lacks;
-- a CLI call runs `up`, `down`, `attach`, `detach`, `done`, `publish` or `journey`, or sets the
-  target with `use --target` or the global `--target`;
-- `set +e`, or `|| true` or `|| :` after a CLI call, which hides a failure;
-- a `local`, `export`, `declare`, `readonly` or `typeset` line that assigns `$(…)`, which hides the
-  command's failure.
+- a CLI call runs `up`, `down`, `attach`, `detach`, `done`, `publish` or `journey`, as the CLI's
+  parser resolves its command, or sets the target with `use --target` or the global `--target`;
+- `set +e`, `set +o errexit` or `set +o pipefail`, read up to the first word that is no option, or
+  `|| true` or `|| :` after a CLI call, with any arguments or redirects, which hides a failure;
+- a CLI call on the left of `&&`, whose failure bash does not stop on;
+- a `local`, `export`, `declare`, `readonly` or `typeset` line that assigns `$(…)`, quoted or not,
+  which hides the command's failure;
+- `eval`, or `bash`, `sh`, `dash` or `zsh` with `-c` or with no script file, which run lines lint
+  cannot check.
 
 A word that is one quoted expansion, such as `"$ORDER_ID"`, stands in for a valid value of the flag
 it fills: 1 for a number, the first choice of an enum, and `null` for `--expect-data`. In any other
