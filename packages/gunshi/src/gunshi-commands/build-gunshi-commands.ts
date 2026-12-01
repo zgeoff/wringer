@@ -191,7 +191,9 @@ function pickInvokeResult(request: InvokeRequest): InvokeResult {
 const globalFlagsSchema = z.strictObject({
   target: z.string().min(1).optional(),
   feature: z.string().min(1).optional(),
-  timeoutMs: z.number().int().positive().optional(),
+
+  // A longer delay overflows the 32 bits a timer keeps, and the deadline then fires at once.
+  timeoutMs: z.number().int().positive().max(2_147_483_647).optional(),
 });
 
 // A command that declares its own `--target` or `--feature`, such as `use`, keeps it as an

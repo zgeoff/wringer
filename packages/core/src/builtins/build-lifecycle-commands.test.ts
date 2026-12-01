@@ -76,8 +76,15 @@ async function setupTest() {
     .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
     .build();
 
-  // The patient registry's own session, so its supervisor starts the patient target.
-  const patientShop = await createTestSession({ wringer: patient });
+  // The patient registry's own session, so its supervisor starts the patient target. Only a test
+  // that runs the patient target creates its repo.
+  let patientSession: ReturnType<typeof createTestSession> | undefined;
+
+  const openPatientShop = () => {
+    patientSession ??= createTestSession({ wringer: patient });
+
+    return patientSession;
+  };
 
   const patientStarts: SupervisorStartRequest[] = [];
   const stateDir = join(shop.repo.root, scoped.stateDir);
@@ -145,12 +152,22 @@ async function setupTest() {
       timeoutMs: number,
       now: () => Date,
     ) => shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs, now }),
-    runPatientWithClock: (path: readonly string[], now: () => Date) =>
-      patientShop.dispatch(patient, path, {}, { ...patientShop.session, target: 'slow', now }),
+    runPatientWithClock: async (path: readonly string[], now: () => Date) => {
+      const patientShop = await openPatientShop();
+
+      return patientShop.dispatch(
+        patient,
+        path,
+        {},
+        { ...patientShop.session, target: 'slow', now },
+      );
+    },
 
     // Each request `up` sends to start the patient target's supervisor lands in `patientStarts`.
-    runPatientWithin: (timeoutMs: number | undefined) =>
-      patientShop.dispatch(
+    runPatientWithin: async (timeoutMs: number | undefined) => {
+      const patientShop = await openPatientShop();
+
+      return patientShop.dispatch(
         patient,
         ['up'],
         {},
@@ -167,7 +184,8 @@ async function setupTest() {
             },
           },
         },
-      ),
+      );
+    },
     readPatientStarts: () => patientStarts.map((request) => request.readyTimeoutMs),
     runWithTimer: (
       target: string,
@@ -538,13 +556,13 @@ test('#up waits for the ready line as long as the target sets, past the default'
   });
 });
 
-test('#up waits for the ready line until the deadline the caller passes, past the default', async () => {
+test('#up waits for the ready line until the deadline the caller passes, whatever its clock reads', async () => {
   const ctx = await setupTest();
 
   let nowMs = Date.parse('2026-03-01T09:00:00.000Z');
 
   const result = await ctx.runWithClockWithin('slow', ['up'], 3_600_000, () => {
-    nowMs += 60_000;
+    nowMs += 3_600_000;
 
     return new Date(nowMs);
   });

@@ -415,17 +415,23 @@ test('it runs a command for the feature --feature names', async () => {
   expect(ctx.parseEnvelope(result.stdout).feature).toBe('greeting');
 });
 
-test('it answers a --timeout-ms of 0 with a usage envelope and exit code 2', async () => {
-  const ctx = await setupTest();
-  const result = await ctx.run(['status', '--timeout-ms', '0']);
+test.each([
+  ['0', '0'],
+  ['2147483648, past the longest timer delay', '2147483648'],
+])(
+  'it answers a --timeout-ms of %s with a usage envelope and exit code 2',
+  async (_label, value) => {
+    const ctx = await setupTest();
+    const result = await ctx.run(['status', '--timeout-ms', value]);
 
-  const envelope = ctx.parseEnvelope(result.stdout);
+    const envelope = ctx.parseEnvelope(result.stdout);
 
-  expect({ exitCode: result.exitCode, code: envelope.error?.code }).toStrictEqual({
-    exitCode: 2,
-    code: 'usage',
-  });
-});
+    expect({ exitCode: result.exitCode, code: envelope.error?.code }).toStrictEqual({
+      exitCode: 2,
+      code: 'usage',
+    });
+  },
+);
 
 test('it answers a command that outlasts its --timeout-ms with a timeout envelope', async () => {
   const ctx = await setupTest();

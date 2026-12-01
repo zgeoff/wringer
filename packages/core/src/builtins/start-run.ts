@@ -143,7 +143,10 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     }
 
     try {
-      const ready = await waitForReady(ctx, runID, readyTimeoutMs, trackExit(ctx, runID));
+      // A caller's deadline runs on elapsed time, so the session clock never cuts its wait short.
+      const clockWaitMs = ctx.session.timeoutMs === undefined ? readyTimeoutMs : null;
+
+      const ready = await waitForReady(ctx, runID, clockWaitMs, trackExit(ctx, runID));
 
       return toRunData(ready, false);
     } catch (error) {
@@ -259,10 +262,10 @@ interface ExitTracker {
 async function waitForReady(
   ctx: BuiltinContext,
   runID: string,
-  timeoutMs: number,
+  timeoutMs: number | null,
   tracker: ExitTracker,
 ): Promise<RunView> {
-  const deadline = ctx.now().getTime() + timeoutMs;
+  const deadline = timeoutMs === null ? Infinity : ctx.now().getTime() + timeoutMs;
 
   while (ctx.now().getTime() < deadline) {
     if (ctx.signal.aborted) {
@@ -310,7 +313,7 @@ async function waitForReady(
   }
 
   throw new WringerError('timeout', {
-    message: `Run ${runID} was not ready within ${timeoutMs} ms.`,
+    message: `Run ${runID} was not ready within ${String(timeoutMs)} ms.`,
     hint: `Read .wringer/runs/${runID}/children/app.log. For a slow start, raise the target's \`readyTimeoutMs\` or pass a longer \`--timeout-ms\`, then run \`up\` again.`,
   });
 }
