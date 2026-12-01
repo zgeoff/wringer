@@ -12,6 +12,10 @@ the feature's file, checks the expectations that a machine can check, fills each
 earlier command's output, and stops at the first failure. The agent then judges the screenshots and
 the end state in one turn, and runs `done` as before.
 
+The owner approves this design, and then a builder builds the journey parser, the `lint` checks and
+`journey run` in `@wringer/gunshi` from it. A host that moves its feature files to the format
+follows [Migration](#migration).
+
 ## Shape
 
 ```mermaid
@@ -179,7 +183,8 @@ interface JourneyResult {
   // The needed journeys in run order, then this one.
   readonly journeys: readonly JourneyOutcome[];
 
-  // Every command that ran, in order. The command that stopped the run is last.
+  // Every journey command that ran, in order. The command that stopped the run is last. The
+  // snapshot after a stop is no journey command, and `final` holds its evidence.
   readonly commands: readonly JourneyCommandResult[];
 
   // Each `judge` line whose command ran, in order.
@@ -356,9 +361,13 @@ placeholder in a command name, a flag name, or a `--feature` or `--target` value
 
 ### `done`, the report and staleness
 
-- `done`, the report, the gate and the fingerprints stay as they are. A batch run leaves the same
-  envelopes in the run log as the same commands run one at a time.
-- `journey run` itself counts as no drive, so `done` counts only its inner commands.
+- `done`, the report, the gate and the fingerprints stay as they are. Each journey command leaves
+  the same envelope in the run log as it does when an agent runs it. The run log also holds the
+  envelope of `journey run` and of the snapshot after a stop.
+- The rules for `done` and staleness in [Verdicts and the gate](../architecture/verdicts.md) stay in
+  force.
+- `done` never counts the envelope of `journey run` as a drive. It counts each command that
+  `journey run` dispatches: the journey commands, and the snapshot after a stop.
 
 ## Decisions
 
