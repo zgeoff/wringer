@@ -1,5 +1,7 @@
 import type { z } from 'zod';
 import type { ChangeFactsHost } from './change-facts/read-change-facts.ts';
+import type { DataPath } from './data-check/parse-data-path.ts';
+import type { ExpectedData } from './data-check/parse-expected-data.ts';
 import type { Evidence } from './envelope/envelope.ts';
 import type { EvidenceUploader } from './evidence/evidence-uploader.ts';
 import type { RegisteredFeature } from './feature-definition.ts';
@@ -153,6 +155,9 @@ export interface DriverCommandContext<Options, TargetConfig, Client> {
   readonly client: Client;
   readonly feature: string | null;
   readonly emit: Emit;
+
+  // The `--expect-data` of a command that waits for its data to match. Dispatch checks every command.
+  readonly expectData: ExpectedData | null;
 }
 
 export interface DriverCommandSpec<Args, Data, Options, TargetConfig, Client> extends CommandShape<
@@ -221,7 +226,11 @@ export interface ServiceParts {
 
 export interface PreparedRun {
   readonly effect: Effect;
-  readonly run: (feature: string | null, emit: Emit) => Promise<unknown>;
+  readonly run: (
+    feature: string | null,
+    emit: Emit,
+    expectData: ExpectedData | null,
+  ) => Promise<unknown>;
 }
 
 export interface RunnableCheck {
@@ -582,6 +591,11 @@ export interface Session {
   readonly target?: string | undefined;
   readonly feature?: string | undefined;
   readonly timeoutMs?: number | undefined;
+
+  // A passing command fails with `check-failed` when its data does not match `expectData`, or holds
+  // no value at the `get` path.
+  readonly expectData?: ExpectedData | undefined;
+  readonly get?: DataPath | undefined;
   readonly output: OutputPort;
   readonly supervisor: SupervisorPort;
 

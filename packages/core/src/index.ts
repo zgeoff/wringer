@@ -46,6 +46,12 @@ export type {
 } from './registry/define-driver.ts';
 
 export { dataCapBytes } from './envelope/cap-data.ts';
+export { collectDataMismatches } from './data-check/collect-data-mismatches.ts';
+export { findDataValue } from './data-check/find-data-value.ts';
+export { parseDataPath } from './data-check/parse-data-path.ts';
+export type { DataPath } from './data-check/parse-data-path.ts';
+export { parseExpectedData } from './data-check/parse-expected-data.ts';
+export type { ExpectedData } from './data-check/parse-expected-data.ts';
 export { dispatch } from './dispatch/dispatch.ts';
 export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';
 export type { DispatchResult } from './dispatch/dispatch.ts';

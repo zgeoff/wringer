@@ -1,0 +1,19 @@
+import { expect, test } from 'bun:test';
+import { parseDataPath } from './parse-data-path.ts';
+
+test.each<{ text: string; path: (string | number)[] }>([
+  { text: 'replies', path: ['replies'] },
+  { text: 'rows[0].short_id', path: ['rows', 0, 'short_id'] },
+  { text: 'match.text', path: ['match', 'text'] },
+  { text: 'tabs[12]', path: ['tabs', 12] },
+  { text: '_private.Row2', path: ['_private', 'Row2'] },
+])('#parseDataPath reads $text as $path', (row) => {
+  expect(parseDataPath(row.text)).toStrictEqual(row.path);
+});
+
+test.each(['', 'rows.', '.rows', 'rows[]', 'rows[-1]', 'rows[0][1]', '2rows', 'rows[0]x', 'a-b'])(
+  '#parseDataPath refuses %p with a usage error',
+  (text) => {
+    expect(parseDataPath(text)).toMatchObject({ code: 'usage' });
+  },
+);
