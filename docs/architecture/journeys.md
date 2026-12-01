@@ -114,7 +114,9 @@ describes.
 `done` reads the journey runs from the newest back, and opens a run's payload file only until it
 finds the feature's run. When that payload file is gone, `done` refuses with `check-failed`, with a
 hint to run the journey again. `done` checks again under the run's lock as it writes the verdict, so
-it still refuses the verdict when a `journey run` of the feature fails in the meantime.
+it still refuses the verdict when a `journey run` of the feature fails in the meantime. That check
+takes the feature from the call and its context, so it holds when the verdict went to a payload
+file.
 
 ## Lint
 
