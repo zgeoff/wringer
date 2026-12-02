@@ -2,20 +2,20 @@
 
 ## [0.4.3](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.2...@wringer/gunshi@0.4.3) (2026-12-02)
 
-
 ### Features
 
-* add check flags and judge for journey scripts ([#320](https://github.com/zgeoff/wringer/issues/320)) ([6d3df84](https://github.com/zgeoff/wringer/commit/6d3df84522de0258562ee492c53a8cad6d7c3a27))
-
+- add check flags and judge for journey scripts
+  ([#320](https://github.com/zgeoff/wringer/issues/320))
+  ([6d3df84](https://github.com/zgeoff/wringer/commit/6d3df84522de0258562ee492c53a8cad6d7c3a27))
 
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.4.5
-    * @wringer/http bumped to 0.1.13
-  * peerDependencies
-    * @wringer/core bumped to 0.4.5
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.5
+    - @wringer/http bumped to 0.1.13
+  - peerDependencies
+    - @wringer/core bumped to 0.4.5
 
 ## [0.4.2](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.1...@wringer/gunshi@0.4.2) (2026-12-02)
 
