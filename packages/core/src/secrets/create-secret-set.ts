@@ -203,6 +203,15 @@ function scrubAny(
     return scrubText(value);
   }
 
+  // A number whose digits hold a secret turns into the scrubbed string, because JSON has no
+  // redacted number. Every other number keeps its type.
+  if (typeof value === 'number') {
+    const digits = String(value);
+    const scrubbed = scrubText(digits);
+
+    return scrubbed === digits ? value : scrubbed;
+  }
+
   if (typeof value !== 'object' || value === null || ancestors.includes(value)) {
     return value;
   }

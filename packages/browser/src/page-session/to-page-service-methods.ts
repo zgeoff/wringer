@@ -31,6 +31,7 @@ export function toPageServiceMethods(
     type: bindMethod(pageServiceContract.type.args, handlers.type),
     screenshot: bindMethod(pageServiceContract.screenshot.args, handlers.screenshot),
     status: bindMethod(pageServiceContract.status.args, handlers.status),
+    reset: bindMethod(pageServiceContract.reset.args, handlers.reset),
   };
 }
 

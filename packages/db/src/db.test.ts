@@ -30,6 +30,12 @@ async function setupTest() {
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
     runWithin: (timeoutMs: number, target: string, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target, timeoutMs }),
+    runExpecting: (expected: unknown, path: readonly string[], args: unknown) =>
+      shop.dispatch(wringer, path, args, {
+        ...shop.session,
+        target: 'local',
+        expectData: { value: expected },
+      }),
   };
 }
 
@@ -319,5 +325,94 @@ test('it refuses an undeclared write through the database client with exit code 
   expect({ exitCode: result.exitCode, hint: result.envelope.error?.hint }).toStrictEqual({
     exitCode: 3,
     hint: 'prod is read-only: reproduce it on local.',
+  });
+});
+
+test('it passes a waited query whose rows already match --expect-data', async () => {
+  const ctx = await setupTest();
+
+  ctx.seed.notes(['pay']);
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.runExpecting({ rows: [{ count: 1 }] }, ['db', 'query'], {
+    sql: 'select count(*) as count from notes',
+    waitMs: 5000,
+  });
+
+  expect({ exitCode: result.exitCode, data: result.envelope.data }).toStrictEqual({
+    exitCode: 0,
+    data: { columns: ['count'], rows: [{ count: 1 }], rowCount: 1 },
+  });
+});
+
+test('it fails a waited query whose rows never match, with the last rows as data', async () => {
+  const ctx = await setupTest();
+
+  ctx.seed.notes([]);
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.runExpecting({ rows: [{ count: 1 }] }, ['db', 'query'], {
+    sql: 'select count(*) as count from notes',
+    waitMs: 600,
+  });
+
+  expect({
+    exitCode: result.exitCode,
+    message: result.envelope.error?.message,
+    data: result.envelope.data,
+  }).toStrictEqual({
+    exitCode: 1,
+    message: 'The data does not match --expect-data: rows[0].count: expected 1, got 0.',
+    data: { columns: ['count'], rows: [{ count: 0 }], rowCount: 1 },
+  });
+});
+
+test('it refuses --wait-ms without --expect-data with a usage error', async () => {
+  const ctx = await setupTest();
+
+  ctx.seed.notes([]);
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['db', 'query'], {
+    sql: 'select count(*) as count from notes',
+    waitMs: 600,
+  });
+
+  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+    exitCode: 2,
+    code: 'usage',
+  });
+});
+
+test('it refuses --wait-ms on a write with a usage error', async () => {
+  const ctx = await setupTest();
+
+  ctx.seed.notes([]);
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.runExpecting({ rowCount: 1 }, ['db', 'query'], {
+    sql: "insert into notes (text) values ('pay')",
+    write: true,
+    waitMs: 600,
+  });
+
+  expect(result.envelope.error?.code).toBe('usage');
+});
+
+test('it refuses --wait-ms without --expect-data with a usage error before it asks for a run', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run('local', ['db', 'query'], { sql: 'select 1', waitMs: 500 });
+
+  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+    exitCode: 2,
+    code: 'usage',
   });
 });

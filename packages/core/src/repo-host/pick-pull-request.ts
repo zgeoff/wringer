@@ -1,5 +1,5 @@
-import type { PullRequestFound, PullRequestView } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
+import type { PullRequestFound, PullRequestView } from './pull-request-host.ts';
 
 export type PullRequestPick =
   | { readonly ok: true; readonly pr: PullRequestView }

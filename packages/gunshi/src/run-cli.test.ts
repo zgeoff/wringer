@@ -20,6 +20,7 @@ async function setupTest() {
 
   const wringer = createDemoWringer();
   const written: string[] = [];
+  const writtenToStderr: string[] = [];
   const supervised: (readonly string[])[] = [];
   const selfCommand = [process.execPath, join(import.meta.dir, 'test-utils', 'demo-cli.ts')];
 
@@ -37,6 +38,9 @@ async function setupTest() {
       writeStdout: (text) => {
         written.push(text);
       },
+      writeStderr: (text) => {
+        writtenToStderr.push(text);
+      },
       readRepoRoot,
       openRepo: (root) => ({
         state: createRepoState(root, wringer.stateDir),
@@ -51,7 +55,11 @@ async function setupTest() {
       },
     });
 
-    return { exitCode, stdout: written.splice(0).join('') };
+    return {
+      exitCode,
+      stdout: written.splice(0).join(''),
+      stderr: writtenToStderr.splice(0).join(''),
+    };
   };
 
   // `attach` starts a real supervisor process, which `detach` must stop before the folder goes.
@@ -182,6 +190,21 @@ test.each([
     'a string flag with no value',
     ['label', 'shelf-a', 'apple', '--label'],
     'Give a value after --label.',
+  ],
+  [
+    'a string flag given twice',
+    ['action', 'greet', '--name', 'Ines', '--name', 'Odo'],
+    'Give --name once.',
+  ],
+  [
+    'a global flag given twice',
+    ['status', '--feature', 'restock', '--feature', 'returns'],
+    'Give --feature once.',
+  ],
+  [
+    'a boolean flag given both ways',
+    ['action', 'greet', '--name', 'Ines', '--loud', '--no-loud'],
+    'Give --loud once.',
   ],
   [
     'a union field from the other branch',
@@ -327,6 +350,7 @@ test('it prints one short line with --brief', async () => {
   expect(result).toStrictEqual({
     exitCode: 0,
     stdout: expect.stringMatching(/^use ok=true data=\{.*"feature":"greeting".*\} evidence=0\n$/u),
+    stderr: '',
   });
 });
 
@@ -338,6 +362,7 @@ test('it prints the error code and message with --brief, and keeps the exit code
     exitCode: exitCodeFor['not-running'],
     stdout:
       'action.greet ok=false error.code=not-running error.message=Target local has no running run. evidence=0\n',
+    stderr: '',
   });
 });
 
@@ -351,6 +376,7 @@ test('it leaves the doctor events out with --brief', async () => {
   expect(result).toStrictEqual({
     exitCode: 0,
     stdout: expect.stringMatching(/^doctor ok=true data=[^\n]* evidence=\d+\n$/u),
+    stderr: '',
   });
 });
 
@@ -450,7 +476,7 @@ test('it hands the hidden supervisor command to the supervisor runner and prints
   const result = await ctx.run([supervisorCommandName, 'shelf-run', 'local', ctx.root]);
 
   expect({ result, supervised: ctx.supervised }).toStrictEqual({
-    result: { exitCode: 0, stdout: '' },
+    result: { exitCode: 0, stdout: '', stderr: '' },
     supervised: [['shelf-run', 'local', ctx.root]],
   });
 });
@@ -483,4 +509,123 @@ test('it scrubs a secret that a parse failure quotes from the arguments', async 
     leaked: result.stdout.includes('planted-shop-token'),
     redacted: result.stdout.includes('[redacted:GITHUB_TOKEN]'),
   }).toStrictEqual({ leaked: false, redacted: true });
+});
+
+test('it prints the value at the --get path on stdout and the envelope on stderr', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', '--target', 'prod', '--get', 'access']);
+
+  expect({
+    exitCode: result.exitCode,
+    stdout: result.stdout,
+    command: ctx.parseEnvelope(result.stderr).command,
+  }).toStrictEqual({ exitCode: 0, stdout: 'read-only\n', command: 'status' });
+});
+
+test('it prints an object at the --get path as its JSON', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', '--get', 'endpoints']);
+
+  expect(result.stdout).toBe('{}\n');
+});
+
+test('it prints nothing on stdout and fails with check-failed when the --get path holds no value', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', '--get', 'rows[0].id']);
+
+  expect({
+    exitCode: result.exitCode,
+    stdout: result.stdout,
+    error: ctx.parseEnvelope(result.stderr).error,
+  }).toStrictEqual({
+    exitCode: 1,
+    stdout: '',
+    error: {
+      code: 'check-failed',
+      message: 'The data holds no value at `rows[0].id`.',
+      hint: "Read the envelope's data for the paths it holds.",
+    },
+  });
+});
+
+test('it prints nothing on stdout under --get when the command fails', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['wait', '--timeout-ms', '50', '--get', 'done']);
+
+  expect({
+    exitCode: result.exitCode,
+    stdout: result.stdout,
+    code: ctx.parseEnvelope(result.stderr).error?.code,
+  }).toStrictEqual({ exitCode: 5, stdout: '', code: 'timeout' });
+});
+
+test('it answers a --get path that fails to parse with a usage envelope on stderr', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', '--get', 'rows[x]']);
+
+  expect({
+    exitCode: result.exitCode,
+    stdout: result.stdout,
+    code: ctx.parseEnvelope(result.stderr).error?.code,
+  }).toStrictEqual({ exitCode: 2, stdout: '', code: 'usage' });
+});
+
+test('it passes a command whose data matches --expect-data', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.run([
+    'status',
+    '--target',
+    'prod',
+    '--expect-data',
+    '{"access":"read-only","services":[]}',
+  ]);
+
+  expect({ exitCode: result.exitCode, ok: ctx.parseEnvelope(result.stdout).ok }).toStrictEqual({
+    exitCode: 0,
+    ok: true,
+  });
+});
+
+test('it fails a command whose data differs from --expect-data with check-failed', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.run([
+    'status',
+    '--target',
+    'prod',
+    '--expect-data',
+    '{"doctor":"passed"}',
+  ]);
+
+  expect({
+    exitCode: result.exitCode,
+    message: ctx.parseEnvelope(result.stdout).error?.message,
+  }).toStrictEqual({
+    exitCode: 1,
+    message: 'The data does not match --expect-data: doctor: expected "passed", got "none".',
+  });
+});
+
+test('it answers --expect-data that is not JSON with a usage envelope and exit code 2', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', '--expect-data', '{doctor: 1}']);
+
+  expect({
+    exitCode: result.exitCode,
+    code: ctx.parseEnvelope(result.stdout).error?.code,
+  }).toStrictEqual({ exitCode: 2, code: 'usage' });
+});
+
+test.each([
+  { flag: '--get', value: 'synthetic-run-only-secret' },
+  { flag: '--expect-data', value: 'syntheticrunonlysecret' },
+])('it never quotes a $flag value that fails to parse', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', row.flag, row.value]);
+
+  expect({
+    exitCode: result.exitCode,
+    quoted: `${result.stdout}${result.stderr}`.includes(row.value),
+  }).toStrictEqual({ exitCode: 2, quoted: false });
 });

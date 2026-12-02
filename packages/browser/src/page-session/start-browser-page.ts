@@ -11,6 +11,7 @@ import { locateElement, refuseUnlistedOrigin, waitForEnabledControl } from './lo
 import { pickReopenURL } from './pick-reopen-url.ts';
 import { readPageState } from './read-page-state.ts';
 import { registerTextEngine } from './register-text-engine.ts';
+import { resetTabs } from './reset-tabs.ts';
 import { runTracked } from './run-tracked.ts';
 import { FORCED_ACTION_TIMEOUT_MS, setChecked } from './set-checked.ts';
 import { toPageServiceMethods } from './to-page-service-methods.ts';
@@ -239,6 +240,34 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
             await page.close();
           });
         }),
+
+      // The page queue runs it, so no other command acts on a tab it closes. An empty snapshot drops
+      // the refs of the old page. A reset that its cancel overtook keeps the old tabs.
+      reset: (_args, signal) => {
+        const queueCancel = new AbortController();
+
+        const forwardCancel = (): void => {
+          queueCancel.abort();
+        };
+
+        signal.addEventListener('abort', forwardCancel, { once: true });
+
+        if (signal.aborted) {
+          forwardCancel();
+        }
+
+        return runPageAction(queueCancel.signal, (tabSet) =>
+          resetTabs({
+            browser,
+            tabSet,
+            signal,
+            stopCancelForwarding: () => {
+              signal.removeEventListener('abort', forwardCancel);
+            },
+            reportError: options.reportError,
+          }),
+        );
+      },
       activeURL: () => Promise.resolve({ url: tabs.getActive().url() }),
       status: () => Promise.resolve({ connected: browser.isConnected() }),
     }),

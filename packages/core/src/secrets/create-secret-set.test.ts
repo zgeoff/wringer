@@ -152,6 +152,20 @@ test('#scrubValue scrubs every string and key at any depth', () => {
   });
 });
 
+test('#scrubValue replaces a number whose digits are a secret, and keeps every other number', () => {
+  const secrets = createSecretSet();
+
+  secrets.add({ name: 'SHOP_PIN', value: '48151623', origin: 'declared' });
+
+  const scrubbed = secrets.scrubValue({ pin: 48_151_623, list: [48_151_623, 7], price: 4815.1623 });
+
+  expect(scrubbed).toStrictEqual({
+    pin: '[redacted:SHOP_PIN]',
+    list: ['[redacted:SHOP_PIN]', 7],
+    price: 4815.1623,
+  });
+});
+
 test('#scrubValue keeps both values when two scrubbed keys collide', () => {
   const secrets = createSecretSet();
 

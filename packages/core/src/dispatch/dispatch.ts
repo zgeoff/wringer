@@ -1,9 +1,8 @@
 import { join } from 'node:path';
 import { match } from 'ts-pattern';
-import { buildChangeFactsRequest } from '../change-facts/build-change-request.ts';
-import { readChangeFacts } from '../change-facts/read-change-facts.ts';
-import { readDefaultBase } from '../change-facts/read-default-base.ts';
 import { readHeadSHA } from '../change-facts/read-head-sha.ts';
+import { findExpectDataRefusal } from '../data-check/find-expect-data-refusal.ts';
+import { pickDataCheckOutcome } from '../data-check/pick-data-check-outcome.ts';
 import { buildEnvelope } from '../envelope/build-envelope.ts';
 import { capData } from '../envelope/cap-data.ts';
 import { envelopeVersion } from '../envelope/envelope-version.ts';
@@ -46,6 +45,7 @@ import type {
 } from '../types.ts';
 import { pickLogRefusal } from '../verdict/pick-log-refusal.ts';
 import { WringerError } from '../wringer-error.ts';
+import { getDrive } from './get-drive.ts';
 import { isDriveCounted } from './is-drive-counted.ts';
 import { keepCancelledCall } from './keep-cancelled-call.ts';
 import { openDrive, unassignedFeature } from './open-drive.ts';
@@ -55,6 +55,8 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 import type { DriveReason } from './pick-command-plan.ts';
 import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
+import { probeFingerprintChanged } from './probe-fingerprint-changed.ts';
+import { readBoundRun } from './read-bound-run.ts';
 import { readCommandContext } from './read-command-context.ts';
 import type { CommandContext } from './read-command-context.ts';
 import { waitForCancelledCalls } from './wait-for-cancelled-calls.ts';
@@ -67,10 +69,14 @@ export interface DispatchResult {
   // Settles once a command that timed out has finished its own work, with any failure of that work
   // in the run's log.
   readonly late: Promise<void>;
+
+  // The value at the session's `get` path, when the command passed; null without a path.
+  readonly got: { readonly value: unknown } | null;
 }
 
 interface CommandOutcome {
   readonly data: unknown;
+  readonly got: { readonly value: unknown } | null;
 }
 
 // What a command has done so far, filled in as it runs, so a command that fails or misses its
@@ -253,8 +259,9 @@ export async function dispatch(
         });
 
   const answer = settleDispatchAnswer(input, logFailure);
+  const got = answer.envelope.ok ? (outcome?.got ?? null) : null;
 
-  return { ...answer, envelope: scrubEnvelope(answer.envelope, secrets), late };
+  return { ...answer, envelope: scrubEnvelope(answer.envelope, secrets), late, got };
 }
 
 interface CommandRequest {
@@ -277,6 +284,16 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
   const info = request.command.info;
   const context = request.context;
 
+  const expectDataRefusal = findExpectDataRefusal({
+    expectDataArgs: info.expectDataArgs ?? [],
+    rawArgs: request.rawArgs,
+    hasExpectData: request.session.expectData !== undefined,
+  });
+
+  if (expectDataRefusal !== null) {
+    throw expectDataRefusal;
+  }
+
   const needs = pickCommandNeeds({
     isBuiltin: request.command.kind === 'builtin',
     needsRun: info.needsRun,
@@ -286,14 +303,16 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
   });
 
   const fingerprintChanged = needs.readsFingerprint
-    ? await probeFingerprintChanged(request)
+    ? await probeFingerprintChanged(request.wringer, request.session, request.context.run)
     : false;
 
   const plan = pickCommandPlan({
     needsRun: needs.needsRun,
     needsDoctor: needs.needsDoctor,
     isRepoCommand: request.command.kind === 'repo',
-    isFeatureCommand: isFeatureCommand(request.wringer.features, context.feature, info.path),
+    isFeatureCommand:
+      info.countsAsDrive !== false &&
+      isFeatureCommand(request.wringer.features, context.feature, info.path),
     run: context.run,
     targetName: context.targetName,
     mode: context.target.mode,
@@ -356,18 +375,13 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     });
   }
 
-  return { data: output.data };
-}
+  const checked = pickDataCheckOutcome(output.data, request.session, request.secrets);
 
-async function probeFingerprintChanged(request: CommandRequest): Promise<boolean> {
-  const base = await readDefaultBase(request.session.repoHost, request.session.root);
+  if (checked.failure !== null) {
+    throw checked.failure;
+  }
 
-  const facts = await readChangeFacts(
-    request.session.repoHost,
-    buildChangeFactsRequest(request.wringer, request.session.root, base),
-  );
-
-  return facts.fingerprint !== request.context.run?.fingerprint;
+  return { data: output.data, got: checked.got };
 }
 
 function openCommandDrive(
@@ -497,7 +511,12 @@ function prepareCommand(
 
       return {
         effect: prepared.effect,
-        run: () => prepared.run(request.context.feature, makeEmit(request)),
+        run: () =>
+          prepared.run(
+            request.context.feature,
+            makeEmit(request),
+            request.session.expectData ?? null,
+          ),
       };
     })
     .exhaustive();
@@ -554,29 +573,6 @@ function getRunningRun(run: RunView | undefined): RunView {
   }
 
   return run;
-}
-
-function getDrive(drive: Drive | undefined): Drive {
-  if (drive === undefined) {
-    throw new WringerError('not-running', { message: 'The command needs a running run.' });
-  }
-
-  return drive;
-}
-
-// A bound run whose log cannot be read leaves the envelope to the run the pointers name.
-async function readBoundRun(state: StatePort, runID: RunID | null): Promise<RunView | null> {
-  if (runID === null) {
-    return null;
-  }
-
-  try {
-    const view = await state.readRun(runID);
-
-    return view ?? null;
-  } catch {
-    return null;
-  }
 }
 
 async function waitForLate(works: readonly Promise<void>[]): Promise<void> {

@@ -10,6 +10,7 @@ import { callSupervisor } from '../supervisor/call-supervisor.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
 import { parsePublishedEnvelope } from '../test-utils/parse-published-envelope.ts';
+import type { Session } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
@@ -168,6 +169,11 @@ async function setupTest() {
     guardsDone: guardsDone.promise,
     runOnPointers: (path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, shop.session),
+    runWithChecks: (
+      path: readonly string[],
+      args: unknown,
+      checks: Partial<Pick<Session, 'expectData' | 'get' | 'env'>>,
+    ) => shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', ...checks }),
     runAsFeature: (feature: string, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', feature }),
   };
@@ -1152,4 +1158,119 @@ test('it scrubs the uploader token from a command that runs before any upload, w
     data: { text: 'the token is [redacted:FILE_ACCESS]' },
     evidence: 'the token is [redacted:FILE_ACCESS]',
   });
+});
+
+test('it passes a command whose data matches --expect-data', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { expectData: { value: { text: 'teapot' } } },
+  );
+
+  expect({ exitCode: result.exitCode, ok: result.envelope.ok }).toStrictEqual({
+    exitCode: 0,
+    ok: true,
+  });
+});
+
+test('it fails a command whose data differs from --expect-data, and keeps its data', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { expectData: { value: { text: 'kettle' } } },
+  );
+
+  expect({
+    exitCode: result.exitCode,
+    error: result.envelope.error,
+    data: result.envelope.data,
+  }).toStrictEqual({
+    exitCode: 1,
+    error: {
+      code: 'check-failed',
+      message: 'The data does not match --expect-data: text: expected "kettle", got "teapot".',
+      hint: "Read the envelope's data for the actual values.",
+    },
+    data: { text: 'teapot' },
+  });
+});
+
+test('it leaves the failure of a command that failed on its own to the command', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWithChecks(['reindex'], {}, { expectData: { value: {} } });
+
+  expect(result.envelope.error?.code).toBe('internal');
+});
+
+test('it gives the value at the --get path of a command that passed', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWithChecks(['echo-runless'], { text: 'teapot' }, { get: ['text'] });
+
+  expect({ exitCode: result.exitCode, got: result.got }).toStrictEqual({
+    exitCode: 0,
+    got: { value: 'teapot' },
+  });
+});
+
+test('it gives the value at the --get path of data over the cap', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless-flood'],
+    { text: 'teapot' },
+    { get: ['text'] },
+  );
+
+  expect({
+    truncated: result.envelope.truncated,
+    endsWith: String(result.got?.value).slice(-6),
+  }).toStrictEqual({ truncated: true, endsWith: 'teapot' });
+});
+
+test('it fails a command whose data holds no value at the --get path', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWithChecks(['echo-runless'], { text: 'teapot' }, { get: ['title'] });
+
+  expect({
+    exitCode: result.exitCode,
+    code: result.envelope.error?.code,
+    got: result.got,
+  }).toStrictEqual({ exitCode: 1, code: 'check-failed', got: null });
+});
+
+test('it gives no value for a command with no --get path', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run('local', ['echo-runless'], { text: 'teapot' });
+
+  expect(result.got).toBeNull();
+});
+
+test('it keeps every part of a secret out of a mismatch that a long value cuts', async () => {
+  const ctx = await setupTest();
+
+  const token = 'synthetic-long-secret';
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { env: { GITHUB_TOKEN: token }, expectData: { value: { text: `${'x'.repeat(115)}${token}` } } },
+  );
+
+  expect(result.envelope.error?.message).not.toContain(`${'x'.repeat(115)}syn`);
+});
+
+test('it fails a --get path whose key the scrubber renames, and prints no value', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { env: { GITHUB_TOKEN: 'text' }, get: ['text'] },
+  );
+
+  expect({ exitCode: result.exitCode, got: result.got }).toStrictEqual({ exitCode: 1, got: null });
 });

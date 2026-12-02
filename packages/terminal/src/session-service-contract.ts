@@ -5,6 +5,7 @@ const sessionIDSchema = z.string().min(1).optional();
 const matchSchema = z.strictObject({
   row: z.number().int().nonnegative(),
   col: z.number().int().nonnegative(),
+  text: z.string(),
 });
 
 export const screenSchema = z.strictObject({

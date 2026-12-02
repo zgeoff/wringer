@@ -7,6 +7,41 @@ import { bindDrivers } from './bind-drivers.ts';
 import { createWringer } from './create-wringer.ts';
 import { defineDriver } from './define-driver.ts';
 
+function setupTest() {
+  const shelf = z.strictObject({ kind: z.literal('shelf'), shelf: z.string() });
+  const get = z.strictObject({ kind: z.literal('get'), get: z.string() });
+  const expectData = z.strictObject({ kind: z.literal('check'), expectData: z.string() });
+  const namedBranch = expectData.meta({ id: 'ReservedNamedBranch' });
+  const namedDiscriminated = z.discriminatedUnion('kind', [shelf, get]);
+  const defaulted = z.strictObject({ get: z.string().default('rows') });
+
+  const reservedArgShapes: Readonly<Record<string, z.ZodType>> = {
+    'a named union': z.union([shelf, get]).meta({ id: 'ReservedNamedUnion' }),
+    'a union with a named branch': z.union([shelf, namedBranch]),
+    'a described union': z.union([shelf, get]).describe('What to sample'),
+    'a discriminated union': z.discriminatedUnion('kind', [shelf, expectData]),
+    'a named discriminated union': namedDiscriminated.meta({ id: 'ReservedNamedDiscriminated' }),
+    'an intersection': z.intersection(z.object({ shelf: z.string() }), get),
+    'an optional object': z.strictObject({ expectData: z.string() }).optional(),
+    'a union with a defaulted field': z.union([shelf, defaulted]),
+  };
+
+  return {
+    reservedArgShapes,
+    createSampleWringer: (args: z.ZodType | undefined) =>
+      createWringer({ name: 'shop' })
+        .target('local', { mode: 'attach', access: 'read-write', host: local() })
+        .command({
+          path: ['sample'],
+          summary: 'Sample the shelf',
+          args: args ?? z.strictObject({}),
+          data: z.strictObject({}),
+          run: () => Promise.resolve({}),
+        })
+        .build(),
+  };
+}
+
 test('it registers the built-ins, the driver commands and each action under `action`', () => {
   const wringer = createWringer({ name: 'shop' })
     .use(notes({}))
@@ -35,6 +70,7 @@ test('it registers the built-ins, the driver commands and each action under `act
     'publish',
     'doctor',
     'exec',
+    'judge',
     'notes add',
     'notes list',
     'action seed',
@@ -53,6 +89,60 @@ test('it refuses a repo command whose path a built-in already holds', () => {
     });
 
   expect(() => builder.build()).toThrow('Two commands share the name `status`.');
+});
+
+test.each(['get', 'expectData'])(
+  'it refuses a repo command with an argument named %p, which a global flag keeps',
+  (name) => {
+    const builder = createWringer({ name: 'shop' })
+      .target('local', { mode: 'attach', access: 'read-write', host: local() })
+      .command({
+        path: ['sample'],
+        summary: 'Sample the shelf',
+        args: z.strictObject({ [name]: z.string().optional() }),
+        data: z.strictObject({}),
+        run: () => Promise.resolve({}),
+      });
+
+    expect(() => builder.build()).toThrow(
+      `The command \`sample\` declares an argument \`${name}\`, which the global check flag keeps.`,
+    );
+  },
+);
+
+test('it refuses an action with a union branch that holds an argument named get', () => {
+  const shelfInput = z.strictObject({ shelf: z.string() });
+  const getInput = z.strictObject({ get: z.string() });
+
+  const builder = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .action({
+      name: 'sample',
+      summary: 'Sample the shelf',
+      effect: 'read',
+      input: z.union([shelfInput, getInput]),
+      data: z.strictObject({}),
+      run: () => Promise.resolve({}),
+    });
+
+  expect(() => builder.build()).toThrow('declares an argument `get`');
+});
+
+test.each([
+  ['a named union', 'get'],
+  ['a union with a named branch', 'expectData'],
+  ['a described union', 'get'],
+  ['a discriminated union', 'expectData'],
+  ['a named discriminated union', 'get'],
+  ['an intersection', 'get'],
+  ['an optional object', 'expectData'],
+  ['a union with a defaulted field', 'get'],
+] as const)('it refuses a repo command whose args are %s with a reserved name', (shape, name) => {
+  const ctx = setupTest();
+
+  expect(() => ctx.createSampleWringer(ctx.reservedArgShapes[shape])).toThrow(
+    `declares an argument \`${name}\``,
+  );
 });
 
 test('it refuses a driver command that declares it needs no run', () => {

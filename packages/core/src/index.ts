@@ -36,6 +36,8 @@ export { createWringer, defaultStateDir } from './registry/create-wringer.ts';
 export type { WringerBuilder, WringerOptions } from './registry/create-wringer.ts';
 export { defineDriver } from './registry/define-driver.ts';
 export { prepareArgs } from './registry/prepare-args.ts';
+export { parseArgProperties, scalarTypeSchema } from './registry/parse-arg-properties.ts';
+export type { ArgProperty, ScalarType } from './registry/parse-arg-properties.ts';
 export { findOwnValue } from './find-own-value.ts';
 
 export type {
@@ -46,6 +48,12 @@ export type {
 } from './registry/define-driver.ts';
 
 export { dataCapBytes } from './envelope/cap-data.ts';
+export { collectDataMismatches } from './data-check/collect-data-mismatches.ts';
+export { findDataValue } from './data-check/find-data-value.ts';
+export { parseDataPath } from './data-check/parse-data-path.ts';
+export type { DataPath } from './data-check/parse-data-path.ts';
+export { parseExpectedData } from './data-check/parse-expected-data.ts';
+export type { ExpectedData } from './data-check/parse-expected-data.ts';
 export { dispatch } from './dispatch/dispatch.ts';
 export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';
 export type { DispatchResult } from './dispatch/dispatch.ts';
@@ -146,6 +154,7 @@ export type { PrefixLayer, SSHOptions } from './host/ssh.ts';
 export { supervisorCommandName } from './supervisor/supervisor-request.ts';
 export type * from './feature-definition.ts';
 export type * from './types.ts';
+export type * from './repo-host/pull-request-host.ts';
 export { createNodePullRequestHost } from './repo-host/create-node-pull-request-host.ts';
 export { createNodeRepoHost } from './repo-host/create-node-repo-host.ts';
 export { scrubFailure } from './secrets/scrub-envelope.ts';

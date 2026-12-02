@@ -12,7 +12,11 @@ import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
 import type { SnapshotElement } from './find-snapshot-element.ts';
 import { isListedOrigin } from './is-listed-origin.ts';
-import { findLocatorProblem } from './locators/find-locator-problem.ts';
+import {
+  elementArgsSchema,
+  pressArgsSchema,
+  typeArgsSchema,
+} from './locators/element-args-schema.ts';
 import type { LocatorArgs } from './locators/find-locator-problem.ts';
 import { pickCommandEffect } from './locators/pick-command-effect.ts';
 import {
@@ -26,6 +30,9 @@ import type { ElementTarget, PageArgs } from './page-service-contract.ts';
 import { startBrowserPage } from './page-session/start-browser-page.ts';
 import { pickActionEffect } from './pick-browser-effect.ts';
 import { readSnapshot } from './snapshot-wait/read-snapshot.ts';
+import { snapshotArgsSchema } from './snapshot-wait/snapshot-args-schema.ts';
+import { toSnapshotRead } from './snapshot-wait/to-snapshot-read.ts';
+import type { SnapshotRequest } from './snapshot-wait/to-snapshot-read.ts';
 
 export type PageState = z.infer<typeof pageStateSchema>;
 
@@ -65,14 +72,6 @@ export interface DescribeRequest {
 
 export type TypeRequest = ElementTarget & { readonly value: string };
 
-export interface SnapshotRequest {
-  // Wait for a snapshot that holds this text.
-  readonly untilText?: string | undefined;
-
-  // Wait for a snapshot that lacks this text.
-  readonly untilNoText?: string | undefined;
-}
-
 export interface BrowserClient {
   readonly goto: (request: GotoRequest) => Promise<PageState>;
   readonly snapshot: (request?: SnapshotRequest) => Promise<PageSnapshot>;
@@ -87,6 +86,9 @@ export interface BrowserClient {
   readonly tab: (request: TabRequest) => Promise<PageState>;
   readonly closeTab: () => Promise<ActionState>;
   readonly screenshot: () => Promise<Evidence>;
+
+  // Closes every tab and opens one blank tab in a new context, with no cookies or storage.
+  readonly reset: () => Promise<PageState>;
 }
 
 const optionsSchema = z.strictObject({
@@ -103,38 +105,9 @@ const targetConfigSchema = z.strictObject({
   readOnly: z.strictObject({ allow: z.array(grantSchema) }).optional(),
 });
 
-const locatorShape = {
-  ref: z.string().min(1).optional(),
-  role: z.string().min(1).optional(),
-  name: z.string().optional(),
-  label: z.string().min(1).optional(),
-  text: z.string().min(1).optional(),
-};
-
-const elementArgsSchema = z.strictObject(locatorShape).superRefine((args, ctx) => {
-  addLocatorIssue(args, true, ctx);
-});
-
-const typeArgsSchema = z
-  .strictObject({ ...locatorShape, value: z.string() })
-  .superRefine((args, ctx) => {
-    addLocatorIssue(args, true, ctx);
-  });
-
-const pressArgsSchema = z
-  .strictObject({ ...locatorShape, key: z.string().min(1) })
-  .superRefine((args, ctx) => {
-    addLocatorIssue(args, false, ctx);
-  });
-
 const gotoArgsSchema = z.strictObject({
   path: z.string().startsWith('/'),
   endpoint: z.string().min(1).optional(),
-});
-
-const snapshotArgsSchema = z.strictObject({
-  untilText: z.string().min(1).optional(),
-  untilNoText: z.string().min(1).optional(),
 });
 
 const tabArgsSchema = z.strictObject({
@@ -209,7 +182,7 @@ export const browser = defineDriver({
       effect: () => 'read',
       describe: () => 'browser snapshot',
       run: (request: SnapshotRequest) =>
-        readSnapshot(request, {
+        readSnapshot(toSnapshotRead(request), {
           takeSnapshot: () => callPage(page, 'snapshot', null),
           clock: systemClock,
           timeLeftMs: session.timeLeftMs,
@@ -232,6 +205,12 @@ export const browser = defineDriver({
           Buffer.from(parsed.png, 'base64'),
         );
       },
+    });
+
+    const reset = fence({
+      effect: () => 'write',
+      describe: () => 'browser reset',
+      run: (request: null) => callPage(page, 'reset', request),
     });
 
     const hover = fence({
@@ -321,6 +300,7 @@ export const browser = defineDriver({
       tab,
       closeTab: () => closeTab(null),
       screenshot: () => screenshot(null),
+      reset: () => reset(null),
     };
   },
   commands: (command) => [
@@ -337,11 +317,26 @@ export const browser = defineDriver({
     command({
       path: ['browser', 'snapshot'],
       summary:
-        'Print the page as an accessibility tree, with a ref for each element, after --until-text shows or --until-no-text goes',
+        'Print the page as an accessibility tree, with a ref for each element, once each --until-text shows, each --until-no-text goes and the URL holds each --until-url, waiting up to --wait-ms',
       args: snapshotArgsSchema,
       data: snapshotSchema,
       effect: 'read',
-      run: (args, ctx) => ctx.client.snapshot(args),
+      run: (args, ctx) =>
+        ctx.client.snapshot({
+          untilText: args.untilText,
+          untilNoText: args.untilNoText,
+          untilURL: args.untilUrl,
+          waitMs: args.waitMs,
+        }),
+    }),
+    command({
+      path: ['browser', 'reset'],
+      summary:
+        'Close every tab and open one blank tab with no cookies or storage, as `up` leaves the browser',
+      args: z.strictObject({}),
+      data: pageStateSchema,
+      effect: 'write',
+      run: (_args, ctx) => ctx.client.reset(),
     }),
     command({
       path: ['browser', 'click'],
@@ -559,14 +554,6 @@ function pickElementTarget(args: ElementArgs): ElementTarget {
   }
 
   return { role: args.role ?? '', name: args.name ?? '' };
-}
-
-function addLocatorIssue(args: LocatorArgs, required: boolean, ctx: z.RefinementCtx): void {
-  const problem = findLocatorProblem(args, required);
-
-  if (problem !== null) {
-    ctx.addIssue({ code: 'custom', message: problem });
-  }
 }
 
 function pickOptionalElementTarget(args: ElementArgs): ElementTarget | undefined {

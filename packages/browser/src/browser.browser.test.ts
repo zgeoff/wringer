@@ -1091,9 +1091,15 @@ test('it ticks and unticks a checkbox that a box lies over, by its label', async
 });
 
 test.each([
-  { flag: 'until-text', args: { untilText: 'Saved' } },
-  { flag: 'until-no-text', args: { untilNoText: 'Saving' } },
-  { flag: 'both flags', args: { untilText: 'Saved', untilNoText: 'Saving' } },
+  { flag: 'until-text', args: { untilText: ['Saved'] } },
+  { flag: 'until-no-text', args: { untilNoText: ['Saving'] } },
+  { flag: 'both flags', args: { untilText: ['Saved'], untilNoText: ['Saving'] } },
+  { flag: 'until-url', args: { untilUrl: ['?saved=1'] } },
+  { flag: 'two of until-url', args: { untilUrl: ['/changing', '?saved=1'] } },
+  {
+    flag: 'two of each text',
+    args: { untilText: ['Order 12', 'Saved'], untilNoText: ['Saving', 'Shipped'] },
+  },
 ])('it waits with $flag for a page that changes after a moment', async (row) => {
   const ctx = await setupTest();
 
@@ -1123,7 +1129,7 @@ test('it keeps the last snapshot as evidence when the text never shows', async (
   await ctx.run('local', ['doctor']);
   await ctx.run('local', ['browser', 'goto'], { path: '/changing' });
 
-  const result = await ctx.run('local', ['browser', 'snapshot'], { untilText: 'Shipped' });
+  const result = await ctx.run('local', ['browser', 'snapshot'], { untilText: ['Shipped'] });
 
   const evidencePath = result.envelope.evidence[0]?.path ?? '';
 
@@ -1147,7 +1153,7 @@ test('it names the text that still shows when it never goes', async () => {
   await ctx.run('local', ['doctor']);
   await ctx.run('local', ['browser', 'goto'], { path: '/' });
 
-  const result = await ctx.run('local', ['browser', 'snapshot'], { untilNoText: 'Place order' });
+  const result = await ctx.run('local', ['browser', 'snapshot'], { untilNoText: ['Place order'] });
 
   expect(result.envelope.error?.message).toMatch(
     /^The page still shows the text "Place order" after /u,
@@ -1162,7 +1168,7 @@ test('it keeps a declared secret in the waited text redacted in the error', asyn
   await ctx.run('local', ['browser', 'goto'], { path: '/changing' });
 
   const result = await ctx.run('local', ['browser', 'snapshot'], {
-    untilText: 'planted-shop-token',
+    untilText: ['planted-shop-token'],
   });
 
   expect(result.envelope.error?.message).toMatch(
@@ -1176,7 +1182,7 @@ test('it rejects an empty text to wait for', async () => {
   await ctx.run('local', ['attach']);
   await ctx.run('local', ['doctor']);
 
-  const result = await ctx.run('local', ['browser', 'snapshot'], { untilText: '' });
+  const result = await ctx.run('local', ['browser', 'snapshot'], { untilText: [''] });
 
   expect(result.envelope.error?.code).toBe('usage');
 });
@@ -1399,4 +1405,110 @@ test('it clicks only the element that a read-only target grants by role and name
     error: null,
     data: { url: expect.stringMatching(/\/text$/u), title: 'Picked search' },
   });
+});
+
+test('it names only the texts that never showed when one of two shows', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+  await ctx.run('local', ['browser', 'goto'], { path: '/changing' });
+
+  const result = await ctx.run('local', ['browser', 'snapshot'], {
+    untilText: ['Saved', 'Shipped'],
+  });
+
+  expect(result.envelope.error?.message).toMatch(
+    /^The page never showed the text "Shipped" after 1\.\d s\.$/u,
+  );
+});
+
+test('it names a URL the page never reached', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+  await ctx.run('local', ['browser', 'goto'], { path: '/' });
+
+  const result = await ctx.run('local', ['browser', 'snapshot'], { untilUrl: ['?saved=1'] });
+
+  expect(result.envelope.error?.message).toMatch(
+    /^The page never reached a URL that holds "\?saved=1" after /u,
+  );
+});
+
+test('it names only the URL text the page never reached when one of two holds', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+  await ctx.run('local', ['browser', 'goto'], { path: '/changing' });
+
+  const result = await ctx.run('local', ['browser', 'snapshot'], {
+    untilUrl: ['?saved=1', '?shipped=1'],
+  });
+
+  expect(result.envelope.error?.message).toMatch(
+    /^The page never reached a URL that holds "\?shipped=1" after 1\.\d s\.$/u,
+  );
+});
+
+test('it waits for --wait-ms in place of the action timeout', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+  await ctx.run('local', ['browser', 'goto'], { path: '/' });
+
+  const result = await ctx.run('local', ['browser', 'snapshot'], {
+    untilText: ['Shipped'],
+    waitMs: 400,
+  });
+
+  expect(result.envelope.error?.message).toMatch(
+    /^The page never showed the text "Shipped" after 0\.\d s\.$/u,
+  );
+});
+
+test('it leaves --timeout-ms to the command deadline, so snapshot takes no argument of that name', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('local');
+
+  const result = await ctx.run('local', ['browser', 'snapshot'], { timeoutMs: 60_000 });
+
+  expect(result.envelope.error?.code).toBe('usage');
+});
+
+test('it resets the browser to one blank tab with no cookies', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('local');
+  await ctx.run('local', ['browser', 'goto'], { path: '/basket/fill' });
+  await ctx.run('local', ['browser', 'goto'], { path: '/downloads' });
+  await ctx.run('local', ['browser', 'click'], { text: 'Open orders' });
+
+  const reset = await ctx.run('local', ['browser', 'reset']);
+  const tabs = await ctx.run('local', ['browser', 'tabs']);
+  const basket = await ctx.run('local', ['browser', 'goto'], { path: '/basket' });
+
+  expect({
+    reset: reset.envelope.data,
+    tabs: tabs.envelope.data,
+    basket: basket.envelope.data,
+  }).toStrictEqual({
+    reset: { url: 'about:blank', title: '' },
+    tabs: { tabs: [{ index: 0, url: 'about:blank', title: '', active: true }] },
+    basket: { url: expect.stringMatching(/\/basket$/u), title: 'Basket: empty' },
+  });
+});
+
+test('it refuses a reset on a read-only target', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('prod');
+
+  const result = await ctx.run('prod', ['browser', 'reset']);
+
+  expect(result.envelope.error?.code).toBe('read-only');
 });
