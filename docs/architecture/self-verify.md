@@ -3,12 +3,12 @@
 This doc uses the words the [terms](../reference/terms.md) page defines: registry, target, action,
 command, doctor, feature, journey, verdict, evidence, report, gate, shared glob and ignore list.
 
-An agent verifies a change to wringer with wringer's own verify CLI. The root `bun verify` runs
-wringer's own registry, whose features are wringer's packages: one per driver, `core`, `cli` and
-`guide`. To verify a change, an agent follows the feature's journey: it runs wringer's commands
-against the shop example, a small app in `packages/shop-example/`, and checks the end state. A PR
-that changes a package carries a report, and the `gate` job in CI fails the PR unless each changed
-package has a verdict.
+wringer verifies its own changes with its own verify CLI. The root `bun verify` runs wringer's own
+registry, whose features are wringer's packages: one per driver, `core`, `cli` and `guide`. To
+verify a change, an agent runs the feature's journey with `bun verify journey run`, which runs
+wringer's commands against the shop example, a small app in `packages/shop-example/`, and the agent
+checks the end state. A PR that changes a package carries a report, and the `gate` job in CI fails
+the PR unless each changed package has a verdict.
 
 ```mermaid
 flowchart LR
@@ -56,7 +56,8 @@ also reads the skill folder, and starts no run. It fails in each of these cases:
 - a feature file matches no feature;
 - a feature file lacks its `## Journey` or `## End state` section;
 - a journey's first command isn't `bun verify use --feature <name>`, which sets the feature that
-  later commands, such as `done`, act on when they get no `--feature`.
+  later commands, such as `done`, act on when they get no `--feature`;
+- a journey's script fails a check that [Journeys](./journeys.md#lint) lists.
 
 The skill's `SKILL.md` lists the features between two markers. `bun verify features --markdown`
 prints the list that belongs there, and `lint` fails when the skill's list differs from it.

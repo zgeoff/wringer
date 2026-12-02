@@ -5,7 +5,7 @@ description:
   feature works. Load it before you check a change in the running app, run the journey of a feature,
   or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:412d4d5d3314'
+  wringer-template: 'sha256:de6a62b5994b'
   wringer-command: bun verify
 ---
 
@@ -18,8 +18,8 @@ report from the PR description, and fails a PR that changes a feature with no ve
 
 ## Key rules
 
-- [Check a change](#check-a-change): for each changed feature, run its journey, check the end state,
-  then `done`.
+- [Check a change](#check-a-change): for each changed feature, run `journey run`, judge its result
+  and the end state in one turn, then `done`.
 - [Read the envelope](#read-the-envelope): branch on the exit code and `error.code`, never on the
   message, which can change in any release.
 - [Targets](#targets): check a change on a launch target, a target whose app `bun verify up` starts
@@ -55,16 +55,20 @@ Read a feature's file before you run its journey.
    in `data.endpoints`.
 3. Run `bun verify doctor`. Expect: `data.passed: true`. When a check fails, fix its cause, and run
    `doctor` again.
-4. Run the journey from the feature's file in [References](#references). Its first line,
-   `use --feature`, records each later command under that feature, and leaves the target as it is.
-   Expect: each command exits 0. When one fails, do what its row in
+4. Run `bun verify journey run <feature>` for a feature in [References](#references). It runs the
+   `bash` blocks of the feature's `## Journey` as one bash script, and stops at the first command
+   that fails. Expect: `ok: true`. On an `error.code` other than `check-failed`, do what its row in
    [Exit codes](references/exit-codes.md) says.
-5. Compare the app with the feature's end state:
-   - When it matches, and no command failed with `read-only`, go on to step 6.
+5. Judge the result's `data` in one turn, then act on it:
+   - Open the `evidence` of each `data.judge` item, and decide whether its `text` holds. Compare
+     `data.final` and the app with `data.endState`.
+   - After a `check-failed`, read `data.stop`: the command that stopped the journey (`line`,
+     `shell`), what it returned (`error`, `data`), and its step's prose (`expect`).
+   - When the journey passed, each judge item holds and the end state matches, go on to step 6.
    - When your change broke the feature, fix the app's code. Then run `bun verify up --restart`,
-     `bun verify doctor` and the journey again.
-   - When your change means to change the end state, fix the feature's file, and run
-     `bun verify lint`. Then run the journey again.
+     `bun verify doctor` and `journey run` again.
+   - When your change means to change the journey or the end state, fix the feature's file, run
+     `bun verify lint`, and run `journey run` again.
    - In any other case, such as a `read-only` failure or a bug your change did not cause, skip
      `done` for this feature. List it in your reply with the end state you expected and the `data`
      you got.
@@ -74,8 +78,8 @@ Read a feature's file before you run its journey.
      report marks it verified at an earlier state. A commit alone leaves the verdict as it was.
    - Once the end state matches in step 5, run `bun verify done`. Expect: `ok: true`. `done` records
      a verdict for the feature that `use --feature` set.
-   - `done` checks only that a journey command succeeded after `doctor`, and never reads the end
-     state. Until a journey command succeeds, `done` fails with `check-failed`.
+   - `done` fails with `check-failed` until a journey command succeeds after `doctor`, and when the
+     feature's last `journey run` in this run failed.
 7. Repeat steps 4 to 6 for each feature with `changed: true`, and for each feature your task names,
    in the order of the table in [References](#references). When the [Targets](#targets) section says
    to run a feature's journey last, run it after every other journey.

@@ -1,5 +1,6 @@
 import type { RunView } from '../state/build-run-view.ts';
 import type { Pointers, RunViewRefusal, StatePort } from '../state/create-file-state.ts';
+import type { JourneyTag } from '../state/run-event.ts';
 import { toWringerError } from '../to-wringer-error.ts';
 import type { WringerError } from '../wringer-error.ts';
 import type { Envelope } from './envelope.ts';
@@ -13,6 +14,9 @@ export interface LogRequest {
   // Checked against the run as its log stands under the run's lock; a refusal keeps the envelope
   // out of the log and becomes the envelope's failure.
   readonly refuse: RunViewRefusal | null;
+
+  // The journey script that made the call, or null for a call made by hand.
+  readonly journey: JourneyTag | null;
 }
 
 // The command has already run, so a log write that fails, such as an event over the log's cap,
@@ -61,6 +65,7 @@ async function logEnvelope(
     at,
     drive: request.drive && envelope.ok,
     envelope,
+    ...(request.journey === null ? {} : { journey: request.journey }),
   } as const;
 
   await (request.refuse === null

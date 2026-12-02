@@ -48,10 +48,11 @@ this job.
 ## Fix a drifted journey
 
 A journey breaks when a change to its feature, such as a renamed button, makes a command of its
-journey fail, or leaves the app different from the end state the journey expects. Fix the feature's
-journey in the feature's `references/feature-<name>.md` in the `verify` skill, in the same PR. Then
-follow the `verify` skill's "Check a change" for that feature. Run `bun verify publish` to replace
-the report in the PR description.
+journey fail, or leaves the app different from the end state the journey expects.
+`bun verify journey run <feature>` stops at the command that failed, and its `data.stop` gives the
+line of the feature file. Fix the feature's journey in the feature's `references/feature-<name>.md`
+in the `verify` skill, in the same PR. Then follow the `verify` skill's "Check a change" for that
+feature. Run `bun verify publish` to replace the report in the PR description.
 
 ## Upgrade the template
 

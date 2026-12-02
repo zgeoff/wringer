@@ -6,18 +6,27 @@ form does, so it checks a change to the API. It never loads the page.
 
 ## Journey
 
-```bash
-bun verify use --feature add-item
-bun verify items count
-bun verify action add-item --name Oats
-bun verify items count
-bun verify http request --method GET --path /api/items
-```
+1. Count the items:
+
+   ```bash
+   bun verify use --feature add-item
+   BEFORE=$(bun verify items count --get count)
+   ```
+
+2. Add an item, and check that the count grew by one:
+
+   ```bash
+   bun verify action add-item --name Oats
+   bun verify items count --expect-data "{\"count\":$((BEFORE + 1))}"
+   ```
+
+3. List the items, and check that the list holds `Oats`:
+
+   ```bash
+   bun verify http request --method GET --path /api/items --get json | grep -F '"name":"Oats"'
+   ```
 
 ## End state
 
-Both must hold:
-
-- The second `items count` prints a `data.count` one more than the first `items count`.
-- The `data.json` of `http request` lists an item named `Oats`. An earlier journey may have left an
-  `Oats` item, so this check alone proves nothing.
+- The item list holds an item named `Oats`. An earlier journey may have left an `Oats` item, so this
+  check alone proves nothing: the count in step 2 proves that the journey added one.

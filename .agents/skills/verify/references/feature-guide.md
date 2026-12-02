@@ -3,18 +3,29 @@
 `bun verify guide` lists the topics of the guide for adding a verify CLI to a repo, and
 `bun verify guide <topic>` prints one topic.
 
-- Run `bun verify up` and `bun verify doctor` before the journey, as for every feature. `done`
-  refuses a run whose doctor has not passed, even though the `guide` command never touches the app.
-- Expect `guide nope` to fail. `done` counts only the `guide` commands that passed.
+`journey run` needs `bun verify up` and `bun verify doctor` first, as for every feature, even though
+the `guide` command never touches the app. `done` counts only the `guide` commands that passed.
 
 ## Journey
 
-```bash
-bun verify use --feature guide
-bun verify guide nope
-bun verify guide
-bun verify guide create
-```
+1. Ask for a topic the guide lacks, and check that it fails with a usage error whose hint lists the
+   topics. `|| CODE=$?` keeps the journey going past the failure it expects:
+
+   ```bash
+   bun verify use --feature guide
+   CODE=0
+   NOPE=$(bun verify guide nope) || CODE=$?
+   [ "$CODE" -eq 2 ]
+   [[ "$NOPE" == *'"code":"usage"'* && "$NOPE" == *'create'* ]]
+   ```
+
+2. List the topics, and print one:
+
+   ```bash
+   bun verify guide --get topics | grep -F '"name":"create"'
+   VERSION=$(bun verify guide create --expect-data '{"topic":"create"}' --get version)
+   grep -F "\"version\": \"$VERSION\"" packages/gunshi/package.json
+   ```
 
 ## End state
 

@@ -38,7 +38,8 @@
   "dependencies": {
     "gunshi": "catalog:",
     "tiny-invariant": "catalog:",
-    "ts-pattern": "catalog:"
+    "ts-pattern": "catalog:",
+    "unbash": "catalog:"
   },
   "devDependencies": {
     "@wringer/core": "workspace:*",
