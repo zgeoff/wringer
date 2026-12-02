@@ -6,10 +6,10 @@ list.
 
 An agent that changed a feature drives its journey on a running app, then runs `bun verify done`,
 which records a verdict for the feature. In CI, `bun verify gate` checks that every feature the
-branch changed has a verdict. wringer ties each verdict to the code it ran on through the feature's
-fingerprint, a hash of the feature's part of the branch diff. When the fingerprint that `gate`
-computes differs from the one in the verdict, the verdict is stale. `gate` passes a stale verdict,
-and the report marks the feature as verified at an earlier state.
+branch changed has a verdict. wringer ties each verdict to the code its journey ran on through the
+feature's fingerprint, a hash of the feature's part of the branch diff. When the fingerprint that
+`gate` computes differs from the one in the verdict, the verdict is stale. `gate` passes a stale
+verdict, and the report marks the feature as verified at an earlier state.
 
 ```mermaid
 flowchart LR
@@ -88,12 +88,12 @@ the tree. `bun verify features` prints how many files each feature reaches, and
 
 A verdict goes stale only when a file the feature owns or a shared glob changes. An edit to one
 feature's files leaves every other feature's verdict standing. A stale verdict still passes `gate`,
-so a fix after the journey, or a rebase onto a newer base, never forces the journey to run again.
-The report shows the feature as verified at an earlier state, with the journey it ran, so a reviewer
-sees which verdicts predate the last change.
-[Decision 0003](../decisions/0003-the-gate-passes-a-stale-verdict.md) records why. A change to a
-shared glob changes every feature's fingerprint, so a registry lists as shared globs only the files
-that affect every feature's behaviour, such as the lock file.
+so after a fix or a rebase onto a newer base, the agent need not run the journey again. The report
+marks the feature as verified at an earlier state and shows its journey, so a reviewer sees which
+verdicts predate the last change. Read
+[decision 0003](../decisions/0003-the-gate-passes-a-stale-verdict.md) for why. A change to a shared
+glob changes every feature's fingerprint, so list as shared globs only the files that affect every
+feature's behaviour, such as the lock file.
 
 wringer never makes the registry's own file a shared glob by itself. Each shared glob sits in the
 registry, where a reader can see it and see why every verdict went stale. To keep the registry's

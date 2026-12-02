@@ -13,10 +13,10 @@ and works out the code's fingerprint itself. It fails with exit code 1 in each o
 
 - A changed feature has no verdict. A verdict for older code in the feature's own files or a shared
   path passes, and the report marks it as verified at an earlier state.
-- A changed file is in no feature's files and matches no glob in the ignore list, which the registry
-  sets with `.ignore`. `bun verify gate` lists each such file in `data.unmapped`. When the running
-  app never reads the file, add it to the ignore list. Otherwise add it to a feature's `extra`, or
-  import it from a file the feature's `entries` reach.
+- A changed file is in no feature's files and matches no glob in the ignore list, which you set with
+  `.ignore` in the registry. `bun verify gate` lists each such file in `data.unmapped`. When the
+  running app never reads the file, add it to the ignore list. Otherwise add it to a feature's
+  `extra`, or import it from a file the feature's `entries` reach.
 - The registry sets `.gate({ unpinned: 'refuse' })`, and a changed feature has only an unpinned
   verdict.
 

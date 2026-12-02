@@ -13,12 +13,13 @@ computes is stale, and `gate` passes it. `gate` fails a changed feature when it 
 report shows a stale feature's journey, and marks the feature as verified at an earlier state, so a
 reviewer sees which verdicts predate the last change to the feature's files.
 
-A registry that sets `.gate({ unpinned: 'refuse' })` still fails an unpinned verdict, stale or not.
+When a registry sets `.gate({ unpinned: 'refuse' })`, `gate` still fails an unpinned verdict, stale
+or not.
 
 ## Why
 
-- The gate exists to show that the agent tested its change. It was never meant to make the agent
-  test the change again after every edit.
+- The gate checks that the agent tested its change. It was never meant to make the agent test the
+  change again after every edit.
 - When `gate` failed a stale verdict, each fix after a journey and each rebase onto a newer base
   sent the agent back to run the journeys again. One agent build ran its journeys 5 times before the
   gate passed.
@@ -34,7 +35,7 @@ A registry that sets `.gate({ unpinned: 'refuse' })` still fails an unpinned ver
 
 ## Consequences
 
-- The fingerprint of each feature stays, as [0001](./0001-fingerprint-each-feature-separately.md)
-  decides. The report uses it to mark a stale verdict.
+- Each feature keeps its own fingerprint, as decided in
+  [0001](./0001-fingerprint-each-feature-separately.md). The report uses it to mark a stale verdict.
 - A PR can merge with a verdict on code older than its last commit. The report shows it, and the
-  reviewer decides.
+  reviewer decides whether to ask for another run.
