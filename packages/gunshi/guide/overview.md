@@ -115,9 +115,10 @@ The work is done only when each of these holds. The `prove` topic gives the comm
 Keep these in place, as the `maintain` topic shows:
 
 - **The gate on each PR.** A PR that touches a file a feature owns needs a verdict that the agent
-  recorded with `bun verify done` on the PR's latest code. A PR that touches a file outside every
-  feature's files and the ignore list fails until you add the file to a feature's `extra`, or to the
-  ignore list.
+  recorded with `bun verify done`. A verdict recorded before a later edit passes, and the report
+  marks it as verified at an earlier state, unless the registry refuses it as unpinned. A PR that
+  touches a file outside every feature's files and the ignore list fails until you add the file to a
+  feature's `extra`, or to the ignore list.
 - **`lint` in CI.** It needs no running app. When it reports another template hash, upgrade the
   template as the `maintain` topic says.
 - **A journey fixed with its feature.** A PR that changes a feature updates the feature's journey.

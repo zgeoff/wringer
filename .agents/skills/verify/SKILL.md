@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, run a feature journey, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:a64b90fdf665'
+  wringer-template: 'sha256:412d4d5d3314'
   wringer-command: bun verify
 ---
 
@@ -67,10 +67,11 @@ Read a feature's file before you run its journey.
      your reply with the end state you expected and the `data` you got.
 5. Once the end state matches in step 4, run `bun verify done`. `done` checks only that a journey
    command succeeded, and never reads the end state. Expect: `ok: true`.
-6. Repeat steps 3 to 5 for each changed feature. An edit to a file that matches a feature's `paths`
-   after `done` makes its verdict `stale`: run `bun verify up --restart` and `bun verify doctor`,
-   then repeat steps 3 to 5 for it.
-7. Run `bun verify report --human` to read the report. Expect: `verified` on each changed feature.
+6. Repeat steps 3 to 5 for each changed feature. Finish each edit to a feature's files before its
+   `done`, so the verdict covers your final code. An edit after `done` makes the verdict `stale`.
+   The gate still passes a stale verdict, and the report marks it verified at an earlier state.
+7. Run `bun verify report --human` to read the report. Expect: each changed feature shows as
+   verified, or as verified at an earlier state.
 8. Push the branch. When no PR is open for it, open one: without an open PR, `publish` fails and
    writes nothing.
 9. Check that `CLOUD_FILES_URL` and `CLOUD_FILES_TOKEN_REF` are set. When either is empty, stop and
@@ -87,7 +88,9 @@ Read a feature's file before you run its journey.
     To write to a PR other than the branch's own, add `--pr <number>`. When `op read` fails, stop
     and report it as a blocker. Expect: `ok: true`, and `data.action` of `created`, `replaced` or
     `unchanged`. `publish` writes the report into the PR's description. The CI verify gate reads
-    only that description, so it never sees a verdict you did not publish.
+    only that description, so it never sees a verdict you did not publish. After a later edit or
+    rebase, publish again, so the report marks each stale verdict. You do not need to run the
+    journey again.
 
 11. Run `bun verify down`.
 

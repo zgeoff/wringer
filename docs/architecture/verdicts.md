@@ -6,9 +6,10 @@ list.
 
 An agent that changed a feature drives its journey on a running app, then runs `bun verify done`,
 which records a verdict for the feature. In CI, `bun verify gate` checks that every feature the
-branch changed has a verdict on the code the branch holds now. wringer ties each verdict to that
-code through the feature's fingerprint, a hash of the feature's part of the branch diff. When the
-fingerprint that `gate` computes differs from the one in the verdict, the verdict is stale.
+branch changed has a verdict. wringer ties each verdict to the code its journey ran on through the
+feature's fingerprint, a hash of the feature's part of the branch diff. When the fingerprint that
+`gate` computes differs from the one in the verdict, the verdict is stale. `gate` passes a stale
+verdict, and the report marks the feature as verified at an earlier state.
 
 ```mermaid
 flowchart LR
@@ -86,8 +87,12 @@ the tree. `bun verify features` prints how many files each feature reaches, and
 ## Staleness
 
 A verdict goes stale only when a file the feature owns or a shared glob changes. An edit to one
-feature's files leaves every other feature's verdict standing. A change to a shared glob changes
-every feature's fingerprint, so a registry lists as shared globs only the files that affect every
+feature's files leaves every other feature's verdict standing. A stale verdict still passes `gate`,
+so after a fix or a rebase onto a newer base, the agent need not run the journey again. The report
+marks the feature as verified at an earlier state and shows its journey, so a reviewer sees which
+verdicts predate the last change. Read
+[decision 0003](../decisions/0003-the-gate-passes-a-stale-verdict.md) for why. A change to a shared
+glob changes every feature's fingerprint, so list as shared globs only the files that affect every
 feature's behaviour, such as the lock file.
 
 wringer never makes the registry's own file a shared glob by itself. Each shared glob sits in the
@@ -142,12 +147,12 @@ Every field of version 2 is required, so `gate` fails a comment that lacks a fie
 unmapped path itself, from the checkout and the registry that CI runs, and gives each changed
 feature one status:
 
-| Status     | When                                                                                                       | `gate` |
-| ---------- | ---------------------------------------------------------------------------------------------------------- | ------ |
-| `verified` | the claim's fingerprint equals the computed one, and the policy allows it                                  | passes |
-| `unpinned` | the fingerprints are equal, the verdict is unpinned, and the registry sets `.gate({ unpinned: 'refuse' })` | fails  |
-| `stale`    | the claim's fingerprint differs from the computed one                                                      | fails  |
-| `missing`  | the feature changed and has no claim                                                                       | fails  |
+| Status     | When                                                                            | `gate` |
+| ---------- | ------------------------------------------------------------------------------- | ------ |
+| `verified` | the claim's fingerprint equals the computed one, and the policy allows it       | passes |
+| `stale`    | the claim's fingerprint differs from the computed one, and the policy allows it | passes |
+| `unpinned` | the verdict is unpinned, and the registry sets `.gate({ unpinned: 'refuse' })`  | fails  |
+| `missing`  | the feature changed and has no claim                                            | fails  |
 
 A feature whose fingerprint is `empty` didn't change, so `gate` passes it. `gate` fails a version 1
 comment whole, because it holds no fingerprint per feature.

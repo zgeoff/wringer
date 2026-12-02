@@ -12,12 +12,12 @@
 
 A verification framework that each repo wraps in its own CLI.
 
-wringer gives a coding agent one way to drive a repo's real app and keep the evidence of what it
+With wringer, a coding agent drives a repo's real app one way and keeps the evidence of what it
 checked. The agent runs each changed feature's journey through the repo's verify CLI, records a
 verdict, and publishes a report into the PR description. CI runs the gate, which fails a PR whose
-changed feature has no current verdict. The [terms](./docs/reference/terms.md) page defines journey,
+changed feature has no verdict. Read the [terms](./docs/reference/terms.md) page for journey,
 verdict, gate and every other term the docs use. Each repo builds its verify CLI from the
-`@wringer/*` packages, which this Bun workspace publishes to npm.
+`@wringer/*` packages, published to npm from this Bun workspace.
 
 ## A report
 
@@ -25,9 +25,9 @@ The report sits in the PR description under `## Verification`.
 
 Each changed feature gets one line. A verified feature is a collapsed section whose summary reads
 `✅ checkout · 6 commands · 4 s · local`, and that opens to a table of its commands, results and
-evidence. A stale feature or one with no verdict gets a line that says how to fix it. One paragraph
-names the unchanged features. When the report is too long for the description, it drops the step
-data first and says so.
+evidence. A stale feature gets the same section, marked as verified at an earlier state. A feature
+with no verdict gets a line that says how to fix it. One paragraph names the unchanged features.
+When the report is too long for the description, it drops the step data first and says so.
 
 ## Packages
 

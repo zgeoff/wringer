@@ -6,7 +6,7 @@ test('it passes an ok envelope', () => {
 
   expect(pickGateCheck(stdout)).toStrictEqual({
     kind: 'verdict',
-    result: { ok: true, detail: 'every changed feature has a verdict at the current fingerprint' },
+    result: { ok: true, detail: 'every changed feature has a verdict' },
   });
 });
 

@@ -6,7 +6,9 @@ command, feature, journey, run, doctor, verdict, fingerprint, evidence, report a
 Each repo builds its own verify CLI, run as `bun verify`, from the `@wringer/*` packages and a
 registry of its own. A coding agent uses that CLI to drive the repo's real app, records a verdict
 for each feature it changed, and publishes a report into the PR. In CI, `bun verify gate` reads that
-report, and fails the PR when a changed feature has no verdict on its current code.
+report, and fails the PR when a changed feature has no verdict. A verdict recorded before a later
+edit passes, and the report marks it as verified at an earlier state. A registry can also refuse an
+unpinned verdict, as [Verdicts and the gate](./verdicts.md#the-data-comment-and-the-gate) says.
 
 ```mermaid
 flowchart LR

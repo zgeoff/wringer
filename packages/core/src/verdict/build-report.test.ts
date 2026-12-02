@@ -115,6 +115,28 @@ test('it calls a report complete when every changed feature is verified', () => 
   expect(report.complete).toBeTrue();
 });
 
+test('it calls a report complete when a changed feature has a stale verdict', () => {
+  const ctx = setupTest();
+
+  const report = buildReport({
+    base: 'main',
+    fingerprint: 'b'.repeat(40),
+    features: [{ name: 'checkout', summary: 'Pay', paths: ['src/checkout/**'] }],
+    featureFingerprints: new Map([['checkout', ctx.current]]),
+    changedPaths: ['src/checkout/pay.ts'],
+    renamedFrom: [],
+    shared: [],
+    ignore: [],
+    policy: { unpinned: 'allow' },
+    verdicts: new Map([['checkout', ctx.buildVerdict('checkout', ctx.older)]]),
+  });
+
+  expect({ status: report.features[0]?.status, complete: report.complete }).toStrictEqual({
+    status: 'stale',
+    complete: true,
+  });
+});
+
 test('it lists each changed path that no feature maps as unmapped', () => {
   const ctx = setupTest();
 
@@ -175,11 +197,13 @@ test('it throws internal when the facts hold no fingerprint for a feature', () =
 });
 
 test.each([
-  ['refuse', 'unpinned', false],
-  ['allow', 'verified', true],
+  ['current', 'refuse', 'unpinned', false],
+  ['older', 'refuse', 'unpinned', false],
+  ['current', 'allow', 'verified', true],
+  ['older', 'allow', 'stale', true],
 ] as const)(
-  'it marks an unpinned verdict as %s under the policy: %s',
-  (policy, status, complete) => {
+  'it marks an unpinned verdict at the %s fingerprint under the policy %s as %s',
+  (fingerprint, policy, status, complete) => {
     const ctx = setupTest();
 
     const report = buildReport({
@@ -193,7 +217,10 @@ test.each([
       ignore: [],
       policy: { unpinned: policy },
       verdicts: new Map([
-        ['checkout', { ...ctx.buildVerdict('checkout', ctx.current), pin: { kind: 'unpinned' } }],
+        [
+          'checkout',
+          { ...ctx.buildVerdict('checkout', ctx[fingerprint]), pin: { kind: 'unpinned' } },
+        ],
       ]),
     });
 

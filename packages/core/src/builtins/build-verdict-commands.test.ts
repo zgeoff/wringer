@@ -338,7 +338,19 @@ test.each([
         claims: comment.claims.map((claim) => ({ ...claim, featureFingerprint: 'd'.repeat(40) })),
       }),
     },
-    { exitCode: 1, failing: [{ name: 'checkout', status: 'stale' }] },
+    { exitCode: 0, failing: [] },
+  ],
+  [
+    'with an unpinned claim at another fingerprint and a policy that refuses it',
+    {
+      policy: 'refuse',
+      removes: [],
+      edit: (comment: ReportComment) => ({
+        ...comment,
+        claims: comment.claims.map((claim) => ({ ...claim, featureFingerprint: 'd'.repeat(40) })),
+      }),
+    },
+    { exitCode: 1, failing: [{ name: 'checkout', status: 'unpinned' }] },
   ],
   [
     'with an equal claim, an unpinned pin and a policy that refuses it',
@@ -1182,6 +1194,32 @@ test('#report marks a verdict stale after an edit to a file of its own feature',
     ['checkout', 'stale'],
     ['search', 'unchanged'],
   ]);
+});
+
+test('#report keeps the journey section of a stale verdict and marks it verified at an earlier state', async () => {
+  const ctx = await setupTest();
+
+  await mkdir(join(ctx.root, 'src', 'checkout'), { recursive: true });
+  await writeFile(join(ctx.root, 'src', 'checkout', 'pay.ts'), 'export const pay = 1;\n');
+
+  await ctx.run(['up']);
+  await ctx.run(['doctor']);
+  await ctx.run(['use'], { feature: 'checkout' });
+  await ctx.run(['notes', 'add'], { text: 'pay' });
+  await ctx.run(['done']);
+
+  await writeFile(join(ctx.root, 'src', 'checkout', 'pay.ts'), 'export const pay = 2;\n');
+
+  const result = await ctx.run(['report']);
+
+  const markdown = ctx.parseReportData(result.envelope.data).markdown;
+
+  expect({
+    summary: markdown.includes(
+      '<summary>⚠️ <code>checkout</code> · verified at an earlier state · 1 command · ',
+    ),
+    row: markdown.includes('<code>notes add</code>'),
+  }).toStrictEqual({ summary: true, row: true });
 });
 
 test('#report marks a verdict stale after an edit to a path the repo shares', async () => {

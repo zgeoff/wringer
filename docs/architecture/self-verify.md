@@ -3,12 +3,12 @@
 This doc uses the words the [terms](../reference/terms.md) page defines: registry, target, action,
 command, doctor, feature, journey, verdict, evidence, report, gate, shared glob and ignore list.
 
-wringer verifies its own changes with its own verify CLI. The root `bun verify` runs wringer's own
-registry, whose features are wringer's packages: one per driver, `core`, `cli` and `guide`. To
-verify a change, an agent follows the feature's journey: it runs wringer's commands against the shop
-example, a small app in `packages/shop-example/`, and checks the end state. Every PR carries a
-report, and the `gate` job in CI fails the PR unless each changed package has a verdict on its
-current code.
+An agent verifies a change to wringer with wringer's own verify CLI. The root `bun verify` runs
+wringer's own registry, whose features are wringer's packages: one per driver, `core`, `cli` and
+`guide`. To verify a change, an agent follows the feature's journey: it runs wringer's commands
+against the shop example, a small app in `packages/shop-example/`, and checks the end state. A PR
+that changes a package carries a report, and the `gate` job in CI fails the PR unless each changed
+package has a verdict.
 
 ```mermaid
 flowchart LR
@@ -91,6 +91,11 @@ that fails:
 2. the description holds a report;
 3. the report names wringer's registry;
 4. `bun verify gate` passes.
+
+A PR that changes no feature needs no report. When the description holds no report, the script runs
+`bun verify gate` on an empty description. The gate passes only when every feature's fingerprint is
+empty and it lists no unmapped path, and the script then passes the PR. A broken report, or a report
+from another registry, still fails the PR.
 
 The script exits 2 when it can't run, such as when `gh` is missing or the base branch isn't fetched,
 so a broken setup never reads as a failed verdict.
