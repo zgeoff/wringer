@@ -2,10 +2,11 @@
 
 ## [0.4.4](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.3...@wringer/core@0.4.4) (2026-12-02)
 
-
 ### Bug Fixes
 
-* **gate:** pass a stale verdict and show it in the report ([#322](https://github.com/zgeoff/wringer/issues/322)) ([477bb92](https://github.com/zgeoff/wringer/commit/477bb9252b3e3087a9e184955696d9397b3d7396))
+- **gate:** pass a stale verdict and show it in the report
+  ([#322](https://github.com/zgeoff/wringer/issues/322))
+  ([477bb92](https://github.com/zgeoff/wringer/commit/477bb9252b3e3087a9e184955696d9397b3d7396))
 
 ## [0.4.3](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.2...@wringer/core@0.4.3) (2026-12-01)
 

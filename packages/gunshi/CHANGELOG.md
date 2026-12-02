@@ -2,20 +2,20 @@
 
 ## [0.4.2](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.1...@wringer/gunshi@0.4.2) (2026-12-02)
 
-
 ### Bug Fixes
 
-* **gate:** pass a stale verdict and show it in the report ([#322](https://github.com/zgeoff/wringer/issues/322)) ([477bb92](https://github.com/zgeoff/wringer/commit/477bb9252b3e3087a9e184955696d9397b3d7396))
-
+- **gate:** pass a stale verdict and show it in the report
+  ([#322](https://github.com/zgeoff/wringer/issues/322))
+  ([477bb92](https://github.com/zgeoff/wringer/commit/477bb9252b3e3087a9e184955696d9397b3d7396))
 
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.4.4
-    * @wringer/http bumped to 0.1.12
-  * peerDependencies
-    * @wringer/core bumped to 0.4.4
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.4
+    - @wringer/http bumped to 0.1.12
+  - peerDependencies
+    - @wringer/core bumped to 0.4.4
 
 ## [0.4.1](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.0...@wringer/gunshi@0.4.1) (2026-12-01)
 
