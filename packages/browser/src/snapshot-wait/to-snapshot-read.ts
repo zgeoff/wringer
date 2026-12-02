@@ -7,19 +7,19 @@ export interface SnapshotRequest {
   // Wait for a snapshot that lacks each of these texts.
   readonly untilNoText?: string | readonly string[] | undefined;
 
-  // Wait for a page whose URL holds this text.
-  readonly untilURL?: string | undefined;
+  // Wait for a page whose URL holds each of these texts.
+  readonly untilURL?: string | readonly string[] | undefined;
 
   // How long to wait, in place of the action timeout, within the command's deadline.
   readonly waitMs?: number | undefined;
 }
 
-// The client takes one text or a list, and the wait takes lists.
+// The client takes one text or a list for each condition, and the wait takes lists.
 export function toSnapshotRead(request: SnapshotRequest): SnapshotRead {
   return {
     untilText: toTexts(request.untilText),
     untilNoText: toTexts(request.untilNoText),
-    untilURL: request.untilURL,
+    untilURL: toTexts(request.untilURL),
     waitMs: request.waitMs,
   };
 }

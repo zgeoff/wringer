@@ -1094,7 +1094,8 @@ test.each([
   { flag: 'until-text', args: { untilText: ['Saved'] } },
   { flag: 'until-no-text', args: { untilNoText: ['Saving'] } },
   { flag: 'both flags', args: { untilText: ['Saved'], untilNoText: ['Saving'] } },
-  { flag: 'until-url', args: { untilUrl: '?saved=1' } },
+  { flag: 'until-url', args: { untilUrl: ['?saved=1'] } },
+  { flag: 'two of until-url', args: { untilUrl: ['/changing', '?saved=1'] } },
   {
     flag: 'two of each text',
     args: { untilText: ['Order 12', 'Saved'], untilNoText: ['Saving', 'Shipped'] },
@@ -1429,10 +1430,26 @@ test('it names a URL the page never reached', async () => {
   await ctx.run('local', ['doctor']);
   await ctx.run('local', ['browser', 'goto'], { path: '/' });
 
-  const result = await ctx.run('local', ['browser', 'snapshot'], { untilUrl: '?saved=1' });
+  const result = await ctx.run('local', ['browser', 'snapshot'], { untilUrl: ['?saved=1'] });
 
   expect(result.envelope.error?.message).toMatch(
     /^The page never reached a URL that holds "\?saved=1" after /u,
+  );
+});
+
+test('it names only the URL text the page never reached when one of two holds', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+  await ctx.run('local', ['browser', 'goto'], { path: '/changing' });
+
+  const result = await ctx.run('local', ['browser', 'snapshot'], {
+    untilUrl: ['?saved=1', '?shipped=1'],
+  });
+
+  expect(result.envelope.error?.message).toMatch(
+    /^The page never reached a URL that holds "\?shipped=1" after 1\.\d s\.$/u,
   );
 });
 

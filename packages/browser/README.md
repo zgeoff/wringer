@@ -76,7 +76,7 @@ every later command until `up --restart`.
 and keeps it as evidence. A ref acts on the last snapshot's element, so snapshot again after the
 page changes. `screenshot` keeps a PNG. Both need a `goto` first.
 
-`snapshot` waits up to `--wait-ms` on the repeatable `--until-text` and `--until-no-text`, and on
+`snapshot` waits up to `--wait-ms` on the repeatable `--until-text`, `--until-no-text` and
 `--until-url`, as [Check flags](../../docs/reference/check-flags.md) says, with `browser reset`.
 
 ## Tabs

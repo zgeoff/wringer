@@ -7,8 +7,8 @@ export interface SnapshotConditions {
   // Texts the snapshot must each lack.
   readonly untilNoText?: readonly string[] | undefined;
 
-  // A text the page's URL must hold.
-  readonly untilURL?: string | undefined;
+  // Texts the page's URL must each hold.
+  readonly untilURL?: readonly string[] | undefined;
 }
 
 // A case-sensitive substring match, so an empty list means the snapshot is the one to return.
@@ -23,8 +23,8 @@ export function collectUnmetConditions(
     ...(conditions.untilNoText ?? [])
       .filter((text) => snapshot.snapshot.includes(text))
       .map((text) => `still shows the text "${text}"`),
-    ...(conditions.untilURL === undefined || snapshot.url.includes(conditions.untilURL)
-      ? []
-      : [`never reached a URL that holds "${conditions.untilURL}"`]),
+    ...(conditions.untilURL ?? [])
+      .filter((text) => !snapshot.url.includes(text))
+      .map((text) => `never reached a URL that holds "${text}"`),
   ];
 }
