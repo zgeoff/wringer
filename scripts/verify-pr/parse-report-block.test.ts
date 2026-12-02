@@ -30,6 +30,7 @@ test.each([
 ])('it reports no block for %s', (_name, body) => {
   expect(parseReportBlock(body)).toStrictEqual({
     ok: false,
+    reason: 'none',
     detail: 'the description holds no wringer report block',
   });
 });
@@ -39,6 +40,7 @@ test('it reports two opening markers', () => {
 
   expect(parseReportBlock(body)).toStrictEqual({
     ok: false,
+    reason: 'invalid',
     detail:
       'the description holds 2 opening and 1 closing report markers; it must hold one of each',
   });
@@ -49,6 +51,7 @@ test('it reports a closing marker before the opening one', () => {
 
   expect(parseReportBlock(body)).toStrictEqual({
     ok: false,
+    reason: 'invalid',
     detail: 'the closing report marker comes before the opening one',
   });
 });
@@ -58,6 +61,7 @@ test('it reports a block outside the Verification section', () => {
 
   expect(parseReportBlock(body)).toStrictEqual({
     ok: false,
+    reason: 'invalid',
     detail: 'the report block is not under the ## Verification heading',
   });
 });
@@ -65,6 +69,7 @@ test('it reports a block outside the Verification section', () => {
 test('it reports a block in a description without a Verification heading', () => {
   expect(parseReportBlock(`<!-- wringer:report -->\n<!-- /wringer:report -->\n`)).toStrictEqual({
     ok: false,
+    reason: 'invalid',
     detail: 'the report block is not under the ## Verification heading',
   });
 });

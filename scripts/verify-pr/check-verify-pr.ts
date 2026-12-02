@@ -46,6 +46,7 @@ export interface VerifyPRResult {
 }
 
 const skipped = 'skipped: an earlier check failed';
+const noFeatureChanged = 'skipped: no report block, and no feature changed';
 
 // Runs each check in order and skips the rest after the first failure. A run that cannot happen,
 // such as a missing `gh`, gives exit code 2 and no verdict.
@@ -99,6 +100,28 @@ export async function checkVerifyPR(options: VerifyPROptions): Promise<VerifyPRR
   ]);
 
   const block = parseReportBlock(pr.body);
+
+  if (!block.ok && block.reason === 'none') {
+    // The gate gets an empty description, so it can find no claim and passes only when no
+    // feature changed and every changed path is ignored.
+    const gate = await runGate(options, base, '');
+
+    if (gate.kind === 'cannot-run') {
+      return { exitCode: 2, check: null, error: gate.message };
+    }
+
+    if (gate.result.ok) {
+      for (const name of ['report-block', 'registry', 'gate'] as const) {
+        results.set(name, { ok: true, detail: noFeatureChanged });
+      }
+    } else {
+      results.set('report-block', block);
+    }
+
+    const check = buildCheck(pr.number, results);
+
+    return { exitCode: check.ok ? 0 : 1, check, error: null };
+  }
 
   const blockResult = block.ok
     ? { ok: true, detail: 'one report block under ## Verification' }

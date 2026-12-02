@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { nodeFileSystem } from '../ci/node-file-system.ts';
 import type { CommandResult, RunCommand } from '../ci/run-command.ts';
@@ -13,6 +14,7 @@ interface Answers {
 function setupTest(answers: Answers) {
   const directory = createTempDir('check-verify-pr').path;
   const calls: string[][] = [];
+  const gateBodies: string[] = [];
 
   const runFake: RunCommand = (argv) => {
     calls.push([...argv]);
@@ -31,11 +33,18 @@ function setupTest(answers: Answers) {
       });
     }
 
+    const bodyFile = argv[argv.indexOf('--body-file') + 1];
+
+    if (bodyFile !== undefined) {
+      gateBodies.push(readFileSync(bodyFile, 'utf8'));
+    }
+
     return Promise.resolve(answers.gate ?? { exitCode: 1, stdout: '', stderr: 'no gate answer' });
   };
 
   return {
     calls,
+    gateBodies,
     runCheck: (env: Readonly<Record<string, string>> = {}) =>
       checkVerifyPR({
         cwd: directory,
@@ -102,11 +111,20 @@ test('it exits 2 when the base ref is not fetched', async () => {
   });
 });
 
-test('it fails report-block and skips the rest for a description with no report block', async () => {
+test('it fails report-block and skips the rest for a description with no report block when a feature changed', async () => {
   const ctx = setupTest({
     gh: {
       exitCode: 0,
       stdout: JSON.stringify({ number: 142, baseRefName: 'main', body: null }),
+      stderr: '',
+    },
+    gate: {
+      exitCode: 1,
+      stdout: JSON.stringify({
+        ok: false,
+        data: { failing: [{ name: 'core', reason: 'no claim' }], unmapped: [] },
+        error: { code: 'check-failed', message: 'x' },
+      }),
       stderr: '',
     },
   });
@@ -131,8 +149,67 @@ test('it fails report-block and skips the rest for a description with no report 
       ],
     },
   });
+});
 
-  expect(ctx.calls.some((call) => call[0] === 'bun')).toBe(false);
+test('it passes a description with no report block when no feature changed', async () => {
+  const ctx = setupTest({
+    gh: {
+      exitCode: 0,
+      stdout: JSON.stringify({ number: 145, baseRefName: 'main', body: 'bump a dev tool' }),
+      stderr: '',
+    },
+    gate: {
+      exitCode: 0,
+      stdout: JSON.stringify({ ok: true, data: { failing: [], unmapped: [] }, error: null }),
+      stderr: '',
+    },
+  });
+
+  const result = await ctx.runCheck();
+
+  expect(result).toStrictEqual({
+    exitCode: 0,
+    error: null,
+    check: {
+      ok: true,
+      pr: 145,
+      checks: [
+        { name: 'pull-request', ok: true, detail: '#145 into main' },
+        {
+          name: 'report-block',
+          ok: true,
+          detail: 'skipped: no report block, and no feature changed',
+        },
+        {
+          name: 'registry',
+          ok: true,
+          detail: 'skipped: no report block, and no feature changed',
+        },
+        { name: 'gate', ok: true, detail: 'skipped: no report block, and no feature changed' },
+      ],
+    },
+  });
+});
+
+test('it gives the gate an empty description when the description holds no report block', async () => {
+  const body = `<!-- wringer-data v2 {"version":2,"registry":"wringer","claims":[]} -->\n`;
+
+  const ctx = setupTest({
+    gh: {
+      exitCode: 0,
+      stdout: JSON.stringify({ number: 146, baseRefName: 'main', body }),
+      stderr: '',
+    },
+    gate: {
+      exitCode: 0,
+      stdout: JSON.stringify({ ok: true, data: { failing: [], unmapped: [] }, error: null }),
+      stderr: '',
+    },
+  });
+
+  await ctx.runCheck();
+
+  expect(ctx.gateBodies).toStrictEqual(['']);
 });
 
 test('it fails registry for a report from the shop registry and skips the gate', async () => {
@@ -357,6 +434,15 @@ test.each([
         headRefName: row.headRefName,
         body: '',
         author: row.author,
+      }),
+      stderr: '',
+    },
+    gate: {
+      exitCode: 1,
+      stdout: JSON.stringify({
+        ok: false,
+        data: { failing: [{ name: 'core', reason: 'no claim' }], unmapped: [] },
+        error: { code: 'check-failed', message: 'x' },
       }),
       stderr: '',
     },

@@ -92,5 +92,10 @@ that fails:
 3. the report names wringer's registry;
 4. `bun verify gate` passes.
 
+A PR that changes no feature needs no report. When the description holds no report, the script runs
+`bun verify gate` on an empty description. The gate passes only when every feature's fingerprint is
+empty and every changed path is ignored, and the script then passes the PR. A broken report, or a
+report from another registry, still fails the PR.
+
 The script exits 2 when it can't run, such as when `gh` is missing or the base branch isn't fetched,
 so a broken setup never reads as a failed verdict.
