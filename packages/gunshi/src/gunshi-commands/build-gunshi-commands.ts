@@ -8,6 +8,7 @@ import { buildPositionalArgs } from './build-positional-args.ts';
 import { buildRawArgs } from './build-raw-args.ts';
 import { collectBooleanFlagsWithValue } from './collect-boolean-flags-with-value.ts';
 import { collectFlagsWithoutValue } from './collect-flags-without-value.ts';
+import { collectRepeatedFlags } from './collect-repeated-flags.ts';
 import { keepFlagText } from './keep-flag-text.ts';
 
 interface GlobalFlags {
@@ -181,6 +182,18 @@ function pickInvokeResult(request: InvokeRequest): InvokeResult {
       error: new WringerError('usage', {
         message: `${valuedBooleans.join(', ')} takes no value.`,
         hint: 'Write the flag alone to turn it on, or `--no-<flag>` to turn it off.',
+      }),
+    };
+  }
+
+  const repeated = collectRepeatedFlags(request.ctx.tokens, request.args);
+
+  if (repeated.length > 0) {
+    return {
+      kind: 'refused',
+      error: new WringerError('usage', {
+        message: `Give ${repeated.join(', ')} once.`,
+        hint: 'Only a flag that takes a list can repeat.',
       }),
     };
   }

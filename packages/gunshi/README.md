@@ -83,8 +83,8 @@ only code block lines that start with them, after an optional `$ ` prompt and as
 - The CLI prints text in place of JSON when stdout is a terminal and no coding agent runs it.
   `--human`, `--json` and `--brief` choose the format. `--brief` prints one line and no events.
 - An unknown flag, a flag of the wrong type or arguments that fail the command's schema end in a
-  `usage` envelope and exit code 2. So does a flag with no value after it; write `--label ''` to
-  pass an empty one.
+  `usage` envelope and exit code 2. So does a flag with no value after it, or a second use of a flag
+  that takes one value; write `--label ''` to pass an empty one.
 - Write a negative value with `=`, as in `--degrees=-15`. The parser reads `--degrees -15` as two
   short options, and the usage envelope's hint gives the joined form. Put a negative positional
   after `--`, as in `lean -- -15`.

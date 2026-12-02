@@ -192,6 +192,21 @@ test.each([
     'Give a value after --label.',
   ],
   [
+    'a string flag given twice',
+    ['action', 'greet', '--name', 'Ines', '--name', 'Odo'],
+    'Give --name once.',
+  ],
+  [
+    'a global flag given twice',
+    ['status', '--feature', 'restock', '--feature', 'returns'],
+    'Give --feature once.',
+  ],
+  [
+    'a boolean flag given both ways',
+    ['action', 'greet', '--name', 'Ines', '--loud', '--no-loud'],
+    'Give --loud once.',
+  ],
+  [
     'a union field from the other branch',
     ['ship', '--mode', 'post', '--counter', 'east'],
     'counter',
