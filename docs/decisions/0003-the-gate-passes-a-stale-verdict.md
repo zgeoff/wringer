@@ -8,8 +8,8 @@ verdict, fingerprint, report and gate.
 
 ## Decision
 
-The owner chose this rule. `bun verify gate` fails a changed feature only when it has no verdict. A
-verdict whose fingerprint differs from the one `gate` computes is stale, and `gate` passes it. The
+The owner chose this rule. A verdict whose fingerprint differs from the one `bun verify gate`
+computes is stale, and `gate` passes it. `gate` fails a changed feature when it has no verdict. The
 report shows a stale feature's journey, and marks the feature as verified at an earlier state, so a
 reviewer sees which verdicts predate the last change to the feature's files.
 
