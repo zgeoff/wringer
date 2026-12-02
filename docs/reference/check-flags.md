@@ -54,7 +54,7 @@ never counts it as a command that drove the feature, as
 | ------------------------------------- | ------------------ | ------------------------------------------------- |
 | `--until-text <text>`, repeatable     | `browser snapshot` | the page shows each text                          |
 | `--until-no-text <text>`, repeatable  | `browser snapshot` | the page shows none of the texts                  |
-| `--until-url <text>`                  | `browser snapshot` | the page's URL holds the text                     |
+| `--until-url <text>`, repeatable      | `browser snapshot` | the page's URL holds each text                    |
 | `--wait-ms <n>`, with `--expect-data` | `db query`         | the result matches, running the read every 500 ms |
 | `--text <text>` or `--regex <regex>`  | `terminal wait`    | the screen shows a match                          |
 

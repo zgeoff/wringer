@@ -317,7 +317,7 @@ export const browser = defineDriver({
     command({
       path: ['browser', 'snapshot'],
       summary:
-        'Print the page as an accessibility tree, with a ref for each element, once each --until-text shows, each --until-no-text goes and the URL holds --until-url, waiting up to --wait-ms',
+        'Print the page as an accessibility tree, with a ref for each element, once each --until-text shows, each --until-no-text goes and the URL holds each --until-url, waiting up to --wait-ms',
       args: snapshotArgsSchema,
       data: snapshotSchema,
       effect: 'read',

@@ -5,7 +5,7 @@ test.each<{
   name: string;
   snapshot: string;
   url?: string;
-  conditions: { untilText?: string[]; untilNoText?: string[]; untilURL?: string };
+  conditions: { untilText?: string[]; untilNoText?: string[]; untilURL?: string[] };
   unmet: string[];
 }>([
   {
@@ -60,14 +60,28 @@ test.each<{
     name: 'is at a URL that holds the text',
     snapshot: 'heading "Notes"',
     url: 'http://shop.test/notes?private=1',
-    conditions: { untilURL: '?private=1' },
+    conditions: { untilURL: ['?private=1'] },
     unmet: [],
   },
   {
     name: 'is at a URL that lacks the text',
     snapshot: 'heading "Notes"',
     url: 'http://shop.test/notes',
-    conditions: { untilURL: '?private=1' },
+    conditions: { untilURL: ['?private=1'] },
+    unmet: ['never reached a URL that holds "?private=1"'],
+  },
+  {
+    name: 'is at a URL that holds both texts',
+    snapshot: 'heading "Notes"',
+    url: 'http://shop.test/notes?private=1',
+    conditions: { untilURL: ['/notes', '?private=1'] },
+    unmet: [],
+  },
+  {
+    name: 'is at a URL that holds one of two texts',
+    snapshot: 'heading "Notes"',
+    url: 'http://shop.test/notes',
+    conditions: { untilURL: ['/notes', '?private=1'] },
     unmet: ['never reached a URL that holds "?private=1"'],
   },
 ])('#collectUnmetConditions returns $unmet when the snapshot $name', (row) => {

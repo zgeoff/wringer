@@ -102,7 +102,7 @@ CODE=$(bun verify terminal wait --regex '[A-Z0-9]{5}-[A-Z0-9]{5}' --get 'match.t
   the wrong length names the expected and the actual length.
 - `judge <text>` is a built-in command. It needs a run, and its `data` is the text and the evidence
   of the last command in the run log with evidence.
-- `browser reset`, the repeatable `--until-text` and `--until-no-text`, `--until-url` and the
+- `browser reset`, the repeatable `--until-text`, `--until-no-text` and `--until-url`, and the
   snapshot's `--wait-ms` belong to `@wringer/browser`, the query's `--wait-ms` to `@wringer/db`, and
   `match.text` to `@wringer/terminal`.
 

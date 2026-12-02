@@ -50,6 +50,6 @@ function hasCondition(request: SnapshotConditions): boolean {
   return (
     (request.untilText?.length ?? 0) > 0 ||
     (request.untilNoText?.length ?? 0) > 0 ||
-    request.untilURL !== undefined
+    (request.untilURL?.length ?? 0) > 0
   );
 }
