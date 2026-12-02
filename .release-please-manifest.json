@@ -1,10 +1,10 @@
 {
-  "packages/core": "0.4.3",
-  "packages/browser": "0.3.1",
-  "packages/db": "0.1.10",
-  "packages/gunshi": "0.4.1",
-  "packages/http": "0.1.11",
-  "packages/stream": "0.1.10",
-  "packages/terminal": "0.1.7",
-  "packages/mcp": "0.1.8"
+  "packages/core": "0.4.4",
+  "packages/browser": "0.3.2",
+  "packages/db": "0.1.11",
+  "packages/gunshi": "0.4.2",
+  "packages/http": "0.1.12",
+  "packages/stream": "0.1.11",
+  "packages/terminal": "0.1.8",
+  "packages/mcp": "0.1.9"
 }
