@@ -1,4 +1,5 @@
 import { match } from 'ts-pattern';
+import { hasJourneySection } from '../report-document/has-journey-section.ts';
 import type { FeatureReport, Journey, ReportDocument } from '../report-document/report-document.ts';
 import { reportMarkers } from '../report-document/report-markers.ts';
 import { collectStepData } from '../report/collect-step-data.ts';
@@ -151,7 +152,7 @@ function buildModels(document: ReportDocument, context: SizingContext): readonly
   return document.report.features.flatMap((feature, position) => {
     const journey = document.journeys.get(feature.name);
 
-    return journey === undefined || feature.status !== 'verified'
+    return journey === undefined || !hasJourneySection(feature)
       ? []
       : [buildModel(feature, journey, position, context)];
   });
@@ -199,12 +200,12 @@ function measureFixedParts(
 ): number {
   const unchanged = document.report.features.filter((feature) => feature.status === 'unchanged');
 
-  // A verified feature with a journey is a section, which the models size.
+  // A verified or stale feature with a journey is a section, which the models size.
   const lines = document.report.features
     .filter(
       (feature) =>
         feature.status !== 'unchanged' &&
-        !(feature.status === 'verified' && document.journeys.has(feature.name)),
+        !(hasJourneySection(feature) && document.journeys.has(feature.name)),
     )
     .map((feature) => renderStatusLine(feature, secrets));
 

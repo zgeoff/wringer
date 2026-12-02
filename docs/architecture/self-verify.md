@@ -7,8 +7,7 @@ wringer verifies its own changes with its own verify CLI. The root `bun verify` 
 registry, whose features are wringer's packages: one per driver, `core`, `cli` and `guide`. To
 verify a change, an agent follows the feature's journey: it runs wringer's commands against the shop
 example, a small app in `packages/shop-example/`, and checks the end state. Every PR carries a
-report, and the `gate` job in CI fails the PR unless each changed package has a verdict on its
-current code.
+report, and the `gate` job in CI fails the PR unless each changed package has a verdict.
 
 ```mermaid
 flowchart LR

@@ -15,6 +15,8 @@
 
 - [0001: Fingerprint each feature separately](./decisions/0001-fingerprint-each-feature-separately.md):
   why a verdict goes stale only when its own feature's code changes.
+- [0003: The gate passes a stale verdict](./decisions/0003-the-gate-passes-a-stale-verdict.md): why
+  a verdict on an earlier state of the feature's code passes `gate`.
 
 ## Runbooks and reference
 

@@ -7,6 +7,7 @@ import { runIDSchema } from '../state/run-event.ts';
 import type { EvidenceFiles, Wringer } from '../types.ts';
 import type { Report, Verdict } from '../verdict/report-schema.ts';
 import { collectJourneyDrives } from './collect-journey-drives.ts';
+import { hasJourneySection } from './has-journey-section.ts';
 import { pickJourneyEvidence } from './pick-journey-evidence.ts';
 import type { Journey, JourneyFile, JourneyStep, ReportDocument } from './report-document.ts';
 
@@ -28,7 +29,7 @@ export interface ReportDocumentDependencies {
   readonly secrets: SecretSet;
 }
 
-// Reads the run log of each verified feature's verdict and builds the journey from it, and runs the
+// Reads the run log of each verified or stale feature's verdict and builds the journey from it, and runs the
 // upload guard over each file. Nothing uploads: every file keeps no link.
 export async function readReportDocument(
   dependencies: ReportDocumentDependencies,
@@ -37,7 +38,7 @@ export async function readReportDocument(
 ): Promise<ReportDocument> {
   const entries = await Promise.all(
     report.features.flatMap((feature) =>
-      feature.status === 'verified' && feature.verdict !== null
+      hasJourneySection(feature) && feature.verdict !== null
         ? [readJourney(dependencies, feature.verdict, options.isUploadAllowed)]
         : [],
     ),

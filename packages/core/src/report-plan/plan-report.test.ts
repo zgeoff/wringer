@@ -18,6 +18,7 @@ interface FeatureSpec {
   readonly name: string;
   readonly steps: readonly StepSpec[];
   readonly evidence?: 'upload' | 'target-local';
+  readonly status?: 'verified' | 'stale';
 }
 
 interface StepSpec {
@@ -73,7 +74,7 @@ function setupTest() {
         features: features.map((feature) => ({
           name: feature.name,
           changed: true,
-          status: 'verified',
+          status: feature.status ?? 'verified',
           verdict: buildVerdict(feature.name),
         })),
         unmapped: [],
@@ -125,6 +126,7 @@ function setupTest() {
       fc.record({
         steps: fc.array(stepArbitrary, { maxLength: 30 }),
         evidence: fc.constantFrom('upload' as const, 'upload' as const, 'target-local' as const),
+        status: fc.constantFrom('verified' as const, 'stale' as const),
       }),
       { minLength: 1, maxLength: 3 },
     )

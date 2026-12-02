@@ -66,9 +66,10 @@ and a skipped check never fails the doctor.
 ## Verdict
 
 The record that `bun verify done` writes: a feature works at its current fingerprint, on one target.
-A verdict is stale once its feature's fingerprint changes. An attach target can report the commit it
-runs. A verdict on such a target is pinned: `done` records it only when that commit holds the same
-code as the worktree in the feature's files. A verdict on any other target is unpinned.
+A verdict is stale once its feature's fingerprint changes, and the gate still passes it. An attach
+target can report the commit it runs. A verdict on such a target is pinned: `done` records it only
+when that commit holds the same code as the worktree in the feature's files. A verdict on any other
+target is unpinned.
 
 ## Fingerprint
 
@@ -96,7 +97,7 @@ that comment.
 
 The check that CI runs on each PR. `bun verify gate` fails a PR in each of these cases:
 
-- A changed feature has no verdict in the report at its current fingerprint.
+- A changed feature has no verdict in the report.
 - A changed path is in no feature's files, matches no shared glob and nothing in the ignore list.
 - The registry's gate policy, `.gate({ unpinned: 'refuse' })`, refuses unpinned verdicts, and a
   changed feature has only an unpinned verdict.

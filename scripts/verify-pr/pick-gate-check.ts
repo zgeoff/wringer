@@ -18,7 +18,7 @@ export function pickGateCheck(stdout: string): GateCheck {
       kind: 'verdict',
       result: {
         ok: true,
-        detail: 'every changed feature has a verdict at the current fingerprint',
+        detail: 'every changed feature has a verdict',
       },
     };
   }

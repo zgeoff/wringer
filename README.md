@@ -25,9 +25,9 @@ The report sits in the PR description under `## Verification`.
 
 Each changed feature gets one line. A verified feature is a collapsed section whose summary reads
 `✅ checkout · 6 commands · 4 s · local`, and that opens to a table of its commands, results and
-evidence. A stale feature or one with no verdict gets a line that says how to fix it. One paragraph
-names the unchanged features. When the report is too long for the description, it drops the step
-data first and says so.
+evidence. A stale feature gets the same section, marked as verified at an earlier state. A feature
+with no verdict gets a line that says how to fix it. One paragraph names the unchanged features.
+When the report is too long for the description, it drops the step data first and says so.
 
 ## Packages
 

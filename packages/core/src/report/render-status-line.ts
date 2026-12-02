@@ -1,5 +1,6 @@
 import type { FeatureReport } from '../report-document/report-document.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
+import { staleLabel } from './constants.ts';
 import { escapeReportText } from './escape-report-text.ts';
 
 interface StatusLine {
@@ -13,7 +14,7 @@ const rerun = `run its journey and <code>bun verify done</code> again, ${publish
 
 const statusLines = {
   verified: { mark: '✅', label: 'verified', fix: '' },
-  stale: { mark: '⚠️', label: 'stale', fix: `Fix it: ${rerun}.` },
+  stale: { mark: '⚠️', label: staleLabel, fix: '' },
   missing: {
     mark: '❌',
     label: 'no verdict',
@@ -27,8 +28,8 @@ const statusLines = {
   unchanged: { mark: '', label: 'unchanged', fix: '' },
 } as const satisfies Record<FeatureReport['status'], StatusLine>;
 
-// The paragraph of a changed feature that has no journey section: a stale, missing or unpinned
-// one, with the fix.
+// The paragraph of a changed feature that has no journey section, with the fix when the gate fails
+// it.
 export function renderStatusLine(feature: FeatureReport, secrets: SecretSet): string {
   const line: StatusLine = statusLines[feature.status];
   const name = `<code>${escapeReportText(feature.name, secrets)}</code>`;

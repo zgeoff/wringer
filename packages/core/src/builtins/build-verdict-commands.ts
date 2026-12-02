@@ -3,7 +3,6 @@ import invariant from 'tiny-invariant';
 import { z } from 'zod';
 import { buildChangeFactsRequest } from '../change-facts/build-change-request.ts';
 import { readChangeFacts } from '../change-facts/read-change-facts.ts';
-import type { ChangeFacts } from '../change-facts/read-change-facts.ts';
 import { readDefaultBase } from '../change-facts/read-default-base.ts';
 import { readDeletedPaths } from '../import-walk/read-deleted-paths.ts';
 import { resolveFeatures } from '../import-walk/resolve-features.ts';
@@ -115,7 +114,7 @@ export function buildVerdictCommands(): readonly RegisteredCommand[] {
   const gate: BuiltinCommandSpec<GateArgs, GateData> = {
     path: ['gate'],
     summary:
-      'Fail when a changed feature lacks a verdict at the current fingerprint in the PR body, or a changed path maps to no feature',
+      'Fail when a changed feature lacks a verdict in the PR body, or a changed path maps to no feature',
     args: gateArgsSchema,
     data: gateDataSchema,
     effect: 'read',
@@ -267,7 +266,7 @@ async function checkGate(args: GateArgs, ctx: BuiltinContext): Promise<GateData>
   const bodyFailure = read.ok || read.reason === 'none' ? null : read;
 
   const failing = computed.features.flatMap((feature) => {
-    const reason = pickFailureReason(feature, read, facts);
+    const reason = pickFailureReason(feature, read);
 
     return reason === null || bodyFailure !== null
       ? []
@@ -323,17 +322,10 @@ function toVerdict(claim: Claim): Verdict {
   return { ...verdict, evidence: [] };
 }
 
-function pickFailureReason(
-  feature: Report['features'][number],
-  read: CommentRead,
-  facts: ChangeFacts,
-): string | null {
+// A stale verdict passes: it shows the feature was verified, at an earlier state of its files.
+function pickFailureReason(feature: Report['features'][number], read: CommentRead): string | null {
   if (feature.status === 'missing') {
     return read.ok ? 'no claim in the data comment' : read.message;
-  }
-
-  if (feature.status === 'stale') {
-    return `verdict at ${feature.verdict?.featureFingerprint ?? ''}, tree at ${facts.featureFingerprints.get(feature.name) ?? ''}`;
   }
 
   if (feature.status === 'unpinned') {
