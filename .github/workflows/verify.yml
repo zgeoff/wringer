@@ -1,7 +1,8 @@
 # Checks the verify skill against the wringer registry, and checks that the
-# pull request's description holds a verify report that the gate accepts,
-# unless the pull request changes no feature. `edited` is a trigger because `bun verify publish` rewrites the
-# description, and the gate must read the new report.
+# pull request's description holds a verify report that the gate accepts. A
+# pull request that changes no feature and adds no unmapped path needs none.
+# `edited` is a trigger because `bun verify publish` rewrites the description,
+# and the gate must read the new report.
 name: Verify
 
 on:
