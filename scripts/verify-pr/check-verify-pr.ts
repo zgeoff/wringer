@@ -116,6 +116,7 @@ export async function checkVerifyPR(options: VerifyPROptions): Promise<VerifyPRR
       }
     } else {
       results.set('report-block', block);
+      results.set('gate', gate.result);
     }
 
     const check = buildCheck(pr.number, results);

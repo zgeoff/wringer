@@ -111,7 +111,7 @@ test('it exits 2 when the base ref is not fetched', async () => {
   });
 });
 
-test('it fails report-block and skips the rest for a description with no report block when a feature changed', async () => {
+test('it fails report-block and shows the gate failure for a description with no report block when a feature changed', async () => {
   const ctx = setupTest({
     gh: {
       exitCode: 0,
@@ -145,7 +145,7 @@ test('it fails report-block and skips the rest for a description with no report 
           detail: 'the description holds no wringer report block',
         },
         { name: 'registry', ok: false, detail: 'skipped: an earlier check failed' },
-        { name: 'gate', ok: false, detail: 'skipped: an earlier check failed' },
+        { name: 'gate', ok: false, detail: 'failing features: core (no claim)' },
       ],
     },
   });
@@ -207,9 +207,51 @@ test('it gives the gate an empty description when the description holds no repor
     },
   });
 
-  await ctx.runCheck();
+  const result = await ctx.runCheck();
 
+  expect(result.exitCode).toBe(0);
   expect(ctx.gateBodies).toStrictEqual(['']);
+});
+
+test('it fails a description with an unpaired report marker and runs no gate', async () => {
+  const body = `## Verification\n\n<!-- wringer:report -->\n`;
+
+  const ctx = setupTest({
+    gh: {
+      exitCode: 0,
+      stdout: JSON.stringify({ number: 147, baseRefName: 'main', body }),
+      stderr: '',
+    },
+    gate: {
+      exitCode: 0,
+      stdout: JSON.stringify({ ok: true, data: { failing: [], unmapped: [] }, error: null }),
+      stderr: '',
+    },
+  });
+
+  const result = await ctx.runCheck();
+
+  expect(result).toStrictEqual({
+    exitCode: 1,
+    error: null,
+    check: {
+      ok: false,
+      pr: 147,
+      checks: [
+        { name: 'pull-request', ok: true, detail: '#147 into main' },
+        {
+          name: 'report-block',
+          ok: false,
+          detail:
+            'the description holds 1 opening and 0 closing report markers; it must hold one of each',
+        },
+        { name: 'registry', ok: false, detail: 'skipped: an earlier check failed' },
+        { name: 'gate', ok: false, detail: 'skipped: an earlier check failed' },
+      ],
+    },
+  });
+
+  expect(ctx.gateBodies).toStrictEqual([]);
 });
 
 test('it fails registry for a report from the shop registry and skips the gate', async () => {
@@ -458,7 +500,7 @@ test.each([
       detail: 'the description holds no wringer report block',
     },
     { name: 'registry', ok: false, detail: 'skipped: an earlier check failed' },
-    { name: 'gate', ok: false, detail: 'skipped: an earlier check failed' },
+    { name: 'gate', ok: false, detail: 'failing features: core (no claim)' },
   ]);
 });
 
