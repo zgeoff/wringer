@@ -10,8 +10,10 @@ import { openRunlessDrive } from './open-runless-drive.ts';
 function setupTest() {
   const directory = createTempDir('runless-drive').path;
   const wringer = createShopWringer();
+  const secrets = createSecretSet();
 
   return {
+    secrets,
     openDrive: () =>
       openRunlessDrive({
         wringer,
@@ -28,7 +30,7 @@ function setupTest() {
           // The drive emits nothing here.
         },
         files: createNodeRepoHost(),
-        secrets: createSecretSet(),
+        secrets,
       }),
   };
 }
@@ -40,4 +42,13 @@ test('it runs a command through the fenced exec without a run', async () => {
   const result = await drive.ctx.exec(['echo', 'shelf']);
 
   expect(result.stdout).toBe('shelf\n');
+});
+
+test('it adds a secret the command learns to the command secret set', () => {
+  const ctx = setupTest();
+  const drive = ctx.openDrive();
+
+  drive.ctx.secrets.add({ name: 'shop.pin', value: '4821-7730-1193' });
+
+  expect(ctx.secrets.scrubText('pin 4821-7730-1193')).toBe('pin [redacted:shop.pin]');
 });

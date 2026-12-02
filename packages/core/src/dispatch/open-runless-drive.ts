@@ -55,6 +55,13 @@ export function openRunlessDrive(request: RunlessDriveRequest): Drive {
       evidence: evidence.writer,
       signal: request.signal,
       emit: request.emit,
+
+      // With no run there is no run secrets file, so a secret joins only this command's set.
+      secrets: {
+        add: (secret) => {
+          request.secrets.add({ ...secret, origin: 'collected' });
+        },
+      },
     },
   };
 }

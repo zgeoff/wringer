@@ -135,6 +135,7 @@ export function openDrive(request: DriveRequest): Drive {
       evidence: evidence.writer,
       signal: request.signal,
       emit: request.emit,
+      secrets: { add: request.collectSecret },
     },
   };
 }

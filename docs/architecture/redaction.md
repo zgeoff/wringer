@@ -50,7 +50,8 @@ wringer doesn't defend against these:
 
 Each command builds a secret set from the secrets the registry declares, the process env and the
 driver configs. A driver adds each secret it learns at runtime, such as a session cookie, before it
-writes any evidence that holds it.
+writes any evidence that holds it. A repo's own command or action adds one through `ctx.secrets`,
+such as a one-time code it issues, before it writes or returns the value.
 
 The scrubber replaces each secret wherever it appears in a text, in each of these spellings:
 

@@ -305,6 +305,10 @@ export interface DriveContext<Ds extends AnyDrivers = AnyDrivers> {
   readonly evidence: EvidenceWriter;
   readonly signal: AbortSignal;
   readonly emit: Emit;
+
+  // Adds a value the command learns at runtime to the run's secret set, as a driver's session does.
+  // Add it before writing any evidence or returning any data that holds it.
+  readonly secrets: SecretCollector;
 }
 
 export interface CommandSpec<Args, Data, Ds extends AnyDrivers = AnyDrivers> extends CommandShape<

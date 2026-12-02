@@ -23,6 +23,9 @@ async function setupTest() {
 
   const bound = bindDrivers([clock({})] as const);
   const readingsSchema = z.strictObject({ leftMs: z.array(z.number()) });
+  const issued = { pin: '' };
+  const pinSchema = z.strictObject({ pin: z.string() });
+  const noInput = z.strictObject({});
 
   // The action reads the time left, moves the clock 2 s, reads again, then moves it past the
   // deadline and reads once more.
@@ -59,6 +62,32 @@ async function setupTest() {
         },
       }),
     )
+    .action(
+      bound.defineAction({
+        name: 'issue-pin',
+        summary: 'Issue a door pin, keep it as a secret, and return it',
+        effect: 'write',
+        input: noInput,
+        data: pinSchema,
+        run: (_input, ctx) => {
+          issued.pin = '4821-7730-1193';
+
+          ctx.secrets.add({ name: 'shop.pin', value: issued.pin });
+
+          return Promise.resolve({ pin: issued.pin });
+        },
+      }),
+    )
+    .action(
+      bound.defineAction({
+        name: 'show-pin',
+        summary: 'Return the door pin that issue-pin issued',
+        effect: 'read',
+        input: noInput,
+        data: pinSchema,
+        run: () => Promise.resolve({ pin: issued.pin }),
+      }),
+    )
     .build();
 
   const shop = await createTestSession({ wringer });
@@ -84,4 +113,19 @@ test('it gives a driver session the time left before the deadline, down to zero 
   const result = await ctx.run(['action', 'left'], 5000);
 
   expect(ctx.parseReadings(result.envelope.data)).toStrictEqual([5000, 3000, 0]);
+});
+
+test('it scrubs a secret that an action adds from its envelope and from the later commands of the run', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run(['attach']);
+  await ctx.run(['doctor']);
+
+  const issued = await ctx.run(['action', 'issue-pin']);
+  const shown = await ctx.run(['action', 'show-pin']);
+
+  expect([issued.envelope.data, shown.envelope.data]).toStrictEqual([
+    { pin: '[redacted:shop.pin]' },
+    { pin: '[redacted:shop.pin]' },
+  ]);
 });
