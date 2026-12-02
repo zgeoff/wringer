@@ -114,7 +114,7 @@ export function buildVerdictCommands(): readonly RegisteredCommand[] {
   const gate: BuiltinCommandSpec<GateArgs, GateData> = {
     path: ['gate'],
     summary:
-      'Fail when a changed feature lacks a verdict in the PR body, or a changed path maps to no feature',
+      'Fail when a changed feature lacks a verdict in the PR body, or has an unpinned one the policy refuses, or a changed path maps to no feature',
     args: gateArgsSchema,
     data: gateDataSchema,
     effect: 'read',

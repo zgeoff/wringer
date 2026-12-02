@@ -159,9 +159,12 @@ test('it gives a stale feature its journey section, with a summary that says it 
   const ctx = setupTest();
   const text = ctx.render([ctx.buildStep({ durationMs: 1800 })], { status: 'stale' });
 
-  expect(text).toContain(
-    '<summary>⚠️ <code>checkout</code> · verified at an earlier state · 1 command · 2 s · local</summary>',
-  );
+  expect({
+    summary: text.includes(
+      '<summary>⚠️ <code>checkout</code> · verified at an earlier state · 1 command · 2 s · local</summary>',
+    ),
+    row: text.includes('<code>browser screenshot</code>'),
+  }).toStrictEqual({ summary: true, row: true });
 });
 
 test('it gives a stale feature with no journey one paragraph with no fix', () => {

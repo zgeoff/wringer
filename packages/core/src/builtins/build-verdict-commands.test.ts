@@ -1212,9 +1212,14 @@ test('#report keeps the journey section of a stale verdict and marks it verified
 
   const result = await ctx.run(['report']);
 
-  expect(ctx.parseReportData(result.envelope.data).markdown).toContain(
-    '<summary>⚠️ <code>checkout</code> · verified at an earlier state · 1 command · ',
-  );
+  const markdown = ctx.parseReportData(result.envelope.data).markdown;
+
+  expect({
+    summary: markdown.includes(
+      '<summary>⚠️ <code>checkout</code> · verified at an earlier state · 1 command · ',
+    ),
+    row: markdown.includes('<code>notes add</code>'),
+  }).toStrictEqual({ summary: true, row: true });
 });
 
 test('#report marks a verdict stale after an edit to a path the repo shares', async () => {

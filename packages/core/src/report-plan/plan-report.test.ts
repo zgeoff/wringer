@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import fc from 'fast-check';
 import invariant from 'tiny-invariant';
 import type {
+  FeatureReport,
   JourneyFile,
   JourneyStep,
   ReportDocument,
@@ -18,7 +19,7 @@ interface FeatureSpec {
   readonly name: string;
   readonly steps: readonly StepSpec[];
   readonly evidence?: 'upload' | 'target-local';
-  readonly status?: 'verified' | 'stale';
+  readonly status?: FeatureReport['status'];
 }
 
 interface StepSpec {
@@ -510,6 +511,23 @@ test('it never shows with a smaller budget a file that a larger budget hid', () 
       },
     ),
   );
+});
+
+test.each([
+  { status: 'verified', shown: ['out/f1.png'] },
+  { status: 'stale', shown: ['out/f1.png'] },
+  { status: 'unpinned', shown: [] },
+  { status: 'missing', shown: [] },
+] as const)('it shows the evidence of a $status feature with a journey: $shown', (row) => {
+  const ctx = setupTest();
+
+  const document = ctx.buildDocument([
+    { name: 'checkout', status: row.status, steps: [{ files: ['png'] }] },
+  ]);
+
+  expect(collectShownFiles(document, noCuts, 80).map((file) => file.evidence.path)).toStrictEqual([
+    ...row.shown,
+  ]);
 });
 
 test('it renders a collapsed table as the first 5 rows, a gap row and the last 5 rows', () => {
