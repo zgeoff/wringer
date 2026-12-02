@@ -5,7 +5,7 @@ description:
   feature works. Load it before you check a change in the running app, run the journey of a feature,
   or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:c6dc7fffa351'
+  wringer-template: 'sha256:de6a62b5994b'
   wringer-command: bun verify
 ---
 

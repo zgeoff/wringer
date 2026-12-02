@@ -5,7 +5,7 @@ description:
   that a feature works. Load it before you check a change to the shop example in the running app,
   run the journey of a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:c6dc7fffa351'
+  wringer-template: 'sha256:de6a62b5994b'
   wringer-command: bun verify:shop
 ---
 
@@ -77,8 +77,9 @@ Read a feature's file before you run its journey.
      `done` for this feature. List it in your reply with the end state you expected and the `data`
      you got.
 6. Record the verdict:
-   - Finish each edit to a file the feature owns first. An edit after `done` makes the verdict
-     `stale`. A commit alone leaves the verdict as it was.
+   - Finish each edit to a file the feature owns first, so the verdict covers your final code. An
+     edit after `done` makes the verdict `stale`. The gate still passes a stale verdict, and the
+     report marks it verified at an earlier state. A commit alone leaves the verdict as it was.
    - Once the end state matches in step 5, run `bun verify:shop done`. Expect: `ok: true`. `done`
      records a verdict for the feature that `use --feature` set.
    - `done` fails with `check-failed` until a journey command succeeds after `doctor`, and while the
@@ -86,13 +87,15 @@ Read a feature's file before you run its journey.
 7. Repeat steps 4 to 6 for each feature with `changed: true`, and for each feature your task names,
    in the order of the table in [References](#references). When the [Targets](#targets) section says
    to run a feature's journey last, run it after every other journey.
-8. Run `bun verify:shop report --human` to read the report. Expect: `verified` on each changed
-   feature you did not skip in step 5. Repeat steps 4 to 6 for each `stale` feature.
+8. Run `bun verify:shop report --human` to read the report. Expect: each changed feature you did not
+   skip in step 5 shows as verified, or as verified at an earlier state. Repeat steps 4 to 6 for
+   each feature with no verdict.
 9. Push the branch, and open a PR for it when none is open. Without an open PR, `publish` fails and
    writes nothing. Run `bun verify:shop publish`, even when you skipped a feature. To write to a PR
    other than the branch's own, add `--pr <number>`. Expect: `ok: true`, and `data.action` of
    `created`, `replaced` or `unchanged`. It writes the report into the PR's description, the only
-   report the gate reads.
+   report the gate reads. After a later edit or rebase, run `publish` again, so the report marks
+   each stale verdict. You do not need to run the journey again.
 10. End the run: `bun verify:shop down` after `up`, or `bun verify:shop detach` after `attach`.
 
 ## Read the envelope
