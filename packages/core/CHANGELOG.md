@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.5](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.4...@wringer/core@0.4.5) (2026-12-02)
+
+### Features
+
+- add check flags and judge for journey scripts
+  ([#320](https://github.com/zgeoff/wringer/issues/320))
+  ([6d3df84](https://github.com/zgeoff/wringer/commit/6d3df84522de0258562ee492c53a8cad6d7c3a27))
+
 ## [0.4.4](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.3...@wringer/core@0.4.4) (2026-12-02)
 
 ### Bug Fixes
