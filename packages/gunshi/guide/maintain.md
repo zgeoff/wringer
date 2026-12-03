@@ -75,9 +75,9 @@ installed template.
    folders hold. When the old file is the repo's own, not a copy of an older template's file, give
    it a new name, copy it, and fix each link to it.
 5. Write the repo's features file, `references/features.md`, from the registry:
-   `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. The file
-   is the repo's own. A skill from an older template keeps the table in `SKILL.md` instead, between
-   `wringer:features` markers, and the new `SKILL.md` drops it.
+   `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. A skill
+   from an older template keeps this table in `SKILL.md`, between `wringer:features` markers. Leave
+   that table behind: the new `SKILL.md` has no place for it.
 6. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
    `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. When the new
    template renames or adds a block, fill it from the old skill's matching content.

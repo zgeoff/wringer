@@ -23,7 +23,7 @@ The CLI parses the command line and prints each command's result: a JSON envelop
 
 ## End state
 
-- `features --markdown` returns in `data.markdown` the text of [Features](features.md), with one row
+- `features --markdown` returns the text of [Features](features.md) in `data.markdown`, with one row
   for each feature.
 - `orders count --help` prints the command's flags and exits 0.
 - `orders count --human` prints text, not JSON.

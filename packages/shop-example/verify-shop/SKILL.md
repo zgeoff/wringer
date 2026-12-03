@@ -5,7 +5,7 @@ description:
   that a feature works. Load it before you check a change to the shop example in the running app,
   run the journey of a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:f480f09b9930'
+  wringer-template: 'sha256:d1beab5ea9f4'
   wringer-command: bun verify:shop
 ---
 
@@ -74,8 +74,8 @@ there.
    - `done` fails with `check-failed` until a journey command succeeds after `doctor`, and while the
      feature's last `journey run` in this run failed.
 7. Repeat steps 4 to 6 for each feature with `changed: true`, and for each feature your task names,
-   in the order of [Features](references/features.md). When the [Targets](#targets) section says to
-   run a feature's journey last, run it after every other journey.
+   in the order that [Features](references/features.md) lists them. When the [Targets](#targets)
+   section says to run a feature's journey last, run it after every other journey.
 8. Run `bun verify:shop report --human` to read the report. Expect: each changed feature you did not
    skip in step 5 shows as verified, or as verified at an earlier state. Repeat steps 4 to 6 for
    each feature with no verdict.
