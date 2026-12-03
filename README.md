@@ -78,8 +78,8 @@ bun run check
 
 `bun run check` runs the audit, the static checks, the unit tests, the browser tests and the Docker
 tests. `bun run test` leaves out the `*.browser.test.ts` and `*.docker.test.ts` files.
-`bun run test:browser` runs the first in a real headless Chromium, and `bun run test:docker` runs
-the second against Postgres, sqlite3 and SSH containers.
+`bun run test:browser` runs the browser tests in a real headless Chromium, and `bun run test:docker`
+runs the Docker tests against Postgres, sqlite3 and SSH containers.
 
 On each pull request, CI runs the shared checks, which include the audit and the scan of the pull
 request's commits for secrets, then each script that [`.github/ci.yml`](.github/ci.yml) lists: the
