@@ -1,15 +1,27 @@
 import type { ScopedFeature } from '@wringer/core';
 
-// The feature table that the verify skill's SKILL.md holds. Each row links to the feature's file,
-// relative to the skill folder.
-export function renderFeatureTable(features: readonly ScopedFeature[]): string {
+// The file of the verify skill that lists its features, relative to the skill folder. The repo
+// writes it from `features --markdown`, and `lint` compares the two.
+export const featuresFile = 'references/features.md';
+
+// The text of the features file: a title, a line on when to read it, and a table with a row per
+// feature. Each row links to the feature's file, relative to the features file's own folder.
+export function renderFeaturesFile(features: readonly ScopedFeature[]): string {
   const rows = features.map((feature) => {
-    const file = buildFeatureFile(feature.name);
+    const file = buildFeatureFile(feature.name).slice('references/'.length);
 
     return `| ${escapeCell(feature.name)} | ${escapeCell(feature.summary)} | [${escapeCell(file)}](${escapeTarget(file)}) |`;
   });
 
-  return ['| Feature | Summary | File |', '| --- | --- | --- |', ...rows].join('\n');
+  return [
+    '# Features',
+    '',
+    "Read a feature's file before you run its journey.",
+    '',
+    '| Feature | Summary | File |',
+    '| --- | --- | --- |',
+    ...rows,
+  ].join('\n');
 }
 
 // The feature's file, relative to the skill folder.

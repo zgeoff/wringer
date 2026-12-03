@@ -5,7 +5,7 @@ The CLI parses the command line and prints each command's result: a JSON envelop
 
 ## Journey
 
-1. Print the feature table, and check that it lists this feature:
+1. Print the features file, and check that it lists this feature:
 
    ```bash
    bun verify use --feature cli
@@ -23,8 +23,8 @@ The CLI parses the command line and prints each command's result: a JSON envelop
 
 ## End state
 
-- `features --markdown` returns a `data.markdown` table with one row for each feature in the feature
-  table of [SKILL.md](../SKILL.md).
+- `features --markdown` returns in `data.markdown` the text of [Features](features.md), with one row
+  for each feature.
 - `orders count --help` prints the command's flags and exits 0.
 - `orders count --human` prints text, not JSON.
 - `orders count --brief` prints one line that starts `orders.count ok=true`.

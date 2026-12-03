@@ -1,4 +1,4 @@
-import { buildFeatureFile, isGlobMatch, renderFeatureTable } from '@wringer/core';
+import { buildFeatureFile, featuresFile, isGlobMatch, renderFeaturesFile } from '@wringer/core';
 import type { Wringer } from '@wringer/core';
 import { z } from 'zod';
 import { buildJourneyScript } from './journey/build-journey-script.ts';
@@ -11,16 +11,13 @@ import type { JourneyCommand, MarkdownFile } from './lint-command/collect-journe
 import { collectScriptFindings } from './lint-command/collect-script-findings.ts';
 import { collectUnclaimedFiles } from './lint-command/collect-unclaimed-files.ts';
 import { findJourneyPlaceholder } from './lint-command/find-journey-placeholder.ts';
-import {
-  parseFeatureTableSpan,
-  toComparableTable,
-} from './lint-command/parse-feature-table-span.ts';
 import { parseSkillMetadata } from './lint-command/parse-skill-metadata.ts';
 import type { SkillMetadata } from './lint-command/parse-skill-metadata.ts';
 import {
   resolveJourneyProblem,
   resolveScriptCallProblem,
 } from './lint-command/resolve-journey-problem.ts';
+import { toComparableMarkdown } from './lint-command/to-comparable-markdown.ts';
 
 export const lintFailureSchema = z.strictObject({
   // `where` names the feature, the glob group or the file that the check found at fault.
@@ -128,7 +125,7 @@ export async function resolveLintFailures(input: LintInput): Promise<LintResult>
       ...journeyFailures.filter((failure) => failure !== null),
       ...scriptChecks.flatMap((check) => check.failures),
       ...collectFeatureFileFailures(input, cliWords),
-      ...collectFeatureTableFailures(input, skill?.text ?? null, cliWords),
+      ...collectFeaturesFileFailures(input, skill !== undefined, cliWords),
       ...collectTemplateFailures(metadata, input.skillPath, input.templateHash),
     ],
   };
@@ -318,31 +315,36 @@ function collectFeatureFileFailures(
   return [...missing, ...orphaned, ...misshapen];
 }
 
-function collectFeatureTableFailures(
+// The skill's `references/features.md` must match what `features --markdown` prints for the
+// registry. A skill that is missing gets the template failure alone.
+function collectFeaturesFileFailures(
   input: LintInput,
-  skillText: string | null,
+  hasSkill: boolean,
   cliWords: readonly string[] | null,
 ): readonly LintFailure[] {
-  if (skillText === null) {
+  if (!hasSkill) {
     return [];
   }
 
-  const span = parseFeatureTableSpan(skillText);
-  const command = `${[...(cliWords ?? [])].join(' ')} features --markdown`.trim();
-  const hint = `Replace the span with the output of \`${command}\`.`;
+  const folder = input.skillPath.slice(0, input.skillPath.lastIndexOf('/') + 1);
+  const path = `${folder}${featuresFile}`;
+  const file = input.skillFiles.find((candidate) => candidate.path === path);
+  const command = `${[...(cliWords ?? [])].join(' ')} features --markdown --get markdown`.trim();
+  const hint = `Write it with \`${command} > ${path}\`.`;
 
-  if (!span.ok) {
+  if (file === undefined) {
     return [
       {
         check: 'feature-table',
-        where: `${input.skillPath}:${span.line}`,
-        problem: `${span.reason} ${hint}`,
+        where: path,
+        problem: `The skill folder has no \`${featuresFile}\`. ${hint}`,
       },
     ];
   }
 
   if (
-    toComparableTable(span.table) === toComparableTable(renderFeatureTable(input.wringer.features))
+    toComparableMarkdown(file.text) ===
+    toComparableMarkdown(renderFeaturesFile(input.wringer.features))
   ) {
     return [];
   }
@@ -350,8 +352,8 @@ function collectFeatureTableFailures(
   return [
     {
       check: 'feature-table',
-      where: `${input.skillPath}:${span.line}`,
-      problem: `The feature table differs from the registry's features. ${hint}`,
+      where: path,
+      problem: `The features file differs from the registry's features. ${hint}`,
     },
   ];
 }

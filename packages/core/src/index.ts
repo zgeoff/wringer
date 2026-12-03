@@ -113,7 +113,13 @@ export type {
 
 export { readStreamLines } from './host/read-stream-lines.ts';
 export { readText } from './file-system/read-text.ts';
-export { buildFeatureFile, renderFeatureTable } from './report/render-feature-table.ts';
+
+export {
+  buildFeatureFile,
+  featuresFile,
+  renderFeaturesFile,
+} from './report/render-features-file.ts';
+
 export { collectShownFiles } from './report-plan/collect-shown-files.ts';
 export { planReport } from './report-plan/plan-report.ts';
 export type { PlanOptions, PlanResult } from './report-plan/plan-report.ts';

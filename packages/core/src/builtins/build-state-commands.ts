@@ -4,7 +4,7 @@ import { unassignedFeature } from '../dispatch/open-drive.ts';
 import { findOwnValue } from '../find-own-value.ts';
 import { resolveFeatures } from '../import-walk/resolve-features.ts';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
-import { buildFeatureFile, renderFeatureTable } from '../report/render-feature-table.ts';
+import { buildFeatureFile, renderFeaturesFile } from '../report/render-features-file.ts';
 import { buildRunPaths } from '../state/build-state-paths.ts';
 import type { BuiltinCommandSpec, RegisteredCommand } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
@@ -185,7 +185,7 @@ export function buildStateCommands(): readonly RegisteredCommand[] {
         ignore: [...ctx.wringer.ignore],
       };
 
-      return args.markdown ? { ...data, markdown: renderFeatureTable(registered) } : data;
+      return args.markdown ? { ...data, markdown: renderFeaturesFile(registered) } : data;
     },
   };
 

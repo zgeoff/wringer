@@ -60,9 +60,9 @@ reads the skill folder, and starts no run. It fails in each of these cases:
   later commands, such as `done`, act on when they get no `--feature`;
 - a journey's script fails a check that [Journeys](./journeys.md#lint) lists.
 
-Keep the feature list in the skill's `SKILL.md` between two markers.
-`bun verify features --markdown` prints the list that belongs there, and `lint` fails when the
-skill's list differs from it.
+Keep the feature list in the skill's `references/features.md`, which the repo writes from
+`bun verify features --markdown`. `lint` fails when the file is missing or differs from that output.
+`SKILL.md` links the file, so its length stays the same however many features the repo has.
 
 The guide is the text that teaches a repo how to build its verify CLI and its verify skill, and it
 ships in `@wringer/gunshi`. `bun verify guide` prints it from the installed package, so the text an

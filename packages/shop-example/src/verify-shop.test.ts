@@ -37,7 +37,7 @@ test('it passes lint over the shop verify skill and its feature map', async () =
   });
 });
 
-test('#features --markdown lists the shop features, the ignore list and the feature table', async () => {
+test('#features --markdown lists the shop features, the ignore list and the features file', async () => {
   const ctx = setupTest();
 
   const result = await ctx.runVerify('features', '--markdown');
@@ -109,19 +109,23 @@ test('#features --markdown lists the shop features, the ignore list and the feat
         'packages/shop-example/{tsconfig.json,e2e/**,src/create-wringer-registry.ts,src/shop-clients/**,src/verify-wringer.ts}',
       ],
       markdown: [
+        '# Features',
+        '',
+        "Read a feature's file before you run its journey.",
+        '',
         '| Feature | Summary | File |',
         '| --- | --- | --- |',
-        '| place-order | Place an order from the shop page | [references/feature-place-order.md](references/feature-place-order.md) |',
-        '| order-failure | Show on the page that an order failed | [references/feature-order-failure.md](references/feature-order-failure.md) |',
-        '| list-orders | List the placed orders through the orders API | [references/feature-list-orders.md](references/feature-list-orders.md) |',
-        '| order-log | Log one line for each order placed | [references/feature-order-log.md](references/feature-order-log.md) |',
+        '| place-order | Place an order from the shop page | [feature-place-order.md](feature-place-order.md) |',
+        '| order-failure | Show on the page that an order failed | [feature-order-failure.md](feature-order-failure.md) |',
+        '| list-orders | List the placed orders through the orders API | [feature-list-orders.md](feature-list-orders.md) |',
+        '| order-log | Log one line for each order placed | [feature-order-log.md](feature-order-log.md) |',
       ].join('\n'),
     },
     stderr: '',
   });
 });
 
-test('#features omits the feature table without --markdown', async () => {
+test('#features omits the features file without --markdown', async () => {
   const ctx = setupTest();
 
   const result = await ctx.runVerify('features');
