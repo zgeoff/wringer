@@ -7,7 +7,7 @@ export function toComparableMarkdown(text: string): string {
   return lines
     .map((line, index) => {
       if (!isTableRow(line)) {
-        return line.trimEnd().replaceAll(/(?<=\S)[ \t]+/gu, ' ');
+        return collapseSpaces(line.trimEnd());
       }
 
       const isDelimiter = isTableRow(lines[index - 1]) && !isTableRow(lines[index - 2]);
@@ -27,8 +27,16 @@ function isTableRow(line: string | undefined): boolean {
   return /^ {0,3}\|/u.test(line ?? '');
 }
 
+// A formatter collapses a run of spaces in text, and keeps it inside a code span and in an indent.
+function collapseSpaces(text: string): string {
+  return text
+    .split(/(?<code>`[^`]*`)/u)
+    .map((part, index) => (index % 2 === 1 ? part : part.replaceAll(/(?<=\S)[ \t]+/gu, ' ')))
+    .join('');
+}
+
 function toComparableCell(cell: string, isDelimiter: boolean): string {
-  const trimmed = cell.trim().replaceAll(/[ \t]+/gu, ' ');
+  const trimmed = collapseSpaces(cell.trim());
 
   return isDelimiter ? trimmed.replace(/^:?-+:?$/u, '---') : trimmed;
 }

@@ -42,3 +42,9 @@ test('it keeps the indent of a line indented into a code block', () => {
     toComparableMarkdown('    | A |\n    | --- |'),
   );
 });
+
+test('it keeps a run of spaces inside a code span', () => {
+  expect(toComparableMarkdown('| A |\n| --- |\n| `brew  tea` |')).not.toStrictEqual(
+    toComparableMarkdown('| A |\n| --- |\n| `brew tea` |'),
+  );
+});
