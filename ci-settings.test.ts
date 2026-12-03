@@ -75,10 +75,17 @@ test('it runs each release job on a push only', async () => {
     [...ctx.releaseJobNames].toSorted(),
   );
 
-  // The push check must be one of the terms that all hold, and no `||` may add another way in.
+  // The push check must be one of the terms that all hold, and nothing else may name the event:
+  // no `||`, and no other comparison, group or `contains` call that admits a scheduled run.
+  const pushTerm = "github.event_name == 'push'";
+
   expect(
     ctx.releaseJobs.filter(
-      (job) => !job.terms.includes("github.event_name == 'push'") || job.condition.includes('||'),
+      (job) =>
+        !job.terms.includes(pushTerm) ||
+        job.condition.includes('||') ||
+        job.terms.some((term) => term !== pushTerm && term.includes('event_name')) ||
+        job.condition.split('event_name').length !== 2,
     ),
   ).toStrictEqual([]);
 });
