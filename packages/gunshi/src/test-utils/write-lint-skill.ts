@@ -3,7 +3,7 @@ import type { Wringer } from '@wringer/core';
 import { buildLintFixture } from './build-lint-fixture.ts';
 
 // Writes a verify skill into `docs/verify/` of a test repo: the SKILL.md text the test gives, the
-// wringer's feature table, and a valid file for each feature.
+// wringer's features file, and a valid file for each feature.
 export async function writeLintSkill(
   root: string,
   wringer: Wringer,

@@ -178,7 +178,7 @@ test('#features lists each feature with its paths and file, the shared globs and
   });
 });
 
-test('#features --markdown adds the feature table, one row per feature in registry order', async () => {
+test('#features --markdown adds the features file, one row per feature in registry order', async () => {
   const ctx = await setupTest();
   const result = await ctx.run('local', ['features'], { markdown: true });
 
@@ -206,10 +206,16 @@ test('#features --markdown adds the feature table, one row per feature in regist
     shared: ['package.json'],
     ignore: ['**/*.md'],
     markdown: [
+      '# Features',
+      '',
+      "Read a feature's file before you run its journey.",
+      '',
+      'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
+      '',
       '| Feature | Summary | File |',
       '| --- | --- | --- |',
-      '| checkout | Pay for the cart | [references/feature-checkout.md](references/feature-checkout.md) |',
-      '| search | Find a product | [references/feature-search.md](references/feature-search.md) |',
+      '| checkout | Pay for the cart | [feature-checkout.md](feature-checkout.md) |',
+      '| search | Find a product | [feature-search.md](feature-search.md) |',
     ].join('\n'),
   });
 });

@@ -1,4 +1,4 @@
-import { buildFeatureFile, renderFeatureTable } from '@wringer/core';
+import { buildFeatureFile, featuresFile, renderFeaturesFile } from '@wringer/core';
 import type { Wringer } from '@wringer/core';
 import type { MarkdownFile } from '../lint-command/collect-journey-commands.ts';
 
@@ -9,8 +9,8 @@ export interface LintFixture {
 }
 
 // The inputs of `resolveLintFailures` for a skill in `skill/` that is valid but for the SKILL.md
-// text the test gives: SKILL.md followed by the wringer's feature table, a valid file for each
-// feature, and the extra files, with every listed file under `src/` or the skill folder.
+// text the test gives: that SKILL.md, the wringer's features file, a valid file for each feature,
+// and the extra files, with every listed file under `src/` or the skill folder.
 export function buildLintFixture(
   wringer: Wringer,
   skillText: string,
@@ -18,10 +18,8 @@ export function buildLintFixture(
   folder = 'skill',
 ): LintFixture {
   const skillFiles: readonly MarkdownFile[] = [
-    {
-      path: `${folder}/SKILL.md`,
-      text: `${skillText}\n<!-- wringer:features -->\n${renderFeatureTable(wringer.features)}\n<!-- /wringer:features -->\n`,
-    },
+    { path: `${folder}/SKILL.md`, text: skillText },
+    { path: `${folder}/${featuresFile}`, text: `${renderFeaturesFile(wringer.features)}\n` },
     ...wringer.features.map((feature) => ({
       path: `${folder}/${buildFeatureFile(feature.name)}`,
       text: [

@@ -727,7 +727,7 @@ test('it passes a journey whose quoted variables fill a number flag, a positiona
   });
 });
 
-test('it fails a feature table that an edit changed, and a missing span', async () => {
+test('it fails a features file that an edit changed, and a missing one', async () => {
   const currentSkill =
     '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
 
@@ -738,7 +738,7 @@ test('it fails a feature table that an edit changed, and a missing span', async 
     wringer,
     ...fixture,
     skillFiles: fixture.skillFiles.map((file) =>
-      file.path === 'skill/SKILL.md'
+      file.path === 'skill/references/features.md'
         ? { path: file.path, text: file.text.replace('Greet a visitor', 'Greet someone') }
         : file,
     ),
@@ -749,31 +749,55 @@ test('it fails a feature table that an edit changed, and a missing span', async 
   const missing = await resolveLintFailures({
     wringer,
     ...fixture,
-    skillFiles: fixture.skillFiles.map((file) =>
-      file.path === 'skill/SKILL.md' ? { path: file.path, text: currentSkill } : file,
-    ),
+    skillFiles: fixture.skillFiles.filter((file) => file.path !== 'skill/references/features.md'),
     registryFile: null,
     templateHash: 'sha256:0a1b2c3d4e5f',
   });
+
+  const hint =
+    'Write it with `bun verify features --markdown --get markdown > skill/references/features.md`.';
 
   expect([edited.failures, missing.failures]).toStrictEqual([
     [
       {
         check: 'feature-table',
-        where: 'skill/SKILL.md:7',
-        problem: expect.stringContaining(
-          'Replace the span with the output of `bun verify features --markdown`.',
-        ),
+        where: 'skill/references/features.md',
+        problem: `The features file differs from the registry's features. ${hint}`,
       },
     ],
     [
       {
         check: 'feature-table',
-        where: 'skill/SKILL.md:1',
-        problem: expect.stringContaining('no `<!-- wringer:features -->` marker'),
+        where: 'skill/references/features.md',
+        problem: `The skill folder has no \`references/features.md\`. ${hint}`,
       },
     ],
   ]);
+});
+
+test('it passes a features file that a formatter padded', async () => {
+  const currentSkill =
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+  const wringer = createDemoWringer({ ignore: ['skill/**'] });
+  const fixture = buildLintFixture(wringer, currentSkill);
+
+  const result = await resolveLintFailures({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path === 'skill/references/features.md'
+        ? {
+            path: file.path,
+            text: file.text.replaceAll(' | ', '   |   ').replaceAll('---', '-----'),
+          }
+        : file,
+    ),
+    registryFile: null,
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result.failures).toStrictEqual([]);
 });
 
 test.each([
@@ -823,19 +847,15 @@ test('it fails a file that no feature, shared or ignore glob matches', async () 
   ]);
 });
 
-// The state a repo reaches after step 4 of "Upgrade the template" in guide/maintain.md: the
-// template's SKILL.md with the repo's feature table and feature files.
+// The state a repo reaches after step 7 of "Upgrade the template" in guide/maintain.md: the
+// template's SKILL.md with the repo's features file and feature files.
 test('it passes an upgraded skill whose template example feature file is deleted', async () => {
   const templateSkill = await Bun.file(
     join(import.meta.dir, '..', 'guide', 'template', 'verify', 'SKILL.md'),
   ).text();
 
   const wringer = createDemoWringer();
-
-  const fixture = buildLintFixture(
-    wringer,
-    templateSkill.slice(0, templateSkill.indexOf('<!-- wringer:features -->')),
-  );
+  const fixture = buildLintFixture(wringer, templateSkill);
 
   const result = await resolveLintFailures({
     wringer,
@@ -858,11 +878,9 @@ test('it fails an upgraded skill that keeps the template example feature file', 
 
   const wringer = createDemoWringer();
 
-  const fixture = buildLintFixture(
-    wringer,
-    templateSkill.slice(0, templateSkill.indexOf('<!-- wringer:features -->')),
-    [{ path: 'skill/references/feature-add-item.md', text: exampleFeature }],
-  );
+  const fixture = buildLintFixture(wringer, templateSkill, [
+    { path: 'skill/references/feature-add-item.md', text: exampleFeature },
+  ]);
 
   const result = await resolveLintFailures({
     wringer,
@@ -879,5 +897,60 @@ test('it fails an upgraded skill that keeps the template example feature file', 
       problem:
         'The registry has no feature named add-item. Remove the file, or register the feature.',
     },
+  ]);
+});
+
+test('it fails an upgraded skill that keeps the template example features file', async () => {
+  const templateFolder = join(import.meta.dir, '..', 'guide', 'template', 'verify');
+
+  const [templateSkill, exampleFeatures] = await Promise.all([
+    Bun.file(join(templateFolder, 'SKILL.md')).text(),
+    Bun.file(join(templateFolder, 'references', 'features.md')).text(),
+  ]);
+
+  const wringer = createDemoWringer();
+  const fixture = buildLintFixture(wringer, templateSkill);
+
+  const result = await resolveLintFailures({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path === 'skill/references/features.md'
+        ? { path: file.path, text: exampleFeatures }
+        : file,
+    ),
+    files: ['src/greet.ts'],
+    registryFile: null,
+    templateHash: await readTemplateHash(),
+  });
+
+  expect(result.failures).toStrictEqual([
+    {
+      check: 'feature-table',
+      where: 'skill/references/features.md',
+      problem: expect.stringContaining("The features file differs from the registry's features."),
+    },
+  ]);
+});
+
+test('it quotes a skill folder with a space in the command that writes the features file', async () => {
+  const currentSkill =
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+  const wringer = createDemoWringer({ ignore: ['my skill/**'] });
+  const fixture = buildLintFixture(wringer, currentSkill, [], 'my skill');
+
+  const result = await resolveLintFailures({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.filter((file) => !file.path.endsWith('references/features.md')),
+    registryFile: null,
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result.failures.map((failure) => failure.problem)).toStrictEqual([
+    expect.stringContaining(
+      "`bun verify features --markdown --get markdown > 'my skill/references/features.md'`",
+    ),
   ]);
 });

@@ -66,7 +66,7 @@ on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
   matches;
 - a missing or orphaned `references/feature-<name>.md`, or a feature file without `## Journey` and
   `## End state` or whose first `bash` line is not `<cli> use --feature <name>`;
-- a `SKILL.md` feature table, between the `wringer:features` markers, that differs from
+- a missing `references/features.md` in the skill folder, or one that differs from
   `features --markdown`;
 - a registry file that no `.shared()` glob and no feature's files cover;
 - a CLI call in a code block, which starts with the `metadata.wringer-command` words, that fails to

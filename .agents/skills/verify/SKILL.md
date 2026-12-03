@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, run a feature journey, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:75f69700f77f'
+  wringer-template: 'sha256:d1beab5ea9f4'
   wringer-command: bun verify
 ---
 
@@ -28,23 +28,8 @@ When a blocker stops you before `publish`, hand back the blocker.
 
 ## References
 
-Read a feature's file before you run its journey.
-
-<!-- wringer:features -->
-
-| Feature         | Summary                                                              | File                                                                           |
-| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| browser-driver  | Drive the shop page in a real browser                                | [references/feature-browser-driver.md](references/feature-browser-driver.md)   |
-| http-driver     | Send HTTP requests to the app and read the answers                   | [references/feature-http-driver.md](references/feature-http-driver.md)         |
-| db-driver       | Query the app database and read the rows                             | [references/feature-db-driver.md](references/feature-db-driver.md)             |
-| stream-driver   | Read the app's log lines                                             | [references/feature-stream-driver.md](references/feature-stream-driver.md)     |
-| terminal-driver | Drive the shop's terminal screen in a pseudo-terminal                | [references/feature-terminal-driver.md](references/feature-terminal-driver.md) |
-| mcp-driver      | Call the shop's MCP tools to list and place orders                   | [references/feature-mcp-driver.md](references/feature-mcp-driver.md)           |
-| core            | Run the app, keep each run and its evidence, and report each verdict | [references/feature-core.md](references/feature-core.md)                       |
-| cli             | Parse the command line and print each envelope                       | [references/feature-cli.md](references/feature-cli.md)                         |
-| guide           | Print the guide for adding a verify CLI, or one of its topics        | [references/feature-guide.md](references/feature-guide.md)                     |
-
-<!-- /wringer:features -->
+- [Features](references/features.md): to find a feature's file. Read that file before you run its
+  journey.
 
 ## Check a change
 
@@ -158,7 +143,8 @@ When you edit this skill or a feature file, follow the skill steps in
   and `## End state`. Write the journey as numbered steps that check each value with a check flag,
   such as `--expect-data`, or with a bash test on a `--get` value, and add a `judge` line after each
   screenshot to look at. [Check flags](../../../docs/reference/check-flags.md) lists the flags.
-- Replace the table between the `wringer:features` markers with `bun verify features --markdown`.
+- After you change the registry, write `references/features.md` with
+  `bun verify features --markdown --get markdown > .agents/skills/verify/references/features.md`.
 - Make each changed file match a feature's `paths`, a `.shared` glob or an `.ignore` glob.
 - Then run `bun verify lint`, and fix each failure. When it fails with check `template`, run
   `bun verify guide maintain`.

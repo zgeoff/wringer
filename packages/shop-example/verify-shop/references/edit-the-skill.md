@@ -20,9 +20,11 @@
 - Edit only these parts of `SKILL.md`. An upgrade of the template replaces every line of `SKILL.md`
   outside them.
   - the frontmatter's `name` and `description`, and the `#` title;
-  - the lines between `<!-- repo: <block> -->` and the next `<!-- /repo -->`;
-  - the table between the `wringer:features` markers: replace it with the output of
-    `bun verify:shop features --markdown`, after you change the registry.
+  - the lines between `<!-- repo: <block> -->` and the next `<!-- /repo -->`.
+- After you change the registry, write `references/features.md` with
+  `bun verify:shop features --markdown --get markdown > <skill folder>/references/features.md`. The
+  file is the repo's own, and an upgrade keeps it. When `bun verify:shop lint` fails with check
+  `feature-table`, run the command again.
 - Leave `references/exit-codes.md` and this file unchanged. The template ships them, and an upgrade
   replaces them.
 - Leave `metadata.wringer-template` in the `SKILL.md` frontmatter as it is. `bun verify:shop lint`

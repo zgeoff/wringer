@@ -5,7 +5,7 @@ description:
   feature works. Load it before you check a change in the running app, run the journey of a feature,
   or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:75f69700f77f'
+  wringer-template: 'sha256:d1beab5ea9f4'
   wringer-command: bun verify
 ---
 
@@ -33,16 +33,8 @@ report from the PR description, and fails a PR that changes a feature with no ve
 - [Exit codes](references/exit-codes.md): when a command fails, what to do for its exit code and
   `error.code`.
 - [Edit the skill](references/edit-the-skill.md): before you edit this skill or a feature file.
-
-Read a feature's file before you run its journey.
-
-<!-- wringer:features -->
-
-| Feature  | Summary                          | File                                                             |
-| -------- | -------------------------------- | ---------------------------------------------------------------- |
-| add-item | Add an item from the pantry page | [references/feature-add-item.md](references/feature-add-item.md) |
-
-<!-- /wringer:features -->
+- [Features](references/features.md): to find a feature's file. Read that file before you run its
+  journey.
 
 ## Check a change
 
@@ -55,10 +47,10 @@ Read a feature's file before you run its journey.
    in `data.endpoints`.
 3. Run `bun verify doctor`. Expect: `data.passed: true`. When a check fails, fix its cause, and run
    `doctor` again.
-4. Run `bun verify journey run <feature>` for a feature in [References](#references). It runs the
-   `bash` blocks of the feature's `## Journey` as one bash script, and stops at the first command
-   that fails. Expect: `ok: true`. On an `error.code` other than `check-failed`, do what its row in
-   [Exit codes](references/exit-codes.md) says.
+4. Run `bun verify journey run <feature>` for a feature in [Features](references/features.md). It
+   runs the `bash` blocks of the feature's `## Journey` as one bash script, and stops at the first
+   command that fails. Expect: `ok: true`. On an `error.code` other than `check-failed`, do what its
+   row in [Exit codes](references/exit-codes.md) says.
 5. Judge the result's `data` in one turn, then act on it:
    - Open the `evidence` of each `data.judge` item, and decide whether its `text` holds. Compare
      `data.final` and the app with `data.endState`.
@@ -81,8 +73,8 @@ Read a feature's file before you run its journey.
    - `done` fails with `check-failed` until a journey command succeeds after `doctor`, and when the
      feature's last `journey run` in this run failed.
 7. Repeat steps 4 to 6 for each feature with `changed: true`, and for each feature your task names,
-   in the order of the table in [References](#references). When the [Targets](#targets) section says
-   to run a feature's journey last, run it after every other journey.
+   in the order that [Features](references/features.md) lists them. When the [Targets](#targets)
+   section says to run a feature's journey last, run it after every other journey.
 8. Run `bun verify report --human` to read the report. Expect: each changed feature you did not skip
    in step 5 shows as verified, or as verified at an earlier state. Repeat steps 4 to 6 for each
    feature with no verdict.
