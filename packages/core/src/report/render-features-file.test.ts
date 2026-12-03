@@ -70,3 +70,13 @@ test('it escapes a pipe in a feature name in the name cell, the link text and th
     '<td>brew|steep</td><td>Brew</td><td><a href="feature-brew%7Csteep.md">feature-brew|steep.md</a></td>',
   );
 });
+
+test('it escapes a # in a feature name in the link target, so the link keeps the whole file name', () => {
+  const text = renderFeaturesFile([{ name: 'brew#tea', summary: 'Brew', paths: ['src/**'] }]);
+
+  expect(text.split('\n').at(-1)).toBe(
+    '| brew#tea | Brew | [feature-brew#tea.md](feature-brew%23tea.md) |',
+  );
+
+  expect(Bun.markdown.html(text)).toContain('<a href="feature-brew%23tea.md">');
+});

@@ -847,7 +847,7 @@ test('it fails a file that no feature, shared or ignore glob matches', async () 
   ]);
 });
 
-// The state a repo reaches after step 5 of "Upgrade the template" in guide/maintain.md: the
+// The state a repo reaches after step 7 of "Upgrade the template" in guide/maintain.md: the
 // template's SKILL.md with the repo's features file and feature files.
 test('it passes an upgraded skill whose template example feature file is deleted', async () => {
   const templateSkill = await Bun.file(
@@ -930,5 +930,27 @@ test('it fails an upgraded skill that keeps the template example features file',
       where: 'skill/references/features.md',
       problem: expect.stringContaining("The features file differs from the registry's features."),
     },
+  ]);
+});
+
+test('it quotes a skill folder with a space in the command that writes the features file', async () => {
+  const currentSkill =
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+  const wringer = createDemoWringer({ ignore: ['my skill/**'] });
+  const fixture = buildLintFixture(wringer, currentSkill, [], 'my skill');
+
+  const result = await resolveLintFailures({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.filter((file) => !file.path.endsWith('references/features.md')),
+    registryFile: null,
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result.failures.map((failure) => failure.problem)).toStrictEqual([
+    expect.stringContaining(
+      "`bun verify features --markdown --get markdown > 'my skill/references/features.md'`",
+    ),
   ]);
 });

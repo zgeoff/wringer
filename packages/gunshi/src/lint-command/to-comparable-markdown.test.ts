@@ -22,6 +22,11 @@ test.each([
     '\r\n# Features  \r\n\r\nRead it.\r\n\r\n| A |\r\n| :-- |\r\n| a |\r\n\r\n',
     '# Features\n\nRead it.\n\n|A|\n|---|\n|a|',
   ],
+  [
+    'a run of spaces inside a cell and inside a line of text',
+    '# Features\n\nRead  it.\n\n| A |\n| --- |\n| Brew  and pour |',
+    '# Features\n\nRead it.\n\n|A|\n|---|\n|Brew and pour|',
+  ],
 ])('it compacts %s', (_case, text, expected) => {
   expect(toComparableMarkdown(text)).toStrictEqual(expected);
 });
@@ -29,5 +34,11 @@ test.each([
 test('it keeps a change to the text outside the table', () => {
   expect(toComparableMarkdown('# Features\n\n| A |\n| --- |')).not.toStrictEqual(
     toComparableMarkdown('# Feature list\n\n| A |\n| --- |'),
+  );
+});
+
+test('it keeps the indent of a line indented into a code block', () => {
+  expect(toComparableMarkdown('| A |\n| --- |')).not.toStrictEqual(
+    toComparableMarkdown('    | A |\n    | --- |'),
   );
 });

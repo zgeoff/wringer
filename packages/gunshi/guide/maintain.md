@@ -74,15 +74,16 @@ installed template.
    as each `feature-*.md` file and `features.md`. Keep the template's copy of each file that both
    folders hold. When the old file is the repo's own, not a copy of an older template's file, give
    it a new name, copy it, and fix each link to it.
-5. Write the repo's features file, `references/features.md`, from the registry:
+5. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
+   `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. When the new
+   template renames or adds a block, fill it from the old skill's matching content.
+6. In the lockfile's git history, find the `@wringer/gunshi` version from before the bump. Read the
+   release notes of each later version on <https://github.com/zgeoff/wringer/releases>. Apply what
+   they ask of the `<!-- repo -->` blocks, `verify.ts` and the registry.
+7. Write the repo's features file, `references/features.md`, from the registry, after the registry
+   edits of step 6:
    `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. A skill
    from an older template keeps this table in `SKILL.md`, between `wringer:features` markers. Leave
    that table behind: the new `SKILL.md` has no place for it.
-6. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
-   `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. When the new
-   template renames or adds a block, fill it from the old skill's matching content.
-7. In the lockfile's git history, find the `@wringer/gunshi` version from before the bump. Read the
-   release notes of each later version on <https://github.com/zgeoff/wringer/releases>. Apply what
-   they ask of the `<!-- repo -->` blocks, `verify.ts` and the registry.
 8. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill and its line in
    `.git/info/exclude`.

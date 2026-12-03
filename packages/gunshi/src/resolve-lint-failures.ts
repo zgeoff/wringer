@@ -330,7 +330,7 @@ function collectFeaturesFileFailures(
   const path = `${folder}${featuresFile}`;
   const file = input.skillFiles.find((candidate) => candidate.path === path);
   const command = `${[...(cliWords ?? [])].join(' ')} features --markdown --get markdown`.trim();
-  const hint = `Write it with \`${command} > ${path}\`.`;
+  const hint = `Write it with \`${command} > ${quoteShellWord(path)}\`.`;
 
   if (file === undefined) {
     return [
@@ -356,6 +356,11 @@ function collectFeaturesFileFailures(
       problem: `The features file differs from the registry's features. ${hint}`,
     },
   ];
+}
+
+// The path as one shell word: as it is when it holds only safe characters, or in single quotes.
+function quoteShellWord(path: string): string {
+  return /^[\w./@+-]+$/u.test(path) ? path : `'${path.replaceAll("'", String.raw`'\''`)}'`;
 }
 
 function collectTemplateFailures(

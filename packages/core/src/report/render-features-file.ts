@@ -39,9 +39,11 @@ function escapeCell(text: string): string {
     .replaceAll(/\s*\n\s*/gu, ' ');
 }
 
-// A link target ends at a space or an unescaped parenthesis, so each of those is escaped too.
+// A link target ends at a space or an unescaped parenthesis, and a `#` starts its fragment, so each
+// of those is escaped too.
 function escapeTarget(text: string): string {
   return escapeCell(text)
     .replaceAll(/[()<>]/gu, String.raw`\$&`)
-    .replaceAll(' ', '%20');
+    .replaceAll(' ', '%20')
+    .replaceAll('#', '%23');
 }
