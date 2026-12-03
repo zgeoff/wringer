@@ -1,0 +1,13 @@
+# The repo's CI settings: the package scripts every PR and every main run must pass, and when each
+# slow test in main.yml runs.
+scripts:
+  - deadcode
+  - format:check
+  - lint:full
+  - typecheck
+  - test
+slow-tests:
+  test-browser: always
+  test-docker: always
+  # builds what ships, so it never skips
+  pack: always
