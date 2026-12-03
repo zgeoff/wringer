@@ -2,14 +2,13 @@
 
 ## [0.1.11](https://github.com/zgeoff/wringer/compare/@wringer/mcp@0.1.10...@wringer/mcp@0.1.11) (2026-12-03)
 
-
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.5.0
-  * peerDependencies
-    * @wringer/core bumped to 0.5.0
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.5.0
+  - peerDependencies
+    - @wringer/core bumped to 0.5.0
 
 ## [0.1.10](https://github.com/zgeoff/wringer/compare/@wringer/mcp@0.1.9...@wringer/mcp@0.1.10) (2026-12-02)
 
