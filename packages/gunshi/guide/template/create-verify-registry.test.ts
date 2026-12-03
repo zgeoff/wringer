@@ -7,10 +7,12 @@ import { createVerifyRegistry } from './create-verify-registry.ts';
 test('it pairs with a verify skill whose journeys parse and whose template hash is current', async () => {
   const skillPath = '.claude/skills/verify/SKILL.md';
   const featurePath = '.claude/skills/verify/references/feature-add-item.md';
+  const featuresPath = '.claude/skills/verify/references/features.md';
 
-  const [skill, feature] = await Promise.all([
+  const [skill, feature, features] = await Promise.all([
     Bun.file(join(import.meta.dir, 'verify', 'SKILL.md')).text(),
     Bun.file(join(import.meta.dir, 'verify', 'references', 'feature-add-item.md')).text(),
+    Bun.file(join(import.meta.dir, 'verify', 'references', 'features.md')).text(),
   ]);
 
   const registry = createVerifyRegistry();
@@ -31,12 +33,14 @@ test('it pairs with a verify skill whose journeys parse and whose template hash 
       '.github/workflows/ci.yml',
       skillPath,
       featurePath,
+      featuresPath,
     ],
     skillPath,
     registryFile: 'scripts/verify/create-verify-registry.ts',
     skillFiles: [
       { path: skillPath, text: skill },
       { path: featurePath, text: feature },
+      { path: featuresPath, text: features },
     ],
     templateHash: await readTemplateHash(),
   });

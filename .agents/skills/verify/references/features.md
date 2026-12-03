@@ -2,6 +2,8 @@
 
 Read a feature's file before you run its journey.
 
+Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.
+
 | Feature         | Summary                                                              | File                                                     |
 | --------------- | -------------------------------------------------------------------- | -------------------------------------------------------- |
 | browser-driver  | Drive the shop page in a real browser                                | [feature-browser-driver.md](feature-browser-driver.md)   |

@@ -2,6 +2,8 @@
 
 Read a feature's file before you run its journey.
 
+Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.
+
 | Feature       | Summary                                       | File                                                 |
 | ------------- | --------------------------------------------- | ---------------------------------------------------- |
 | place-order   | Place an order from the shop page             | [feature-place-order.md](feature-place-order.md)     |

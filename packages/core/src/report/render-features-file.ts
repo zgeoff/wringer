@@ -4,8 +4,8 @@ import type { ScopedFeature } from '@wringer/core';
 // writes it from `features --markdown`, and `lint` compares the two.
 export const featuresFile = 'references/features.md';
 
-// The text of the features file: a title, a line on when to read it, and a table with a row per
-// feature. Each row links to the feature's file, relative to the features file's own folder.
+// The text of the features file: a title, a line on when to read it, a line on how to write it, and
+// a table with a row per feature. Each row links to the feature's file, relative to the features file's own folder.
 export function renderFeaturesFile(features: readonly ScopedFeature[]): string {
   const rows = features.map((feature) => {
     const file = buildFeatureFile(feature.name).slice('references/'.length);
@@ -17,6 +17,8 @@ export function renderFeaturesFile(features: readonly ScopedFeature[]): string {
     '# Features',
     '',
     "Read a feature's file before you run its journey.",
+    '',
+    'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
     '',
     '| Feature | Summary | File |',
     '| --- | --- | --- |',

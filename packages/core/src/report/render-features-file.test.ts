@@ -13,6 +13,8 @@ test('it renders a title and one row per feature, in the order given, with a lin
       '',
       "Read a feature's file before you run its journey.",
       '',
+      'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
+      '',
       '| Feature | Summary | File |',
       '| --- | --- | --- |',
       '| brew | Brew a pot | [feature-brew.md](feature-brew.md) |',

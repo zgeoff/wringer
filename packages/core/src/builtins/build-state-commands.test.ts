@@ -210,6 +210,8 @@ test('#features --markdown adds the features file, one row per feature in regist
       '',
       "Read a feature's file before you run its journey.",
       '',
+      'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
+      '',
       '| Feature | Summary | File |',
       '| --- | --- | --- |',
       '| checkout | Pay for the cart | [feature-checkout.md](feature-checkout.md) |',
