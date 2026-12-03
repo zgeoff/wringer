@@ -115,9 +115,9 @@ command counts for the feature when all of these hold:
 `journey run` and `judge` never count. `done` also refuses while the feature's last `journey run` on
 the run failed, as [Journeys](./journeys.md#done) says.
 
-When a feature's journey never touches the app, list the commands that check it in `commands`.
-wringer's own `guide` feature, which checks the guide text the CLI prints, is one. A command that
-another feature's `commands` list names never counts for this feature.
+When a feature's journey never touches the app, list the commands that check the feature in its
+`commands`. wringer's own `guide` feature, which checks the guide text the CLI prints, is such a
+feature. A command that another feature's `commands` list names never counts for this feature.
 
 A launch target is one that `up` starts, such as the app on the agent's machine. When the run
 starts, it records each feature's fingerprint. When a feature's fingerprint changes during the run,
