@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.1.9](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.8...@wringer/terminal@0.1.9) (2026-12-02)
+
+### Features
+
+- add check flags and judge for journey scripts
+  ([#320](https://github.com/zgeoff/wringer/issues/320))
+  ([6d3df84](https://github.com/zgeoff/wringer/commit/6d3df84522de0258562ee492c53a8cad6d7c3a27))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.5
+  - peerDependencies
+    - @wringer/core bumped to 0.4.5
+
+## [0.1.8](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.7...@wringer/terminal@0.1.8) (2026-12-02)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.4
+  - peerDependencies
+    - @wringer/core bumped to 0.4.4
+
+## [0.1.7](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.6...@wringer/terminal@0.1.7) (2026-12-01)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.3
+  - peerDependencies
+    - @wringer/core bumped to 0.4.3
+
+## [0.1.6](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.5...@wringer/terminal@0.1.6) (2026-11-28)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.2
+  - peerDependencies
+    - @wringer/core bumped to 0.4.2
+
 ## [0.1.5](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.4...@wringer/terminal@0.1.5) (2026-11-21)
 
 ### Dependencies

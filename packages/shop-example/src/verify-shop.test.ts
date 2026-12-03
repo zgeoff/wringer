@@ -32,7 +32,7 @@ test('it passes lint over the shop verify skill and its feature map', async () =
 
   expect(result).toStrictEqual({
     exitCode: 0,
-    data: { skill: 'packages/shop-example/verify-shop/SKILL.md', commands: 17, failures: [] },
+    data: { skill: 'packages/shop-example/verify-shop/SKILL.md', commands: 21, failures: [] },
     stderr: '',
   });
 });
@@ -49,31 +49,43 @@ test('#features --markdown lists the shop features, the ignore list and the feat
         {
           name: 'place-order',
           summary: 'Place an order from the shop page',
+          entries: [],
+          extra: [],
           paths: [
             'packages/shop-example/src/shop-page.html',
             'packages/shop-example/src/shop-page.ts',
           ],
+          reached: 0,
           file: 'references/feature-place-order.md',
         },
         {
           name: 'order-failure',
           summary: 'Show on the page that an order failed',
+          entries: [],
+          extra: [],
           paths: ['packages/shop-example/src/shop-page.ts'],
+          reached: 0,
           file: 'references/feature-order-failure.md',
         },
         {
           name: 'list-orders',
           summary: 'List the placed orders through the orders API',
+          entries: [],
+          extra: [],
           paths: [
             'packages/shop-example/src/shop-app.ts',
             'packages/shop-example/src/shop-contract.ts',
           ],
+          reached: 0,
           file: 'references/feature-list-orders.md',
         },
         {
           name: 'order-log',
           summary: 'Log one line for each order placed',
+          entries: [],
+          extra: [],
           paths: ['packages/shop-example/src/shop-app.ts'],
+          reached: 0,
           file: 'references/feature-order-log.md',
         },
       ],

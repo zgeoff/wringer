@@ -1,5 +1,97 @@
 # Changelog
 
+## [0.4.3](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.2...@wringer/gunshi@0.4.3) (2026-12-02)
+
+### Features
+
+- add check flags and judge for journey scripts
+  ([#320](https://github.com/zgeoff/wringer/issues/320))
+  ([6d3df84](https://github.com/zgeoff/wringer/commit/6d3df84522de0258562ee492c53a8cad6d7c3a27))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.5
+    - @wringer/http bumped to 0.1.13
+  - peerDependencies
+    - @wringer/core bumped to 0.4.5
+
+## [0.4.2](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.1...@wringer/gunshi@0.4.2) (2026-12-02)
+
+### Bug Fixes
+
+- **gate:** pass a stale verdict and show it in the report
+  ([#322](https://github.com/zgeoff/wringer/issues/322))
+  ([477bb92](https://github.com/zgeoff/wringer/commit/477bb9252b3e3087a9e184955696d9397b3d7396))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.4
+    - @wringer/http bumped to 0.1.12
+  - peerDependencies
+    - @wringer/core bumped to 0.4.4
+
+## [0.4.1](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.0...@wringer/gunshi@0.4.1) (2026-12-01)
+
+### Features
+
+- **browser:** install a missing browser build when up starts a run
+  ([#313](https://github.com/zgeoff/wringer/issues/313))
+  ([470fd87](https://github.com/zgeoff/wringer/commit/470fd87be70d5400cc574f4f6bd8e21c5b213e7b))
+- **core:** let a launch target set how long up waits for it
+  ([#312](https://github.com/zgeoff/wringer/issues/312))
+  ([cf288ac](https://github.com/zgeoff/wringer/commit/cf288acc81e953663ef4707dbb36049ab8e69066))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.3
+    - @wringer/http bumped to 0.1.11
+  - peerDependencies
+    - @wringer/core bumped to 0.4.3
+
+## [0.4.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.3.12...@wringer/gunshi@0.4.0) (2026-12-01)
+
+### ⚠ BREAKING CHANGES
+
+- **browser:** a host must provide playwright-core 1.64.0 or newer. Add it beside @wringer/browser
+  and install its headless shell build.
+
+### Features
+
+- **browser:** take playwright-core as a peer dependency
+  ([#310](https://github.com/zgeoff/wringer/issues/310))
+  ([ae268c6](https://github.com/zgeoff/wringer/commit/ae268c60a592c15b1b9657ad7ea6ab0673c2ae3a))
+
+## [0.3.12](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.3.11...@wringer/gunshi@0.3.12) (2026-11-28)
+
+### Features
+
+- **core:** flag a feature from the files its entries import
+  ([#283](https://github.com/zgeoff/wringer/issues/283))
+  ([7483c54](https://github.com/zgeoff/wringer/commit/7483c541b2b71904894d17721c5ad34a1cb3d292))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.2
+    - @wringer/http bumped to 0.1.10
+  - peerDependencies
+    - @wringer/core bumped to 0.4.2
+
+## [0.3.11](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.3.10...@wringer/gunshi@0.3.11) (2026-11-26)
+
+### Features
+
+- **gunshi:** add a --brief flag that prints one short line
+  ([#275](https://github.com/zgeoff/wringer/issues/275))
+  ([0912a86](https://github.com/zgeoff/wringer/commit/0912a86867f238e8c8806fa24e400ce45fae048a))
+
 ## [0.3.10](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.3.9...@wringer/gunshi@0.3.10) (2026-11-21)
 
 ### Dependencies

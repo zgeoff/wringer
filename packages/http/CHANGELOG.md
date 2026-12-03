@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.1.13](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.12...@wringer/http@0.1.13) (2026-12-02)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.5
+  - peerDependencies
+    - @wringer/core bumped to 0.4.5
+
+## [0.1.12](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.11...@wringer/http@0.1.12) (2026-12-02)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.4
+  - peerDependencies
+    - @wringer/core bumped to 0.4.4
+
+## [0.1.11](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.10...@wringer/http@0.1.11) (2026-12-01)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.3
+  - peerDependencies
+    - @wringer/core bumped to 0.4.3
+
+## [0.1.10](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.9...@wringer/http@0.1.10) (2026-11-28)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.4.2
+  - peerDependencies
+    - @wringer/core bumped to 0.4.2
+
 ## [0.1.9](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.8...@wringer/http@0.1.9) (2026-11-21)
 
 ### Bug Fixes

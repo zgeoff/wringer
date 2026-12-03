@@ -63,6 +63,9 @@ export async function runWringer(
     writeStdout: (text) => {
       process.stdout.write(text);
     },
+    writeStderr: (text) => {
+      process.stderr.write(text);
+    },
     ...(repoPorts ?? {
       readRepoRoot,
       openRepo: (root: string) => ({

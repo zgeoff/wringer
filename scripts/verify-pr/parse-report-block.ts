@@ -3,7 +3,7 @@ import type { FencedRange } from '@wringer/core';
 
 export type ReportBlockRead =
   | { readonly ok: true; readonly block: string }
-  | { readonly ok: false; readonly detail: string };
+  | { readonly ok: false; readonly reason: 'none' | 'invalid'; readonly detail: string };
 
 interface MarkerSite {
   readonly line: number;
@@ -44,22 +44,31 @@ export function parseReportBlock(body: string): ReportBlockRead {
   const [close] = closes;
 
   if (opens.length === 0 && closes.length === 0) {
-    return { ok: false, detail: 'the description holds no wringer report block' };
+    return { ok: false, reason: 'none', detail: 'the description holds no wringer report block' };
   }
 
   if (opens.length !== 1 || closes.length !== 1 || open === undefined || close === undefined) {
     return {
       ok: false,
+      reason: 'invalid',
       detail: `the description holds ${opens.length} opening and ${closes.length} closing report markers; it must hold one of each`,
     };
   }
 
   if (close.line < open.line || (close.line === open.line && !isInOrder(lines[open.line]?.text))) {
-    return { ok: false, detail: 'the closing report marker comes before the opening one' };
+    return {
+      ok: false,
+      reason: 'invalid',
+      detail: 'the closing report marker comes before the opening one',
+    };
   }
 
   if (open.section !== 'Verification' || close.section !== 'Verification') {
-    return { ok: false, detail: 'the report block is not under the ## Verification heading' };
+    return {
+      ok: false,
+      reason: 'invalid',
+      detail: 'the report block is not under the ## Verification heading',
+    };
   }
 
   return {

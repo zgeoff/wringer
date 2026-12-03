@@ -42,6 +42,15 @@ export const lateFailureEventSchema = z.strictObject({
 
 export type LateFailureEvent = z.infer<typeof lateFailureEventSchema>;
 
+// The journey that made a CLI call: the ID that `journey run` gives the script, and the line of the
+// feature file that ran the call, or null when the script gave none.
+export const journeyTagSchema = z.strictObject({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{2,63}$/u),
+  line: z.number().int().positive().nullable(),
+});
+
+export type JourneyTag = z.infer<typeof journeyTagSchema>;
+
 export const runEventSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('run-started'),
@@ -70,7 +79,15 @@ export const runEventSchema = z.discriminatedUnion('type', [
     at,
     results: z.array(checkResultSchema),
   }),
-  z.strictObject({ type: z.literal('envelope'), at, drive: z.boolean(), envelope: envelopeSchema }),
+  z.strictObject({
+    type: z.literal('envelope'),
+    at,
+    drive: z.boolean(),
+    envelope: envelopeSchema,
+
+    // Optional, so a log written before journeys still parses.
+    journey: journeyTagSchema.optional(),
+  }),
   z.strictObject({ type: z.literal('internal-error'), at, command: z.string(), stack: z.string() }),
 
   lateFailureEventSchema,

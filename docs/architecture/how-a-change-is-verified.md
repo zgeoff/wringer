@@ -6,7 +6,9 @@ feature, journey, run, doctor, verdict, fingerprint, evidence, report and gate.
 Each repo builds its own verify CLI, run as `bun verify`, from the `@wringer/*` packages and a
 registry of its own. A coding agent uses that CLI to drive the repo's real app, records a verdict
 for each feature it changed, and publishes a report into the PR. In CI, `bun verify gate` reads that
-report, and fails the PR when a changed feature has no verdict on its current code.
+report, and fails the PR when a changed feature has no verdict. A verdict recorded before a later
+edit passes, and the report marks it as verified at an earlier state. A registry can also refuse an
+unpinned verdict, as [Verdicts and the gate](./verdicts.md#the-data-comment-and-the-gate) says.
 
 ```mermaid
 flowchart LR
@@ -23,8 +25,9 @@ flowchart LR
 1. The agent starts a run on a target. On a launch target, `up` launches the app. On an attach
    target, `attach` reaches an app that already runs elsewhere.
 2. The agent runs `doctor` to check that the app and each driver are ready.
-3. The agent drives each changed feature's journey with the driver commands, such as a browser click
-   or an http request. Each command writes its evidence.
+3. The agent runs each changed feature's journey with `journey run`, which runs the driver commands,
+   such as a browser click or an http request, as one bash script. Each command writes its evidence,
+   and the agent judges the result. [Journeys](./journeys.md) covers the runner.
 4. The agent runs `done`, which records the feature's verdict together with the feature's
    fingerprint, a hash of the feature's part of the branch diff.
    [Verdicts and the gate](./verdicts.md) covers how a verdict is tied to the feature's code.

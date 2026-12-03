@@ -1,4 +1,8 @@
-import type { PullRequestFound, PullRequestHost, PullRequestView } from '../types.ts';
+import type {
+  PullRequestFound,
+  PullRequestHost,
+  PullRequestView,
+} from '../repo-host/pull-request-host.ts';
 
 export interface FakePullRequest extends PullRequestView {
   readonly branch: string;

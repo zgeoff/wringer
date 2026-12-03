@@ -21,6 +21,10 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
    | `@wringer/terminal` | a text program, through its screen           |
    | `@wringer/mcp`      | the tools of an MCP server                   |
 
+   For `@wringer/browser`, also add `playwright-core` with `bun add --dev --exact playwright-core`.
+   Expect: `playwright-core` in `devDependencies`. The first `bun verify up` installs the Chromium
+   headless shell build that this copy launches.
+
    Each driver adds its own commands and its own doctor check. Its README in `node_modules/` gives
    its config for a target.
 
@@ -40,6 +44,11 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
 
      A JSON object line arrives as that object. Any other line arrives as `{ message: <the line> }`,
      so match plain text on `line['message']`.
+
+   `up` waits 120 s for the app's ready line and the drivers' services. When a start takes longer,
+   such as an app that builds itself first, set the target's `readyTimeoutMs` to its slowest start
+   on a loaded machine, with room to spare.
+
 5. Write a target with `mode: 'attach'` for each instance that runs apart from the CLI, such as a
    staging or a production deployment. Its `endpoints` function returns the instance's URLs. Give a
    target `access: 'read-only'` when agents must never write there, such as production, and a
@@ -54,21 +63,29 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
    such as an API that answers. When a check holds only on some targets, list them in its `targets`;
    the doctor reports it as `skipped` on the rest. Then run `bun verify up`, then
    `bun verify doctor`. Expect: `data.passed: true`. Run `bun verify down`.
-10. Write 3 to 5 features with `.feature`, each with `name`, `summary` and `paths`. Pick the
-    journeys users take most, from the app's routes and its README, and give each feature the globs
-    of the files that change its behaviour. Write each glob relative to the repo root, as
-    `git ls-files` prints paths. In a monorepo, do the same for a package's files.
-11. Map every file the repo tracks. In CI, `bun verify gate` fails a PR that changes a file matched
-    by neither a feature's `paths` nor an ignore glob.
+10. Write 3 to 5 features with `.feature`, each with `name`, `summary` and `entries`. Pick the
+    journeys users take most, from the app's routes and its README, and give each feature the files
+    or folders where its code starts, such as a route's page. wringer follows the imports from each
+    entry, so the feature owns every file the entry reaches, through workspace packages too. Write
+    each glob relative to the repo root, as `git ls-files` prints paths. Add `extra` globs for the
+    files no import reaches, such as a journey file or an asset that code loads by name. Then run
+    `bun verify features`, and read how many files each feature reaches.
+11. Map every file the repo tracks. In CI, `bun verify gate` fails a PR that changes a file that no
+    feature reaches or lists in `extra`, and that no shared glob or ignore glob matches.
     - Call `.ignore` with the globs of the files the running app never reads, such as `docs/**`,
       `**/*.md`, `**/*.test.ts`, `.github/**` and `.claude/**`. Never ignore a file that changes
-      behaviour: the gate skips an ignored file even when a feature's `paths` match it.
-    - Add each other file to the `paths` of each feature whose behaviour it changes.
+      behaviour: the gate skips an ignored file even when a feature owns it.
+    - Add each other file to the `extra` of each feature whose behaviour it changes.
     - Call `.shared` with the globs of the files that change every feature, such as `package.json`
-      and the registry's own folder. `lint` fails a registry file that no shared glob or `paths`
-      glob matches.
+      and the registry's own folder. Never copy one such list into each feature's `extra`: a change
+      to a copied file flags every feature that holds the copy. `lint` fails a registry file that no
+      shared glob and no feature's files cover.
+    - Read each warning that `bun verify features` prints. It names a file and line with an
+      `import()` whose path is not a literal, which wringer cannot follow. Add the files that import
+      loads to `extra`.
 
-    Expect: each file that `git ls-files` prints matches a feature's `paths` or an ignore glob.
+    Expect: each file that `git ls-files` prints is in a feature's files, or matches a shared glob
+    or an ignore glob.
 
 12. Copy `verify/` from the template to `.claude/skills/verify/`. Rewrite the frontmatter's `name`
     and `description` and the `#` title for the app. Set `metadata.wringer-command` to the command
@@ -81,11 +98,14 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
 
     Then delete `references/feature-add-item.md` and write one `references/feature-<name>.md` per
     feature, in the template's form: what it does, how a user reaches it, a `## Journey` section
-    whose first `bash` block starts with `bun verify use --feature <name>` and runs as written, and
-    a `## End state` section. Replace the feature table between the `wringer:features` markers with
-    the output of `bun verify features --markdown`.
+    whose first `bash` block starts with `bun verify use --feature <name>`, and a `## End state`
+    section. Write the journey as numbered steps that `bun verify journey run` runs as one bash
+    script, as the template's `references/edit-the-skill.md` says: a check flag or a bash test for
+    each value, a `--get` variable for each value a later command takes, and a `judge` line after
+    each screenshot. Replace the feature table between the `wringer:features` markers with the
+    output of `bun verify features --markdown`.
 
-13. Run `bun verify lint`. Expect: `ok: true`, and `data.commands`, the count of journey lines it
+13. Run `bun verify lint`. Expect: `ok: true`, and `data.commands`, the count of CLI calls it
     parsed, above 0. A count of 0 means it found no journey.
 14. Run `bun verify --help`, then `bun verify <group> --help` for each group it lists, such as
     `action`. Expect: every action and repo command, each marked `[read]` or `[write]`.

@@ -4,21 +4,27 @@ The stream driver reads the lines that the shop writes to its log.
 
 ## Journey
 
-```bash
-bun verify use --feature stream-driver
-bun verify action place-order
-bun verify stream read app
-```
+1. Place an order, and keep its ID:
+
+   ```bash
+   bun verify use --feature stream-driver
+   ID=$(bun verify action place-order --get id)
+   ```
+
+2. Read the whole log until it holds the order's line. The line can reach the log after the action
+   returns, so the loop reads up to five times, a second apart. Then check that the line shows once:
+
+   ```bash
+   RECORDS=''
+   for attempt in 1 2 3 4 5; do
+     RECORDS=$(bun verify stream read app --from 0 --get records)
+     if [[ "$RECORDS" == *"\"order $ID placed\""* ]]; then break; fi
+     sleep 1
+   done
+   [ "$(grep -o "\"order $ID placed\"" <<<"$RECORDS" | wc -l)" -eq 1 ]
+   ```
 
 ## End state
 
 - The log holds the line `order <id> placed` once, where `<id>` is the `data.id` of
   `action place-order`.
-
-The journey's `stream read app` returns the lines logged since `use` ran. The line can reach the log
-after that read returns. When the line is missing:
-
-1. Wait one second.
-2. Run `bun verify stream read app --from 0`, which reads the whole log.
-3. Repeat steps 1 and 2 until the line shows, for at most four rereads. When the fourth reread still
-   lacks the line, report the feature as not verified.

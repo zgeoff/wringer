@@ -5,20 +5,24 @@ function setupTest() {
   return { wrap: makeInstallHintLauncher };
 }
 
-test('it gives a missing browser an environment error with the documented install command', () => {
+test('it gives a missing browser an environment error with the given install command', () => {
   const ctx = setupTest();
 
-  const launch = ctx.wrap(() =>
-    Promise.reject(
-      new Error(
-        "browserType.launch: Executable doesn't exist at /cache/chrome-headless-shell\nRun: npx playwright install",
+  const launch = ctx.wrap(
+    () =>
+      Promise.reject(
+        new Error(
+          "browserType.launch: Executable doesn't exist at /cache/chrome-headless-shell\nRun: npx playwright install",
+        ),
       ),
-    ),
+    'bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell',
   );
 
   expect(launch()).rejects.toMatchObject({
     code: 'environment',
-    hint: 'bunx playwright-core install chromium-headless-shell',
+    message:
+      'The browser that the driver needs is not installed. Install it with `bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell`',
+    hint: 'bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell',
   });
 
   expect(launch()).rejects.not.toThrow('npx playwright install');
@@ -27,10 +31,12 @@ test('it gives a missing browser an environment error with the documented instal
 test('it keeps the message of any other launch failure', () => {
   const ctx = setupTest();
 
-  const launch = ctx.wrap(() =>
-    Promise.reject(
-      new Error('browserType.launch: Target page, context or browser has been closed'),
-    ),
+  const launch = ctx.wrap(
+    () =>
+      Promise.reject(
+        new Error('browserType.launch: Target page, context or browser has been closed'),
+      ),
+    'bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell',
   );
 
   expect(launch()).rejects.toThrowWithMessage(

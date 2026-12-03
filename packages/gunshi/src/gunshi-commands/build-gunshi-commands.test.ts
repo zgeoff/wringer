@@ -31,8 +31,11 @@ test('it gives every command the global flags and a hidden home for extra words'
     'target',
     'feature',
     'timeoutMs',
+    'get',
+    'expectData',
     'human',
     'json',
+    'brief',
     extraWordsArg,
   ]);
 });
@@ -49,8 +52,11 @@ test('it declares a command’s positionals to gunshi in order', () => {
     ['target', 'string'],
     ['feature', 'string'],
     ['timeoutMs', 'number'],
+    ['get', 'string'],
+    ['expectData', 'string'],
     ['human', 'boolean'],
     ['json', 'boolean'],
+    ['brief', 'boolean'],
     ['label', 'string'],
     ['finish', 'enum'],
     ['shelf', 'positional'],

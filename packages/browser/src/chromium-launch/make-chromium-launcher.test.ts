@@ -11,7 +11,12 @@ function setupTest() {
 
 test('it keeps the original launch error when the chosen executable does not exist', () => {
   const ctx = setupTest();
-  const launch = makeChromiumLauncher(ctx.launchChromium, '/opt/my-chrome');
+
+  const launch = makeChromiumLauncher(
+    ctx.launchChromium,
+    '/opt/my-chrome',
+    'bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell',
+  );
 
   expect(launch()).rejects.toThrowWithMessage(
     Error,
@@ -23,7 +28,12 @@ test('it keeps the original launch error when the chosen executable does not exi
 
 test('it gives the install hint when no executable is chosen and the browser is missing', () => {
   const ctx = setupTest();
-  const launch = makeChromiumLauncher(ctx.launchChromium, undefined);
+
+  const launch = makeChromiumLauncher(
+    ctx.launchChromium,
+    undefined,
+    'bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell',
+  );
 
   expect(launch()).rejects.toBeInstanceOf(WringerError);
 });

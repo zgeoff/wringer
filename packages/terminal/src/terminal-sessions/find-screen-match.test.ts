@@ -11,15 +11,17 @@ test('#findScreenMatch gives the row and column of the first text match', () => 
   expect(findScreenMatch(ctx.text, { kind: 'text', text: 'Mug' })).toStrictEqual({
     row: 3,
     col: 4,
+    text: 'Mug',
   });
 });
 
 test('#findScreenMatch gives the row and column of the first regex match', () => {
   const ctx = setupTest();
 
-  expect(findScreenMatch(ctx.text, { kind: 'regex', source: String.raw`\d  T` })).toStrictEqual({
+  expect(findScreenMatch(ctx.text, { kind: 'regex', source: String.raw`\d  T\w+` })).toStrictEqual({
     row: 2,
     col: 1,
+    text: '1  Teapot',
   });
 });
 

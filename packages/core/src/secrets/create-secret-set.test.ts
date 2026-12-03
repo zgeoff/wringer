@@ -42,6 +42,30 @@ test.each([
   expect(ctx.secrets.scrubText(text)).toBe('before [redacted:SHOP_API_TOKEN] after');
 });
 
+test.each([
+  { locale: 'C', value: "planted'shop token", traced: "+ : '[redacted:SHOP_API_TOKEN]'\n" },
+  { locale: 'C', value: "planted'shop\ntoken", traced: "+ : $'[redacted:SHOP_API_TOKEN]'\n" },
+  {
+    locale: 'C',
+    value: 'planted\tshé\u0001\u007F\u001B\\',
+    traced: "+ : $'[redacted:SHOP_API_TOKEN]'\n",
+  },
+  {
+    locale: 'C.UTF-8',
+    value: "planted'shé\ntoken\\",
+    traced: "+ : $'[redacted:SHOP_API_TOKEN]'\n",
+  },
+])('#scrubText replaces $value as bash traces it in the $locale locale', (row) => {
+  const ctx = setupTest(row.value);
+
+  const traced = Bun.spawnSync(['bash', '-c', 'set -x; : "$PLANTED"'], {
+    env: { PLANTED: row.value, LC_ALL: row.locale },
+    stderr: 'pipe',
+  });
+
+  expect(ctx.secrets.scrubText(traced.stderr.toString())).toBe(row.traced);
+});
+
 test('#scrubText replaces the plus spelling of a value with spaces', () => {
   const ctx = setupTest('planted shop token');
 
@@ -149,6 +173,20 @@ test('#scrubValue scrubs every string and key at any depth', () => {
 
   expect(scrubbed).toStrictEqual({
     'k-[redacted:SHOP_API_TOKEN]': [{ note: 'a [redacted:SHOP_API_TOKEN]' }, 7, null],
+  });
+});
+
+test('#scrubValue replaces a number whose digits are a secret, and keeps every other number', () => {
+  const secrets = createSecretSet();
+
+  secrets.add({ name: 'SHOP_PIN', value: '48151623', origin: 'declared' });
+
+  const scrubbed = secrets.scrubValue({ pin: 48_151_623, list: [48_151_623, 7], price: 4815.1623 });
+
+  expect(scrubbed).toStrictEqual({
+    pin: '[redacted:SHOP_PIN]',
+    list: ['[redacted:SHOP_PIN]', 7],
+    price: 4815.1623,
   });
 });
 

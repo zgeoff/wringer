@@ -6,10 +6,10 @@ command, doctor, feature, journey, verdict, evidence, report, gate, shared glob 
 wringer verifies its own changes with its own verify CLI. The root `bun verify` runs wringer's own
 registry, whose features cover wringer's packages: one per driver package, `core`, `cli` for the
 source of `@wringer/gunshi`, and `guide` for the guide text that `@wringer/gunshi` ships. To verify
-a change, an agent follows the feature's journey: it runs wringer's commands against the shop
-example, a small app in `packages/shop-example/`, and checks the end state. Every PR carries a
-report, and the `gate` job in CI fails the PR unless each changed feature has a verdict on its
-current code.
+a change, an agent runs the feature's journey with `bun verify journey run`, which runs wringer's
+commands against the shop example, a small app in `packages/shop-example/`, and the agent checks the
+end state. A PR that changes a package carries a report, and the `gate` job in CI fails the PR
+unless each changed feature has a verdict.
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,8 @@ reads the skill folder, and starts no run. It fails in each of these cases:
 - a feature file matches no feature;
 - a feature file lacks its `## Journey` or `## End state` section;
 - a journey's first command isn't `bun verify use --feature <name>`, which sets the feature that
-  later commands, such as `done`, act on when they get no `--feature`.
+  later commands, such as `done`, act on when they get no `--feature`;
+- a journey's script fails a check that [Journeys](./journeys.md#lint) lists.
 
 Keep the feature list in the skill's `SKILL.md` between two markers.
 `bun verify features --markdown` prints the list that belongs there, and `lint` fails when the
@@ -94,6 +95,11 @@ that fails:
 2. the description holds a report;
 3. the report names wringer's registry;
 4. `bun verify gate` passes.
+
+A PR that changes no feature needs no report. When the description holds no report, the script runs
+`bun verify gate` on an empty description. The gate passes only when every feature's fingerprint is
+empty and it lists no unmapped path, and the script then passes the PR. A broken report, or a report
+from another registry, still fails the PR.
 
 The script exits 2 when it can't run, such as when `gh` is missing or the base branch isn't fetched,
 so a broken setup never reads as a failed verdict.

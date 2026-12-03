@@ -1,12 +1,13 @@
 import { isGlobMatch } from '../change-facts/is-glob-match.ts';
-import type { FeatureDefinition, GatePolicy } from '../types.ts';
+import type { ScopedFeature } from '../feature-definition.ts';
+import type { GatePolicy } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import type { FeatureStatus, Report, Verdict } from './report-schema.ts';
 
 export interface ReportInput {
   readonly base: string;
   readonly fingerprint: string;
-  readonly features: readonly FeatureDefinition[];
+  readonly features: readonly ScopedFeature[];
   readonly featureFingerprints: ReadonlyMap<string, string>;
   readonly changedPaths: readonly string[];
   readonly renamedFrom: readonly string[];
@@ -16,9 +17,9 @@ export interface ReportInput {
   readonly policy: GatePolicy;
 }
 
-// A feature is changed when the diff limited to its scope is not empty, and then needs a verdict
-// at its own fingerprint; an unpinned verdict fails only under a policy that refuses it. An unchanged feature is `unchanged`, whatever its verdict. A changed path
-// that no feature, shared glob or ignore glob maps is unmapped, unless it is the old path of a rename, and leaves the report incomplete.
+// A stale verdict counts toward a complete report, as the gate passes it. A policy that refuses an
+// unpinned verdict refuses it at any fingerprint. A changed path that no glob maps, other than the
+// old path of a rename, is unmapped and leaves the report incomplete.
 export function buildReport(input: ReportInput): Report {
   const features = input.features.map((feature) => {
     const current = input.featureFingerprints.get(feature.name);
@@ -52,7 +53,12 @@ export function buildReport(input: ReportInput): Report {
     fingerprint: input.fingerprint,
     complete:
       unmapped.length === 0 &&
-      features.every((feature) => feature.status === 'verified' || feature.status === 'unchanged'),
+      features.every(
+        (feature) =>
+          feature.status === 'verified' ||
+          feature.status === 'stale' ||
+          feature.status === 'unchanged',
+      ),
     features,
     unmapped,
   };
@@ -71,9 +77,9 @@ function pickFeatureStatus(
     return 'missing';
   }
 
-  if (verdict.featureFingerprint !== current) {
-    return 'stale';
+  if (verdict.pin.kind === 'unpinned' && policy.unpinned === 'refuse') {
+    return 'unpinned';
   }
 
-  return verdict.pin.kind === 'unpinned' && policy.unpinned === 'refuse' ? 'unpinned' : 'verified';
+  return verdict.featureFingerprint === current ? 'verified' : 'stale';
 }

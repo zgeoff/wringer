@@ -106,9 +106,55 @@ function listSpellings(value: string): string[] {
     new URLSearchParams({ field: value }).toString().slice('field='.length),
     bytes.toString('base64').slice(0, prefixLength),
     bytes.toString('base64url').slice(0, prefixLength),
+    ...listBashSpellings(value),
   ];
 
   return [...new Set(spellings)].filter((spelling) => spelling.length > 0);
+}
+
+// Bash's trace quotes a word with a space or a quote in `'…'`, and one with a byte it cannot print
+// in `$'…'`. A UTF-8 locale prints a non-ASCII letter as it is, and the C locale as octal bytes.
+function listBashSpellings(value: string): string[] {
+  return [
+    value.replaceAll("'", String.raw`'\''`),
+    toBashANSIC(value, true),
+    toBashANSIC(value, false),
+  ];
+}
+
+const bashEscapes: Readonly<Record<string, string>> = {
+  '\u0007': 'a',
+  '\b': 'b',
+  '\u001B': 'E',
+  '\f': 'f',
+  '\n': 'n',
+  '\r': 'r',
+  '\t': 't',
+  '\v': 'v',
+  '\\': '\\',
+  "'": "'",
+};
+
+function toBashANSIC(value: string, keepsUnicode: boolean): string {
+  return Array.from(value, (character) => {
+    const escape = bashEscapes[character];
+
+    if (escape !== undefined) {
+      return `\\${escape}`;
+    }
+
+    const codePoint = character.codePointAt(0) ?? 0;
+    const isASCIIPrintable = codePoint >= 0x20 && codePoint <= 0x7e;
+    const isUnicodePrintable = keepsUnicode && codePoint > 0x7f && !/^\p{C}$/u.test(character);
+
+    if (isASCIIPrintable || isUnicodePrintable) {
+      return character;
+    }
+
+    return [...Buffer.from(character)]
+      .map((byte) => `\\${byte.toString(8).padStart(3, '0')}`)
+      .join('');
+  }).join('');
 }
 
 interface Match {
@@ -201,6 +247,15 @@ function scrubAny(
 ): unknown {
   if (typeof value === 'string') {
     return scrubText(value);
+  }
+
+  // A number whose digits hold a secret turns into the scrubbed string, because JSON has no
+  // redacted number. Every other number keeps its type.
+  if (typeof value === 'number') {
+    const digits = String(value);
+    const scrubbed = scrubText(digits);
+
+    return scrubbed === digits ? value : scrubbed;
   }
 
   if (typeof value !== 'object' || value === null || ancestors.includes(value)) {

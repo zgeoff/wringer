@@ -1,10 +1,14 @@
 import { buildFeatureFile, isGlobMatch, renderFeatureTable } from '@wringer/core';
 import type { Wringer } from '@wringer/core';
 import { z } from 'zod';
+import { buildJourneyScript } from './journey/build-journey-script.ts';
+import type { JourneyScript } from './journey/build-journey-script.ts';
+import { buildCallArgv } from './lint-command/build-call-argv.ts';
 import { checkFeatureFile } from './lint-command/check-feature-file.ts';
 import { collectDeadGlobs } from './lint-command/collect-dead-globs.ts';
 import { collectJourneyCommands } from './lint-command/collect-journey-commands.ts';
 import type { JourneyCommand, MarkdownFile } from './lint-command/collect-journey-commands.ts';
+import { collectScriptFindings } from './lint-command/collect-script-findings.ts';
 import { collectUnclaimedFiles } from './lint-command/collect-unclaimed-files.ts';
 import { findJourneyPlaceholder } from './lint-command/find-journey-placeholder.ts';
 import {
@@ -13,7 +17,10 @@ import {
 } from './lint-command/parse-feature-table-span.ts';
 import { parseSkillMetadata } from './lint-command/parse-skill-metadata.ts';
 import type { SkillMetadata } from './lint-command/parse-skill-metadata.ts';
-import { resolveJourneyProblem } from './lint-command/resolve-journey-problem.ts';
+import {
+  resolveJourneyProblem,
+  resolveScriptCallProblem,
+} from './lint-command/resolve-journey-problem.ts';
 
 export const lintFailureSchema = z.strictObject({
   // `where` names the feature, the glob group or the file that the check found at fault.
@@ -33,7 +40,12 @@ export const lintFailureSchema = z.strictObject({
 type LintFailure = z.infer<typeof lintFailureSchema>;
 
 export interface LintInput {
+  // The registry with each feature's `paths` widened to every file it owns.
   readonly wringer: Wringer;
+
+  // The registry as the repo wrote it, whose globs the dead-glob check reads. A file the walk
+  // reaches that git ignores, such as a generated one, is no glob to fix. Defaults to `wringer`.
+  readonly declared?: Wringer | undefined;
 
   // Every file of the repo that git tracks or does not ignore, relative to its root.
   readonly files: readonly string[];
@@ -59,19 +71,43 @@ export interface LintResult {
 export async function resolveLintFailures(input: LintInput): Promise<LintResult> {
   const skill = input.skillFiles.find((file) => file.path === input.skillPath);
   const metadata = skill === undefined ? null : parseSkillMetadata(skill.text);
+  const cliWords = metadata?.ok === true ? metadata.cliWords : null;
+  const featureFiles = collectPresentFeatureFiles(input);
 
-  const journeys =
-    metadata?.ok === true ? collectJourneyCommands(input.skillFiles, metadata.cliWords) : [];
+  // A feature file's Journey runs as a bash script, which the syntax tree checks; every other code
+  // block, such as a step of SKILL.md, still goes line by line.
+  const scripts = featureFiles
+    .filter((entry) => input.wringer.features.some((feature) => feature.name === entry.name))
+    .map((entry) => ({ path: entry.file.path, script: buildJourneyScript(entry.file.text) }));
+
+  const lineFiles = input.skillFiles.map((file) => {
+    const script = scripts.find((entry) => entry.path === file.path)?.script;
+
+    return script === undefined ? file : { ...file, text: maskJourney(file.text, script) };
+  });
+
+  const journeys = cliWords === null ? [] : collectJourneyCommands(lineFiles, cliWords);
 
   const journeyFailures = await Promise.all(
     journeys.map((journey) => resolveJourneyFailure(input.wringer, journey)),
   );
 
-  const pathFailures = collectDeadGlobs(input.wringer, input.files).map((dead): LintFailure => ({
-    check: 'paths',
-    where: dead.where,
-    problem: `The glob \`${dead.glob}\` matches no file. Write it relative to the repo root, as \`git ls-files\` prints paths, or remove it.`,
-  }));
+  const scriptChecks =
+    cliWords === null
+      ? []
+      : await Promise.all(
+          scripts.map((entry) =>
+            resolveScriptFailures(input.wringer, entry.path, entry.script, cliWords),
+          ),
+        );
+
+  const pathFailures = collectDeadGlobs(input.declared ?? input.wringer, input.files).map(
+    (dead): LintFailure => ({
+      check: 'paths',
+      where: dead.where,
+      problem: `The glob \`${dead.glob}\` matches no file. Write it relative to the repo root, as \`git ls-files\` prints paths, or remove it.`,
+    }),
+  );
 
   const unclaimedFailures = collectUnclaimedFiles(input.wringer, input.files).map(
     (file): LintFailure => ({
@@ -82,21 +118,43 @@ export async function resolveLintFailures(input: LintInput): Promise<LintResult>
     }),
   );
 
-  const cliWords = metadata?.ok === true ? metadata.cliWords : null;
-
   return {
-    commands: journeys.length,
+    commands: journeys.length + scriptChecks.reduce((sum, check) => sum + check.calls, 0),
     failures: [
       ...pathFailures,
       ...unclaimedFailures,
       ...collectRegistryFailures(input.wringer, input.registryFile),
       ...collectUploadFailures(input.wringer),
       ...journeyFailures.filter((failure) => failure !== null),
+      ...scriptChecks.flatMap((check) => check.failures),
       ...collectFeatureFileFailures(input, cliWords),
       ...collectFeatureTableFailures(input, skill?.text ?? null, cliWords),
       ...collectTemplateFailures(metadata, input.skillPath, input.templateHash),
     ],
   };
+}
+
+const featureFilePattern = /^references\/feature-(?<name>.+)\.md$/u;
+
+// Each `references/feature-<name>.md` in the skill folder, with the name it gives.
+function collectPresentFeatureFiles(
+  input: LintInput,
+): readonly { readonly file: MarkdownFile; readonly name: string }[] {
+  const folder = input.skillPath.slice(0, input.skillPath.lastIndexOf('/') + 1);
+
+  return input.skillFiles.flatMap((file) => {
+    const name = featureFilePattern.exec(file.path.slice(folder.length))?.groups?.['name'];
+
+    return file.path.startsWith(folder) && name !== undefined ? [{ file, name }] : [];
+  });
+}
+
+// The file with each line of its Journey's `bash` blocks left blank.
+function maskJourney(text: string, script: JourneyScript): string {
+  return text
+    .split(/\r?\n/u)
+    .map((line, index) => ((script.lines[index] ?? '') === '' ? line : ''))
+    .join('\n');
 }
 
 async function resolveJourneyFailure(
@@ -133,6 +191,40 @@ function resolveJourneyLineProblem(
   }
 
   return resolveJourneyProblem(wringer, journey.argv);
+}
+
+interface ScriptCheck {
+  readonly calls: number;
+  readonly failures: readonly LintFailure[];
+}
+
+async function resolveScriptFailures(
+  wringer: Wringer,
+  path: string,
+  script: JourneyScript,
+  cliWords: readonly string[],
+): Promise<ScriptCheck> {
+  const found = collectScriptFindings(script.lines.join('\n'), cliWords);
+
+  const callProblems = await Promise.all(
+    found.calls.map(async (call) => {
+      const problem = await resolveScriptCallProblem(wringer, buildCallArgv(wringer, call.words));
+
+      return problem === null
+        ? []
+        : [{ line: call.line, problem: `\`${call.source}\`: ${problem}` }];
+    }),
+  );
+
+  const failures = [...found.findings, ...callProblems.flat()]
+    .toSorted((left, right) => left.line - right.line)
+    .map((finding): LintFailure => ({
+      check: 'journey',
+      where: `${path}:${finding.line}`,
+      problem: finding.problem,
+    }));
+
+  return { calls: found.calls.length, failures };
 }
 
 // The registry file must sit under a shared glob or a feature's `paths`, so a change to it makes
@@ -179,8 +271,6 @@ function collectUploadFailures(wringer: Wringer): readonly LintFailure[] {
     }));
 }
 
-const featureFilePattern = /^references\/feature-(?<name>.+)\.md$/u;
-
 // Each feature needs `references/feature-<name>.md` in the skill folder, each such file needs a
 // feature, and each file needs the Journey and End state sections.
 function collectFeatureFileFailures(
@@ -205,11 +295,7 @@ function collectFeatureFileFailures(
         ];
   });
 
-  const present = input.skillFiles.flatMap((file) => {
-    const name = featureFilePattern.exec(file.path.slice(folder.length))?.groups?.['name'];
-
-    return file.path.startsWith(folder) && name !== undefined ? [{ file, name }] : [];
-  });
+  const present = collectPresentFeatureFiles(input);
 
   const orphaned = present
     .filter((entry) => !names.has(entry.name))

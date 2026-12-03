@@ -48,7 +48,7 @@ export interface ReportDocument {
   readonly registry: string;
   readonly report: Report;
 
-  // By feature: each feature whose status is `verified`.
+  // By feature: each feature whose status is `verified` or `stale`.
   readonly journeys: ReadonlyMap<string, Journey>;
 
   // The hosts a link may name; empty while nothing uploads.

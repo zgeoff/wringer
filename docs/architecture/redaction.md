@@ -67,7 +67,8 @@ redaction code:
 
 - the evidence writer, which scrubs a file's whole content in one pass, so a secret never splits
   across two chunks;
-- each command's JSON result, as a whole;
+- each command's JSON result, as a whole. A number whose digits hold a secret becomes the scrubbed
+  string, because JSON has no redacted number;
 - each event that a streaming command prints, before it reaches stdout;
 - each event appended to the run log.
 

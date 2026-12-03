@@ -1,3 +1,4 @@
+import { hasJourneySection } from '../report-document/has-journey-section.ts';
 import type { JourneyFile, ReportDocument } from '../report-document/report-document.ts';
 import { isSizedAsLink } from './is-sized-as-link.ts';
 import { pickCellFiles } from './pick-cell-files.ts';
@@ -19,7 +20,7 @@ export function collectShownEntries(
     const journey = document.journeys.get(feature.name);
     const cuts = plan.features.get(feature.name);
 
-    if (journey === undefined || cuts?.omitted === true) {
+    if (journey === undefined || !hasJourneySection(feature) || cuts?.omitted === true) {
       return [];
     }
 

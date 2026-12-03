@@ -19,6 +19,7 @@ export function buildMockRunView(overrides: Partial<RunView> = {}): RunView {
     doctorResults: [],
     revisionRead: null,
     drivesAfterDoctor: [],
+    journeyRunsAfterDoctor: [],
     ...overrides,
   };
 }

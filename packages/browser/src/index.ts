@@ -15,5 +15,6 @@ export type {
   TypeRequest,
 } from './browser.ts';
 
+export type { SnapshotRequest } from './snapshot-wait/to-snapshot-read.ts';
 export type { SnapshotElement } from './find-snapshot-element.ts';
 export type { ElementTarget } from './page-service-contract.ts';

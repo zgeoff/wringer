@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.4.5](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.4...@wringer/core@0.4.5) (2026-12-02)
+
+### Features
+
+- add check flags and judge for journey scripts
+  ([#320](https://github.com/zgeoff/wringer/issues/320))
+  ([6d3df84](https://github.com/zgeoff/wringer/commit/6d3df84522de0258562ee492c53a8cad6d7c3a27))
+
+## [0.4.4](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.3...@wringer/core@0.4.4) (2026-12-02)
+
+### Bug Fixes
+
+- **gate:** pass a stale verdict and show it in the report
+  ([#322](https://github.com/zgeoff/wringer/issues/322))
+  ([477bb92](https://github.com/zgeoff/wringer/commit/477bb9252b3e3087a9e184955696d9397b3d7396))
+
+## [0.4.3](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.2...@wringer/core@0.4.3) (2026-12-01)
+
+### Features
+
+- **browser:** install a missing browser build when up starts a run
+  ([#313](https://github.com/zgeoff/wringer/issues/313))
+  ([470fd87](https://github.com/zgeoff/wringer/commit/470fd87be70d5400cc574f4f6bd8e21c5b213e7b))
+- **core:** let a launch target set how long up waits for it
+  ([#312](https://github.com/zgeoff/wringer/issues/312))
+  ([cf288ac](https://github.com/zgeoff/wringer/commit/cf288acc81e953663ef4707dbb36049ab8e69066))
+
+## [0.4.2](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.1...@wringer/core@0.4.2) (2026-11-28)
+
+### Features
+
+- **core:** flag a feature from the files its entries import
+  ([#283](https://github.com/zgeoff/wringer/issues/283))
+  ([7483c54](https://github.com/zgeoff/wringer/commit/7483c541b2b71904894d17721c5ad34a1cb3d292))
+
 ## [0.4.1](https://github.com/zgeoff/wringer/compare/@wringer/core@0.4.0...@wringer/core@0.4.1) (2026-11-21)
 
 ### Features

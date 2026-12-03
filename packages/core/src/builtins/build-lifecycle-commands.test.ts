@@ -5,13 +5,17 @@ import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
+import { z } from 'zod';
 import { runGit } from '../change-facts/run-git.ts';
 import { local } from '../host/local.ts';
 import { createWringer } from '../registry/create-wringer.ts';
+import { defineDriver } from '../registry/define-driver.ts';
 import { listenSupervisorSocket } from '../supervisor/listen-supervisor-socket.ts';
 import { makeProcessSupervisorPort } from '../supervisor/make-process-supervisor-port.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
+import type { SupervisorStartRequest } from '../types.ts';
+import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
@@ -60,6 +64,102 @@ async function setupTest() {
     })
     .build();
 
+  // A target whose app takes as long as `slow`'s, and that gives it an hour to print its ready line.
+  const patient = createWringer({ name: 'patient' })
+    .target('slow', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      readyTimeoutMs: 3_600_000,
+      launch: () => ({
+        command: ['sh', '-c', `sleep 0.5; echo '{"event":"listening","port":4004}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4004' } : null),
+      }),
+    })
+    .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
+    .build();
+
+  // The patient registry's own session, so its supervisor starts the patient target. Only a test
+  // that runs the patient target creates its repo.
+  let patientSession: ReturnType<typeof createTestSession> | undefined;
+
+  const openPatientShop = () => {
+    patientSession ??= createTestSession({ wringer: patient });
+
+    return patientSession;
+  };
+
+  const patientStarts: SupervisorStartRequest[] = [];
+  const installs: string[] = [];
+
+  // `kiln` installs and says so, `loom` installs, and `jam` fails its install.
+  const kiln = defineDriver({
+    name: 'kiln',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    install: (installCtx) => {
+      installs.push('kiln');
+      installCtx.emit('kiln-install', { build: 'glaze 4' });
+
+      return Promise.resolve();
+    },
+  });
+
+  const loom = defineDriver({
+    name: 'loom',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    install: () => {
+      installs.push('loom');
+
+      return Promise.resolve();
+    },
+  });
+
+  const jam = defineDriver({
+    name: 'jam',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    install: () =>
+      Promise.reject(
+        new WringerError('environment', {
+          message: 'The install of glaze 4 failed with exit code 1: no network',
+          hint: 'Run `kiln-install glaze`, then run `up` again.',
+        }),
+      ),
+  });
+
+  const workshop = createWringer({ name: 'workshop' })
+    .use(kiln({}), loom({}), jam({}))
+    .target('local', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      drivers: { kiln: () => ({}) },
+      launch: () => ({
+        command: ['sh', '-c', `echo '{"event":"listening","port":4005}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4005' } : null),
+      }),
+    })
+    .target('jammed', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      drivers: { jam: () => ({}) },
+      launch: () => ({
+        command: ['sh', '-c', `echo '{"event":"listening","port":4006}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4006' } : null),
+      }),
+    })
+    .feature({ name: 'firing', summary: 'Fire a pot', paths: ['src/firing/**'] })
+    .build();
+
+  // The workshop registry's own session, so its supervisor starts the workshop's targets.
+  const workshopShop = await createTestSession({ wringer: workshop });
+
   const stateDir = join(shop.repo.root, scoped.stateDir);
 
   // A command that writes nothing leaves no state folder, and the read below still finds it.
@@ -83,6 +183,11 @@ async function setupTest() {
 
       return texts.join('\n');
     },
+    runWorkshop: (target: string) =>
+      workshopShop.dispatch(workshop, ['up'], {}, { ...workshopShop.session, target }),
+    readWorkshopLines: () => workshopShop.lines,
+    readWorkshopPointers: () => workshopShop.state.readPointers(),
+    readInstalls: () => installs,
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
     runWithin: (target: string, path: readonly string[], timeoutMs: number) =>
@@ -119,6 +224,47 @@ async function setupTest() {
     },
     runWithClock: (target: string, path: readonly string[], now: () => Date) =>
       shop.dispatch(wringer, path, {}, { ...shop.session, target, now }),
+    runWithClockWithin: (
+      target: string,
+      path: readonly string[],
+      timeoutMs: number,
+      now: () => Date,
+    ) => shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs, now }),
+    runPatientWithClock: async (path: readonly string[], now: () => Date) => {
+      const patientShop = await openPatientShop();
+
+      return patientShop.dispatch(
+        patient,
+        path,
+        {},
+        { ...patientShop.session, target: 'slow', now },
+      );
+    },
+
+    // Each request `up` sends to start the patient target's supervisor lands in `patientStarts`.
+    runPatientWithin: async (timeoutMs: number | undefined) => {
+      const patientShop = await openPatientShop();
+
+      return patientShop.dispatch(
+        patient,
+        ['up'],
+        {},
+        {
+          ...patientShop.session,
+          target: 'slow',
+          timeoutMs,
+          supervisor: {
+            ...patientShop.session.supervisor,
+            start: (request) => {
+              patientStarts.push(request);
+
+              return patientShop.session.supervisor.start(request);
+            },
+          },
+        },
+      );
+    },
+    readPatientStarts: () => patientStarts.map((request) => request.readyTimeoutMs),
     runWithTimer: (
       target: string,
       path: readonly string[],
@@ -409,6 +555,54 @@ test('#up removes the secrets file of a crashed run it replaces', async () => {
   expect(secrets).toStrictEqual([]);
 });
 
+test("#up runs the install of each driver the target configures, and prints the install's event", async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWorkshop('local');
+
+  expect({
+    exitCode: result.exitCode,
+    installs: ctx.readInstalls(),
+    lines: ctx.readWorkshopLines().map((line): unknown => JSON.parse(line)),
+  }).toStrictEqual({
+    exitCode: 0,
+    installs: ['kiln'],
+    lines: [{ wringer: 1, event: 'kiln-install', data: { build: 'glaze 4' } }],
+  });
+});
+
+test("#up fails with a driver install's error and hint, and starts no run", async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWorkshop('jammed');
+
+  expect({ exitCode: result.exitCode, error: result.envelope.error }).toStrictEqual({
+    exitCode: 4,
+    error: {
+      code: 'environment',
+      message: 'The install of glaze 4 failed with exit code 1: no network',
+      hint: 'Run `kiln-install glaze`, then run `up` again.',
+    },
+  });
+});
+
+test('#up starts no run when a driver install fails', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runWorkshop('jammed');
+
+  const pointers = await ctx.readWorkshopPointers();
+
+  expect(pointers.currentRun['jammed']).toBeUndefined();
+});
+
+test('#up reuses a running run without running any driver install', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runWorkshop('local');
+  await ctx.runWorkshop('local');
+
+  expect(ctx.readInstalls()).toStrictEqual(['kiln']);
+});
+
 test('#up fails with an environment error when the app exits before it is ready', async () => {
   const ctx = await setupTest();
   const result = await ctx.run('broken', ['up']);
@@ -462,6 +656,65 @@ test('#up gives up on readiness when its clock passes the ready timeout', async 
   });
 
   expect(result.envelope.error).toMatchObject({ code: 'timeout' });
+});
+
+test('#up waits for the ready line as long as the target sets, past the default', async () => {
+  const ctx = await setupTest();
+
+  let nowMs = Date.parse('2026-03-01T09:00:00.000Z');
+
+  const result = await ctx.runPatientWithClock(['up'], () => {
+    nowMs += 60_000;
+
+    return new Date(nowMs);
+  });
+
+  expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
+    exitCode: 0,
+    status: {
+      run: expect.any(String),
+      target: 'slow',
+      status: 'running',
+      endpoints: { web: expect.any(String) },
+      services: [],
+      reused: false,
+    },
+  });
+});
+
+test('#up waits for the ready line until the deadline the caller passes, whatever its clock reads', async () => {
+  const ctx = await setupTest();
+
+  let nowMs = Date.parse('2026-03-01T09:00:00.000Z');
+
+  const result = await ctx.runWithClockWithin('slow', ['up'], 3_600_000, () => {
+    nowMs += 3_600_000;
+
+    return new Date(nowMs);
+  });
+
+  expect({ exitCode: result.exitCode, status: result.envelope.data }).toStrictEqual({
+    exitCode: 0,
+    status: {
+      run: expect.any(String),
+      target: 'slow',
+      status: 'running',
+      endpoints: { web: expect.any(String) },
+      services: [],
+      reused: false,
+    },
+  });
+});
+
+test.each([
+  { name: "the target's ready wait", timeoutMs: undefined, expected: 3_600_000 },
+  { name: "the caller's deadline", timeoutMs: 7_200_000, expected: 7_200_000 },
+])('#up gives the supervisor $name for the ready line', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.runPatientWithin(row.timeoutMs);
+
+  expect(ctx.readPatientStarts()).toStrictEqual([row.expected]);
 });
 
 test('#up waits between its readiness reads on the session timer', async () => {

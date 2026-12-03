@@ -18,11 +18,11 @@ function setupTest() {
   };
 }
 
-test('it starts the command with the run and target, writing to the run log', async () => {
+test('it starts the command with the run, target and ready timeout, writing to the run log', async () => {
   const ctx = setupTest();
-  const port = ctx.makePort(['sh', '-c', 'echo "$1 $2"']);
+  const port = ctx.makePort(['sh', '-c', 'echo "$1 $2 $4"']);
 
-  await port.start({ runID: 'mf3k2a-7q1z', target: 'box' });
+  await port.start({ runID: 'mf3k2a-7q1z', target: 'box', readyTimeoutMs: 300_000 });
 
   const log = await waitFor(async () => {
     const text = await ctx.readLog('mf3k2a-7q1z');
@@ -32,14 +32,16 @@ test('it starts the command with the run and target, writing to the run log', as
     return text;
   });
 
-  expect(log).toBe('mf3k2a-7q1z box\n');
+  expect(log).toBe('mf3k2a-7q1z box 300000\n');
 });
 
 test('it rejects with an environment error when the command cannot start', () => {
   const ctx = setupTest();
   const port = ctx.makePort(['wringer-no-such-command']);
 
-  expect(port.start({ runID: 'mf3k2a-7q1z', target: 'box' })).rejects.toMatchObject({
+  expect(
+    port.start({ runID: 'mf3k2a-7q1z', target: 'box', readyTimeoutMs: 1000 }),
+  ).rejects.toMatchObject({
     code: 'environment',
   });
 });
@@ -51,7 +53,7 @@ test.each([
   const ctx = setupTest();
   const port = ctx.makePort(['sh', '-c', row.script, 'supervisor']);
 
-  await port.start({ runID: 'mf3k2a-7q1z', target: 'box' });
+  await port.start({ runID: 'mf3k2a-7q1z', target: 'box', readyTimeoutMs: 1000 });
 
   const exit = await port.watchExit?.('mf3k2a-7q1z');
 

@@ -3,16 +3,20 @@ import invariant from 'tiny-invariant';
 import { z } from 'zod';
 import { buildChangeFactsRequest } from '../change-facts/build-change-request.ts';
 import { readChangeFacts } from '../change-facts/read-change-facts.ts';
-import type { ChangeFacts } from '../change-facts/read-change-facts.ts';
 import { readDefaultBase } from '../change-facts/read-default-base.ts';
+import { readDeletedPaths } from '../import-walk/read-deleted-paths.ts';
+import { resolveFeatures } from '../import-walk/resolve-features.ts';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
 import { parseReportComment } from '../report-document/parse-report-comment.ts';
 import type { CommentRead } from '../report-document/parse-report-comment.ts';
 import { readReportDocument } from '../report-document/read-report-document.ts';
 import { noCuts } from '../report-plan/report-plan.ts';
 import { renderReport } from '../report/render-report.ts';
+import type { RunView } from '../state/build-run-view.ts';
 import type { BuiltinCommandSpec, BuiltinContext, RegisteredCommand } from '../types.ts';
 import { buildReport } from '../verdict/build-report.ts';
+import { findJourneyRefusal } from '../verdict/find-journey-refusal.ts';
+import { pickJourneyOutcome } from '../verdict/pick-journey-outcome.ts';
 import { doneCommand } from '../verdict/read-verdicts.ts';
 import {
   featureStatusSchema,
@@ -113,7 +117,7 @@ export function buildVerdictCommands(): readonly RegisteredCommand[] {
   const gate: BuiltinCommandSpec<GateArgs, GateData> = {
     path: ['gate'],
     summary:
-      'Fail when a changed feature lacks a verdict at the current fingerprint in the PR body, or a changed path maps to no feature',
+      'Fail when a changed feature lacks a verdict in the PR body, or has an unpinned one the policy refuses, or a changed path maps to no feature',
     args: gateArgsSchema,
     data: gateDataSchema,
     effect: 'read',
@@ -154,6 +158,14 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
     });
   }
 
+  const journeyResult = await readLastJourneyResult(ctx, ctx.run, feature);
+
+  const journeyRefusal = findJourneyRefusal([journeyResult], feature, ctx.run.runID);
+
+  if (journeyRefusal !== null) {
+    throw journeyRefusal;
+  }
+
   const drives = ctx.run.drivesAfterDoctor.filter((envelope) => envelope.feature === feature);
 
   if (drives.length === 0) {
@@ -167,9 +179,12 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
   // the verdict takes the base the PR's gate will use.
   const defaultBase = await readDefaultBase(ctx.session.repoHost, ctx.session.root);
   const deployed = await readDeployedCommit(ctx, ctx.run);
+  const resolved = await resolveFeatures(ctx.session.repoHost, ctx.wringer, ctx.session.root);
+
+  const wringer = resolved.wringer;
 
   const treeFacts = await readChangeFacts(ctx.session.repoHost, {
-    ...buildChangeFactsRequest(ctx.wringer, ctx.session.root, defaultBase),
+    ...buildChangeFactsRequest(wringer, ctx.session.root, defaultBase),
     deployed,
   });
 
@@ -187,7 +202,7 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
   const pin: Pin =
     ctx.target.mode === 'launch'
       ? { kind: 'local' }
-      : buildDeployedPin(ctx.wringer, {
+      : buildDeployedPin(wringer, {
           feature,
           deployed,
           deployedPaths: treeFacts.deployedPaths ?? [],
@@ -196,7 +211,7 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
   const scopeFacts =
     args.base === undefined || args.base === defaultBase
       ? treeFacts
-      : await readCurrentFacts(ctx, args.base);
+      : await readCurrentFacts(ctx, wringer, args.base);
 
   return {
     feature,
@@ -208,6 +223,57 @@ async function recordVerdict(args: DoneArgs, ctx: BuiltinContext): Promise<Verdi
     pin,
     evidence: drives.flatMap((envelope) => envelope.evidence),
   };
+}
+
+// The data of the feature's last `journey run` since the doctor last ran, or null when it has none.
+// It reads from the newest run back, and opens a run's payload file, which holds a result over the
+// data cap, only until it finds the feature's.
+async function readLastJourneyResult(
+  ctx: BuiltinContext,
+  run: RunView,
+  feature: string,
+): Promise<unknown> {
+  for (const envelope of run.journeyRunsAfterDoctor.toReversed()) {
+    const result =
+      envelope.truncatedPath === undefined
+        ? envelope.data
+        : await readJourneyPayload(ctx, envelope.truncatedPath, feature);
+
+    if (pickJourneyOutcome(result, feature) !== null) {
+      return result;
+    }
+  }
+
+  return null;
+}
+
+async function readJourneyPayload(
+  ctx: BuiltinContext,
+  path: string,
+  feature: string,
+): Promise<unknown> {
+  const text = await ctx.session.repoHost.readText(join(ctx.session.root, path)).catch(() => null);
+
+  const parsed = text === null ? null : parseJSON(text);
+
+  if (parsed === null) {
+    throw new WringerError('check-failed', {
+      message: `The result of a \`journey run\` on the run is missing from ${path}.`,
+      hint: `Run \`journey run ${feature}\` again, then run \`done\`.`,
+    });
+  }
+
+  return parsed;
+}
+
+function parseJSON(text: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(text);
+
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 function readBase(ctx: BuiltinContext, givenBase: string | undefined): Promise<string> {
@@ -230,17 +296,27 @@ async function checkGate(args: GateArgs, ctx: BuiltinContext): Promise<GateData>
 
   const read = checkCommentRegistry(parseReportComment(body), ctx.wringer.name);
 
-  const facts = await readCurrentFacts(ctx, args.base);
+  const resolved = await resolveFeatures(ctx.session.repoHost, ctx.wringer, ctx.session.root);
+
+  const wringer = resolved.wringer;
+
+  const facts = await readCurrentFacts(ctx, wringer, args.base);
+
+  const deleted = await readDeletedPaths(ctx.session.repoHost, {
+    wringer,
+    root: ctx.session.root,
+    changedPaths: facts.changedPaths,
+  });
 
   const claims = read.ok ? read.comment.claims : [];
 
   const computed = buildReport({
     base: args.base,
     fingerprint: facts.fingerprint,
-    features: ctx.wringer.features,
+    features: wringer.features,
     featureFingerprints: facts.featureFingerprints,
     changedPaths: facts.changedPaths,
-    renamedFrom: facts.renamedFrom,
+    renamedFrom: [...facts.renamedFrom, ...deleted],
     shared: ctx.wringer.shared,
     ignore: ctx.wringer.ignore,
     verdicts: new Map(claims.map((claim) => [claim.feature, toVerdict(claim)] as const)),
@@ -252,7 +328,7 @@ async function checkGate(args: GateArgs, ctx: BuiltinContext): Promise<GateData>
   const bodyFailure = read.ok || read.reason === 'none' ? null : read;
 
   const failing = computed.features.flatMap((feature) => {
-    const reason = pickFailureReason(feature, read, facts);
+    const reason = pickFailureReason(feature, read);
 
     return reason === null || bodyFailure !== null
       ? []
@@ -308,17 +384,10 @@ function toVerdict(claim: Claim): Verdict {
   return { ...verdict, evidence: [] };
 }
 
-function pickFailureReason(
-  feature: Report['features'][number],
-  read: CommentRead,
-  facts: ChangeFacts,
-): string | null {
+// A stale verdict passes: it shows the feature was verified, at an earlier state of its files.
+function pickFailureReason(feature: Report['features'][number], read: CommentRead): string | null {
   if (feature.status === 'missing') {
     return read.ok ? 'no claim in the data comment' : read.message;
-  }
-
-  if (feature.status === 'stale') {
-    return `verdict at ${feature.verdict?.featureFingerprint ?? ''}, tree at ${facts.featureFingerprints.get(feature.name) ?? ''}`;
   }
 
   if (feature.status === 'unpinned') {

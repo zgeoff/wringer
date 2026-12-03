@@ -1,10 +1,15 @@
 import type { z } from 'zod';
 import type { ChangeFactsHost } from './change-facts/read-change-facts.ts';
+import type { DataPath } from './data-check/parse-data-path.ts';
+import type { ExpectedData } from './data-check/parse-expected-data.ts';
 import type { Evidence } from './envelope/envelope.ts';
 import type { EvidenceUploader } from './evidence/evidence-uploader.ts';
+import type { RegisteredFeature } from './feature-definition.ts';
 import type { Access, Host } from './host/host.ts';
 import type { ProcessResult } from './host/run-process.ts';
 import type { LaunchLine } from './launch/launch-line-schema.ts';
+import type { DriverInstallContext } from './registry/define-driver.ts';
+import type { PullRequestHost } from './repo-host/pull-request-host.ts';
 import type { Secret, SecretSet } from './secrets/create-secret-set.ts';
 import type { DeclaredSecretSource } from './secrets/declared-secret-source.ts';
 import type { RunView } from './state/build-run-view.ts';
@@ -126,10 +131,6 @@ export interface ServiceInstance {
   readonly stop: () => Promise<void>;
 }
 
-export interface ServiceDefinition<Options, TargetConfig> {
-  readonly start: (ctx: ServiceContext<Options, TargetConfig>) => Promise<ServiceInstance>;
-}
-
 export interface CommandShape<Args, Data> {
   readonly path: readonly string[];
   readonly summary: string;
@@ -144,6 +145,12 @@ export interface CommandShape<Args, Data> {
   // Default true. A command that writes somewhere other than the target sets false, so a read-only
   // target does not refuse it for its effect.
   readonly touchesTarget?: boolean | undefined;
+
+  // Arguments that work only with `--expect-data`, such as a wait for the data to match.
+  readonly expectDataArgs?: readonly string[] | undefined;
+
+  // Default true. False keeps the command from counting as a drive, even when a feature names it.
+  readonly countsAsDrive?: boolean | undefined;
 }
 
 // A command with its argument and data types erased, as the registry and the CLI adapter see it. A
@@ -155,6 +162,9 @@ export interface DriverCommandContext<Options, TargetConfig, Client> {
   readonly client: Client;
   readonly feature: string | null;
   readonly emit: Emit;
+
+  // The `--expect-data` of a command that waits for its data to match. Dispatch checks every command.
+  readonly expectData: ExpectedData | null;
 }
 
 export interface DriverCommandSpec<Args, Data, Options, TargetConfig, Client> extends CommandShape<
@@ -223,7 +233,11 @@ export interface ServiceParts {
 
 export interface PreparedRun {
   readonly effect: Effect;
-  readonly run: (feature: string | null, emit: Emit) => Promise<unknown>;
+  readonly run: (
+    feature: string | null,
+    emit: Emit,
+    expectData: ExpectedData | null,
+  ) => Promise<unknown>;
 }
 
 export interface RunnableCheck {
@@ -259,6 +273,9 @@ export interface Driver<Name extends string, Client, ConfigInput> {
   readonly commands: readonly CommandInfo[];
   readonly serviceNames: readonly string[];
   readonly configure: (input: unknown) => ArgsResult<ConfiguredDriver>;
+
+  // Installs what the driver's services need on this machine and lack, such as a browser build.
+  readonly install?: ((ctx: DriverInstallContext) => Promise<void>) | undefined;
   readonly types?: DriverTypes<Client, ConfigInput>;
 }
 
@@ -320,16 +337,6 @@ export interface CheckDefinition<Input, Data, Ds extends AnyDrivers = AnyDrivers
   readonly run: (input: Input, ctx: DriveContext<Ds>) => Promise<Data>;
 }
 
-export interface FeatureDefinition {
-  readonly name: string;
-  readonly summary: string;
-  readonly paths: readonly string[];
-
-  // Commands that check this feature without touching the app, such as `guide`: a passing one
-  // counts as a drive for `done` while this feature is current.
-  readonly commands?: readonly string[] | undefined;
-}
-
 export interface HookHandlers {
   readonly upload: EvidenceUploader;
 }
@@ -364,6 +371,11 @@ export interface EndpointsContext {
 export interface LaunchTarget<Ds extends AnyDrivers> extends TargetBase<Ds> {
   readonly mode: 'launch';
   readonly launch: (ctx: LaunchContext) => LaunchPlan;
+
+  // How long `up` waits for the run to start, in ms: the app's ready line, then each driver's
+  // service. A positive integer up to 2 147 483 647, and 120 000 when unset. A caller's
+  // `--timeout-ms` takes its place.
+  readonly readyTimeoutMs?: number | undefined;
   readonly endpoints?: never;
 }
 
@@ -437,6 +449,9 @@ export interface BuiltinContext {
 }
 
 export interface BuiltinCommandSpec<Args, Data> extends CommandShape<Args, Data> {
+  // The deadline when the caller passes no `--timeout-ms`, for a command whose own work lasts as
+  // long as its target says. It takes the place of `timeoutMs`.
+  readonly pickTimeoutMs?: ((target: TargetDefinition) => number) | undefined;
   readonly run: (args: Args, ctx: BuiltinContext) => Promise<Data>;
 }
 
@@ -455,6 +470,7 @@ export type RegisteredCommand =
   | {
       readonly kind: 'builtin';
       readonly info: CommandInfo;
+      readonly pickTimeoutMs?: ((target: TargetDefinition) => number) | undefined;
       readonly prepare: (raw: unknown) => ArgsResult<PreparedCommand<BuiltinContext>>;
     }
   | { readonly kind: 'driver'; readonly info: CommandInfo; readonly driver: string };
@@ -477,7 +493,7 @@ export interface Wringer {
   readonly targets: ReadonlyMap<string, TargetDefinition>;
   readonly commands: ReadonlyMap<string, RegisteredCommand>;
   readonly checks: readonly RunnableRepoCheck[];
-  readonly features: readonly FeatureDefinition[];
+  readonly features: readonly RegisteredFeature[];
 
   // Globs of paths that change every feature's behaviour: only what `.shared()` lists.
   readonly shared: readonly string[];
@@ -497,6 +513,9 @@ export interface Wringer {
 export interface SupervisorStartRequest {
   readonly runID: string;
   readonly target: string;
+
+  // How long the supervisor waits for the app's ready line before it fails the start.
+  readonly readyTimeoutMs: number;
 }
 
 // How a supervisor process ended: its exit code, or the signal that killed it.
@@ -546,30 +565,6 @@ export interface RepoHost extends ChangeFactsHost, EvidenceFiles {
   readonly readText: (path: string) => Promise<string>;
 }
 
-export interface PullRequestView {
-  readonly number: number;
-  readonly url: string;
-  readonly body: string;
-  readonly baseBranch: string;
-  readonly state: 'open' | 'closed' | 'merged';
-}
-
-export type PullRequestFound =
-  | { readonly kind: 'one'; readonly pr: PullRequestView }
-  | { readonly kind: 'none' }
-  | { readonly kind: 'many'; readonly numbers: readonly number[] };
-
-// A PR host's pull requests, as a command reads and writes their descriptions. A failure throws a
-// WringerError with code `environment`, whose message never carries the host's token.
-export interface PullRequestHost {
-  // `branch` is the current branch. `number` comes from `--pr`, and finds that PR in any state.
-  readonly findOpen: (
-    request: { readonly branch: string } | { readonly number: number },
-  ) => Promise<PullRequestFound>;
-  readonly readBody: (number: number) => Promise<PullRequestView>;
-  readonly writeBody: (number: number, body: string) => Promise<void>;
-}
-
 // What the CLI adapter knows about one invocation.
 export interface Session {
   readonly root: string;
@@ -579,6 +574,11 @@ export interface Session {
   readonly target?: string | undefined;
   readonly feature?: string | undefined;
   readonly timeoutMs?: number | undefined;
+
+  // A passing command fails with `check-failed` when its data does not match `expectData`, or holds
+  // no value at the `get` path.
+  readonly expectData?: ExpectedData | undefined;
+  readonly get?: DataPath | undefined;
   readonly output: OutputPort;
   readonly supervisor: SupervisorPort;
 

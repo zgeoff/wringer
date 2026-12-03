@@ -4,6 +4,7 @@ import { readChangeFacts } from '../change-facts/read-change-facts.ts';
 import { readDefaultBase } from '../change-facts/read-default-base.ts';
 import { writeLateFailure } from '../dispatch/write-late-failure.ts';
 import { findOwnValue } from '../find-own-value.ts';
+import { resolveFeatures } from '../import-walk/resolve-features.ts';
 import { collectEnvSecrets } from '../secrets/collect-env-secrets.ts';
 import type { Secret } from '../secrets/create-secret-set.ts';
 import { pickScopeRefusal } from '../secrets/pick-scope-refusal.ts';
@@ -17,6 +18,7 @@ import { toWringerError } from '../to-wringer-error.ts';
 import type { BuiltinContext, SupervisorExit } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { callRunSupervisor, isSupervisorGone } from './call-run-supervisor.ts';
+import { pickReadyTimeoutMs } from './pick-ready-timeout-ms.ts';
 import { pickStartAction } from './pick-start-action.ts';
 import type { StartFacts } from './pick-start-action.ts';
 
@@ -34,7 +36,6 @@ export type RunData = z.infer<typeof runDataSchema>;
 export interface StartRunRequest {
   readonly command: 'up' | 'attach';
   readonly restart: boolean;
-  readonly readyTimeoutMs: number;
 }
 
 // `up` and `attach` hold the target's lock across check-and-create, so two at once never start two
@@ -60,6 +61,8 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       return toRunData(reused, true);
     }
 
+    await runDriverInstalls(ctx);
+
     const runID = buildRunID(ctx.now());
 
     ctx.bindRun(runID);
@@ -74,10 +77,11 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     }
 
     const base = await readDefaultBase(ctx.session.repoHost, ctx.session.root);
+    const resolved = await resolveFeatures(ctx.session.repoHost, ctx.wringer, ctx.session.root);
 
     const facts = await readChangeFacts(
       ctx.session.repoHost,
-      buildChangeFactsRequest(ctx.wringer, ctx.session.root, base),
+      buildChangeFactsRequest(resolved.wringer, ctx.session.root, base),
     );
 
     // The caller has its timeout already once the deadline passes, so no run starts after it.
@@ -122,8 +126,13 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       await ctx.state.appendSecret(runID, secret);
     }
 
+    const readyTimeoutMs = pickReadyTimeoutMs({
+      target: ctx.target,
+      sessionTimeoutMs: ctx.session.timeoutMs,
+    });
+
     try {
-      await ctx.session.supervisor.start({ runID, target: ctx.targetName });
+      await ctx.session.supervisor.start({ runID, target: ctx.targetName, readyTimeoutMs });
     } catch (error) {
       // A run whose supervisor never started can never finish starting, so it ends here.
       await ctx.state.appendEvent(runID, {
@@ -136,7 +145,10 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     }
 
     try {
-      const ready = await waitForReady(ctx, runID, request.readyTimeoutMs, trackExit(ctx, runID));
+      // A caller's deadline runs on elapsed time, so the session clock never cuts its wait short.
+      const clockWaitMs = ctx.session.timeoutMs === undefined ? readyTimeoutMs : null;
+
+      const ready = await waitForReady(ctx, runID, clockWaitMs, trackExit(ctx, runID));
 
       return toRunData(ready, false);
     } catch (error) {
@@ -213,6 +225,18 @@ function toRunData(view: RunView, reused: boolean): RunData {
   };
 }
 
+// Each install runs before the run exists, so one that fails leaves no run behind, and its error
+// is the command's own.
+async function runDriverInstalls(ctx: BuiltinContext): Promise<void> {
+  const configured = ctx.target.drivers ?? {};
+
+  for (const driver of ctx.wringer.drivers) {
+    if (driver.install !== undefined && Object.hasOwn(configured, driver.name)) {
+      await driver.install({ signal: ctx.signal, emit: ctx.emit });
+    }
+  }
+}
+
 function buildRunID(date: Date): string {
   const random = Math.floor(Math.random() * 36 ** 4)
     .toString(36)
@@ -252,10 +276,10 @@ interface ExitTracker {
 async function waitForReady(
   ctx: BuiltinContext,
   runID: string,
-  timeoutMs: number,
+  timeoutMs: number | null,
   tracker: ExitTracker,
 ): Promise<RunView> {
-  const deadline = ctx.now().getTime() + timeoutMs;
+  const deadline = timeoutMs === null ? Infinity : ctx.now().getTime() + timeoutMs;
 
   while (ctx.now().getTime() < deadline) {
     if (ctx.signal.aborted) {
@@ -303,8 +327,8 @@ async function waitForReady(
   }
 
   throw new WringerError('timeout', {
-    message: `Run ${runID} was not ready within ${timeoutMs} ms.`,
-    hint: `Read .wringer/runs/${runID}/children/app.log, then run \`up\` again.`,
+    message: `Run ${runID} was not ready within ${String(timeoutMs)} ms.`,
+    hint: `Read .wringer/runs/${runID}/children/app.log. For a slow start, raise the target's \`readyTimeoutMs\` or pass a longer \`--timeout-ms\`, then run \`up\` again.`,
   });
 }
 

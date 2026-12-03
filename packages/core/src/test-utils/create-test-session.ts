@@ -107,7 +107,7 @@ export async function createTestSession(options: TestSessionOptions): Promise<Te
               state,
               runID: request.runID,
               target: request.target,
-              readyTimeoutMs: 5000,
+              readyTimeoutMs: request.readyTimeoutMs,
               stopWaitMs: 5000,
               now: () => new Date(),
               readsDeclaredFromRun: options.declaredSecrets !== undefined,

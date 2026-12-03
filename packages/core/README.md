@@ -39,7 +39,7 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
+  .feature({ name: 'checkout', summary: 'Pay for the cart', entries: ['src/checkout/index.ts'] })
   .ignore('docs/**', '**/*.md', '**/*.test.ts')
   .build();
 ```
@@ -55,20 +55,24 @@ repo can define each one in its own file.
 - Read-only targets: each driver client and exec refuses a write there with `read-only` and the
   target's hint. Grant a write in the target's driver config.
 - One supervisor process per run, which owns the app and every driver service.
-- The built-in commands, such as `up`, `doctor`, `done`, `report` and `gate`. `done` records a
+- The built-in commands, such as `up`, `doctor`, `done`, `report`, `gate` and
+  [`judge`](../../docs/reference/check-flags.md#judge). `done` records a
   [verdict](../../docs/reference/terms.md#verdict) at the feature's
   [fingerprint](../../docs/reference/terms.md#fingerprint), so an edit to another feature's files
-  leaves the verdict standing. For the git version a fingerprint needs, and when it changes or
-  fails, see the [change facts](../../docs/architecture/verdicts.md#change-facts) in the verdicts
-  doc. `report` lists each path changed since the merge base with the base branch that no feature,
-  shared glob or ignore glob matches.
+  leaves the verdict standing, and refuses while the feature's last
+  [`journey run`](../../docs/architecture/journeys.md#done) failed. The
+  [change facts](../../docs/architecture/verdicts.md#change-facts) give a fingerprint's git version
+  and failures. `report` lists each changed path that no feature, shared glob or ignore glob
+  matches.
 - The [gate](../../docs/reference/terms.md#gate), and its policy:
   `.gate({ unpinned: 'allow' | 'refuse' })` sets whether `gate` accepts a verdict on an
-  [attach target](../../docs/reference/terms.md#target) that reports no commit. The default is
-  `allow`; `refuse` fails the gate on such a verdict.
+  [attach target](../../docs/reference/terms.md#target) that reports no commit (default `allow`).
+- A feature's files: `entries` name the files or folders whose imports wringer follows, and `extra`
+  the globs of files no import reaches. `paths` still works beside them. See
+  [a feature's files](../../docs/architecture/verdicts.md#a-features-files).
 - The [ignore list](../../docs/reference/terms.md#ignore-list): `.ignore(...globs)`. Any path an
-  ignore glob matches counts as no change, even when a feature's `paths` match it too. Feature
-  `paths` and ignore globs both match with `Bun.Glob`.
+  ignore glob matches counts as no change, even when a feature owns it too. `extra`, `paths` and
+  ignore globs all match with `Bun.Glob`.
 - The [shared globs](../../docs/reference/terms.md#shared-glob): `.shared(...globs)`. A change to a
   path one matches changes every feature's fingerprint.
 - Secret scrubbing: `.secret(...envNames)` names the environment variables that hold the repo's

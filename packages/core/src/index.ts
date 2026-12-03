@@ -2,6 +2,7 @@ export { bindDrivers } from './registry/bind-drivers.ts';
 export type { BoundHelpers } from './registry/bind-drivers.ts';
 export { buildBuiltinCommand } from './registry/build-builtin-command.ts';
 export { buildEnvelope } from './envelope/build-envelope.ts';
+export { writeJourneyFailureLog } from './envelope/write-journey-failure-log.ts';
 export type { EnvelopeInput } from './envelope/build-envelope.ts';
 export { buildEnvelopeJSONSchema } from './envelope/build-envelope-json-schema.ts';
 export { buildRunView } from './state/build-run-view.ts';
@@ -36,10 +37,35 @@ export { createWringer, defaultStateDir } from './registry/create-wringer.ts';
 export type { WringerBuilder, WringerOptions } from './registry/create-wringer.ts';
 export { defineDriver } from './registry/define-driver.ts';
 export { prepareArgs } from './registry/prepare-args.ts';
+export { parseArgProperties, scalarTypeSchema } from './registry/parse-arg-properties.ts';
+export type { ArgProperty, ScalarType } from './registry/parse-arg-properties.ts';
 export { findOwnValue } from './find-own-value.ts';
-export type { DriverDefinition, DriverFactory } from './registry/define-driver.ts';
+
+export type {
+  DriverDefinition,
+  DriverFactory,
+  DriverInstallContext,
+  ServiceDefinition,
+} from './registry/define-driver.ts';
+
 export { dataCapBytes } from './envelope/cap-data.ts';
-export { defaultTimeoutMs, dispatch } from './dispatch/dispatch.ts';
+export { collectDataMismatches } from './data-check/collect-data-mismatches.ts';
+export { findDataValue } from './data-check/find-data-value.ts';
+export { parseDataPath } from './data-check/parse-data-path.ts';
+export type { DataPath } from './data-check/parse-data-path.ts';
+export { parseExpectedData } from './data-check/parse-expected-data.ts';
+export type { ExpectedData } from './data-check/parse-expected-data.ts';
+export { dispatch } from './dispatch/dispatch.ts';
+export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';
+export { journeyRunCommand } from './state/build-run-view.ts';
+
+export {
+  journeyIDVariable,
+  journeyLineVariable,
+  journeyNoDriveVariable,
+  journeyTargetVariable,
+} from './dispatch/pick-journey-tag.ts';
+
 export type { DispatchResult } from './dispatch/dispatch.ts';
 
 export {
@@ -57,6 +83,8 @@ export type { ErrorCode, ExitCode } from './error-codes.ts';
 export type { Access, FollowRequest, Host, HostRequest } from './host/host.ts';
 export { isErrorCode } from './is-error-code.ts';
 export { isGlobMatch } from './change-facts/is-glob-match.ts';
+export { resolveFeatures } from './import-walk/resolve-features.ts';
+export type { ResolvedFeatures } from './import-walk/resolve-features.ts';
 export { launchLineSchema } from './launch/launch-line-schema.ts';
 export type { LaunchLine } from './launch/launch-line-schema.ts';
 export { local } from './host/local.ts';
@@ -123,10 +151,20 @@ export {
   endpointsSchema,
   modeSchema,
   runEventSchema,
+  journeyTagSchema,
   runIDSchema,
 } from './state/run-event.ts';
 
-export type { CheckResult, Endpoints, Mode, RunEvent, RunID } from './state/run-event.ts';
+export type {
+  CheckResult,
+  Endpoints,
+  JourneyTag,
+  Mode,
+  RunEvent,
+  RunID,
+} from './state/run-event.ts';
+
+export { killProcessGroup } from './host/kill-process-group.ts';
 export { runProcess } from './host/run-process.ts';
 export type { ProcessRequest, ProcessResult } from './host/run-process.ts';
 export type { RunStatus } from './state/append-run-event.ts';
@@ -134,7 +172,9 @@ export { runSupervisorProcess } from './supervisor/run-supervisor-process.ts';
 export { ssh } from './host/ssh.ts';
 export type { PrefixLayer, SSHOptions } from './host/ssh.ts';
 export { supervisorCommandName } from './supervisor/supervisor-request.ts';
+export type * from './feature-definition.ts';
 export type * from './types.ts';
+export type * from './repo-host/pull-request-host.ts';
 export { createNodePullRequestHost } from './repo-host/create-node-pull-request-host.ts';
 export { createNodeRepoHost } from './repo-host/create-node-repo-host.ts';
 export { scrubFailure } from './secrets/scrub-envelope.ts';

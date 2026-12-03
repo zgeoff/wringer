@@ -5,7 +5,7 @@ description:
   feature works. Load it before you check a change in the running app, run the journey of a feature,
   or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:c276ebe8d896'
+  wringer-template: 'sha256:75f69700f77f'
   wringer-command: bun verify
 ---
 
@@ -18,8 +18,8 @@ report from the PR description, and fails a PR that changes a feature with no ve
 
 ## Key rules
 
-- [Check a change](#check-a-change): for each changed feature, run its journey, check the end state,
-  then `done`.
+- [Check a change](#check-a-change): for each changed feature, run `journey run`, judge its result
+  and the end state in one turn, then `done`.
 - [Read the envelope](#read-the-envelope): branch on the exit code and `error.code`, never on the
   message, which can change in any release.
 - [Targets](#targets): check a change on a launch target, a target whose app `bun verify up` starts
@@ -47,50 +47,71 @@ Read a feature's file before you run its journey.
 ## Check a change
 
 1. Run `bun verify report`. In `data.report.features`, a feature shows `changed: true` when a file
-   that matches its `paths` in the [registry](#edit-the-skill-and-the-registry) differs from the
-   default branch, committed or not.
+   that its `entries` import, or that matches its `extra` or `paths`, in the
+   [registry](#edit-the-skill-and-the-registry) differs from the default branch, committed or not.
 2. Pick the target your task names. When it names none, take the first launch target in the
    [Targets](#targets) table. Run the commands in its row. `up` or `attach` starts a run, which
    lasts until `down` or `detach`. Expect from `up` or `attach`: `ok: true`, and the app's endpoints
    in `data.endpoints`.
 3. Run `bun verify doctor`. Expect: `data.passed: true`. When a check fails, fix its cause, and run
    `doctor` again.
-4. Run the journey from the feature's file in [References](#references). Its first line,
-   `use --feature`, records each later command under that feature, and leaves the target as it is.
-   Expect: each command exits 0. When one fails, do what its row in
+4. Run `bun verify journey run <feature>` for a feature in [References](#references). It runs the
+   `bash` blocks of the feature's `## Journey` as one bash script, and stops at the first command
+   that fails. Expect: `ok: true`. On an `error.code` other than `check-failed`, do what its row in
    [Exit codes](references/exit-codes.md) says.
-5. Compare the app with the feature's end state:
-   - When it matches, and no command failed with `read-only`, go on to step 6.
+5. Judge the result's `data` in one turn, then act on it:
+   - Open the `evidence` of each `data.judge` item, and decide whether its `text` holds. Compare
+     `data.final` and the app with `data.endState`.
+   - After a `check-failed`, read `data.stop`: the command that stopped the journey (`line`,
+     `shell`), what it returned (`error`, `data`), and its step's prose (`expect`).
+   - When the journey passed, each judge item holds and the end state matches, go on to step 6.
    - When your change broke the feature, fix the app's code. Then run `bun verify up --restart`,
-     `bun verify doctor` and the journey again.
-   - When your change means to change the end state, fix the feature's file, and run
-     `bun verify lint`. Then run the journey again.
+     `bun verify doctor` and `journey run` again.
+   - When your change means to change the journey or the end state, fix the feature's file, run
+     `bun verify lint`, and run `journey run` again.
    - In any other case, such as a `read-only` failure or a bug your change did not cause, skip
      `done` for this feature. List it in your reply with the end state you expected and the `data`
      you got.
 6. Record the verdict:
-   - Finish each edit to a file that matches the feature's `paths` first. An edit after `done` makes
-     the verdict `stale`. A commit alone leaves the verdict as it was.
+   - Finish each edit to a file the feature owns first, so the verdict covers your final code. An
+     edit after `done` makes the verdict `stale`. The gate still passes a stale verdict, and the
+     report marks it verified at an earlier state. A commit alone leaves the verdict as it was.
    - Once the end state matches in step 5, run `bun verify done`. Expect: `ok: true`. `done` records
      a verdict for the feature that `use --feature` set.
-   - `done` checks only that a journey command succeeded after `doctor`, and never reads the end
-     state. Until a journey command succeeds, `done` fails with `check-failed`.
+   - `done` fails with `check-failed` until a journey command succeeds after `doctor`, and when the
+     feature's last `journey run` in this run failed.
 7. Repeat steps 4 to 6 for each feature with `changed: true`, and for each feature your task names,
    in the order of the table in [References](#references). When the [Targets](#targets) section says
    to run a feature's journey last, run it after every other journey.
-8. Run `bun verify report --human` to read the report. Expect: `verified` on each changed feature
-   you did not skip in step 5. Repeat steps 4 to 6 for each `stale` feature.
-9. Push the branch, and open a PR for it when none is open. Without an open PR, `publish` fails and
-   writes nothing. Run `bun verify publish`, even when you skipped a feature. To write to a PR other
-   than the branch's own, add `--pr <number>`. Expect: `ok: true`, and `data.action` of `created`,
-   `replaced` or `unchanged`. It writes the report into the PR's description, the only report the
-   gate reads.
-10. End the run: `bun verify down` after `up`, or `bun verify detach` after `attach`.
+8. Run `bun verify report --human` to read the report. Expect: each changed feature you did not skip
+   in step 5 shows as verified, or as verified at an earlier state. Repeat steps 4 to 6 for each
+   feature with no verdict.
+9. End the run: `bun verify down` after `up`, or `bun verify detach` after `attach`. `down` stops
+   the app before you push, so it does not hold memory while the push's git hook runs. `publish`
+   uploads files and writes the report, and does not need the app.
+10. Push the branch, and open a PR for it when none is open. Without an open PR, `publish` fails and
+    writes nothing. Run `bun verify publish`, even when you skipped a feature. To write to a PR
+    other than the branch's own, add `--pr <number>`. Expect: `ok: true`, and `data.action` of
+    `created`, `replaced` or `unchanged`. It writes the report into the PR's description, the only
+    report the gate reads. After a later edit or rebase, run `publish` again, so the report marks
+    each stale verdict. You do not need to run the journey again.
 
 ## Read the envelope
 
 Each command prints one JSON envelope as its last line, or text with `--human`. A streaming command,
-such as `doctor`, prints JSON event lines before the envelope. Read these fields:
+such as `doctor`, prints JSON event lines before the envelope.
+
+Add `--brief` to print one short line and no event lines. Use it when you only need to know whether
+the command passed. The line holds:
+
+- `<command> ok=<true|false>`;
+- `error.code` and `error.message` on failure, or `data` on success, each cut at 200 characters;
+- `truncatedPath`, when the data was too large;
+- `evidence=<count>`.
+
+`--brief` leaves out `error.hint`. Run the command again without `--brief` to read the hint.
+
+Read these fields:
 
 - `ok`, then `data` on success, or `error.code`, `error.message` and `error.hint` on failure;
 - `evidence`: the files the command kept, under `.wringer/`;
@@ -142,15 +163,16 @@ for its commands.
 <!-- repo: registry -->
 
 The registry, `scripts/verify/create-verify-registry.ts`, declares the targets, actions, commands,
-doctor checks and features, with each feature's `paths`. CI runs `bun verify lint` and
+doctor checks and features, with each feature's `entries`. CI runs `bun verify lint` and
 `bun verify gate` on each PR.
 
 <!-- /repo -->
 
-In the registry, map each file your change adds: add a glob that matches it to a feature's `paths`,
-to `.shared()` or to `.ignore()`. The gate fails on a changed file that no glob matches. Add a file
-that the running app never reads, such as a test, to `.ignore()`. `bun verify features` lists the
-globs.
+In the registry, map each file your change adds. A file that a feature's entry imports needs no
+edit. Add any other file to a feature's `extra`, to `.shared()` or to `.ignore()`. The gate fails on
+a changed file that no feature owns and no glob matches. Add a file that the running app never
+reads, such as a test, to `.ignore()`. `bun verify features` lists each feature's entries and how
+many files they reach, and `bun verify features --feature <name>` lists those files.
 
 When a change to a feature breaks its journey, fix the journey in the same PR. Before you edit this
 skill or a feature file, read [Edit the skill](references/edit-the-skill.md). After you change this

@@ -8,7 +8,8 @@ The report holds these parts:
 
 - one line for each changed feature. A verified feature's line opens to its journey table, with one
   row per command and its evidence: a link for each uploaded file, or the name and size of each file
-  that stayed local. A stale or unverified feature's line gives the fix.
+  that stayed local. A stale feature's line opens to its journey table too, and marks the feature as
+  verified at an earlier state. A feature that fails the gate gets a line that says how to fix it.
 - one line for the unchanged features: it lists the first 2 and a count when there are more than 3;
 - the data comment, which `bun verify gate` reads in CI. [Verdicts and the gate](./verdicts.md)
   covers it.

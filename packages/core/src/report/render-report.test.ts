@@ -18,6 +18,7 @@ interface DocumentOptions {
   readonly linkHosts?: readonly string[];
   readonly unmapped?: readonly string[];
   readonly others?: readonly FeatureReport[];
+  readonly status?: 'verified' | 'stale';
 }
 
 function setupTest() {
@@ -70,7 +71,7 @@ function setupTest() {
         fingerprint: 'b'.repeat(40),
         complete: true,
         features: [
-          { name: verdict.feature, changed: true, status: 'verified', verdict },
+          { name: verdict.feature, changed: true, status: options.status ?? 'verified', verdict },
           ...(options.others ?? [
             { name: 'search', changed: false, status: 'unchanged' as const, verdict: null },
           ]),
@@ -154,6 +155,27 @@ test('it gives a verified feature a summary with its mark, count, duration and t
   expect(text).toContain('<summary>✅ <code>checkout</code> · 2 commands · 4 s · local</summary>');
 });
 
+test('it gives a stale feature its journey section, with a summary that says it was verified at an earlier state', () => {
+  const ctx = setupTest();
+  const text = ctx.render([ctx.buildStep({ durationMs: 1800 })], { status: 'stale' });
+
+  expect({
+    summary: text.includes(
+      '<summary>⚠️ <code>checkout</code> · verified at an earlier state · 1 command · 2 s · local</summary>',
+    ),
+    row: text.includes('<code>browser screenshot</code>'),
+  }).toStrictEqual({ summary: true, row: true });
+});
+
+test('it gives a stale feature with no journey one paragraph with no fix', () => {
+  const ctx = setupTest();
+  const others: FeatureReport[] = [{ name: 'cart', changed: true, status: 'stale', verdict: null }];
+
+  expect(ctx.render([ctx.buildStep()], { others })).toContain(
+    '<p>⚠️ <code>cart</code> · verified at an earlier state</p>',
+  );
+});
+
 test('it shows a duration under a second in milliseconds', () => {
   const ctx = setupTest();
 
@@ -169,10 +191,6 @@ test('it gives no table of every feature', () => {
 });
 
 test.each([
-  {
-    status: 'stale',
-    line: '<p>⚠️ <code>cart</code> · stale · Fix it: run its journey and <code>bun verify done</code> again, then <code>bun verify publish</code>.</p>',
-  },
   {
     status: 'missing',
     line: '<p>❌ <code>cart</code> · no verdict · Fix it: run its journey and <code>bun verify done</code>, then <code>bun verify publish</code>.</p>',

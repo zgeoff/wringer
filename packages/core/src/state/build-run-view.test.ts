@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Envelope } from '../envelope/envelope.ts';
+import { buildMockEnvelope } from '../test-utils/build-mock-envelope.ts';
 import { buildRunView } from './build-run-view.ts';
 import { runIDSchema } from './run-event.ts';
 
@@ -62,6 +63,7 @@ test('it reads a running run with its endpoints, services and supervisor from it
     doctorResults: [],
     revisionRead: null,
     drivesAfterDoctor: [],
+    journeyRunsAfterDoctor: [],
   });
 });
 
@@ -285,3 +287,50 @@ test.each(['doctor-failed', 'doctor-passed'] as const)(
     expect(view?.revisionRead).toBeNull();
   },
 );
+
+test('it keeps the journey runs since the doctor last passed, in order, apart from the drives', () => {
+  const before = buildMockEnvelope({ command: 'journey.run', data: { feature: 'early' } });
+  const first = buildMockEnvelope({ command: 'journey.run', data: { feature: 'checkout' } });
+  const drive = buildMockEnvelope();
+  const second = buildMockEnvelope({ command: 'journey.run', data: { feature: 'search' } });
+  const at = '2026-11-04T10:00:00.000Z';
+
+  const view = buildRunView({
+    runID: runIDSchema.parse('mf3k2a-7q1z'),
+    events: [
+      { type: 'run-started', at, target: 'local', mode: 'launch', fingerprint: 'f00d' },
+      { type: 'doctor-passed', at, results: [] },
+      { type: 'envelope', at, drive: false, envelope: before },
+      { type: 'doctor-passed', at, results: [] },
+      { type: 'envelope', at, drive: false, envelope: first },
+      { type: 'envelope', at, drive: true, envelope: drive },
+      { type: 'envelope', at, drive: false, envelope: second },
+    ],
+  });
+
+  expect({
+    journeys: view?.journeyRunsAfterDoctor,
+    drives: view?.drivesAfterDoctor,
+  }).toStrictEqual({ journeys: [first, second], drives: [drive] });
+});
+
+test('it forgets the journey runs once a doctor fails after them', () => {
+  const at = '2026-11-04T10:00:00.000Z';
+
+  const view = buildRunView({
+    runID: runIDSchema.parse('mf3k2a-7q1z'),
+    events: [
+      { type: 'run-started', at, target: 'local', mode: 'launch', fingerprint: 'f00d' },
+      { type: 'doctor-passed', at, results: [] },
+      {
+        type: 'envelope',
+        at,
+        drive: false,
+        envelope: buildMockEnvelope({ command: 'journey.run' }),
+      },
+      { type: 'doctor-failed', at, results: [] },
+    ],
+  });
+
+  expect(view?.journeyRunsAfterDoctor).toStrictEqual([]);
+});

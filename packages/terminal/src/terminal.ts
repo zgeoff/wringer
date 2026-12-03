@@ -68,7 +68,7 @@ const pressDataSchema = z.strictObject({ session: z.string(), keys: z.array(z.st
 
 const waitDataSchema = z.strictObject({
   session: z.string(),
-  match: z.strictObject({ row: z.number().int(), col: z.number().int() }),
+  match: z.strictObject({ row: z.number().int(), col: z.number().int(), text: z.string() }),
   screen: screenSchema,
 });
 

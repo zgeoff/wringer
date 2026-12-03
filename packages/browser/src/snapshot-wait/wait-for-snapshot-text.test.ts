@@ -62,7 +62,7 @@ function setupTest(
 test('it returns the first snapshot at once when it shows the text', async () => {
   const ctx = setupTest(['heading "Saved"']);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 10_000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 10_000 });
 
   expect({ outcome, taken: ctx.taken(), nowMs: ctx.clock.now() }).toStrictEqual({
     outcome: {
@@ -77,7 +77,7 @@ test('it returns the first snapshot at once when it shows the text', async () =>
 test('it returns the third snapshot when the text shows after 2 polls', async () => {
   const ctx = setupTest(['status "Saving"', 'status "Saving"', 'heading "Saved"']);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 10_000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 10_000 });
 
   expect({ kind: outcome.kind, taken: ctx.taken(), nowMs: ctx.clock.now() }).toStrictEqual({
     kind: 'matched',
@@ -86,10 +86,10 @@ test('it returns the third snapshot when the text shows after 2 polls', async ()
   });
 });
 
-test('it times out after the action timeout when the text never shows', async () => {
+test('it times out after the wait when the text never shows', async () => {
   const ctx = setupTest(['status "Saving"']);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 1000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 1000 });
 
   expect(outcome).toStrictEqual({
     kind: 'timed-out',
@@ -108,9 +108,9 @@ test('it waits for a snapshot that has the first text and lacks the second', asy
   ]);
 
   const outcome = await ctx.wait({
-    untilText: 'Saved',
-    untilNoText: 'Saving',
-    actionTimeoutMs: 10_000,
+    untilText: ['Saved'],
+    untilNoText: ['Saving'],
+    waitMs: 10_000,
   });
 
   expect({ kind: outcome.kind, taken: ctx.taken() }).toStrictEqual({ kind: 'matched', taken: 3 });
@@ -120,9 +120,9 @@ test('it names each unmet condition when both flags time out', async () => {
   const ctx = setupTest(['status "Saving"']);
 
   const outcome = await ctx.wait({
-    untilText: 'Saved',
-    untilNoText: 'Saving',
-    actionTimeoutMs: 500,
+    untilText: ['Saved'],
+    untilNoText: ['Saving'],
+    waitMs: 500,
   });
 
   expect(outcome).toMatchObject({
@@ -134,7 +134,7 @@ test('it names each unmet condition when both flags time out', async () => {
 test('it stops 2 seconds before the command deadline', async () => {
   const ctx = setupTest(['status "Saving"'], 3000);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 10_000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 10_000 });
 
   expect(outcome).toMatchObject({ kind: 'timed-out', waitedMs: 1000 });
 });
@@ -142,15 +142,15 @@ test('it stops 2 seconds before the command deadline', async () => {
 test('it takes no snapshot when the deadline reserve is already used', async () => {
   const ctx = setupTest(['status "Saving"'], 1500);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 10_000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 10_000 });
 
   expect({ kind: outcome.kind, taken: ctx.taken() }).toStrictEqual({ kind: 'timed-out', taken: 0 });
 });
 
-test('it times out when the first snapshot finishes after the action timeout', async () => {
+test('it times out when the first snapshot finishes after the wait', async () => {
   const ctx = setupTest(['heading "Saved"'], 6000, 5000);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 1000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 1000 });
 
   expect({ outcome, nowMs: ctx.clock.now() }).toStrictEqual({
     outcome: {
@@ -166,7 +166,7 @@ test('it times out when the first snapshot finishes after the action timeout', a
 test('it times out at the deadline reserve when the first snapshot finishes inside it', async () => {
   const ctx = setupTest(['heading "Saved"'], 6000, 4500);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 10_000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 10_000 });
 
   expect(outcome).toMatchObject({ kind: 'timed-out', last: null, waitedMs: 4000 });
 });
@@ -174,7 +174,7 @@ test('it times out at the deadline reserve when the first snapshot finishes insi
 test('it times out with no snapshot when the first snapshot stalls', async () => {
   const ctx = setupTest([null]);
 
-  const outcome = await ctx.wait({ untilNoText: 'Saving', actionTimeoutMs: 1000 });
+  const outcome = await ctx.wait({ untilNoText: ['Saving'], waitMs: 1000 });
 
   expect(outcome).toStrictEqual({
     kind: 'timed-out',
@@ -187,7 +187,7 @@ test('it times out with no snapshot when the first snapshot stalls', async () =>
 test('it times out with the last finished snapshot when a later snapshot stalls', async () => {
   const ctx = setupTest(['status "Saving"', null]);
 
-  const outcome = await ctx.wait({ untilText: 'Saved', actionTimeoutMs: 1000 });
+  const outcome = await ctx.wait({ untilText: ['Saved'], waitMs: 1000 });
 
   expect(outcome).toStrictEqual({
     kind: 'timed-out',

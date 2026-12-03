@@ -34,12 +34,17 @@ export interface TabSet {
 
   // True for a tab that the driver closed to replace it, as against one that closed by itself.
   readonly wasReplaced: (page: Page) => boolean;
+
+  // Moves to the fresh context and its one tab, stops listening to the old context and its tabs,
+  // and returns the old context for the caller to close.
+  readonly reset: (fresh: BrowserContext, page: Page) => BrowserContext;
 }
 
 export async function createTabSet(
-  context: BrowserContext,
+  firstContext: BrowserContext,
   actionTimeoutMs: number,
 ): Promise<TabSet> {
+  let context = firstContext;
   let pages: Page[] = [];
   let active: Page | null = null;
   let replacing: Page | null = null;
@@ -92,7 +97,7 @@ export async function createTabSet(
     return opened;
   };
 
-  const first = await open();
+  let first = await open();
 
   active = first;
 
@@ -149,6 +154,32 @@ export async function createTabSet(
       active = fresh;
     },
     getReplacedURL: () => replacedURL,
+    reset: (fresh, page) => {
+      const old = context;
+
+      old.off('page', register);
+
+      for (const stale of pages) {
+        stale.off('download', recordDownload);
+      }
+
+      context = fresh;
+      pages = [];
+      replacing = null;
+      replacedURL = '';
+      downloads.length = 0;
+
+      downloadWaiters.clear();
+
+      register(page);
+
+      context.on('page', register);
+
+      first = page;
+      active = page;
+
+      return old;
+    },
     wasReplaced: (page) => replaced.has(page),
     listDownloads: () => downloads,
     waitForDownload: (seen) => {

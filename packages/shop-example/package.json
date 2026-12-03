@@ -22,6 +22,7 @@
     "@wringer/mcp": "workspace:*",
     "@wringer/stream": "workspace:*",
     "@wringer/terminal": "workspace:*",
+    "playwright-core": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

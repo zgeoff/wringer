@@ -10,6 +10,7 @@ import { callSupervisor } from '../supervisor/call-supervisor.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
 import { parsePublishedEnvelope } from '../test-utils/parse-published-envelope.ts';
+import type { Session } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
@@ -63,7 +64,7 @@ async function setupTest() {
     root: shop.repo.root,
     runWithEnv: (
       env: Readonly<Record<string, string>>,
-      target: string,
+      target: string | undefined,
       path: readonly string[],
       args: unknown = {},
     ) => shop.dispatch(wringer, path, args, { ...shop.session, env, target }),
@@ -168,6 +169,11 @@ async function setupTest() {
     guardsDone: guardsDone.promise,
     runOnPointers: (path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, shop.session),
+    runWithChecks: (
+      path: readonly string[],
+      args: unknown,
+      checks: Partial<Pick<Session, 'expectData' | 'get' | 'env'>>,
+    ) => shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', ...checks }),
     runAsFeature: (feature: string, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', feature }),
   };
@@ -284,6 +290,99 @@ test('it runs a driver command through the run supervisor once the doctor passed
     ok: true,
     data: { notes: ['buy milk'] },
   });
+});
+
+test("it tags the logged envelope of a journey script's call with the journey and its line", async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const listed = await ctx.runWithEnv(
+    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_JOURNEY_LINE: '14' },
+    'local',
+    ['notes', 'list'],
+  );
+
+  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
+
+  expect(events.at(-1)).toMatchObject({
+    type: 'envelope',
+    envelope: { command: 'notes.list' },
+    journey: { id: 'journey-7c1e', line: 14 },
+  });
+});
+
+test('it counts no drive for a call that `journey run` makes after its script', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const listed = await ctx.runWithEnv(
+    { WRINGER_JOURNEY: 'journey-7c1e-final', WRINGER_JOURNEY_NO_DRIVE: 'journey-7c1e-final' },
+    'local',
+    ['notes', 'list'],
+  );
+
+  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
+
+  expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: false });
+});
+
+test.each([
+  ['with no journey', { WRINGER_JOURNEY_NO_DRIVE: '1' }],
+  [
+    'of another journey',
+    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_JOURNEY_NO_DRIVE: 'journey-7c1e-final' },
+  ],
+])('it counts a drive for a call that inherits the no-drive mark %s', async (_case, env) => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const listed = await ctx.runWithEnv(env, 'local', ['notes', 'list']);
+  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
+
+  expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: true });
+});
+
+test("it runs a journey script's call with no --target on the journey's target", async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.runOnPointers(['use'], { target: 'prod' });
+
+  const listed = await ctx.runWithEnv(
+    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_TARGET: 'local' },
+    undefined,
+    ['status'],
+  );
+
+  expect(listed.envelope.target).toBe('local');
+});
+
+test('it leaves the target of a call with no journey to the saved one', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.runOnPointers(['use'], { target: 'prod' });
+
+  const listed = await ctx.runWithEnv({ WRINGER_TARGET: 'local' }, undefined, ['status']);
+
+  expect(listed.envelope.target).toBe('prod');
+});
+
+test('it logs the envelope of a call made by hand with no journey', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+
+  const status = await ctx.run('local', ['status']);
+  const events = await ctx.state.readRunEvents(status.envelope.instance ?? '');
+
+  expect(events.at(-1)).not.toHaveProperty('journey');
 });
 
 test('it refuses drives once the working tree changed, with the hint to restart', async () => {
@@ -1152,4 +1251,119 @@ test('it scrubs the uploader token from a command that runs before any upload, w
     data: { text: 'the token is [redacted:FILE_ACCESS]' },
     evidence: 'the token is [redacted:FILE_ACCESS]',
   });
+});
+
+test('it passes a command whose data matches --expect-data', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { expectData: { value: { text: 'teapot' } } },
+  );
+
+  expect({ exitCode: result.exitCode, ok: result.envelope.ok }).toStrictEqual({
+    exitCode: 0,
+    ok: true,
+  });
+});
+
+test('it fails a command whose data differs from --expect-data, and keeps its data', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { expectData: { value: { text: 'kettle' } } },
+  );
+
+  expect({
+    exitCode: result.exitCode,
+    error: result.envelope.error,
+    data: result.envelope.data,
+  }).toStrictEqual({
+    exitCode: 1,
+    error: {
+      code: 'check-failed',
+      message: 'The data does not match --expect-data: text: expected "kettle", got "teapot".',
+      hint: "Read the envelope's data for the actual values.",
+    },
+    data: { text: 'teapot' },
+  });
+});
+
+test('it leaves the failure of a command that failed on its own to the command', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWithChecks(['reindex'], {}, { expectData: { value: {} } });
+
+  expect(result.envelope.error?.code).toBe('internal');
+});
+
+test('it gives the value at the --get path of a command that passed', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWithChecks(['echo-runless'], { text: 'teapot' }, { get: ['text'] });
+
+  expect({ exitCode: result.exitCode, got: result.got }).toStrictEqual({
+    exitCode: 0,
+    got: { value: 'teapot' },
+  });
+});
+
+test('it gives the value at the --get path of data over the cap', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless-flood'],
+    { text: 'teapot' },
+    { get: ['text'] },
+  );
+
+  expect({
+    truncated: result.envelope.truncated,
+    endsWith: String(result.got?.value).slice(-6),
+  }).toStrictEqual({ truncated: true, endsWith: 'teapot' });
+});
+
+test('it fails a command whose data holds no value at the --get path', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWithChecks(['echo-runless'], { text: 'teapot' }, { get: ['title'] });
+
+  expect({
+    exitCode: result.exitCode,
+    code: result.envelope.error?.code,
+    got: result.got,
+  }).toStrictEqual({ exitCode: 1, code: 'check-failed', got: null });
+});
+
+test('it gives no value for a command with no --get path', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run('local', ['echo-runless'], { text: 'teapot' });
+
+  expect(result.got).toBeNull();
+});
+
+test('it keeps every part of a secret out of a mismatch that a long value cuts', async () => {
+  const ctx = await setupTest();
+
+  const token = 'synthetic-long-secret';
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { env: { GITHUB_TOKEN: token }, expectData: { value: { text: `${'x'.repeat(115)}${token}` } } },
+  );
+
+  expect(result.envelope.error?.message).not.toContain(`${'x'.repeat(115)}syn`);
+});
+
+test('it fails a --get path whose key the scrubber renames, and prints no value', async () => {
+  const ctx = await setupTest();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless'],
+    { text: 'teapot' },
+    { env: { GITHUB_TOKEN: 'text' }, get: ['text'] },
+  );
+
+  expect({ exitCode: result.exitCode, got: result.got }).toStrictEqual({ exitCode: 1, got: null });
 });

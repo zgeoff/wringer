@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/bun-checks.yml@05782f705f2aa63e6cfa58a4e66e9b72147d77d4 # main
+    uses: zgeoff/tools/.github/workflows/bun-checks.yml@7e3db6a8f9009dd6ce9522441be0720c54ed2b73 # main
     with:
       scripts: ${{ vars.BUN_CHECK_SCRIPTS }}
       # the pull request that landed the commits already scanned them
@@ -65,7 +65,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/release-please.yml@05782f705f2aa63e6cfa58a4e66e9b72147d77d4 # main
+    uses: zgeoff/tools/.github/workflows/release-please.yml@7e3db6a8f9009dd6ce9522441be0720c54ed2b73 # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
       merge: false
@@ -121,6 +121,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: zgeoff/tools/.github/workflows/npm-publish.yml@05782f705f2aa63e6cfa58a4e66e9b72147d77d4 # main
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@7e3db6a8f9009dd6ce9522441be0720c54ed2b73 # main
     with:
       paths: ${{ inputs.republish_paths }}

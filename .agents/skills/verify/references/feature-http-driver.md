@@ -4,12 +4,15 @@ The http driver sends requests to the shop and keeps each response as evidence.
 
 ## Journey
 
-```bash
-bun verify use --feature http-driver
-bun verify http request --path /api/orders
-bun verify action place-order
-bun verify http request --path /api/orders
-```
+1. List the orders, place one, and list them again. `tr` counts the orders by their opening braces:
+
+   ```bash
+   bun verify use --feature http-driver
+   BEFORE=$(bun verify http request --path /api/orders --expect-data '{"status":200}' --get json | tr -cd '{' | wc -c)
+   bun verify action place-order
+   AFTER=$(bun verify http request --path /api/orders --expect-data '{"status":200}' --get json | tr -cd '{' | wc -c)
+   [ "$AFTER" -eq $((BEFORE + 1)) ]
+   ```
 
 ## End state
 
