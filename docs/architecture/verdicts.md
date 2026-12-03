@@ -1,6 +1,6 @@
 # Verdicts and the gate
 
-This doc uses the words the [terms](../reference/terms.md) page defines: registry, target, command,
+Read the [terms](../reference/terms.md) page for the words this doc uses: registry, target, command,
 feature, journey, run, doctor, verdict, fingerprint, evidence, report, gate, shared glob and ignore
 list.
 
@@ -22,8 +22,8 @@ flowchart LR
   facts -->|"gate computes the fingerprints again"| gate
 ```
 
-[PR report](./pr-report.md) covers how the verdicts reach the PR description, and
-[Redaction](./redaction.md) covers the secrets that evidence must never hold.
+For how the verdicts reach the PR description, see [PR report](./pr-report.md). For the secrets that
+evidence must never hold, see [Redaction](./redaction.md).
 
 ## Change facts
 
@@ -42,10 +42,11 @@ wringer builds that index in a git folder of its own, under git's default config
 copy of the repo's own index, then runs `git add --all`, so every file on disk counts unless the
 repo's `.gitignore` hides it. wringer never reads the clone's `info/exclude`, the user's global
 excludes, or their attributes and filters, so two clones of the same change get the same
-fingerprint. So do a sparse checkout, a linked worktree, a shallow clone and a detached `HEAD`. A
-file that only `info/exclude` hides therefore counts as changed. In a clone whose git config
-rewrites files as git adds them, such as with `core.autocrlf`, the fingerprint can change once the
-change is committed, and the verdict then reads as stale.
+fingerprint. A sparse checkout, a linked worktree, a shallow clone and a detached `HEAD` give the
+same fingerprint too. A file that only `info/exclude` hides therefore counts as changed. An
+exception is a clone whose git config rewrites files as git adds them, such as with `core.autocrlf`.
+The copy of that clone's index holds the rewritten bytes of each file the clone has added, so the
+fingerprint can change once the change is committed, and the verdict then reads as stale.
 
 Before the diff, wringer resets each changed path that the ignore list matches, and that no feature
 owns or shared glob matches, to its content at the merge base. A doc that only the ignore list
@@ -86,11 +87,11 @@ the tree. `bun verify features` prints how many files each feature reaches, and
 
 ## Staleness
 
-A verdict goes stale only when a file the feature owns or a shared glob changes. An edit to one
-feature's files leaves every other feature's verdict standing. A stale verdict still passes `gate`,
-so after a fix or a rebase onto a newer base, the agent need not run the journey again. The report
-marks the feature as verified at an earlier state and shows its journey, so a reviewer sees which
-verdicts predate the last change. Read
+Apart from a clone whose git config rewrites files, a verdict goes stale only when a file the
+feature owns or a shared glob changes. An edit to one feature's files leaves every other feature's
+verdict standing. A stale verdict still passes `gate`, so after a fix or a rebase onto a newer base,
+the agent need not run the journey again. The report marks the feature as verified at an earlier
+state and shows its journey, so a reviewer sees which verdicts predate the last change. Read
 [decision 0003](../decisions/0003-the-gate-passes-a-stale-verdict.md) for why. A change to a shared
 glob changes every feature's fingerprint, so list as shared globs only the files that affect every
 feature's behaviour, such as the lock file.
@@ -114,9 +115,9 @@ command counts for the feature when all of these hold:
 `journey run` and `judge` never count. `done` also refuses while the feature's last `journey run` on
 the run failed, as [Journeys](./journeys.md#done) says.
 
-A feature whose journey never touches the app lists the commands that check it in `commands`.
-wringer's own `guide` feature, which checks the guide text the CLI prints, is one. A command that
-another feature's `commands` list names never counts for this feature.
+When a feature's journey never touches the app, list the commands that check the feature in its
+`commands`. wringer's own `guide` feature, which checks the guide text the CLI prints, is such a
+feature. A command that another feature's `commands` list names never counts for this feature.
 
 A launch target is one that `up` starts, such as the app on the agent's machine. When the run
 starts, it records each feature's fingerprint. When a feature's fingerprint changes during the run,
@@ -157,8 +158,8 @@ feature one status:
 | `unpinned` | the verdict is unpinned, and the registry sets `.gate({ unpinned: 'refuse' })`  | fails  |
 | `missing`  | the feature changed and has no claim                                            | fails  |
 
-A feature whose fingerprint is `empty` didn't change, so `gate` passes it. `gate` fails a version 1
-comment whole, because it holds no fingerprint per feature.
+A feature whose computed fingerprint is `empty` didn't change, so `gate` passes it, whatever its
+claim holds. `gate` fails a version 1 comment whole, because it holds no fingerprint per feature.
 
 `gate` trusts every claim that parses. Anyone who can edit the PR description can write a claim, and
 anyone can compute a fingerprint from the branch alone. `gate` therefore shows that an agent

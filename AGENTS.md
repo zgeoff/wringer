@@ -19,8 +19,9 @@ shared skills are in your agent's own install. This repo's own skills are in `.a
 | `deslop`        | editing the prose of a skill you wrote or changed, before its PR                   |
 | `ci-design`     | adding, changing, or reviewing a workflow, a job, or a trigger                     |
 
-To check a change to a package, load the [`verify` skill](.agents/skills/verify/SKILL.md). It runs
-the package's feature through `bun verify`.
+To check a change to a package, load the [`verify` skill](.agents/skills/verify/SKILL.md) and run
+the package's feature through `bun verify`. The `verify` skill belongs to this repo, so edit it
+here. repo-sync delivers each other skill in `.agents/skills/`.
 
 When you write or edit a skill, including a file in its `references/`, such as a feature file of the
 `verify` skill or of the `verify-shop` skill in `packages/shop-example/verify-shop/`:
@@ -41,12 +42,14 @@ When you write or edit a skill, including a file in its `references/`, such as a
 
 ## Repo structure
 
-wringer is one Bun workspace, and the README's [Layout](README.md#layout) gives each top-level
+wringer is one Bun workspace. See the README's [Layout](README.md#layout) for each top-level
 folder's role.
 
-repo-sync delivers the skill-gate hook and the pull-request workflow from zgeoff/tools, and
-overwrites a local edit. The pre-push baseline comes from `@zgeoff/chex`, and `@zgeoff/diet` caps
-each hook job's memory. `review.json` lists those paths. Change one of them in zgeoff/tools.
+repo-sync delivers the skill-gate hook, the PR template and the pull-request workflow from
+zgeoff/tools, and overwrites a local edit. `review.json` lists those paths. Change one of them in
+zgeoff/tools. To see whether repo-sync owns a file, run `git log` on it: the sync bot makes every
+commit to a synced file. The pre-push baseline comes from `@zgeoff/chex`, and `@zgeoff/diet` caps
+each hook job's memory.
 
 ## Packages
 
@@ -62,8 +65,7 @@ each hook job's memory. `review.json` lists those paths. Change one of them in z
 
 ## Public repo
 
-The repo is public, and everything pushed to it stays public. Keep your own environment out of it,
-so your setup never leaks through your work.
+The repo is public, and everything pushed to it stays public. Keep your own environment out of it.
 
 - Leave out home directory paths, host names, private network names, cloud details, and the names of
   the tools and agents you work with.
@@ -74,8 +76,8 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 
 ## Toolchain
 
-- Bun is pinned in `.bun-version`. `bun run format` fixes formatting, and `bun run check` runs every
-  check that CI runs.
+- Bun is pinned in `.bun-version`. `bun run format` fixes formatting, and `bun run check` runs each
+  script that CI runs from the `BUN_CHECK_SCRIPTS` list below.
 - CI runs the shared Bun pull-request workflow from zgeoff/tools on each pull request. The
   `BUN_CHECK_SCRIPTS` repo variable holds its script list:
   `audit deadcode format:check lint:full typecheck prose test test:browser test:docker`. A change to
@@ -85,8 +87,8 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 - `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with
   `TSRS_FAST=1`, and oxlint runs the type-aware rules through `tsrs-lint`, which `tsrs` ships. It
   runs in CI and in `bun run check`, never in a git hook.
-- release-please and the `main` workflow release and publish each package.
-  [Releasing](docs/runbooks/releasing.md) holds the steps they do not do.
+- release-please and the `main` workflow release and publish each package. For the steps they do not
+  do, see [Releasing](docs/runbooks/releasing.md).
 - lefthook runs oxlint, oxfmt, format-codemod and gitleaks before a commit, and commitlint on the
   message. Before a push it runs the prose check, then the shared pre-push baseline: the format
   check and typecheck over the whole tree, and lint and the tests over what the branch changes.
