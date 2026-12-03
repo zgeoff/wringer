@@ -2,10 +2,11 @@
 
 ## [0.4.4](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.3...@wringer/gunshi@0.4.4) (2026-12-03)
 
-
 ### Bug Fixes
 
-* **gunshi:** end the verify run before the push in the verify skill ([#327](https://github.com/zgeoff/wringer/issues/327)) ([b90a8db](https://github.com/zgeoff/wringer/commit/b90a8dba9887a7b9144230f3fc0e100317faa746))
+- **gunshi:** end the verify run before the push in the verify skill
+  ([#327](https://github.com/zgeoff/wringer/issues/327))
+  ([b90a8db](https://github.com/zgeoff/wringer/commit/b90a8dba9887a7b9144230f3fc0e100317faa746))
 
 ## [0.4.3](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.2...@wringer/gunshi@0.4.3) (2026-12-02)
 
