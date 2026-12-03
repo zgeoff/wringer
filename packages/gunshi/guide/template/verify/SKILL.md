@@ -5,7 +5,7 @@ description:
   feature works. Load it before you check a change in the running app, run the journey of a feature,
   or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:de6a62b5994b'
+  wringer-template: 'sha256:75f69700f77f'
   wringer-command: bun verify
 ---
 
@@ -86,13 +86,15 @@ Read a feature's file before you run its journey.
 8. Run `bun verify report --human` to read the report. Expect: each changed feature you did not skip
    in step 5 shows as verified, or as verified at an earlier state. Repeat steps 4 to 6 for each
    feature with no verdict.
-9. Push the branch, and open a PR for it when none is open. Without an open PR, `publish` fails and
-   writes nothing. Run `bun verify publish`, even when you skipped a feature. To write to a PR other
-   than the branch's own, add `--pr <number>`. Expect: `ok: true`, and `data.action` of `created`,
-   `replaced` or `unchanged`. It writes the report into the PR's description, the only report the
-   gate reads. After a later edit or rebase, run `publish` again, so the report marks each stale
-   verdict. You do not need to run the journey again.
-10. End the run: `bun verify down` after `up`, or `bun verify detach` after `attach`.
+9. End the run: `bun verify down` after `up`, or `bun verify detach` after `attach`. `down` stops
+   the app before you push, so it does not hold memory while the push's git hook runs. `publish`
+   uploads files and writes the report, and does not need the app.
+10. Push the branch, and open a PR for it when none is open. Without an open PR, `publish` fails and
+    writes nothing. Run `bun verify publish`, even when you skipped a feature. To write to a PR
+    other than the branch's own, add `--pr <number>`. Expect: `ok: true`, and `data.action` of
+    `created`, `replaced` or `unchanged`. It writes the report into the PR's description, the only
+    report the gate reads. After a later edit or rebase, run `publish` again, so the report marks
+    each stale verdict. You do not need to run the journey again.
 
 ## Read the envelope
 

@@ -5,22 +5,22 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, run a feature journey, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:de6a62b5994b'
+  wringer-template: 'sha256:75f69700f77f'
   wringer-command: bun verify
 ---
 
 # Verify wringer
 
 Use `bun verify` to start the shop example app, drive each feature your change touches through the
-real CLI, and record a verdict. Put the report in the PR with step 10 of
+real CLI, and record a verdict. Put the report in the PR with step 11 of
 [Check a change](#check-a-change), and hand back the PR link and each feature you could not verify.
 When a blocker stops you before `publish`, hand back the blocker.
 
 ## Key rules
 
 - [Check a change](#check-a-change): for each changed feature, run `journey run`, judge its result
-  and the end state in one turn, then `done`; then push and publish with the upload token read in a
-  subshell.
+  and the end state in one turn, then `done`; then end the run, push and publish with the upload
+  token read in a subshell.
 - [Read the envelope](#read-the-envelope): branch on `error.code`.
 - [Commands](#commands): `bun verify --help` lists every command.
 - [Edit the skill and the registry](#edit-the-skill-and-the-registry): fix a feature's file in the
@@ -80,13 +80,15 @@ Read a feature's file before you run its journey.
    The gate still passes a stale verdict, and the report marks it verified at an earlier state.
 7. Run `bun verify report --human` to read the report. Expect: each changed feature shows as
    verified, or as verified at an earlier state.
-8. Push the branch. When no PR is open for it, open one: without an open PR, `publish` fails and
+8. Run `bun verify down`. Do it before you push, so the app does not hold memory while the push's
+   git hook runs. `publish` uploads files and writes the report, and does not need the app.
+9. Push the branch. When no PR is open for it, open one: without an open PR, `publish` fails and
    writes nothing.
-9. Check that `CLOUD_FILES_URL` and `CLOUD_FILES_TOKEN_REF` are set. When either is empty, stop and
-   report it as a blocker. `CLOUD_FILES_URL` is the file host that takes the evidence files.
-   `CLOUD_FILES_TOKEN_REF` is the 1Password `op://` reference to the upload token. Never run
-   `op read` on its own: it prints the token.
-10. Publish the report. Read the token in a subshell, so it never sits in your shell. Because `&&`
+10. Check that `CLOUD_FILES_URL` and `CLOUD_FILES_TOKEN_REF` are set. When either is empty, stop and
+    report it as a blocker. `CLOUD_FILES_URL` is the file host that takes the evidence files.
+    `CLOUD_FILES_TOKEN_REF` is the 1Password `op://` reference to the upload token. Never run
+    `op read` on its own: it prints the token.
+11. Publish the report. Read the token in a subshell, so it never sits in your shell. Because `&&`
     joins them, a failed `op read` stops the command before `publish` runs:
 
     ```bash
@@ -99,8 +101,6 @@ Read a feature's file before you run its journey.
     only that description, so it never sees a verdict you did not publish. After a later edit or
     rebase, publish again, so the report marks each stale verdict. You do not need to run the
     journey again.
-
-11. Run `bun verify down`.
 
 ## Read the envelope
 
