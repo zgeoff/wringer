@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.4...@wringer/gunshi@0.5.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* `features --markdown` returns the whole features file, a title, a line and the table, with links relative to references/. @wringer/core exports renderFeaturesFile and featuresFile in place of renderFeatureTable. lint reads the table from references/features.md and no longer reads the wringer:features markers in SKILL.md. Upgrade a verify skill with `guide maintain`.
+
+### Features
+
+* keep the verify skill's feature table in references/features.md ([#330](https://github.com/zgeoff/wringer/issues/330)) ([9e78433](https://github.com/zgeoff/wringer/commit/9e7843367348e9939328776868e07a87fd8c6471))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.5.0
+    * @wringer/http bumped to 0.1.14
+  * peerDependencies
+    * @wringer/core bumped to 0.5.0
+
 ## [0.4.4](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.3...@wringer/gunshi@0.4.4) (2026-12-03)
 
 ### Bug Fixes
