@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, run a feature journey, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:19c1278470e8'
+  wringer-template: 'sha256:75f69700f77f'
   wringer-command: bun verify
 ---
 
@@ -19,8 +19,8 @@ When a blocker stops you before `publish`, hand back the blocker.
 ## Key rules
 
 - [Check a change](#check-a-change): for each changed feature, run `journey run`, judge its result
-  and the end state in one turn, then `done`; then push and publish with the upload token read in a
-  subshell.
+  and the end state in one turn, then `done`; then end the run, push and publish with the upload
+  token read in a subshell.
 - [Read the envelope](#read-the-envelope): branch on `error.code`.
 - [Commands](#commands): `bun verify --help` lists every command.
 - [Edit the skill and the registry](#edit-the-skill-and-the-registry): fix a feature's file in the
