@@ -32,6 +32,10 @@ async function setupTest() {
   const jobs = Object.entries(main.jobs).map(([name, job]) => ({
     name,
     condition: job.if ?? '',
+    terms: (job.if ?? '')
+      .replaceAll(/^\$\{\{|\}\}$/gv, '')
+      .split('&&')
+      .map((term) => term.trim()),
     needs: [job.needs ?? []].flat(),
   }));
 
@@ -71,8 +75,11 @@ test('it runs each release job on a push only', async () => {
     [...ctx.releaseJobNames].toSorted(),
   );
 
+  // The push check must be one of the terms that all hold, and no `||` may add another way in.
   expect(
-    ctx.releaseJobs.filter((job) => !job.condition.includes("github.event_name == 'push'")),
+    ctx.releaseJobs.filter(
+      (job) => !job.terms.includes("github.event_name == 'push'") || job.condition.includes('||'),
+    ),
   ).toStrictEqual([]);
 });
 

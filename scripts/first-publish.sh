@@ -46,7 +46,7 @@ Now enable trusted publishing so CI can release future versions:
        organization or user: zgeoff
        repository:           wringer
        workflow filename:    main.yml
-       environment:          (leave empty)
+       environment:          release
   3. Turn on "Allow npm publish" for the publisher. Without it, the publisher
      allows only npm stage publish, and the CI publish fails with ENEEDAUTH.
   4. Release the package from CI within 2 days: npm expires a trusted

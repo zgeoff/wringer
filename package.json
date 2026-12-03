@@ -55,6 +55,7 @@
     "verify:shop": "bun packages/shop-example/src/verify-shop.ts",
     "test:related": "bun scripts/run-related-tests.ts",
     "check:docs": "chex prose length links readmes skill",
+    "ci:pack-npm-tarballs": "bun scripts/pack/pack-npm-tarballs.ts",
     "ci:verify-pr": "bun scripts/verify-pr/check-verify-pr.ts"
   },
   "devDependencies": {

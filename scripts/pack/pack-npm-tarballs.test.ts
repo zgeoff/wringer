@@ -11,21 +11,26 @@ async function setupTest() {
   const output = join(directory, 'github-output');
 
   await writeTreeFiles(repo, {
-    'package.json': JSON.stringify({ name: 'kettle-workspace', private: true }),
+    'package.json': JSON.stringify({
+      name: 'kettle-workspace',
+      private: true,
+      workspaces: ['packages/*'],
+    }),
   });
 
-  const scriptPath = join(import.meta.dir, 'pack-npm-tarballs.sh');
+  const scriptPath = join(import.meta.dir, 'pack-npm-tarballs.ts');
 
   const runPack = () =>
-    $`bash ${scriptPath}`
+    $`bun ${scriptPath}`
       .cwd(repo)
       .env({ ...process.env, TARBALLS: tarballs, GITHUB_OUTPUT: output })
       .nothrow()
       .quiet();
 
   const readOutput = () => readFile(output, 'utf8');
+  const listTarball = (file: string) => $`tar -tzf ${join(tarballs, file)}`.text();
 
-  return { repo, tarballs, runPack, readOutput };
+  return { repo, tarballs, outputPath: output, runPack, readOutput, listTarball };
 }
 
 test('it packs each public package and lists the digest of its tarball', async () => {
@@ -56,6 +61,45 @@ test('it packs each public package and lists the digest of its tarball', async (
       },
     ])}\n`,
   );
+});
+
+test('it builds each package before it packs, so the tarball holds the built declarations', async () => {
+  const ctx = await setupTest();
+
+  await writeTreeFiles(ctx.repo, {
+    'packages/kettle/package.json': JSON.stringify({
+      name: '@acme/kettle',
+      version: '1.2.3',
+      files: ['dist'],
+      scripts: { build: "mkdir -p dist && echo 'export {};' > dist/index.d.ts" },
+    }),
+  });
+
+  const result = await ctx.runPack();
+  const files = await ctx.listTarball('kettle/acme-kettle-1.2.3.tgz');
+
+  expect(result.exitCode).toBe(0);
+  expect(files.split('\n')).toContain('package/dist/index.d.ts');
+});
+
+test('it fails and writes no output when a package fails to build', async () => {
+  const ctx = await setupTest();
+
+  await writeTreeFiles(ctx.repo, {
+    'packages/kettle/package.json': JSON.stringify({
+      name: '@acme/kettle',
+      version: '1.2.3',
+      scripts: { build: 'exit 1' },
+    }),
+  });
+
+  const result = await ctx.runPack();
+  const tarballExists = await Bun.file(join(ctx.tarballs, 'kettle/acme-kettle-1.2.3.tgz')).exists();
+  const outputExists = await Bun.file(ctx.outputPath).exists();
+
+  expect(result.exitCode).not.toBe(0);
+  expect(tarballExists).toBe(false);
+  expect(outputExists).toBe(false);
 });
 
 test('it skips a private package', async () => {
