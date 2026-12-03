@@ -9,7 +9,7 @@ source of `@wringer/gunshi`, and `guide` for the guide text that `@wringer/gunsh
 a change, an agent runs the feature's journey with `bun verify journey run`, which runs wringer's
 commands against the shop example, a small app in `packages/shop-example/`, and the agent checks the
 end state. A PR that changes a package carries a report, and the `gate` job in CI fails the PR
-unless each changed feature has a verdict.
+unless each changed package has a verdict.
 
 ```mermaid
 flowchart LR
