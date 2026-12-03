@@ -76,19 +76,18 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 
 ## Toolchain
 
-- Bun is pinned in `.bun-version`. `bun run format` fixes formatting, and `bun run check` runs each
-  script that CI runs from the `BUN_CHECK_SCRIPTS` list below.
-- CI runs the shared Bun pull-request workflow from zgeoff/tools on each pull request. The
-  `BUN_CHECK_SCRIPTS` repo variable holds its script list:
-  `audit deadcode format:check lint:full typecheck prose test test:browser test:docker`. A change to
-  that list changes `bun run check` in the same commit.
+- Bun is pinned in `.bun-version`. `bun run format` fixes formatting, and `bun run check` runs the
+  audit, the static checks, the unit tests and the browser and Docker tests.
+- CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:
+  `deadcode format:check lint:full typecheck test`. The `main` workflow runs `test:browser` and
+  `test:docker` on each merge. A change to either list changes `bun run check` in the same commit.
 - `bun run typecheck` runs `tsrs --fast` over the root and each package. A package's `build` script
   emits its declarations with `tsrs`.
 - `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with
   `TSRS_FAST=1`, and oxlint runs the type-aware rules through `tsrs-lint`, which `tsrs` ships. It
   runs in CI and in `bun run check`, never in a git hook.
-- release-please and the `main` workflow release and publish each package. For the steps they do not
-  do, see [Releasing](docs/runbooks/releasing.md).
+- release-please and the `main` workflow release and publish each package, once every test job of
+  the run passed. For the steps they do not do, see [Releasing](docs/runbooks/releasing.md).
 - lefthook runs oxlint, oxfmt, format-codemod and gitleaks before a commit, and commitlint on the
-  message. Before a push it runs the prose check, then the shared pre-push baseline: the format
-  check and typecheck over the whole tree, and lint and the tests over what the branch changes.
+  message. Before a push it runs the shared pre-push baseline: the format check and typecheck over
+  the whole tree, and lint and the tests over what the branch changes.

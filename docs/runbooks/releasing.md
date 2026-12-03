@@ -5,11 +5,12 @@ package to npm on its own version. The workflow's release job calls the shared r
 workflow of [zgeoff/tools](https://github.com/zgeoff/tools) at the commit the workflow pins, with
 its merge input off. release-please opens one release pull request after a releasable commit lands
 on `main`, with a version bump and a changelog for each package the commit changed. The run of that
-pull request's merge tags each release, then dispatches a run of `main` at the tag, which publishes
-each released package with npm provenance once its checks pass, through the shared `npm-publish.yml`
-workflow of `zgeoff/tools`. Use this runbook for the steps the tooling does not do: the one-time
-setup, the first publish of each new package, merging each release pull request, and the recoveries
-a failed release needs. To see what the shared workflows do, read them in zgeoff/tools.
+pull request's merge tags each release, and its publish job then publishes each released package
+with npm provenance, through the shared `npm-publish.yml` workflow of `zgeoff/tools`, from tarballs
+that the run's pack job made. Both jobs run only after every test job of the run passed or was
+skipped. Use this runbook for the steps the tooling does not do: the one-time setup, the first
+publish of each new package, merging each release pull request, and the recoveries a failed release
+needs. To see what the shared workflows do, read them in zgeoff/tools.
 
 ## One-time setup
 
@@ -81,9 +82,10 @@ Nothing merges a release pull request on its own, so each release waits for a ma
    each released package's version and update its changelog. The release job adds a commit that
    syncs the lockfile and the formatting when the bump needs one.
 2. Check that the pull request passes its checks, then merge it.
-3. Expect a new `main` workflow run. Its release job tags `@wringer/<folder>@<version>` for each
-   released package, and its `Dispatch the release publish` job starts a run of `main` at the tag.
-   The log of that run's publish job ends with each package's `npm publish`.
+3. Expect a new `main` workflow run. Once its checks and tests pass, its release job tags
+   `@wringer/<folder>@<version>` for each released package, and its publish job publishes them. The
+   log of the publish job ends with each package's `npm publish`. A run that a newer push replaced
+   while it waited never runs, and the next run, which holds its commit, does its work.
 4. Check the registry:
 
    ```bash
@@ -120,25 +122,23 @@ scope:
    gh pr edit <pr number> --repo zgeoff/wringer --remove-label 'autorelease: pending' --add-label 'autorelease: tagged'
    ```
 
-4. Publish from one of the tags with the steps in
-   [Republish a release that failed to publish](#republish-a-release-that-failed-to-publish). Expect
-   the next run of the release job to pass.
+4. Push or merge the next commit to `main`. Expect its run to pass, and its release job to run
+   without the shared job's error.
 
 ## Republish a release that failed to publish
 
 A release can tag and then fail in its publish job, such as on an npm outage. The publish job skips
-a version that `npm view` reports, and `npm view` can answer 404 for several minutes after a
-package's first publish, so wait that long after a publish before you republish. Dispatch the `main`
-workflow at the tag, with the folder of each package to publish:
+a version that `npm view` reports, so each passed push run publishes every package version that npm
+lacks. `npm view` can answer 404 for several minutes after a package's first publish, so wait that
+long after a publish before you republish.
 
-1. Dispatch the run:
+1. Rerun the failed jobs of the run:
 
    ```bash
-   gh workflow run main.yml --repo zgeoff/wringer --ref '@wringer/<folder>@<version>' -f republish_paths='["packages/<folder>"]'
+   gh run rerun <run id> --repo zgeoff/wringer --failed
    ```
 
-   The dispatched run skips the release job, and once its checks pass, it publishes each listed
-   package from the tag.
+   Without a rerun, the next push run to pass publishes the package.
 
 2. Watch the run:
 
