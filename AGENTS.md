@@ -47,9 +47,9 @@ folder's role.
 
 repo-sync delivers the skill-gate hook, the PR template and the pull-request workflow from
 zgeoff/tools, and overwrites a local edit. `review.json` lists those paths. Change one of them in
-zgeoff/tools. The sync bot makes every commit to a synced file, so `git log` on a file shows whether
-repo-sync owns it. The pre-push baseline comes from `@zgeoff/chex`, and `@zgeoff/diet` caps each
-hook job's memory.
+zgeoff/tools. To see whether repo-sync owns a file, run `git log` on it: the sync bot makes every
+commit to a synced file. The pre-push baseline comes from `@zgeoff/chex`, and `@zgeoff/diet` caps
+each hook job's memory.
 
 ## Packages
 

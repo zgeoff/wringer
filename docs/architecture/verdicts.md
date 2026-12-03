@@ -87,11 +87,11 @@ the tree. `bun verify features` prints how many files each feature reaches, and
 
 ## Staleness
 
-Apart from the clone that rewrites files, a verdict goes stale only when a file the feature owns or
-a shared glob changes. An edit to one feature's files leaves every other feature's verdict standing.
-A stale verdict still passes `gate`, so after a fix or a rebase onto a newer base, the agent need
-not run the journey again. The report marks the feature as verified at an earlier state and shows
-its journey, so a reviewer sees which verdicts predate the last change. Read
+Apart from a clone whose git config rewrites files, a verdict goes stale only when a file the
+feature owns or a shared glob changes. An edit to one feature's files leaves every other feature's
+verdict standing. A stale verdict still passes `gate`, so after a fix or a rebase onto a newer base,
+the agent need not run the journey again. The report marks the feature as verified at an earlier
+state and shows its journey, so a reviewer sees which verdicts predate the last change. Read
 [decision 0003](../decisions/0003-the-gate-passes-a-stale-verdict.md) for why. A change to a shared
 glob changes every feature's fingerprint, so list as shared globs only the files that affect every
 feature's behaviour, such as the lock file.
