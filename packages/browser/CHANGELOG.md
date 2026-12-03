@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.4](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.3...@wringer/browser@0.3.4) (2026-12-03)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.5.0
+  - peerDependencies
+    - @wringer/core bumped to 0.5.0
+
 ## [0.3.3](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.2...@wringer/browser@0.3.3) (2026-12-02)
 
 ### Features
