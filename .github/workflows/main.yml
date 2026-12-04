@@ -107,14 +107,13 @@ jobs:
   # that the run tested. A release takes two merges: the shared release-please job opens or
   # updates the release PR after a releasable commit lands, and its sync command repairs the PR's
   # lockfile and formatting. A maintainer merges the PR by hand, so merge stays off, and the first
-  # passed run of that merge tags the release. The release waits for its one-time setup, which
-  # the RELEASE_ENABLED repo variable marks done. Its queue keeps every waiting run; the default
+  # passed run of that merge tags the release. Its queue keeps every waiting run; the default
   # replaces a waiting run, which would skip its release.
   release:
     needs: [pick-tests, checks, test-browser, test-docker, pack]
     if: >-
-      ${{ !cancelled() && github.event_name == 'push' && vars.RELEASE_ENABLED == 'true' &&
-      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     concurrency:
       group: release
       cancel-in-progress: false

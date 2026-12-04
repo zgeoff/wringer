@@ -14,26 +14,16 @@ needs. To see what the shared workflows do, read them in zgeoff/tools.
 
 ## One-time setup
 
-The release and publish jobs in `.github/workflows/main.yml` run only once the `RELEASE_ENABLED`
-repo variable is `true`. Before that, publish each package once by hand, as
-[Publish a new package](#publish-a-new-package) describes, because npm sets up trusted publishing
-only for a package that exists on the registry. Finish these steps within 2 days of adding the
-trusted publisher in step 4 of Publish a new package: its step 6 releases the package from CI, which
-needs the release job.
+npm sets up trusted publishing only for a package that exists on the registry, so first publish each
+package once by hand, as [Publish a new package](#publish-a-new-package) describes. Finish these
+steps within 2 days of adding the trusted publisher in step 4 of Publish a new package: its step 6
+releases the package from CI, which needs the release job.
 
 1. Set the release App's client ID as the `RELEASE_APP_ID` repo variable and its private key as the
    `RELEASE_APP_PRIVATE_KEY` secret, so the release pull request runs its checks.
 2. In the repo's Settings, under Actions and then General, check "Allow GitHub Actions to create and
    approve pull requests". release-please needs it to open the release pull request.
-3. Turn the release job on:
-
-   ```bash
-   gh variable set RELEASE_ENABLED --repo zgeoff/wringer --body true
-   ```
-
-   Expect `gh variable list --repo zgeoff/wringer` to show `RELEASE_ENABLED` with the value `true`.
-
-4. Push or merge the next commit to `main`. Expect the `main` workflow's release job to run.
+3. Push or merge the next commit to `main`. Expect the `main` workflow's release job to run.
 
 ## Publish a new package
 
