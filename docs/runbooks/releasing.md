@@ -14,10 +14,10 @@ needs. To see what the shared workflows do, read them in zgeoff/tools.
 
 ## One-time setup
 
-npm sets up trusted publishing only for a package that exists on the registry, so first publish each
-package once by hand, as [Publish a new package](#publish-a-new-package) describes. Finish these
-steps within 2 days of adding the trusted publisher in step 4 of Publish a new package: its step 6
-releases the package from CI, which needs the release job.
+First publish each package once by hand, as [Publish a new package](#publish-a-new-package)
+describes, because npm sets up trusted publishing only for a package that exists on the registry.
+Finish these steps within 2 days of adding the trusted publisher in step 4 of Publish a new package:
+you release the package from CI in its step 6, which needs the release job.
 
 1. Set the release App's client ID as the `RELEASE_APP_ID` repo variable and its private key as the
    `RELEASE_APP_PRIVATE_KEY` secret, so the release pull request runs its checks.
