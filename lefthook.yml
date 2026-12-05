@@ -65,8 +65,6 @@ pre-push:
           exit 1
         fi
         # {files}
-    - name: prose
-      run: bun run prose
     - name: test
       files:
         unset $(git rev-parse --local-env-vars); bun

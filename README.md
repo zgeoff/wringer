@@ -76,13 +76,16 @@ bun install
 bun run check
 ```
 
-`bun run check` runs each script that the `BUN_CHECK_SCRIPTS` repo variable lists, the browser tests
-included. `bun run test` leaves out the `*.browser.test.ts` files, which `bun run test:browser` runs
-in a real headless Chromium.
+`bun run check` runs the audit, the static checks, the unit tests, the browser tests and the Docker
+tests. `bun run test` leaves out the `*.browser.test.ts` and `*.docker.test.ts` files.
+`bun run test:browser` runs the browser tests in a real headless Chromium, and `bun run test:docker`
+runs the Docker tests against Postgres, sqlite3 and SSH containers.
 
-On each pull request, CI runs the same scripts, and also scans the pull request's commits for
-secrets. A pull request that changes a package, the release scripts or the release workflows also
-gets a dry run of the npm publish of each package.
+On each pull request, CI runs the shared checks, which include the audit and the scan of the pull
+request's commits for secrets, then each script that [`.github/ci.yml`](.github/ci.yml) lists: the
+static checks and the unit tests. On each merge to `main`, and once a day, the `main` workflow runs
+the same checks less the secret scan, then the browser tests, the Docker tests and a pack of each
+package.
 
 ## Layout
 

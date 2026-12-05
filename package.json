@@ -40,14 +40,14 @@
   "type": "module",
   "scripts": {
     "audit": "bun audit --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-g3hv-75wg-m249",
-    "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run prose && bun run test && bun run test:browser && bun run test:docker",
+    "build": "bun run --filter '*' build",
+    "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run test && bun run test:browser && bun run test:docker",
     "deadcode": "bash scripts/run-knip.sh",
     "format": "oxfmt . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --quiet .; }",
     "format:check": "oxfmt --check . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --check --quiet .; }",
     "lint": "oxlint",
     "lint:full": "TSRS_FAST=1 oxlint --type-aware --report-unused-disable-directives-severity error",
     "prepare": "command -v git > /dev/null 2>&1 && lefthook install --force || true",
-    "prose": "chex length && chex prose AGENTS.md",
     "test": "bun scripts/remove-stale-test-folders.ts && bun test --randomize --pass-with-no-tests --path-ignore-patterns='**/*.browser.test.ts' --path-ignore-patterns='**/*.docker.test.ts'",
     "test:browser": "bun run --filter @wringer/browser browser:install && bun scripts/remove-stale-test-folders.ts && bun test --randomize --timeout 10000 .browser.test.ts",
     "test:docker": "bun packages/db/src/test-utils/create-test-images.ts && bun test --timeout 15000 .docker.test.ts",
@@ -55,14 +55,7 @@
     "verify": "bun packages/shop-example/src/verify-wringer.ts",
     "verify:shop": "bun packages/shop-example/src/verify-shop.ts",
     "test:related": "bun scripts/run-related-tests.ts",
-    "check:commits": "chex commits",
-    "check:local-paths": "chex local-paths",
-    "check:test-timeouts": "chex test-timeouts",
-    "check:dependency-gates": "chex dependency-gates",
-    "check:workflows": "chex workflows",
-    "check:uncommitted": "chex uncommitted",
     "check:docs": "chex prose length links readmes skill",
-    "ci:dispatch-publish": "bun scripts/publish/dispatch-release-publish.ts",
     "ci:verify-pr": "bun scripts/verify-pr/check-verify-pr.ts"
   },
   "devDependencies": {
@@ -73,7 +66,7 @@
     "@wringer/core": "workspace:*",
     "@zgeoff/agent-hooks": "0.3.11",
     "@zgeoff/bun-test-extended": "0.2.4",
-    "@zgeoff/chex": "0.8.5",
+    "@zgeoff/chex": "0.8.8",
     "@zgeoff/commitlint-config": "0.1.2",
     "@zgeoff/diet": "0.3.10",
     "@zgeoff/format-codemod": "0.4.0",
@@ -84,7 +77,8 @@
     "oxfmt": "0.77.0",
     "oxlint": "1.92.0",
     "tsrs": "0.25.0-ts7.1.0-beta",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "zod": "catalog:"
   },
   "engines": {
     "node": ">=24"
