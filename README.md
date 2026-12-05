@@ -15,8 +15,8 @@
 
 Let your agents put their work through the **wringer** before calling it done.
 
-Your coding agent drives the real app through the repo's own verify CLI, keeps the evidence, and
-posts it to the pull request. CI fails a pull request whose changed feature has no verdict.
+They drive the real app through the repo's own verify CLI, keep the evidence, and post it to the
+pull request. CI fails a pull request whose changed feature has no verdict.
 
 ## Install
 
