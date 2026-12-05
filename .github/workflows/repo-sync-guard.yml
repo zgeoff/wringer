@@ -22,4 +22,4 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/repo-sync-guard.yml@f6f164aca2134034f59951a0dbf8302836d8bb6d # main
+    uses: zgeoff/tools/.github/workflows/repo-sync-guard.yml@0fdda0a2bda6fc444cc2194e5b4420c90a23eb50 # main
