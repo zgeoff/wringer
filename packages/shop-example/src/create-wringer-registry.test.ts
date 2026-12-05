@@ -259,8 +259,28 @@ test('it accepts a new package that only an ignore glob names', () => {
 
   expect({
     named: getUnplacedPackages(files, ['packages/fir/**']),
+    inBraceGroup: getUnplacedPackages(files, ['packages/{fir,spruce}/**']),
     unnamed: getUnplacedPackages(files, ['**/package.json']),
-  }).toStrictEqual({ named: [], unnamed: ['fir'] });
+  }).toStrictEqual({ named: [], inBraceGroup: [], unnamed: ['fir'] });
+});
+
+test('it leaves the manifest and test helper of a new package unmapped', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeFiles([
+    'packages/new-thing/package.json',
+    'packages/new-thing/test-utils/make-thing.ts',
+  ]);
+
+  const report = await ctx.readReport();
+
+  expect({
+    unmapped: report.unmapped.includes('packages/new-thing/package.json'),
+    complete: report.complete,
+  }).toStrictEqual({
+    unmapped: true,
+    complete: false,
+  });
 });
 
 test('it leaves a skill and a hook script out of the unmapped paths', async () => {
@@ -269,6 +289,9 @@ test('it leaves a skill and a hook script out of the unmapped paths', async () =
   await ctx.writeFiles([
     '.agents/skills/project-new/SKILL.md',
     '.agents/skills/vitest-tips/references/notes.md',
+    '.agents/skills/vector-tools/SKILL.md',
+    '.agents/skills/veri/SKILL.md',
+    '.agents/skills/verify-extra/SKILL.md',
     '.lefthook/pre-push/check.sh',
   ]);
 

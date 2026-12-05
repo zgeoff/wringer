@@ -31,20 +31,21 @@ export const ignoredPaths = [
   'review.json',
   'renovate.json',
 
-  // Skills, except the verify skill's feature files, which hold each journey: a feature lists its
-  // journey file in its paths, and an ignore glob would override that. The first glob covers every
-  // skill that repo-sync delivers, and no skill name starts with `ve` but `verify`.
-  '.agents/skills/{[!v]*/**/*,v[!e]*/**/*,verify/SKILL.md}',
+  // Skills, except the verify skill's feature files, which an ignore glob would override. The glob
+  // covers each skill folder not named `verify`, whether its name differs from `verify`, stops
+  // short of it or runs past it, and the verify skill's own SKILL.md.
+  '.agents/skills/{[!v]*/**/*,v/**/*,v[!e]*/**/*,ve/**/*,ve[!r]*/**/*,ver/**/*,ver[!i]*/**/*,veri/**/*,veri[!f]*/**/*,verif/**/*,verif[!y]*/**/*,verify?*/**/*,verify/SKILL.md}',
   '.agents/skills/verify/references/features.md',
   '.claude/**',
   '.codex/**',
   '.{github,lefthook}/**',
   'scripts/**',
 
-  // 3. The files that Renovate (the root catalog, the lock file, the Bun pin) and release-please
-  //    (each package's version, the manifest) change. A dependency bump merges on green CI, and
-  //    the verify workflow skips the release pull request.
-  '**/package.json',
+  // 3. The files that Renovate and release-please change. A dependency bump merges on green CI,
+  //    and the verify workflow skips the release pull request. Each package's manifest is named,
+  //    never `**/package.json`, so a new package's manifest stays unmapped until you place it.
+  'package.json',
+  'packages/{browser,core,db,gunshi,http,mcp,shop-example,stream,terminal}/package.json',
   'bun.lock',
   '.bun-version',
   '.release-please-manifest.json',
@@ -141,9 +142,26 @@ export function buildFeatureFiles(name: FeatureName): { readonly paths: readonly
   };
 }
 
+// Each pattern that a brace group spells out: `packages/{fir,spruce}/**` reads as two globs.
+function expandBraces(glob: string): string[] {
+  const group = /\{(?<body>[^{}]*)\}/u.exec(glob);
+
+  if (group?.groups?.['body'] === undefined) {
+    return [glob];
+  }
+
+  return group.groups['body']
+    .split(',')
+    .flatMap((option) =>
+      expandBraces(
+        `${glob.slice(0, group.index)}${option}${glob.slice(group.index + group[0].length)}`,
+      ),
+    );
+}
+
 // Names each folder under `packages/` that no list places. A folder counts as placed only when a
 // glob that starts with its own `packages/<name>/` folder matches one of its files, so a wildcard
-// ignore such as `**/package.json` or `**/test-utils/**` never places a package.
+// ignore such as `**/test-utils/**` never places a package.
 export function getUnplacedPackages(
   trackedFiles: readonly string[],
   placedGlobs: readonly string[] = [
@@ -164,6 +182,7 @@ export function getUnplacedPackages(
     const prefix = `packages/${name}/`;
 
     const globs = placedGlobs
+      .flatMap((glob) => expandBraces(glob))
       .filter((glob) => glob.startsWith(prefix))
       .map((glob) => new Bun.Glob(glob));
 
