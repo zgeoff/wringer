@@ -167,7 +167,12 @@ export function getUnplacedPackages(
       .filter((glob) => {
         const [folder, packagePart] = glob.split('/');
 
-        return folder === 'packages' && packagePart !== undefined && packagePart.includes(name);
+        const spelledOut =
+          packagePart !== undefined && packagePart.startsWith('{') && packagePart.endsWith('}')
+            ? packagePart.slice(1, -1).split(',')
+            : [packagePart];
+
+        return folder === 'packages' && spelledOut.includes(name);
       })
       .map((glob) => new Bun.Glob(glob));
 

@@ -268,6 +268,10 @@ test('it accepts a new package that only an ignore glob names', () => {
       ['packages/fir/src/{.ts'],
       ['packages/{fir,*}/src/[{,}].ts'],
     ),
+    longerName: getUnplacedPackages(
+      ['packages/fir/src/{.ts'],
+      ['packages/firewood/**', 'packages/fir*/**'],
+    ),
     wildcardOnly: getUnplacedPackages(
       ['packages/fir/src/{.ts', 'packages/elm/src/{.ts'],
       ['packages/{spruce,???}/src/[{,}].ts'],
@@ -278,6 +282,7 @@ test('it accepts a new package that only an ignore glob names', () => {
     inBraceGroup: [],
     inClass: [],
     withWildcardOption: [],
+    longerName: ['fir'],
     wildcardOnly: ['fir', 'elm'],
     unnamed: ['fir'],
   });
