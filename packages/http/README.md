@@ -38,7 +38,8 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Once `up` or `attach` starts a run and `doctor` passes, call the API from the CLI:
+Once `attach` (or `up` on a launch target) starts a run and `doctor` passes, call the API from the
+CLI:
 
 ```bash
 bun verify http request --path /api/cart
@@ -51,8 +52,8 @@ Or from an action:
 ```ts
 const response = await ctx.drivers.http.request({
   method: 'POST',
-  path: '/api/items',
-  json: input,
+  path: '/api/search',
+  json: { q: 'tea' },
 });
 ```
 

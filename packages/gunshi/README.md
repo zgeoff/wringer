@@ -33,7 +33,7 @@ Run it:
 ```bash
 bun verify.ts up
 bun verify.ts doctor
-bun verify.ts journey run checkout
+bun verify.ts journey run checkout  # once the verify skill has the feature's file
 bun verify.ts lint
 ```
 

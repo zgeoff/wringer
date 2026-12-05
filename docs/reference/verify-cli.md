@@ -1,10 +1,10 @@
 # The verify CLI
 
-Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or
-`bun verify.ts action seed --count 3`. The CLI lists the built-in commands, such as `up`, `doctor`
-and `lint`, beside the commands that the registry declares and that its drivers add. A registry
-can't declare a command named `lint`: `runVerify` throws `Two commands share the name`, as `build()`
-does on any duplicate name. `journey run <feature>` runs a feature's journey as one bash script, as
+Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or `bun verify.ts action <name>`
+for an action the registry declares. The CLI lists the built-in commands, such as `up`, `doctor` and
+`lint`, beside the commands that the registry declares and that its drivers add. A registry can't
+declare a command named `lint`: `runVerify` throws `Two commands share the name`, as `build()` does
+on any duplicate name. `journey run <feature>` runs a feature's journey as one bash script, as
 [Journeys](../architecture/journeys.md) says.
 
 `skill` is the path, from the repo root, of the folder that holds the repo's verify skill: the
@@ -48,8 +48,8 @@ on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
 
 ## Behaviour
 
-- Each command prints one JSON envelope. A streaming command, such as `doctor`, prints its NDJSON
-  events first.
+- In JSON mode, each command prints one JSON envelope. A streaming command, such as `doctor`, prints
+  its NDJSON events first.
 - The CLI prints text in place of JSON when stdout is a terminal and no coding agent runs it.
   `--human`, `--json` and `--brief` choose the format. `--brief` prints one line and no events.
 - An unknown flag, a flag of the wrong type or arguments that fail the command's schema end in a

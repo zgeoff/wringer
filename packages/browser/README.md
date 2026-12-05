@@ -38,12 +38,12 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Once `up` or `attach` starts a run and `doctor` passes, drive the page from the CLI:
+Once `attach` (or `up` on a launch target) starts a run and `doctor` passes, drive the page from the
+CLI:
 
 ```bash
 bun verify browser goto /cart
 bun verify browser snapshot --until-text 'Your cart'
-bun verify browser type --label Search --value tea
 bun verify browser click --role button --name Search
 bun verify browser screenshot
 ```

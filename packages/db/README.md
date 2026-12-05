@@ -41,7 +41,8 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Once `up` or `attach` starts a run and `doctor` passes, query the database from the CLI:
+Once `attach` (or `up` on a launch target) starts a run and `doctor` passes, query the database from
+the CLI:
 
 ```bash
 bun verify db query "select count(*) as n from orders"

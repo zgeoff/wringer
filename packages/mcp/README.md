@@ -53,7 +53,8 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Once `up` or `attach` starts a run and `doctor` passes, call a tool from the CLI:
+Once `attach` (or `up` on a launch target) starts a run and `doctor` passes, call a tool from the
+CLI:
 
 ```bash
 bun verify mcp tools --server atc

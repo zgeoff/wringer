@@ -13,7 +13,7 @@
 </div>
 
 **core** is the heart of wringer: declare your app's targets and features once, and get a verify CLI
-that writes one JSON envelope per command.
+that answers each command with one JSON envelope for your agent.
 
 ## Install
 
@@ -72,7 +72,7 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 1, ok
   files outside the feature leaves it standing.
 - **[A gate](../../docs/reference/terms.md#gate):** `gate` fails a pull request whose changed
   feature has no verdict, and `report` names each changed path that no feature, shared glob or
-  ignore glob covers.
+  ignore glob covers, renames aside.
 - **[Precise features](../../docs/architecture/verdicts.md#a-features-files):** `entries` follow
   imports, `extra` adds globs, and `.ignore()` and `.shared()` say what counts as a change.
 - **[Read-only targets](../../docs/reference/core.md#read-only-targets):** every driver refuses a

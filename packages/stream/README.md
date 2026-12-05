@@ -39,7 +39,8 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Once `up` or `attach` starts a run and `doctor` passes, read a stream from the CLI:
+Once `attach` (or `up` on a launch target) starts a run and `doctor` passes, read a stream from the
+CLI:
 
 ```bash
 bun verify stream read jobs

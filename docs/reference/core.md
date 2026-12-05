@@ -5,9 +5,9 @@
 
 ## The envelope
 
-Every command writes one JSON envelope, and a streaming command writes NDJSON events before it. The
-envelope carries `wringer: 1`, so check the version before you read the rest. Core exports the
-envelope's zod schema as `envelopeSchema`, and its JSON Schema as
+In JSON mode, every command writes one JSON envelope, and a streaming command writes NDJSON events
+before it. The envelope carries `wringer: 1`, so check the version before you read the rest. Core
+exports the envelope's zod schema as `envelopeSchema`, and its JSON Schema as
 `@wringer/core/envelope.schema.json`.
 
 ## Actions and commands
