@@ -260,8 +260,12 @@ test('it accepts a new package that only an ignore glob names', () => {
   expect({
     named: getUnplacedPackages(files, ['packages/fir/**']),
     inBraceGroup: getUnplacedPackages(files, ['packages/{fir,spruce}/**']),
+    inClass: getUnplacedPackages(
+      ['packages/fir/src/{.ts', 'packages/spruce/src/,.ts'],
+      ['packages/{fir,spruce}/src/[{,}].ts'],
+    ),
     unnamed: getUnplacedPackages(files, ['**/package.json']),
-  }).toStrictEqual({ named: [], inBraceGroup: [], unnamed: ['fir'] });
+  }).toStrictEqual({ named: [], inBraceGroup: [], inClass: [], unnamed: ['fir'] });
 });
 
 test('it leaves the manifest and test helper of a new package unmapped', async () => {

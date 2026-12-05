@@ -142,26 +142,12 @@ export function buildFeatureFiles(name: FeatureName): { readonly paths: readonly
   };
 }
 
-// Each pattern that a brace group spells out: `packages/{fir,spruce}/**` reads as two globs.
-function expandBraces(glob: string): string[] {
-  const group = /\{(?<body>[^{}]*)\}/u.exec(glob);
+// A name no package takes: a glob that still matches a file once the file moves into this folder
+// matches every package, such as `**/test-utils/**`, so it places none of them.
+const probePackage = 'unplaced-package-probe';
 
-  if (group?.groups?.['body'] === undefined) {
-    return [glob];
-  }
-
-  return group.groups['body']
-    .split(',')
-    .flatMap((option) =>
-      expandBraces(
-        `${glob.slice(0, group.index)}${option}${glob.slice(group.index + group[0].length)}`,
-      ),
-    );
-}
-
-// Names each folder under `packages/` that no list places. A folder counts as placed only when a
-// glob that starts with its own `packages/<name>/` folder matches one of its files, so a wildcard
-// ignore such as `**/test-utils/**` never places a package.
+// Names each folder under `packages/` that no list places. A glob places a package when it matches
+// one of the package's files and stops matching once that file moves to another package's folder.
 export function getUnplacedPackages(
   trackedFiles: readonly string[],
   placedGlobs: readonly string[] = [
@@ -178,16 +164,23 @@ export function getUnplacedPackages(
     }),
   );
 
+  const globs = placedGlobs.map((glob) => new Bun.Glob(glob));
+
   return [...names].filter((name) => {
     const prefix = `packages/${name}/`;
 
-    const globs = placedGlobs
-      .flatMap((glob) => expandBraces(glob))
-      .filter((glob) => glob.startsWith(prefix))
-      .map((glob) => new Bun.Glob(glob));
+    return !trackedFiles.some((path) => {
+      if (!path.startsWith(prefix)) {
+        return false;
+      }
 
-    return !trackedFiles.some(
-      (path) => path.startsWith(prefix) && globs.some((glob) => glob.match(path)),
-    );
+      const moved = `packages/${probePackage}/${path.slice(prefix.length)}`;
+
+      return globs.some((glob) => {
+        const matchesMoved = glob.match(moved);
+
+        return glob.match(path) && matchesMoved === false;
+      });
+    });
   });
 }
