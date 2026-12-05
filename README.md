@@ -13,7 +13,7 @@
   </p>
 </div>
 
-**wringer** puts your app through the wringer before a pull request merges.
+Let your agents put their work through the **wringer** before calling it done.
 
 Your coding agent drives the real app through the repo's own verify CLI, keeps the evidence, and
 posts it to the pull request. CI fails a pull request whose changed feature has no verdict.
