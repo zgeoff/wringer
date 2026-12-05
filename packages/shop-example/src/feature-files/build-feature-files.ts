@@ -32,12 +32,13 @@ export const ignoredPaths = [
   'renovate.json',
 
   // Skills, except the verify skill's feature files, which hold each journey: a feature lists its
-  // journey file in its paths, and an ignore glob would override that.
-  '.agents/skills/verify/SKILL.md',
+  // journey file in its paths, and an ignore glob would override that. The first glob covers every
+  // skill that repo-sync delivers, and no skill name starts with `ve` but `verify`.
+  '.agents/skills/{[!v]*/**/*,v[!e]*/**/*,verify/SKILL.md}',
   '.agents/skills/verify/references/features.md',
   '.claude/**',
   '.codex/**',
-  '.github/**',
+  '.{github,lefthook}/**',
   'scripts/**',
 
   // 3. The files that Renovate (the root catalog, the lock file, the Bun pin) and release-please
@@ -60,7 +61,7 @@ export const ignoredPaths = [
 // The code under every journey: the CLI, the core package and the shop app's wiring. A change here
 // runs only the smoke journeys. Name each package here or in a feature, never with a glob over
 // every package, so a new package stays unmapped until you place it.
-export const corePaths = [
+const corePaths = [
   'packages/core/src/**',
   'packages/gunshi/src/**',
 
@@ -84,7 +85,7 @@ const verifyToolPaths = [
 // The globs each feature owns, before the smoke journeys take the core paths and every other
 // feature's globs too. A part of the shop app that one driver's journey alone uses belongs to that
 // driver's feature.
-export const ownPaths = {
+const ownPaths = {
   'browser-driver': [
     'packages/browser/src/**',
     'packages/shop-example/src/shop-page.html',
@@ -138,4 +139,36 @@ export function buildFeatureFiles(name: FeatureName): { readonly paths: readonly
       ]),
     ],
   };
+}
+
+// Names each folder under `packages/` that no list places. A folder counts as placed only when a
+// glob that starts with its own `packages/<name>/` folder matches one of its files, so a wildcard
+// ignore such as `**/package.json` or `**/test-utils/**` never places a package.
+export function getUnplacedPackages(
+  trackedFiles: readonly string[],
+  placedGlobs: readonly string[] = [
+    ...corePaths,
+    ...Object.values(ownPaths).flat(),
+    ...ignoredPaths,
+  ],
+): string[] {
+  const names = new Set(
+    trackedFiles.flatMap((path) => {
+      const [folder, name] = path.split('/');
+
+      return folder === 'packages' && name !== undefined ? [name] : [];
+    }),
+  );
+
+  return [...names].filter((name) => {
+    const prefix = `packages/${name}/`;
+
+    const globs = placedGlobs
+      .filter((glob) => glob.startsWith(prefix))
+      .map((glob) => new Bun.Glob(glob));
+
+    return !trackedFiles.some(
+      (path) => path.startsWith(prefix) && globs.some((glob) => glob.match(path)),
+    );
+  });
 }

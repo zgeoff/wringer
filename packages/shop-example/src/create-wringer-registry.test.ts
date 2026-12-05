@@ -7,7 +7,7 @@ import { updateEnv } from '@zgeoff/testing';
 import { z } from 'zod';
 import { createShopRegistry } from './create-shop-registry.ts';
 import { createWringerRegistry } from './create-wringer-registry.ts';
-import { corePaths, ownPaths, smokeFeatures } from './feature-files/build-feature-files.ts';
+import { getUnplacedPackages, smokeFeatures } from './feature-files/build-feature-files.ts';
 
 async function setupTest() {
   const registry = createWringerRegistry();
@@ -236,34 +236,49 @@ test('it leaves a file in a new package unmapped until a list names it', async (
   expect(report.unmapped).toStrictEqual(['packages/new-thing/src/run-thing.ts']);
 });
 
-test('it names every workspace package in the core paths or a feature', async () => {
+test('it names every workspace package in the core paths, a feature or the ignore list', async () => {
   const ctx = await setupTest();
   const tracked = await ctx.readTrackedFiles();
 
-  const placedGlobs = [...corePaths, ...Object.values(ownPaths).flat()].map(
-    (glob) => new Bun.Glob(glob),
+  expect(tracked.some((path) => path.startsWith('packages/'))).toBeTrue();
+  expect(getUnplacedPackages(tracked)).toStrictEqual([]);
+});
+
+test('it finds a new package that holds only a manifest and a test helper', () => {
+  expect(
+    getUnplacedPackages([
+      'packages/new-thing/package.json',
+      'packages/new-thing/test-utils/make-thing.ts',
+      'packages/core/src/run-thing.ts',
+    ]),
+  ).toStrictEqual(['new-thing']);
+});
+
+test('it accepts a new package that only an ignore glob names', () => {
+  const files = ['packages/fir/package.json', 'packages/fir/src/run-thing.ts'];
+
+  expect({
+    named: getUnplacedPackages(files, ['packages/fir/**']),
+    unnamed: getUnplacedPackages(files, ['**/package.json']),
+  }).toStrictEqual({ named: [], unnamed: ['fir'] });
+});
+
+test('it leaves a skill and a hook script out of the unmapped paths', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeFiles([
+    '.agents/skills/project-new/SKILL.md',
+    '.agents/skills/vitest-tips/references/notes.md',
+    '.lefthook/pre-push/check.sh',
+  ]);
+
+  const report = await ctx.readReport();
+
+  expect(report.unmapped).toStrictEqual([]);
+
+  expect(report.features.map((feature) => feature.changed)).toStrictEqual(
+    report.features.map(() => false),
   );
-
-  const packageFolders = [
-    ...new Set(
-      tracked.flatMap((path) => {
-        const [folder, name] = path.split('/');
-
-        return folder === 'packages' && name !== undefined ? [name] : [];
-      }),
-    ),
-  ];
-
-  const unplaced = packageFolders.filter(
-    (name) =>
-      !tracked.some(
-        (path) =>
-          path.startsWith(`packages/${name}/`) && placedGlobs.some((glob) => glob.match(path)),
-      ),
-  );
-
-  expect(packageFolders.length).toBeGreaterThan(0);
-  expect(unplaced).toStrictEqual([]);
 });
 
 test('it uploads the evidence of the local target and keeps the demo target local', () => {

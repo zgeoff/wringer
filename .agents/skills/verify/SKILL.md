@@ -34,9 +34,11 @@ When a blocker stops you before `publish`, hand back the blocker.
 ## Check a change
 
 1. Run `bun verify report`. A feature in `data.report.features` shows `changed: true` when a file
-   that matches its `paths` or a `.shared` glob differs from the default branch. The
+   that matches its `paths` differs from the default branch. The
    [registry](#edit-the-skill-and-the-registry) holds each feature's `paths`, the file globs it
-   owns, and the `.shared` globs, which mark every feature changed.
+   owns. It has no shared globs, so `bun verify features` shows `shared` empty. A change to the core
+   paths marks only `cli` and `core` changed, and a change to a driver's files marks that driver and
+   those two.
 2. Run `bun verify use --target local`, `bun verify up` and `bun verify doctor`. Expect: `doctor`
    returns `data.passed: true`. `up` starts a run, which lasts until `down`. Run every journey on
    `local`: each one writes, and the read-only `demo` target refuses writes. `use` saves the target

@@ -43,10 +43,10 @@ The registry takes its paths from `build-feature-files.ts`, which names each pac
 and never reads a `package.json` or globs over every package. It keeps a list of core paths, which
 every journey runs: the core package, the CLI's source and the shop app's wiring. The `cli` and
 `core` features are the smoke journeys. Their paths are the core paths and every other feature's own
-paths, so a change to the core paths or to any feature runs only those two journeys, and never every
-feature. The `cli` feature alone owns the verify tool's own files, such as the registries. A part of
-the shop app that one driver's journey alone uses, such as the terminal screen, belongs to that
-driver's feature.
+paths. A change to the core paths runs only those two journeys. A change to a driver's files runs
+that driver's journey and those two, and never every feature. The `cli` feature alone owns the
+verify tool's own files, such as the registries. A part of the shop app that one driver's journey
+alone uses, such as the terminal screen, belongs to that driver's feature.
 
 `bun verify lint` reads the registry and the git file list. It fails on each file that git tracks
 and that matches no feature's `paths` and nothing in the ignore list, so every new package or folder
