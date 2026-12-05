@@ -49,7 +49,7 @@ bun verify stream read jobs
 Or from an action:
 
 ```ts
-const { records, cursor, more } = await ctx.drivers.stream.read({ name: 'jobs' });
+const read = await ctx.drivers.stream.read({ name: 'jobs' }); // { records, cursor, more }
 ```
 
 ## Features

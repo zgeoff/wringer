@@ -53,7 +53,7 @@ Or from an action:
 const response = await ctx.drivers.http.request({
   method: 'POST',
   path: '/api/search',
-  json: { q: 'tea' },
+  json: { query: 'tea' },
 });
 ```
 

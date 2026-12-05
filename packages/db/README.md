@@ -54,7 +54,7 @@ bun verify db query "select status from jobs" --wait-ms 10000 \
 Or from an action:
 
 ```ts
-const { rows } = await ctx.drivers.db.query({
+const result = await ctx.drivers.db.query({
   sql: 'select * from orders where id = ?',
   params: [7],
 });

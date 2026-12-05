@@ -30,11 +30,11 @@ export const registry = createWringer({ name: 'shop' })
     host: local(),
     endpoints: () => ({ mcp: 'https://mcp.shop.example' }),
     drivers: {
-      mcp: ({ endpoints }) => ({
+      mcp: (ctx) => ({
         servers: {
           atc: {
             transport: 'http',
-            url: `${endpoints['mcp']}/mcp`,
+            url: `${ctx.endpoints['mcp']}/mcp`,
             auth: {
               clientCredentials: {
                 issuer: 'https://mcp.shop.example',

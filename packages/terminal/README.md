@@ -30,11 +30,11 @@ export const registry = createWringer({ name: 'shop' })
     access: 'read-write',
     host: local(),
     drivers: {
-      terminal: ({ run }) => ({
+      terminal: (ctx) => ({
         programs: {
           tui: {
             command: ['bun', 'src/cli.ts', 'tui'],
-            env: { SHOP_HOME: run.paths.directory },
+            env: { SHOP_HOME: ctx.run.paths.directory },
             cwd: '.',
           },
         },

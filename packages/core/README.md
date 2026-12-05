@@ -54,7 +54,8 @@ Define actions and checks in their own files, typed against your
 import { bindDrivers } from '@wringer/core';
 import { http } from '@wringer/http';
 
-const { defineAction, defineCheck, defineCommand, defineTarget } = bindDrivers([http({})]);
+// shop.defineAction, shop.defineCheck, shop.defineCommand and shop.defineTarget
+const shop = bindDrivers([http({})]);
 ```
 
 Read a command's envelope, the last line it prints in JSON mode, from another program:
