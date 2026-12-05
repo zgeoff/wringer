@@ -34,9 +34,12 @@ When a blocker stops you before `publish`, hand back the blocker.
 ## Check a change
 
 1. Run `bun verify report`. A feature in `data.report.features` shows `changed: true` when a file
-   that matches its `paths` or a `.shared` glob differs from the default branch. The
+   that matches its `paths` differs from the default branch. The
    [registry](#edit-the-skill-and-the-registry) holds each feature's `paths`, the file globs it
-   owns, and the `.shared` globs, which mark every feature changed.
+   owns. The registry has no shared globs, so `bun verify features` shows `shared` empty. The smoke
+   features `cli` and `core` list the core paths in their own `paths`. A change to the core paths
+   marks only `cli` and `core` changed. A change to a driver's files marks that driver, `cli` and
+   `core` changed.
 2. Run `bun verify use --target local`, `bun verify up` and `bun verify doctor`. Expect: `doctor`
    returns `data.passed: true`. `up` starts a run, which lasts until `down`. Run every journey on
    `local`: each one writes, and the read-only `demo` target refuses writes. `use` saves the target
@@ -58,8 +61,9 @@ When a blocker stops you before `publish`, hand back the blocker.
    - In any other case, such as a bug your change did not cause, skip `done`. List the feature in
      your reply with the end state you expected and the `data` you got.
 5. Once the end state matches in step 4, run `bun verify done`. Expect: `ok: true`. `done` never
-   reads the end state. It fails with `check-failed` until a journey command succeeds, and while the
-   feature's last `journey run` in this run failed.
+   reads the end state. It fails with `check-failed` until a journey command that touches the app,
+   or that the feature's `commands` field lists, succeeds. It also fails while the feature's last
+   `journey run` in this run failed.
 6. Repeat steps 3 to 5 for each changed feature. Finish each edit to a feature's files before its
    `done`, so the verdict covers your final code. An edit after `done` makes the verdict `stale`.
    The gate still passes a stale verdict, and the report marks it verified at an earlier state.
@@ -129,12 +133,12 @@ Run `bun verify --help` for the list, and `bun verify <group> --help` for a grou
 
 The registry,
 [`create-wringer-registry.ts`](../../../packages/shop-example/src/create-wringer-registry.ts),
-declares each feature's `paths`, the `.shared` globs and the `.ignore` globs. `done` records a
-verdict only after a journey command passes that touches the app or that the feature names in its
-`commands` field. So when a feature's journey never touches the app, name the journey's commands in
-that field. CI runs `bun verify lint` and the gate, but no journey, so run each journey yourself.
-When you edit this skill or a feature file, follow the skill steps in
-[AGENTS.md](../../../AGENTS.md), and give their proof in the PR.
+declares each feature's `paths` and the `.ignore` globs. A change to the core paths marks only the
+smoke features, `cli` and `core`, changed. `done` records a verdict only after a journey command
+passes that touches the app or that the feature's `commands` field lists. So when a feature's
+journey never touches the app, list the journey's commands in that field. CI runs `bun verify lint`
+and the gate, but no journey, so run each journey yourself. When you edit this skill or a feature
+file, follow the skill steps in [AGENTS.md](../../../AGENTS.md), and give their proof in the PR.
 
 <!-- /repo -->
 
@@ -145,9 +149,13 @@ When you edit this skill or a feature file, follow the skill steps in
   screenshot to look at. [Check flags](../../../docs/reference/check-flags.md) lists the flags.
 - After you change the registry, write `references/features.md` with
   `bun verify features --markdown --get markdown > .agents/skills/verify/references/features.md`.
-- Make each changed file match a feature's `paths`, a `.shared` glob or an `.ignore` glob.
+- Make each changed file match a feature's `paths` or an `.ignore` glob. In
+  [`build-feature-files.ts`](../../../packages/shop-example/src/feature-files/build-feature-files.ts),
+  add a new package's folders to the core paths, to a feature's own paths or to the ignore list.
+  `bun verify lint` and the gate fail on a path that no list holds.
 - Then run `bun verify lint`, and fix each failure. When it fails with check `template`, run
-  `bun verify guide maintain`.
+  `bun verify guide maintain`, and follow its steps to upgrade the skill to the template that
+  `bun verify guide template` points at.
 
 **Reply:** the PR link that `bun verify publish` returned in `data.pr.url`, or the blocker that
 stopped you before `publish`, and each feature you could not verify, with the command that failed
