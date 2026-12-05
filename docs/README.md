@@ -28,6 +28,15 @@
   package, merging a release pull request, and the recoveries a failed release needs.
 - [Check flags](./reference/check-flags.md): `--get`, `--expect-data`, `judge`, the waits that fail
   a command, and `browser reset`.
+- [The verify CLI](./reference/verify-cli.md): the guide, `lint` and how the CLI reads flags and
+  prints.
+- [Drivers](./reference/browser-driver.md): the [browser](./reference/browser-driver.md),
+  [db](./reference/db-driver.md), [http](./reference/http-driver.md),
+  [MCP](./reference/mcp-driver.md), [stream](./reference/stream-driver.md) and
+  [terminal](./reference/terminal-driver.md) drivers' commands and limits.
+- [The core package](./reference/core.md): the envelope, the default effect, secrets, globs, run
+  state and hosts.
+- [Error codes](./reference/error-codes.md): each error code, its exit code and what it means.
 - [Terms](./reference/terms.md): what registry, target, driver, action, command, feature, journey,
   run, doctor, verdict, fingerprint, evidence, report, gate, shared glob and ignore list mean.
 - [Browser locators](./reference/browser-locators.md): the flags that pick one element for a

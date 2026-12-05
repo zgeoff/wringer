@@ -7,8 +7,8 @@
   </p>
 </div>
 
-The browser driver for wringer: it drives a page of a target's app in a headless Chromium that the
-run keeps open between commands.
+**browser** lets your agent drive your app in a headless Chromium: open a page, read it as an
+accessibility tree, click, type and screenshot, with the browser kept open between commands.
 
 ## Install
 
@@ -38,63 +38,36 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-An action calls `ctx.drivers.browser`, and the CLI adds the matching commands:
+Once `attach` (or `up` on a launch target) starts a run and `doctor` passes, drive the page from the
+CLI:
 
-| Client call                | Command                                              | Effect |
-| -------------------------- | ---------------------------------------------------- | ------ |
-| `goto({ path })`           | `browser goto /cart`                                 | read   |
-| `snapshot()`               | `browser snapshot`                                   | read   |
-| `click({ ref })`           | `browser click --ref e5`                             | write  |
-| `click({ role, name })`    | `browser click --role button --name Search`          | write  |
-| `type({ ref, value })`     | `browser type --ref e4 --value buyer@shop.test`      | write  |
-| `check(element)`           | `browser check --label "Gift wrap"`, `uncheck`       | write  |
-| `press({ key, element })`  | `browser press Enter --label Email`                  | write  |
-| `tabs()`, `tab({ index })` | `browser tabs`, `browser tab 1`, `browser tab close` | read   |
-| `screenshot()`             | `browser screenshot`                                 | read   |
-| `reset()`                  | `browser reset`, with no cookies, storage or tabs    | write  |
+```bash
+bun verify browser goto /cart
+bun verify browser snapshot --until-text 'Your cart'
+bun verify browser click --role button --name Search
+bun verify browser screenshot
+```
 
-`click` names an element by `--ref`, by `--role` with `--name`, by `--label`, or by the `--text` it
-shows, as [Browser locators](../../docs/reference/browser-locators.md) says. `check`, `uncheck`,
-`hover` (a read) and `press` take the same flags. `press` takes a
-[Playwright key](https://playwright.dev/docs/api/class-keyboard#keyboard-press) such as `Control+A`,
-and with no element flag presses it on the focused element. `check` answers with the new `checked`
-state, and a disabled control or a non-checkbox fails with a usage error. `goto --endpoint admin`
-opens a path on an endpoint listed in `endpoints`, and an unlisted name is a usage error.
+Or from an action:
 
-The doctor check `browser.launched` fails when the browser has closed. `browser.reachable` sends
-HEAD to each endpoint, and GET after a 404, 405 or 501. It names the endpoint that cannot connect or
-answers 5xx, and passes a redirect.
+```ts
+await ctx.drivers.browser.goto({ path: '/cart' });
+const page = await ctx.drivers.browser.snapshot();
+```
 
-One second before a command's deadline, the driver closes the page under a running action, fails the
-command with a timeout, and opens a new page at the old URL. An action that had landed fails with an
-environment error that points at `browser tabs`. A page that does not close in half a second fails
-every later command until `up --restart`.
+## Features
 
-## Snapshots and refs
+- **[Snapshots with refs](../../docs/reference/browser-driver.md#snapshots-and-refs):** each element
+  gets a ref such as `e5`, which a later click or type acts on.
+- **[Locators](../../docs/reference/browser-locators.md):** name an element by ref, role and name,
+  label, or the text it shows.
+- **[Tabs and downloads](../../docs/reference/browser-driver.md#tabs):** a click that opens a tab
+  switches to it, and a download reports its URL.
+- **[Read-only targets](../../docs/reference/browser-driver.md#read-only-targets):** every write is
+  refused unless the target grants that element by role and name.
+- **[Waits](../../docs/reference/check-flags.md#waits):** `snapshot --until-text` waits for the page
+  in place of a sleep.
 
-`snapshot` prints the page as an accessibility tree with a ref such as `[ref=e5]` on each element,
-and keeps it as evidence. A ref acts on the last snapshot's element, so snapshot again after the
-page changes. `screenshot` keeps a PNG. Both need a `goto` first.
+## Documentation
 
-`snapshot` waits up to `--wait-ms` on the repeatable `--until-text`, `--until-no-text` and
-`--until-url`, as [Check flags](../../docs/reference/check-flags.md) says, with `browser reset`.
-
-## Tabs
-
-`tabs` lists each tab's index, URL and title, and marks the active one. `tab <index>` switches to a
-tab, and `tab close` closes the active tab and returns to its opener, but never the last tab. A
-click or key press that opens a tab switches to it, and its result carries `openedTab`. A tab that
-closes itself returns the driver to its opener, and the result carries `closedTab`. A switch forgets
-the last snapshot's refs.
-
-A click or key press that starts a download adds its `download` URL and file name to the result. The
-driver closes the blank tab that the download opened, stays on the page, and keeps no file. Fetch
-the file another way, such as with the http driver.
-
-## Read-only targets
-
-A read-only target refuses each click, type, check, uncheck and key press with exit code 3 and the
-target's hint, unless its `readOnly.allow` lists the element's role and exact name. Name a granted
-element by `--role` and `--name`, by `--label` with `--role`, or by `--text` with `--role`, because
-the CLI cannot see a ref's role. A `press` with no element is always a write. A grant holds only
-while the active tab is on the origin of the default endpoint or a listed one.
+Read [the browser driver](../../docs/reference/browser-driver.md) for every command and its limits.
