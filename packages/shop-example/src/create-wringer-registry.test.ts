@@ -264,8 +264,23 @@ test('it accepts a new package that only an ignore glob names', () => {
       ['packages/fir/src/{.ts', 'packages/spruce/src/,.ts'],
       ['packages/{fir,spruce}/src/[{,}].ts'],
     ),
+    withWildcardOption: getUnplacedPackages(
+      ['packages/fir/src/{.ts'],
+      ['packages/{fir,*}/src/[{,}].ts'],
+    ),
+    wildcardOnly: getUnplacedPackages(
+      ['packages/fir/src/{.ts', 'packages/elm/src/{.ts'],
+      ['packages/{spruce,???}/src/[{,}].ts'],
+    ),
     unnamed: getUnplacedPackages(files, ['**/package.json']),
-  }).toStrictEqual({ named: [], inBraceGroup: [], inClass: [], unnamed: ['fir'] });
+  }).toStrictEqual({
+    named: [],
+    inBraceGroup: [],
+    inClass: [],
+    withWildcardOption: [],
+    wildcardOnly: ['fir', 'elm'],
+    unnamed: ['fir'],
+  });
 });
 
 test('it leaves the manifest and test helper of a new package unmapped', async () => {
