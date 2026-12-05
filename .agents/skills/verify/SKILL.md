@@ -129,12 +129,12 @@ Run `bun verify --help` for the list, and `bun verify <group> --help` for a grou
 
 The registry,
 [`create-wringer-registry.ts`](../../../packages/shop-example/src/create-wringer-registry.ts),
-declares each feature's `paths`, the `.shared` globs and the `.ignore` globs. `done` records a
-verdict only after a journey command passes that touches the app or that the feature names in its
-`commands` field. So when a feature's journey never touches the app, name the journey's commands in
-that field. CI runs `bun verify lint` and the gate, but no journey, so run each journey yourself.
-When you edit this skill or a feature file, follow the skill steps in
-[AGENTS.md](../../../AGENTS.md), and give their proof in the PR.
+declares each feature's `paths` and the `.ignore` globs. A change to the core paths marks only the
+smoke features changed: `cli` and `core`. `done` records a verdict only after a journey command
+passes that touches the app or that the feature names in its `commands` field. So when a feature's
+journey never touches the app, name the journey's commands in that field. CI runs `bun verify lint`
+and the gate, but no journey, so run each journey yourself. When you edit this skill or a feature
+file, follow the skill steps in [AGENTS.md](../../../AGENTS.md), and give their proof in the PR.
 
 <!-- /repo -->
 
@@ -145,7 +145,10 @@ When you edit this skill or a feature file, follow the skill steps in
   screenshot to look at. [Check flags](../../../docs/reference/check-flags.md) lists the flags.
 - After you change the registry, write `references/features.md` with
   `bun verify features --markdown --get markdown > .agents/skills/verify/references/features.md`.
-- Make each changed file match a feature's `paths`, a `.shared` glob or an `.ignore` glob.
+- Make each changed file match a feature's `paths` or an `.ignore` glob. Name a new package's
+  folders in the core paths or a feature's own paths in
+  [`build-feature-files.ts`](../../../packages/shop-example/src/feature-files/build-feature-files.ts),
+  or in its ignore list. A path that no list names fails the gate.
 - Then run `bun verify lint`, and fix each failure. When it fails with check `template`, run
   `bun verify guide maintain`.
 

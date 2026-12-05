@@ -36,12 +36,22 @@ wringer has two registries over the same tree:
 In wringer's registry, each driver package, such as `@wringer/http`, is one feature. `core` is one
 feature too. Its source sits in one flat folder, so a split into several features would need a glob
 per file name, and each new file would then match no feature. The ignore list holds tests, test
-utils, docs, `.claude/` and `scripts/`, so a change limited to them leaves every verdict standing.
+utils, docs, `.claude/` and `scripts/`, and so do the files that Renovate and release-please change,
+such as `package.json` and `bun.lock`, so a change limited to them leaves every verdict standing.
+
+The registry takes its paths from `build-feature-files.ts`, which names each package folder by hand
+and never reads a `package.json` or globs over every package. It keeps a list of core paths, which
+every journey runs: the core package, the CLI's source and the shop app's wiring. The `cli` and
+`core` features are the smoke journeys. Their paths are the core paths and every other feature's own
+paths, so a change to the core paths or to any feature runs only those two journeys, and never every
+feature. The `cli` feature alone owns the verify tool's own files, such as the registries. A part of
+the shop app that one driver's journey alone uses, such as the terminal screen, belongs to that
+driver's feature.
 
 `bun verify lint` reads the registry and the git file list. It fails on each file that git tracks
-and that matches no feature's `paths`, no shared glob and nothing in the ignore list, so every new
-folder belongs to a feature or is ignored on purpose. Both registries cover every file in the tree,
-so `lint` passes for each.
+and that matches no feature's `paths` and nothing in the ignore list, so every new package or folder
+belongs to the core paths, to a feature, or to the ignore list on purpose. Both registries cover
+every file in the tree, so `lint` passes for each.
 
 wringer's `local` target uploads its evidence to the file host in `CLOUD_FILES_URL`, so a reviewer
 can open each file from the PR. The shop's `local` target keeps its evidence on the machine, the
