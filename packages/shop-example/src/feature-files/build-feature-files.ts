@@ -179,7 +179,7 @@ export function getUnplacedPackages(
       return globs.some((glob) => {
         const matchesMoved = glob.match(moved);
 
-        return glob.match(path) && matchesMoved === false;
+        return glob.match(path) && !matchesMoved;
       });
     });
   });
