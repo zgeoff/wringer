@@ -55,7 +55,8 @@ A query returns `{ columns, rows, rowCount }`.
   `pg_sleep` or `pg_terminate_backend`. So do a schema other than `pg_catalog` before a function
   name, and a column list after a name, such as `with totals(day, amount)`.
 - The driver catches only these statements, so give a read-only target a role with no file rights.
-- A statement that writes without asking fails with a usage error. A read-only target refuses each
-  write with `read-only` and exit code 3, unless `readOnly.allow` lists it verbatim.
+- A statement that writes without asking fails with a usage error, or with `read-only` on a
+  read-only target. A read-only target refuses each write with `read-only` and exit code 3, unless
+  `readOnly.allow` lists the statement, with its outer whitespace trimmed.
 - A database that the driver cannot reach or open, or that refuses a declared write, such as a
   replica, fails with exit code 4 (`environment`). A statement stopped at the deadline exits 5.

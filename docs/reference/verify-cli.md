@@ -12,8 +12,8 @@ Markdown that tells the repo's agents how to use each feature. `lint` reads that
 defaults to `.claude/skills/verify`.
 
 `env` is the source of the values of the registry's declared secrets: a record, or a function that
-gets an `AbortSignal` and returns one. `up` reads it once into the run's secrets file, in place of
-the process env. [Declared secret source](./declared-secret-source.md) has the rules.
+gets an `AbortSignal` and returns one. `up` and `attach` read it once into the run's secrets file,
+in place of the process env. [Declared secret source](./declared-secret-source.md) has the rules.
 
 ## Guide
 
@@ -23,9 +23,9 @@ the example files for the repo's own verify skill, which the agent writes.
 
 The CLI prints the guide of the installed version, so no copy in the repo goes stale.
 `bun verify guide` prints the version and the topics, and `bun verify guide create` one topic. A
-repo with no verify CLI yet runs `bunx wringer-gunshi guide`. An unknown topic fails with `usage`,
-and its hint lists the topics. `guide template` prints the absolute path of the installed template
-folder, to copy from. `--human` prints a topic's text alone.
+repo with no verify CLI yet runs `bunx --package @wringer/gunshi wringer-gunshi guide`. An unknown
+topic fails with `usage`, and its hint lists the topics. `guide template` prints the absolute path
+of the installed template folder, to copy from. `--human` prints a topic's text alone.
 
 ## lint
 
@@ -42,6 +42,7 @@ on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
 - a CLI call in a code block, which starts with the `metadata.wringer-command` words, that fails to
   parse, fails the command's schema, or names a feature or target the registry lacks;
 - a journey script that fails a check [Journeys](../architecture/journeys.md#lint) lists;
+- a target that sets `evidence: 'upload'` while the registry has no upload hook;
 - a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or
   `metadata.wringer-command`, or another template hash. The `maintain` guide topic upgrades it.
 

@@ -38,12 +38,12 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Call it from the CLI:
+Once `up` or `attach` starts a run and `doctor` passes, call the API from the CLI:
 
 ```bash
 bun verify http request --path /api/cart
-bun verify http request --method POST --path /api/cart --body '{"sku":"tea"}'
-bun verify http request --endpoint admin --path /health --no-auth
+bun verify http request --method POST --path /api/search --body '{"q":"tea"}'
+bun verify http request --path /health --no-auth
 ```
 
 Or from an action:

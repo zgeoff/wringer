@@ -39,7 +39,7 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Read it from the CLI:
+Once `up` or `attach` starts a run and `doctor` passes, read a stream from the CLI:
 
 ```bash
 bun verify stream read jobs
@@ -57,8 +57,8 @@ const { records, cursor, more } = await ctx.drivers.stream.read({ name: 'jobs' }
   target's host, or a file.
 - **[Cursors](../../docs/reference/stream-driver.md#cursors):** a read returns only what was logged
   since `use`.
-- **No lost lines:** the run fails as crashed when records go unwritten, and a source that stopped
-  fails `stream.recording`.
+- **[Counted drops](../../docs/reference/stream-driver.md#sources):** when a source logs faster than
+  the disk takes it, the recorder drops lines and records how many.
 
 ## Documentation
 

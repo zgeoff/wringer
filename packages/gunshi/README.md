@@ -33,7 +33,6 @@ Run it:
 ```bash
 bun verify.ts up
 bun verify.ts doctor
-bun verify.ts action seed --count 3
 bun verify.ts journey run checkout
 bun verify.ts lint
 ```
@@ -41,7 +40,7 @@ bun verify.ts lint
 New to wringer? Print the setup guide for the installed version:
 
 ```bash
-bunx wringer-gunshi guide
+bunx --package @wringer/gunshi wringer-gunshi guide
 ```
 
 ## Features

@@ -28,6 +28,7 @@ export const registry = createWringer({ name: 'shop' })
     mode: 'attach',
     access: 'read-only',
     host: local(),
+    endpoints: () => ({ mcp: 'https://mcp.shop.example' }),
     drivers: {
       mcp: ({ endpoints }) => ({
         servers: {
@@ -36,6 +37,7 @@ export const registry = createWringer({ name: 'shop' })
             url: `${endpoints['mcp']}/mcp`,
             auth: {
               clientCredentials: {
+                issuer: 'https://mcp.shop.example',
                 clientID: 'service:wringer-ro',
                 secretEnv: 'ATC_MCP_SECRET',
                 scope: 'read',
@@ -51,7 +53,7 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Call it from the CLI:
+Once `up` or `attach` starts a run and `doctor` passes, call a tool from the CLI:
 
 ```bash
 bun verify mcp tools --server atc

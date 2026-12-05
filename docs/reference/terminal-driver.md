@@ -7,19 +7,20 @@ on the machine where the run lives, so use the driver with a `local()` host.
 
 ## Commands
 
-| Command                                     | Effect | Answer                                  |
-| ------------------------------------------- | ------ | --------------------------------------- |
-| `terminal start <program>`                  | write  | `{ session, pid }`                      |
-| `terminal type --text <text>`               | write  | types the text as key events            |
-| `terminal type --secret-env <NAME>`         | write  | types the value of `$NAME`              |
-| `terminal press <key>...`                   | write  | presses each key in order               |
-| `terminal wait --text <t>` or `--regex <r>` | read   | `{ match: { row, col, text }, screen }` |
-| `terminal screen`                           | read   | `{ text, cursor, cols, rows }`          |
-| `terminal stop`                             | write  | `{ exitCode }`                          |
-| `terminal list`                             | read   | the sessions of the run                 |
+| Command                                     | Effect | Answer                                           |
+| ------------------------------------------- | ------ | ------------------------------------------------ |
+| `terminal start <program>`                  | write  | `{ session, pid }`                               |
+| `terminal type --text <text>`               | write  | `{ session }`, after it types the text           |
+| `terminal type --secret-env <NAME>`         | write  | `{ session }`, after it types `$NAME`            |
+| `terminal press <key>...`                   | write  | `{ session, keys }`, pressed in order            |
+| `terminal wait --text <t>` or `--regex <r>` | read   | `{ session, match: { row, col, text }, screen }` |
+| `terminal screen`                           | read   | `{ session, text, cursor, cols, rows }`          |
+| `terminal stop`                             | write  | `{ session, exitCode }`                          |
+| `terminal list`                             | read   | `{ sessions }`                                   |
 
 Every command except `start` and `list` takes `--session <id>`. It is optional while one session
-runs, and required while more than one runs. Sessions are named `<program>-<n>`, such as `tui-1`.
+runs, or while no session runs and the run has had only one. Otherwise it is required. Sessions are
+named `<program>-<n>`, such as `tui-1`.
 
 - Rows and columns count from 0. `col` counts characters of the line. A `match` counts the screen's
   rows, and `screen.text` joins the rows a program wrapped into one line, so a secret that wrapped
@@ -48,8 +49,8 @@ hint. `screen`, `wait` and `list` still run.
 
 The screen comes from [libghostty-vt](https://github.com/ghostty-org/ghostty) 1.0, compiled to WASM
 and committed as `packages/terminal/ghostty/ghostty-vt.wasm`. `ghostty-vt.json` beside it records
-the tag, the commit, the Zig version and the sha256 of the file. `bun run build:ghostty` rebuilds
-both, and needs `zig` 0.17.0 on the path.
+the tag, the commit, the Zig version and the sha256 of the file. `bun run build:ghostty`, run in
+`packages/terminal/`, rebuilds both, and needs `zig` 0.17.0 on the path.
 
 The WASM has no imports, so the engine cannot answer a program's queries to the terminal, such as a
 cursor position request. A program that waits for such an answer stalls.

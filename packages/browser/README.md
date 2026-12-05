@@ -7,7 +7,7 @@
   </p>
 </div>
 
-**browser** lets your agent drive your app in a real Chromium: open a page, read it as an
+**browser** lets your agent drive your app in a headless Chromium: open a page, read it as an
 accessibility tree, click, type and screenshot, with the browser kept open between commands.
 
 ## Install
@@ -38,13 +38,13 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Drive it from the CLI:
+Once `up` or `attach` starts a run and `doctor` passes, drive the page from the CLI:
 
 ```bash
 bun verify browser goto /cart
 bun verify browser snapshot --until-text 'Your cart'
+bun verify browser type --label Search --value tea
 bun verify browser click --role button --name Search
-bun verify browser type --label Email --value buyer@shop.test
 bun verify browser screenshot
 ```
 
@@ -52,7 +52,7 @@ Or from an action:
 
 ```ts
 await ctx.drivers.browser.goto({ path: '/cart' });
-await ctx.drivers.browser.click({ role: 'button', name: 'Checkout' });
+const page = await ctx.drivers.browser.snapshot();
 ```
 
 ## Features

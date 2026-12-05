@@ -44,7 +44,7 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-Drive it from the CLI:
+Once `up` or `attach` starts a run and `doctor` passes, drive a program from the CLI:
 
 ```bash
 bun verify terminal start tui

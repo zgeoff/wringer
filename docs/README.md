@@ -34,6 +34,8 @@
   [db](./reference/db-driver.md), [http](./reference/http-driver.md),
   [MCP](./reference/mcp-driver.md), [stream](./reference/stream-driver.md) and
   [terminal](./reference/terminal-driver.md) drivers' commands and limits.
+- [The core package](./reference/core.md): the envelope, the default effect, secrets, globs, run
+  state and hosts.
 - [Error codes](./reference/error-codes.md): each error code, its exit code and what it means.
 - [Terms](./reference/terms.md): what registry, target, driver, action, command, feature, journey,
   run, doctor, verdict, fingerprint, evidence, report, gate, shared glob and ignore list mean.
