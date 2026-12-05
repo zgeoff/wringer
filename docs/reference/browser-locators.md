@@ -11,15 +11,14 @@ flags that name one element on the page. Pass the flags of one row:
 | Shown text     | `--text`, with `--role` or not  | the visible element that shows the text                     |
 
 When you pass any other mix of these flags, the command fails with `usage`. When you pass none,
-`press` presses its key on the element that has focus. The
-[error codes](../../packages/core/README.md#error-codes) table in the core README lists the exit
-code of each error.
+`press` presses its key on the element that has focus. The [error codes](./error-codes.md) page
+lists the exit code of each error.
 
 ## When the command fails
 
 For each way but a ref, the command waits for a match up to `actionTimeoutMs`, which you set in
-`browser()` as the [browser README](../../packages/browser/README.md) shows. When the time runs out
-with no match, the command fails with `check-failed`.
+`browser()` as the [browser README](../../packages/browser/README.md#usage) shows. When the time
+runs out with no match, the command fails with `check-failed`.
 
 When two or more elements match, the command fails with `usage` at once, with no wait. To pick one
 element, add `--role`, give a longer text, or pass `--ref`.
@@ -56,9 +55,9 @@ The command reads an element's text as a person sees it:
 
 ## Read-only targets
 
-The [browser README](../../packages/browser/README.md#read-only-targets) says which commands a
-read-only target refuses, with exit code 3, and how a role and an exact name in `readOnly.allow`
-grant one. Two rules apply to `--text`:
+The [browser driver](./browser-driver.md#read-only-targets) page says which commands a read-only
+target refuses, with exit code 3, and how a role and an exact name in `readOnly.allow` grant one.
+Two rules apply to `--text`:
 
 - A read-only target always refuses `--text` without `--role`.
 - For `--text` with `--role`, the grant covers the element only when its accessible name is exactly

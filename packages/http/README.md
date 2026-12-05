@@ -7,8 +7,8 @@
   </p>
 </div>
 
-The http driver for wringer: it sends requests to a target's app and keeps each response as
-evidence.
+**http** lets your agent call your app's API, keeps each exchange as evidence, and redacts the
+secrets in it.
 
 ## Install
 
@@ -38,62 +38,36 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-An action calls `ctx.drivers.http.request({ method, path, headers, json })`. The CLI adds
-`http request --path /api/cart`, which takes the JSON body as `--body`, because the CLI's `--json`
-picks the output. It also adds the doctor check `http.reachable`. A JSON body on a GET or HEAD
-request fails with a usage error before the driver sends it.
+Call it from the CLI:
 
-`http()` takes `timeoutMs`, 30 seconds by default, and `transport`, a function of a `URL` and its
-`RequestInit` that returns a `Response`. The driver sends each request through `transport`, which is
-`fetch` unless the repo passes its own.
+```bash
+bun verify http request --path /api/cart
+bun verify http request --method POST --path /api/cart --body '{"sku":"tea"}'
+bun verify http request --endpoint admin --path /health --no-auth
+```
 
-## Redaction
-
-The driver redacts each exchange before it leaves: in the evidence file, in the `http request`
-command's data and in every error message. An action or a check still gets the real response.
-
-- Headers: `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`,
-  `cf-access-jwt-assertion`, and any header whose name holds `token`, `secret`, `apikey`, `session`
-  or `passw`. Each cookie keeps its name and loses its value.
-- Query parameters: `token`, `access_token`, `id_token`, `api_key`, `apikey`, `key`, `secret`,
-  `password`, `sig` and `code`.
-- JSON body paths, in the request and the response, that the repo names.
+Or from an action:
 
 ```ts
-http({
-  redact: {
-    headers: ['x-shop-session'], // added to the default list, any case
-    query: ['signature'], // added to the default list
-    bodyPaths: ['$.customer.card', '$.items[*].coupon'], // `$`, then `.name` or `[*]` steps
-  },
+const response = await ctx.drivers.http.request({
+  method: 'POST',
+  path: '/api/items',
+  json: input,
 });
 ```
 
-Each value it redacts joins core's secret set, so a copy of it anywhere else in a run is scrubbed
-too. A request that sets `evidence: false` writes no evidence file. The driver refuses a request
-whose URL holds a username or a password: send credentials as a header.
+## Features
 
-## Target config
+- **[Redaction](../../docs/reference/http-driver.md#redaction):** tokens, cookies, keys and the body
+  paths you name never reach evidence or an error.
+- **[Read-only targets](../../docs/reference/http-driver.md#target-config):** a read-only target
+  sends only GET, HEAD and OPTIONS, plus the methods and paths it grants.
+- **[Named endpoints](../../docs/reference/http-endpoints.md):** send a request to another endpoint,
+  with or without the session.
+- **Your own transport:** pass `transport` to send each request through something other than
+  `fetch`.
 
-| Field        | Default | Meaning                                                        |
-| ------------ | ------- | -------------------------------------------------------------- |
-| `endpoint`   | `web`   | The run endpoint whose URL the paths join.                     |
-| `baseURL`    | none    | A URL to use in place of the endpoint.                         |
-| `healthPath` | `/`     | The path the doctor checks; a 5xx answer fails the check.      |
-| `healthAuth` | `true`  | Whether the doctor sends the session to the endpoint.          |
-| `endpoints`  | none    | Named endpoints, each with its own `healthPath`, `healthAuth`. |
-| `readOnly`   | none    | `allow`: the method and path globs a read-only target runs.    |
+## Documentation
 
-GET, HEAD and OPTIONS are reads. A read-only target refuses any other method with exit code 3 and
-the target's hint, unless `readOnly.allow` lists that method and path. The driver never follows a
-redirect: it returns the 3xx response, so a granted request never reaches a path the target did not
-grant.
-
-## Endpoints and requests without the session
-
-`http request --endpoint <name>` picks a named endpoint, and `--no-auth` sends the request without
-the session. A transport that declares three parameters, `(url, init, route)`, learns each request's
-`route.endpoint` and `route.auth`. The driver refuses a transport of fewer parameters for a request
-that leaves the session off, and counts parameters with `Function.length`, so rest parameters and a
-default on the third parameter count short. [HTTP endpoints](../../docs/reference/http-endpoints.md)
-holds the details.
+Read [the http driver](../../docs/reference/http-driver.md) for the target config and the redaction
+lists.

@@ -7,7 +7,8 @@
   </p>
 </div>
 
-The db driver for wringer: it runs SQL on a target's SQLite or Postgres database.
+**db** lets your agent query your app's SQLite or Postgres database, and refuses writes it didn't
+ask for.
 
 ## Install
 
@@ -40,61 +41,35 @@ export const registry = createWringer({ name: 'shop' })
   .build();
 ```
 
-An action calls `ctx.drivers.db.query({ sql, params, write })`. The CLI adds `db query "<sql>"`,
-with `--write`, [`--wait-ms`](../../docs/reference/check-flags.md), and the `db.connect` check.
+Query it from the CLI:
 
-## Connections
+```bash
+bun verify db query "select count(*) as n from orders"
+bun verify db query "delete from carts where id = 7" --write
+bun verify db query "select status from jobs" --wait-ms 10000 \
+  --expect-data '{"rows":[{"status":"done"}]}'
+```
 
-- `via: 'sql'` connects from the CLI with `bun:sqlite` or Bun.SQL to the database in `url`. Postgres
-  stops a query at a `statement_timeout` of the time left, and the driver cancels it at the
-  deadline. A SQLite call is synchronous, so a write can commit after the timeout.
-- `via: 'exec'` runs the database's own client on the target's host, with the SQL on stdin:
-  `sqlite3 -json` or `psql`. `program` replaces its command, as in `docker exec -i db psql`.
+Or from an action:
 
-A query through `via: 'exec'` has these limits:
+```ts
+const { rows } = await ctx.drivers.db.query({
+  sql: 'select * from orders where id = ?',
+  params: [7],
+});
+```
 
-- It takes no `params`.
-- sqlite3 runs in `-safe` mode, which turns off the dot-commands that reach past the database.
-- A statement for psql, or a read for sqlite3, runs alone, and one for psql holds no backslash.
-- A Postgres write returns no rows. Use `via: 'sql'` to read its `RETURNING` rows.
-- An `explain` read, or a `show` through psql, fails with a usage error. sqlite3 runs a `pragma`
-  read as its table-valued function, with no schema, so run a pragma that sets a value as a write.
-- At the deadline, the host stops the client's process group. A client that `program` starts in a
-  container, such as with `docker exec`, runs on, so a sqlite3 write there can commit after it.
-- psql gets a `statement_timeout` of the time left, by the database host's clock, which must agree
-  with the CLI's. It refuses to start once no time is left.
+## Features
 
-## Results
+- **[Two connections](../../docs/reference/db-driver.md#connections):** connect from the CLI with
+  `via: 'sql'`, or run `sqlite3` or `psql` on the target's host with `via: 'exec'`.
+- **[Safe reads](../../docs/reference/db-driver.md#reads-and-writes):** a read runs read-only in the
+  database, and a statement that writes without `--write` fails.
+- **Read-only targets:** a read-only target refuses each write unless `readOnly.allow` lists it.
+- **[Plain results](../../docs/reference/db-driver.md#results):** every query returns
+  `{ columns, rows, rowCount }`.
 
-A query returns `{ columns, rows, rowCount }`.
+## Documentation
 
-- `rowCount` counts the rows a read returned, or the rows a write changed. It is null for a write
-  through sqlite3, and for a psql write whose command tag holds no count, such as `CREATE TABLE`.
-- `columns` holds a read's columns in order, also with no rows: from the statement on SQLite
-  `via: 'sql'`, else from a wrapper, or the first row of a Postgres `show` or `explain`.
-- On SQLite, an integer outside JavaScript's safe range is a string of its digits, not a number.
-
-## Reads and writes
-
-- A query is a read unless it passes `write: true`, and a read runs read-only in the database. On
-  SQLite, `via: 'sql'` opens the file read-only with `query_only` on, and `via: 'exec'` runs sqlite3
-  with `-readonly`. Postgres runs a read in a read-only transaction.
-- A query through `via: 'sql'` holds one statement, so a read cannot end its transaction.
-- On SQLite, a read starts with `select`, `with`, `values`, `explain` or `pragma`, and one that runs
-  `attach`, `vacuum` or `query_only` counts as a write. A read-only handle still runs `VACUUM INTO`,
-  which copies the database to any path.
-- On Postgres, a read starts with `select`, `with`, `values`, `table`, `show` or `explain`, and
-  holds none of `insert`, `update`, `delete`, `merge`, `into`, `create`, `execute` or `declare`. Any
-  other read counts as a write: a read-only transaction still runs `NOTIFY`, `SET` or `PREPARE`.
-- On Postgres, a read that holds the word `copy` or `lo_export` counts as a write, inside a string
-  or a quoted name too, but never inside a comment: a read-only transaction still lets both write
-  server files. A `DO` block, which runs SQL from a string, and a `U&"…"` name count as writes.
-- On Postgres, a read calls only [listed functions](src/sql-parsing/find-unlisted-postgres-call.ts),
-  such as `count`. Any other call counts as a write: a read-only transaction still runs
-  `set_config`, `pg_sleep` or `pg_terminate_backend`. So do a schema other than `pg_catalog` before
-  a function name, and a column list after a name, such as `with totals(day, amount)`.
-- The driver catches only these statements, so give a read-only target a role with no file rights.
-- A statement that writes without asking fails with a usage error. A read-only target refuses each
-  write with `read-only` and exit code 3, unless `readOnly.allow` lists it verbatim.
-- A database that the driver cannot reach or open, or that refuses a declared write, such as a
-  replica, fails with exit code 4 (`environment`). A statement stopped at the deadline exits 5.
+Read [the db driver](../../docs/reference/db-driver.md) for each connection's limits and how it
+tells a read from a write.

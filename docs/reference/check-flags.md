@@ -2,8 +2,8 @@
 
 When a journey step, or a verify command you run by hand, needs to check a value, put a flag on the
 command so that it fails when the check fails, or test a value that `--get` prints with bash. The
-[error codes](../../packages/core/README.md#error-codes) table gives the exit code of each error,
-and the [terms](./terms.md) page defines run, doctor and evidence.
+[error codes](./error-codes.md) page gives the exit code of each error, and the [terms](./terms.md)
+page defines run, doctor and evidence.
 
 ```bash
 ID=$(bun verify db query "select short_id from notes" --get 'rows[0].short_id')
@@ -62,8 +62,8 @@ Each wait fails with `check-failed` when its time runs out, and keeps the last s
 screen. `browser snapshot --wait-ms <n>` waits that long for its `--until-*` flags, in place of the
 `actionTimeoutMs` that the registry gives the browser driver. A wait always ends 2 s before the
 command's deadline, which the global `--timeout-ms` sets. For the other flags of a driver's
-commands, read its README in `packages/`. `terminal wait` puts the matched text in `match.text`, so
-`--get match.text` prints it.
+commands, read its page in this folder, such as [the db driver](./db-driver.md). `terminal wait`
+puts the matched text in `match.text`, so `--get match.text` prints it.
 
 ## `browser reset`
 

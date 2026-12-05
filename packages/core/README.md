@@ -5,13 +5,15 @@
     <a href="https://www.npmjs.com/package/@wringer/core"><img src="https://img.shields.io/npm/v/@wringer/core" alt="npm version"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   </p>
+
+  <p>
+    <a href="../../docs/README.md">Documentation</a> •
+    <a href="../../docs/reference/terms.md">Terms</a>
+  </p>
 </div>
 
-The core of wringer, a verification framework that each repo wraps in its own CLI.
-
-Every wringer command writes one JSON envelope, and a streaming command writes NDJSON events before
-it. The envelope carries `wringer: 1`, so a consumer checks the version before it reads the rest.
-Core exports the envelope's zod schema, and its JSON Schema as `@wringer/core/envelope.schema.json`.
+**core** is the heart of wringer: declare your app's targets and features once, and get a verify CLI
+that writes one JSON envelope per command.
 
 ## Install
 
@@ -19,12 +21,12 @@ Core exports the envelope's zod schema, and its JSON Schema as `@wringer/core/en
 bun add @wringer/core
 ```
 
-The package runs on [Bun](https://bun.sh) 1.3 or newer.
+It runs on [Bun](https://bun.sh) 1.3 or newer.
 
 ## Usage
 
-A repo builds its [registry](../../docs/reference/terms.md#registry) with the typed builder, then
-hands it to a CLI adapter such as [`@wringer/gunshi`](../gunshi/README.md):
+Build the [registry](../../docs/reference/terms.md#registry), then hand it to a CLI adapter such as
+[`@wringer/gunshi`](../gunshi/README.md):
 
 ```ts
 import { createWringer, local } from '@wringer/core';
@@ -41,60 +43,47 @@ export const registry = createWringer({ name: 'shop' })
   })
   .feature({ name: 'checkout', summary: 'Pay for the cart', entries: ['src/checkout/index.ts'] })
   .ignore('docs/**', '**/*.md', '**/*.test.ts')
+  .secret('STRIPE_KEY')
   .build();
 ```
 
-Add [drivers](../../docs/reference/terms.md#driver) with `.use(...)`. `bindDrivers(drivers)` returns
-`defineAction`, `defineTarget`, `defineCommand` and `defineCheck`, typed against those drivers, so a
-repo can define each one in its own file.
+Define actions and checks in their own files, typed against your
+[drivers](../../docs/reference/terms.md#driver):
+
+```ts
+import { bindDrivers } from '@wringer/core';
+
+const { defineAction, defineCheck, defineCommand, defineTarget } = bindDrivers(drivers);
+```
+
+Read an envelope from another program:
+
+```ts
+import { envelopeSchema } from '@wringer/core';
+
+const envelope = envelopeSchema.parse(JSON.parse(stdout)); // { wringer: 1, ok, data, error, ... }
+```
 
 ## Features
 
-- The typed builder. Each action and command takes `effect: 'read' | 'write'`, which defaults to
-  `write`.
-- Read-only targets: each driver client and exec refuses a write there with `read-only` and the
-  target's hint. A target's driver config lists the writes it grants.
-- One supervisor process per run, which owns the app and every driver service.
-- The built-in commands, such as `up`, `doctor`, `done`, `report`, `gate` and
-  [`judge`](../../docs/reference/check-flags.md#judge). `done` records a
-  [verdict](../../docs/reference/terms.md#verdict) at the feature's
-  [fingerprint](../../docs/reference/terms.md#fingerprint), so an edit to another feature's files
-  leaves the verdict standing, and refuses while the feature's last
-  [`journey run`](../../docs/architecture/journeys.md#done) failed. The
-  [change facts](../../docs/architecture/verdicts.md#change-facts) give a fingerprint's git version
-  and failures. `report` lists each changed path that no feature, shared glob or ignore glob
-  matches.
-- The [gate](../../docs/reference/terms.md#gate), and its policy:
-  `.gate({ unpinned: 'allow' | 'refuse' })` sets whether `gate` accepts a verdict on an
-  [attach target](../../docs/reference/terms.md#target) that reports no commit (default `allow`).
-- A feature's files: `entries` name the files or folders whose imports wringer follows, and `extra`
-  the globs of files no import reaches. `paths` still works beside them. See
-  [a feature's files](../../docs/architecture/verdicts.md#a-features-files).
-- The [ignore list](../../docs/reference/terms.md#ignore-list): `.ignore(...globs)`. Any path an
-  ignore glob matches counts as no change, even when a feature owns it too. `extra`, `paths` and
-  ignore globs all match with `Bun.Glob`.
-- The [shared globs](../../docs/reference/terms.md#shared-glob): `.shared(...globs)`. A change to a
-  path one matches changes every feature's fingerprint.
-- Secret scrubbing: `.secret(...envNames)` names the environment variables that hold the repo's
-  secrets. Core replaces every known secret with `[redacted:<name>]` in evidence, the envelope and
-  the run log, and checks each file again before `report` uploads it.
-- Run state on disk: `state.json` holds pointers, and each run's `log.ndjson` holds its events.
-- Two hosts for exec: `local()`, and `ssh()` with an argv prefix in layers, quoted once per shell
-  layer. Each host also follows a long-running command, such as `tail -F`, line by line.
+- **[Verdicts that stick](../../docs/architecture/verdicts.md#change-facts):** `done` records a
+  verdict at the feature's [fingerprint](../../docs/reference/terms.md#fingerprint), so an edit to
+  another feature leaves it standing.
+- **[A gate](../../docs/reference/terms.md#gate):** `gate` fails a pull request whose changed
+  feature has no verdict, and `report` names each changed path no feature owns.
+- **[Precise features](../../docs/architecture/verdicts.md#a-features-files):** `entries` follow
+  imports, `extra` adds globs, and `.ignore()` and `.shared()` say what counts as a change.
+- **Read-only targets:** every driver refuses a write there with `read-only`, unless the target
+  grants it.
+- **No leaked secrets:** `.secret()` scrubs each value from evidence, the envelope and the run log.
+- **[Built-in commands](../../docs/reference/check-flags.md#judge):** `up`, `doctor`, `done`,
+  `report`, `gate` and `judge`, run by one supervisor process that owns the app and every driver.
+- **Local or remote:** `local()` and `ssh()` hosts, each able to follow a long-running command line
+  by line.
+- **[Typed errors](../../docs/reference/error-codes.md):** every failure carries an error code with
+  its own exit code.
 
-## Error codes
+## Documentation
 
-A command that passes exits `0`. A command that fails puts one of these in the envelope's
-`error.code`, and exits with its exit code:
-
-| Code                 | Exit | Meaning                                        |
-| -------------------- | ---- | ---------------------------------------------- |
-| `check-failed`       | 1    | A check or an assertion failed.                |
-| `usage`              | 2    | The command or its arguments are not valid.    |
-| `read-only`          | 3    | A read-only target refused a write.            |
-| `doctor-required`    | 3    | The doctor has not passed on the current run.  |
-| `not-running`        | 3    | The target has no run in progress.             |
-| `target-not-allowed` | 3    | The command does not run on this target.       |
-| `environment`        | 4    | A tool, a host or the network failed.          |
-| `internal`           | 4    | wringer failed; the stack is in the run's log. |
-| `timeout`            | 5    | The command ran past its deadline.             |
+Read [the terms](../../docs/reference/terms.md),
+[the error codes](../../docs/reference/error-codes.md) and the [docs](../../docs/README.md).

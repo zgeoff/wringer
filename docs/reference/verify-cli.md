@@ -1,0 +1,68 @@
+# The verify CLI
+
+Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or
+`bun verify.ts action seed --count 3`. The CLI lists the built-in commands, such as `up`, `doctor`
+and `lint`, beside the commands that the registry declares and that its drivers add. A registry
+can't declare a command named `lint`: `runVerify` throws `Two commands share the name`, as `build()`
+does on any duplicate name. `journey run <feature>` runs a feature's journey as one bash script, as
+[Journeys](../architecture/journeys.md) says.
+
+`skill` is the path, from the repo root, of the folder that holds the repo's verify skill: the
+Markdown that tells the repo's agents how to use each feature. `lint` reads that folder. The path
+defaults to `.claude/skills/verify`.
+
+`env` is the source of the values of the registry's declared secrets: a record, or a function that
+gets an `AbortSignal` and returns one. `up` reads it once into the run's secrets file, in place of
+the process env. [Declared secret source](./declared-secret-source.md) has the rules.
+
+## Guide
+
+The package ships a guide in `guide/`. It walks an agent through adding a verify CLI, a feature map
+and a verify skill to a repo, and through the checks that prove them. Its `template/` folder holds
+the example files for the repo's own verify skill, which the agent writes.
+
+The CLI prints the guide of the installed version, so no copy in the repo goes stale.
+`bun verify guide` prints the version and the topics, and `bun verify guide create` one topic. A
+repo with no verify CLI yet runs `bunx wringer-gunshi guide`. An unknown topic fails with `usage`,
+and its hint lists the topics. `guide template` prints the absolute path of the installed template
+folder, to copy from. `--human` prints a topic's text alone.
+
+## lint
+
+`bun verify.ts lint` checks the features and the verify skill with no running app, so CI can run it
+on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
+
+- a feature, `.shared()` or `.ignore()` glob that matches no file, or a file that no such glob
+  matches;
+- a missing or orphaned `references/feature-<name>.md`, or a feature file without `## Journey` and
+  `## End state` or whose first `bash` line is not `<cli> use --feature <name>`;
+- a missing `references/features.md` in the skill folder, or one that differs from
+  `features --markdown`;
+- a registry file that no `.shared()` glob and no feature's files cover;
+- a CLI call in a code block, which starts with the `metadata.wringer-command` words, that fails to
+  parse, fails the command's schema, or names a feature or target the registry lacks;
+- a journey script that fails a check [Journeys](../architecture/journeys.md#lint) lists;
+- a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or
+  `metadata.wringer-command`, or another template hash. The `maintain` guide topic upgrades it.
+
+## Behaviour
+
+- Each command prints one JSON envelope. A streaming command, such as `doctor`, prints its NDJSON
+  events first.
+- The CLI prints text in place of JSON when stdout is a terminal and no coding agent runs it.
+  `--human`, `--json` and `--brief` choose the format. `--brief` prints one line and no events.
+- An unknown flag, a flag of the wrong type or arguments that fail the command's schema end in a
+  `usage` envelope and exit code 2. So does a second use of a flag that takes one value, and a flag
+  with no value after it. Write `--label ''` to pass an empty value.
+- Write a negative value with `=`, as in `--degrees=-15`. The parser reads `--degrees -15` as two
+  short options, and the usage envelope's hint gives the joined form. Put a negative positional
+  after `--`, as in `lean -- -15`.
+- A flag of an object or a list of objects takes JSON text, such as `--address '{"town":"Hollin"}'`.
+- When a command's arguments are a union of objects, each branch's fields are flags.
+- Every command takes `--target`, `--feature`, `--timeout-ms` and the
+  [check flags](./check-flags.md), and may declare its own of the first three. `use --target` sets
+  the target for later commands, and `--timeout-ms` also sets the ready wait of `up` and `attach`.
+- `--help` marks each command `[read]` or `[write]`, so a reader sees which commands a read-only
+  target refuses. A command whose arguments decide, such as `db query`, shows `[read or write]`.
+- The script starts itself again, detached, as the run's supervisor, so `up` and `attach` need no
+  separate daemon.
