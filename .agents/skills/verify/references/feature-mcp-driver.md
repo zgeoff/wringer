@@ -36,7 +36,7 @@ bun verify orders count
 - A tool that fails still returns `ok: true`. Read `isError` in the data of each `mcp call`.
 - The target lists `list_orders` as a read and `place_order` as a write. `mcp tools` shows that in
   `inReadTools`.
-- `bun verify up` starts no MCP server, so the first `mcp` command of a run waits for the server to
-  start.
+- The driver starts the MCP server on the first `mcp` command of a run, not at `up`, so that command
+  waits for the server to start.
 - Only `local` names the server. The `demo` target has no config for the driver, and refuses its
   commands.

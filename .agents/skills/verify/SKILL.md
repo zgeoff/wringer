@@ -37,8 +37,8 @@ check, or the blocker that stopped you before `publish`.
 
 ## Check a change
 
-A feature file is a map of one feature. It gives no steps to run in order: you decide what your
-change needs checked, and drive that.
+A feature file is a map of one feature, with no steps to run in order. Decide what your change needs
+checked, and drive that.
 
 1. In [Features](references/features.md), find each feature your change touches, and each feature
    your task names. A driver package has its own feature. A change to `@wringer/core` touches `runs`

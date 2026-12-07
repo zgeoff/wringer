@@ -89,9 +89,8 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
     feature, as [Write a map](#write-a-map) says. Then run
     `bun verify features --markdown --get markdown > .claude/skills/verify/references/features.md`
     to replace the template's example index with the repo's.
-14. Run `bun verify lint`. Expect: `ok: true`, an empty `data.failures`, and an empty
-    `data.warnings`. `lint` passes with a warning. Read each one, and keep what it names only when
-    the map needs it.
+14. Run `bun verify lint`. Expect: `ok: true` and an empty `data.failures`. A warning does not fail
+    `lint`: read each one, and keep what it names only when the map needs it.
 15. Run `bun verify --help`, then `bun verify <group> --help` for each group it lists, such as
     `action`. Expect: every action and repo command, each marked `[read]` or `[write]`.
 

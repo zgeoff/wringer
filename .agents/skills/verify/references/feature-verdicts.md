@@ -27,14 +27,14 @@ The core records an agent's verdict on a feature with `done`, lists the branch's
 ```wringer
 bun verify use --feature verdicts
 bun verify action place-order
-bun verify done --checked '<what you checked, and what you saw>'
+bun verify done --checked 'what you checked, and what you saw'
 bun verify report
 bun verify report --human
 ```
 
 - `action place-order` gives `done` a command to count, and an evidence file for the report to list.
 - Run `done` once for the verdict, after your last drive command, with your own words in place of
-  the placeholder. It records a real verdict for this feature.
+  the sample text. It records a real verdict for this feature.
 - Publish as [Publish](publish.md) says. To check `publish` without a pull request, run its tests in
   `packages/core`.
 
