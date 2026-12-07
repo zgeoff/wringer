@@ -72,8 +72,9 @@ const warningSchema = z.strictObject({
 ```
 
 ```ts
-// core, run events. `up` records the tree the app started from, once. `attach` records none.
-// { type: 'run-started', …existing fields, less `fingerprint`, tree?: string } // a git tree ID
+// core, run events. `up` records the tree the app started from, once. `attach` records the
+// deployed commit, when the target declares a revision.
+// { type: 'run-started', …existing fields, less `fingerprint`, tree?: string, revision?: string }
 ```
 
 `report` returns the verdicts of the current branch:
@@ -157,10 +158,12 @@ of the table names its command without arguments, because the run log holds no m
   today's snapshot does. The tree check reads it through a copy of the repo's own index, never
   through a fresh one, so that git hashes only the files that changed, and it writes nothing to the
   repo's index.
-- On an attach target that declares a revision, `doctor` and `done` each read it and resolve it to a
-  commit, as `readDeployedCommit` does today. They warn with `revision-differs` when that commit
-  isn't the worktree's HEAD, when `done` reads another commit than `doctor` read, or when the read
-  fails. Nothing compares files.
+- On an attach target that declares a revision, `attach`, `doctor` and `done` each read it and
+  resolve it to a commit, as `readDeployedCommit` does today. `attach` stores that commit as the
+  run's `revision`. `doctor` and `done` warn with `revision-differs` when the commit they read isn't
+  the worktree's HEAD, when it isn't the run's `revision`, or when the read fails. The second case
+  means the deployment changed during the check, and the hint names `detach` and `attach`. Nothing
+  compares files.
 - `--human` and `--brief` output print each warning.
 - `checked`, `notReached` and each warning's text pass through the same scrub as text evidence
   before they are stored or printed. `branch` is stored as git gives it.
@@ -181,8 +184,9 @@ of the table names its command without arguments, because the run log holds no m
 - The report says how far the verdict's commit is behind the head. When the commit is no ancestor of
   the head, it says "before a rebase". When `dirty` is true, it says "with uncommitted changes".
 - The claim and the warnings are never cut to fit GitHub's size limit. The size planner cuts the
-  command table first, and the report notes each cut, as today. When the claims and warnings alone
-  pass the limit, `publish` fails, as it does today when nothing more can be cut.
+  command table first, and the report notes each cut, as today. When the claims, the warnings and
+  each block's summary line don't fit, `publish` fails with `check-failed`, and its message gives
+  the size and the limit.
 - `publish` refuses with `check-failed` when the branch has no verdict. That refusal is new. With no
   open pull request it behaves as today.
 - The `doctor-required` error code is removed. A verdict of the old shape is skipped when read, with
@@ -262,6 +266,7 @@ of the table names its command without arguments, because the run log holds no m
 
 - The flag names of `done`, and the wording of each warning.
 - The report's wording, and how its markdown and HTML fit GitHub's renderer.
+- How a row names evidence that isn't uploaded.
 - Whether `dirty` comes from the tree check or from its own git read.
 - Whether the release lands as one pull request or several, and in what order.
 
