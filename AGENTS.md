@@ -3,6 +3,17 @@
 This repo is wringer, a verification framework that each repo wraps in its own CLI. It publishes the
 `@wringer/*` packages to npm.
 
+## Vision
+
+Aim every design, build and review decision at these goals:
+
+- wringer is an agent-friendly, unified CLI for structured verification, across different tools and
+  targets.
+- wringer helps an agent check its own work, and never polices the agent.
+- A command that drives the app costs tens of milliseconds, not seconds.
+- Anything that must be exact and repeatable is a test in the repo's own tests, and wringer never
+  runs it.
+
 ## Required reading
 
 The rules a task needs are not repeated here. Load the skill for the work before starting it. The
