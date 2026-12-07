@@ -57,9 +57,9 @@ The `command` check reads two kinds of code block:
   each line that calls the CLI. It reads the words up to the first shell operator, so `status | cat`
   passes as `status`.
 
-Start the fence of a `wringer` block in a feature file at the first column of its line: a block
-inside a list or a block quote fails the `feature-file` check. `lint` reads each line of a block
-inside a block quote with its `>` marker, so it checks no command of a `bash` block there.
+In a feature file, a `wringer` block inside a list or a block quote fails the `feature-file` check,
+and so does one whose opening line starts with spaces. `lint` reads each line of a block inside a
+block quote with its `>` marker, so it checks no command of a `bash` block there.
 
 `lint` passes with a warning of check `script`, which names a place where a feature file reads like
 a test: a `wringer` block of more than 8 lines, a line with `--expect-data`, or a numbered list.
