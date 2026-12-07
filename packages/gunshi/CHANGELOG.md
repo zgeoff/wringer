@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.1](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.0...@wringer/gunshi@0.7.1) (2026-12-07)
+
+### Performance Improvements
+
+- load playwright and the mcp sdk only in the supervisor
+  ([#362](https://github.com/zgeoff/wringer/issues/362))
+  ([7e77260](https://github.com/zgeoff/wringer/commit/7e77260173151e36c32fb3dc949cc9902460f58c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.1
+    - @wringer/http bumped to 0.1.17
+  - peerDependencies
+    - @wringer/core bumped to 0.7.1
+
 ## [0.7.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.6.0...@wringer/gunshi@0.7.0) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES
