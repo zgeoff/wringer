@@ -10,22 +10,18 @@ const filesPerFolder = 100;
 const warmUpRuns = 3;
 const timedRuns = 20;
 const checkout = join(import.meta.dir, '..', '..');
-const cliFile = join('scripts', 'overhead', 'verify-shop-timed.ts');
+const cliFile = join('packages', 'shop-example', 'src', 'overhead', 'verify-shop-timed.ts');
 
-// What the scratch repo tracks, copied from this checkout: the shop example's registry, app and
-// skill, and the timed CLI.
+// What the scratch repo tracks, copied from this checkout: the shop example's registry and app,
+// with the timed CLI among them, and its skill.
 const copiedFolders = [
   join('packages', 'shop-example', 'src'),
   join('packages', 'shop-example', 'verify-shop'),
-  join('scripts', 'overhead'),
 ];
 
-// What the scratch repo links to and ignores, as a repo that installs wringer ignores its
-// `node_modules`: the shop example's dependencies, and the package the timed CLI imports by path.
-const linkedFolders = [
-  join('packages', 'shop-example', 'node_modules'),
-  join('packages', 'gunshi'),
-];
+// The scratch repo links to the shop example's dependencies and ignores the link, as a repo that
+// installs wringer ignores its `node_modules`.
+const linkedFolder = join('packages', 'shop-example', 'node_modules');
 
 // Times each command of the shop example's verify CLI as its own process, in a new git repo of
 // 13,000 tracked files that holds the registry and the app, and prints the table. Every process it
@@ -67,14 +63,9 @@ async function createScratchRepo(repo: string): Promise<void> {
     await cp(join(checkout, folder), join(repo, folder), { recursive: true });
   }
 
-  for (const folder of linkedFolders) {
-    await symlink(join(checkout, folder), join(repo, folder));
-  }
+  await symlink(join(checkout, linkedFolder), join(repo, linkedFolder));
 
-  await Bun.write(
-    join(repo, '.gitignore'),
-    ['.wringer/', ...linkedFolders.map((folder) => `/${folder}`), ''].join('\n'),
-  );
+  await Bun.write(join(repo, '.gitignore'), `.wringer/\n/${linkedFolder}\n`);
 
   runGit(repo, ['init', '--quiet']);
   runGit(repo, ['add', '--all']);

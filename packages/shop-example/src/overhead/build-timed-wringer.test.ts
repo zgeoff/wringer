@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createShopWringer } from '../../packages/core/src/test-utils/create-shop-wringer.ts';
-import { createTestSession } from '../../packages/core/src/test-utils/create-test-session.ts';
+import { createShopWringer } from '@wringer/core/test-utils/create-shop-wringer.ts';
+import { createTestSession } from '@wringer/core/test-utils/create-test-session.ts';
 import { buildTimedWringer } from './build-timed-wringer.ts';
 
 async function setupTest() {

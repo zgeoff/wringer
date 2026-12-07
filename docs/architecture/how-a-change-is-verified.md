@@ -57,11 +57,11 @@ This is the overhead of the shop example's commands on a machine held to 2 CPUs,
 
 | Command            | Overhead, median (ms) | Overhead, p95 (ms) | Against the limit |
 | ------------------ | --------------------: | -----------------: | ----------------- |
-| `--help`           |                    89 |                 96 | -                 |
-| `orders count`     |                   107 |                117 | under             |
-| `http request`     |                   102 |                109 | under             |
-| `browser snapshot` |                   111 |                116 | under             |
-| `done`             |                   180 |                190 | -                 |
+| `--help`           |                    86 |                 94 | -                 |
+| `orders count`     |                   107 |                111 | under             |
+| `http request`     |                   103 |                112 | under             |
+| `browser snapshot` |                   105 |                117 | under             |
+| `done`             |                   161 |                173 | -                 |
 
 To measure it again, run `taskset -c 0,1 bun run measure:overhead`. On a machine that runs other
 work, the 95th percentile of a command passes the limit in some runs, and the median stays under it.

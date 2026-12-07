@@ -1,5 +1,5 @@
-import { runVerify } from '../../packages/gunshi/src/index.ts';
-import { createShopRegistry } from '../../packages/shop-example/src/create-shop-registry.ts';
+import { runVerify } from '@wringer/gunshi';
+import { createShopRegistry } from '../create-shop-registry.ts';
 import { buildTimedWringer } from './build-timed-wringer.ts';
 
 // The shop example's verify CLI with a timer around each driver call. After the command's own

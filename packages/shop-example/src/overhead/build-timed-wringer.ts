@@ -4,7 +4,7 @@ import type {
   ConfiguredDriver,
   RegisteredCommand,
   Wringer,
-} from '../../packages/core/src/types.ts';
+} from '@wringer/core';
 import { makeTimedRun } from './make-timed-run.ts';
 
 // The registry with a timer around each call that drives the app: the run of a repo command or an
