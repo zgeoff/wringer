@@ -278,3 +278,40 @@ test('it prints each warning in the data whole when lint fails', () => {
     ],
   });
 });
+
+test('it prints each warning of data that the cap moved to a file', () => {
+  const text = renderBriefEnvelope(
+    {
+      wringer: 2,
+      ok: true,
+      command: 'lint',
+      target: 'local',
+      instance: null,
+      feature: null,
+      sha: null,
+      durationMs: 9,
+      data: null,
+      evidence: [],
+      cursors: {},
+      truncated: true,
+      truncatedPath: '.wringer/payloads/payload.json',
+      error: null,
+      warnings: [],
+    },
+    {
+      skill: 'skill/SKILL.md',
+      failures: [],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: 'The file has a numbered list.',
+        },
+      ],
+    },
+  );
+
+  expect(text).toBe(
+    'lint ok=true data=null truncatedPath=.wringer/payloads/payload.json evidence=0 warning.script=skill/references/feature-brew.md:12: The file has a numbered list.\n',
+  );
+});

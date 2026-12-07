@@ -14,8 +14,8 @@ of the PR that adds them.
 
 ## Steps
 
-1. Run `bun verify up`, then `bun verify doctor`. Expect: the doctor's last JSON line has `ok: true`
-   and `data.passed: true`. Then run `bun verify down`.
+1. Run `bun verify use --target local`, then `bun verify up`, then `bun verify doctor`. Expect: the
+   doctor's last JSON line has `ok: true` and `data.passed: true`. Then run `bun verify down`.
 2. Prove that a fresh agent can check a change with the skill alone:
    1. Make a small change to the repo's app that a user can see, such as one more word in a message
       that a page shows. Keep each name that a command in a map finds an element by, such as a

@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { collectDataWarnings } from './collect-data-warnings.ts';
 
 // A person reads the same envelope as an agent, as text: the error and its hint, or the data, then
-// each warning, a warning in the data of a failed command included. A command whose data carries Markdown, such as `report`, prints that Markdown as
-// its data.
-export function renderHumanEnvelope(envelope: Envelope): string {
-  return `${renderBody(envelope)}${renderWarnings(envelope)}`;
+// each warning. A command whose data carries Markdown, such as `report`, prints that Markdown as
+// its data. `data` is the command's data before the cap.
+export function renderHumanEnvelope(envelope: Envelope, data: unknown = envelope.data): string {
+  return `${renderBody(envelope)}${renderWarnings(envelope, data)}`;
 }
 
 const markdownDataSchema = z.looseObject({ markdown: z.string() });
@@ -41,17 +41,17 @@ function renderBody(envelope: Envelope): string {
   return `${envelope.command} passed${data}${truncated}\n`;
 }
 
-// Each warning on its own line, after the command's own output. The data of a failed command is
-// not printed, so a warning it holds prints here.
-function renderWarnings(envelope: Envelope): string {
+// Each warning on its own line, after the command's own output. The data of a failed command and
+// data that the cap moved to a file are not printed, so a warning in that data prints here.
+function renderWarnings(envelope: Envelope, data: unknown): string {
   const own = envelope.warnings.map(
     (warning) => `warning (${warning.code}): ${warning.message}\nhint: ${warning.hint}\n`,
   );
 
   const inData =
-    envelope.error === null
+    envelope.error === null && envelope.truncatedPath === undefined
       ? []
-      : collectDataWarnings(envelope.data).map(
+      : collectDataWarnings(data).map(
           (warning) => `warning (${warning.check}): ${warning.where}: ${warning.problem}\n`,
         );
 

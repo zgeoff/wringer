@@ -228,3 +228,74 @@ test('it prints each failure with its place for a person', async () => {
       'lint failed (check-failed): 2 lint failure(s). feature greeting: The skill folder has no `references/feature-greeting.md`. Write it as a map: the title `# greeting`, an opening paragraph, then `## Sub-features`, `## How a user reaches it`, `## How to drive it`, `## Gotchas`. docs/verify/SKILL.md: The verify skill is missing.\nhint: Fix each failure in the registry or the verify skill, then run `lint` again.\n',
   });
 });
+
+test.each([
+  ['passes', '', 0],
+  ['fails', '\n## Notes\n', 1],
+])(
+  'it prints each warning with --brief when lint %s with more data than an envelope holds',
+  async (_outcome, extraSection, expectedExitCode) => {
+    const ctx = await setupTest();
+
+    await ctx.writeSkill(
+      `---\nmetadata:\n  wringer-template: ${await readTemplateHash()}\n  wringer-command: bun verify\n---\n`,
+    );
+
+    const featurePath = join(ctx.root, 'docs/verify/references/feature-greeting.md');
+
+    const feature = await Bun.file(featurePath).text();
+
+    const asserted = `bun verify use --feature greeting --expect-data '{}'\n`.repeat(300);
+
+    await Bun.write(
+      featurePath,
+      `${feature.replace('bun verify use --feature greeting\n', asserted)}${extraSection}`,
+    );
+
+    const exitCode = await ctx.lint('docs/verify', '--brief');
+
+    // Each of the 300 lines warns, and so does the block that holds them.
+    expect({
+      exitCode,
+      warnings: ctx.stdout
+        .join('')
+        .match(/warning\.script=docs\/verify\/references\/feature-greeting\.md:\d+: /gu)?.length,
+    }).toStrictEqual({ exitCode: expectedExitCode, warnings: 301 });
+  },
+);
+
+test.each([
+  ['passes', '', 0],
+  ['fails', '\n## Notes\n', 1],
+])(
+  'it prints each warning with --human when lint %s with more data than an envelope holds',
+  async (_outcome, extraSection, expectedExitCode) => {
+    const ctx = await setupTest();
+
+    await ctx.writeSkill(
+      `---\nmetadata:\n  wringer-template: ${await readTemplateHash()}\n  wringer-command: bun verify\n---\n`,
+    );
+
+    const featurePath = join(ctx.root, 'docs/verify/references/feature-greeting.md');
+
+    const feature = await Bun.file(featurePath).text();
+
+    const asserted = `bun verify use --feature greeting --expect-data '{}'\n`.repeat(300);
+
+    await Bun.write(
+      featurePath,
+      `${feature.replace('bun verify use --feature greeting\n', asserted)}${extraSection}`,
+    );
+
+    const exitCode = await ctx.lint('docs/verify', '--human');
+
+    // Each of the 300 lines warns, and so does the block that holds them.
+    expect({
+      exitCode,
+      warnings: ctx.stdout
+        .join('')
+        .match(/^warning \(script\): docs\/verify\/references\/feature-greeting\.md:\d+: /gmu)
+        ?.length,
+    }).toStrictEqual({ exitCode: expectedExitCode, warnings: 301 });
+  },
+);

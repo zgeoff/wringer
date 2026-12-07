@@ -68,6 +68,10 @@ export interface DispatchResult {
 
   // The value at the session's `get` path, when the command passed; null without a path.
   readonly got: { readonly value: unknown } | null;
+
+  // The data of the envelope before the cap, scrubbed. Past the cap the envelope holds null in its
+  // place, and a caller that prints part of the data, such as its warnings, reads it here.
+  readonly data: unknown;
 }
 
 interface CommandOutcome {
@@ -261,8 +265,9 @@ export async function dispatch(
 
   const answer = settleDispatchAnswer(input, logFailure);
   const got = answer.envelope.ok ? (outcome?.got ?? null) : null;
+  const data = logFailure === null ? secrets.scrubValue(payload.data) : null;
 
-  return { ...answer, envelope: scrubEnvelope(answer.envelope, secrets), late, got };
+  return { ...answer, envelope: scrubEnvelope(answer.envelope, secrets), late, got, data };
 }
 
 interface CommandRequest {

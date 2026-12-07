@@ -81,3 +81,88 @@ test('it keeps a line that starts with > inside a block outside a quote as it is
     { language: 'text', line: 1, lines: [{ line: 2, text: '> quoted' }] },
   ]);
 });
+
+test('it ends a block inside a second block quote at the first line of the outer quote alone', () => {
+  const parsed = parseMarkdownBlocks(
+    ['> > ```text', '> > steep', '> ```wringer', '> bun verify up', '> ```'].join('\n'),
+  );
+
+  expect(parsed).toStrictEqual({
+    prose: [],
+    blocks: [
+      { language: 'text', line: 1, lines: [{ line: 2, text: 'steep' }] },
+      { language: 'wringer', line: 3, lines: [{ line: 4, text: 'bun verify up' }] },
+    ],
+  });
+});
+
+test('it keeps a > beyond the quote of the fence as text of the block', () => {
+  const parsed = parseMarkdownBlocks(['> ```text', '> > steep', '> ```', 'After.'].join('\n'));
+
+  expect(parsed).toStrictEqual({
+    prose: [{ line: 4, text: 'After.' }],
+    blocks: [{ language: 'text', line: 1, lines: [{ line: 2, text: '> steep' }] }],
+  });
+});
+
+test('it ends a block inside a list item at the first line left of the text of the item', () => {
+  const parsed = parseMarkdownBlocks(
+    ['- Brew:', '  ```text', '  steep', '', '```wringer', 'bun verify up', '```'].join('\n'),
+  );
+
+  expect(parsed).toStrictEqual({
+    prose: [{ line: 1, text: '- Brew:' }],
+    blocks: [
+      {
+        language: 'text',
+        line: 2,
+        lines: [
+          { line: 3, text: '  steep' },
+          { line: 4, text: '' },
+        ],
+      },
+      { language: 'wringer', line: 5, lines: [{ line: 6, text: 'bun verify up' }] },
+    ],
+  });
+});
+
+test('it ends a block inside a nested list item at the next item of the outer list', () => {
+  const parsed = parseMarkdownBlocks(
+    [
+      '1. Brew:',
+      '   - Steep:',
+      '     ```text',
+      '     steep',
+      '   - Pour:',
+      '     ```wringer',
+      '     bun verify up',
+      '     ```',
+    ].join('\n'),
+  );
+
+  expect(parsed.blocks).toStrictEqual([
+    { language: 'text', line: 3, lines: [{ line: 4, text: '     steep' }] },
+    { language: 'wringer', line: 6, lines: [{ line: 7, text: '     bun verify up' }] },
+  ]);
+});
+
+test.each([
+  ['a list marker', ['- ```wringer', '  bun verify up', '  ```']],
+  ['a list marker inside a block quote', ['> - ```wringer', '>   bun verify up', '>   ```']],
+  ['a block quote inside a list item', ['- > ```wringer', '  > bun verify up', '  > ```']],
+])('it reads a fence that stands after %s as a block', (_case, lines) => {
+  const parsed = parseMarkdownBlocks(lines.join('\n'));
+
+  expect(parsed.blocks.map((block) => block.lines.map((entry) => entry.text.trim()))).toStrictEqual(
+    [['bun verify up']],
+  );
+});
+
+test('it keeps a top-level block with a line left of its fence whole', () => {
+  const parsed = parseMarkdownBlocks(['  ```text', 'steep', '  ```', 'After.'].join('\n'));
+
+  expect(parsed).toStrictEqual({
+    prose: [{ line: 4, text: 'After.' }],
+    blocks: [{ language: 'text', line: 1, lines: [{ line: 2, text: 'steep' }] }],
+  });
+});

@@ -262,8 +262,14 @@ function quoteShellWord(path: string): string {
   return /^[\w./@+-]+$/u.test(path) ? path : `'${path.replaceAll("'", String.raw`'\''`)}'`;
 }
 
+// How a line starts that Markdown never reads as more text of the list item above it: another
+// item, a heading, a block quote, a code block, a table, HTML or a rule. A formatter never starts
+// a wrapped line with one of them.
+const blockStartPattern =
+  /^(?:[-*+](?: |$)|\d{1,9}[.)](?: |$)|#|>|`{3}|~{3}|<|\||(?:[-*_] ?){3,}$|=+$)/u;
+
 // The index as its title, headings and list items, in order, each with its indent. A formatter
-// wraps a long item, so a line after an item that starts no item and no heading goes on that item.
+// wraps a long item, so a line after an item that starts no other block goes on that item.
 // Headings and items run together on one line make one block, as Markdown reads them.
 function collectIndexBlocks(text: string): readonly string[] {
   const blocks: string[] = [];
@@ -272,8 +278,9 @@ function collectIndexBlocks(text: string): readonly string[] {
   for (const line of text.split(/\r?\n/u)) {
     const indent = /^\s*/u.exec(line)?.[0] ?? '';
     const trimmed = line.trim().replaceAll(/\s+/gu, ' ');
-    const startsBlock = /^(?:- |#)/u.test(trimmed);
-    const isContinuation: boolean = trimmed !== '' && isItemOpen && !startsBlock;
+
+    const isContinuation: boolean =
+      trimmed !== '' && isItemOpen && !blockStartPattern.test(trimmed);
 
     if (isContinuation) {
       blocks.push(`${blocks.pop() ?? ''} ${trimmed}`);

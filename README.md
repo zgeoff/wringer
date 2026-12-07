@@ -54,6 +54,7 @@ Each feature has a map in the repo's verify skill: what it holds, how a user rea
 commands that drive it. Your agent reads the map, and drives what its change touches:
 
 ```bash
+bun verify up
 bun verify use --feature place-order
 bun verify orders count
 bun verify browser goto /
@@ -62,6 +63,10 @@ bun verify browser snapshot --until-text placed
 bun verify orders count
 bun verify done --checked 'The page placed an order, and the count grew by one.'
 ```
+
+To run these lines in this repo, replace `bun verify` with `bun verify:shop`, the CLI of the
+[shop example](./packages/shop-example), which holds `place-order`. Here, `bun verify` drives
+wringer's own features.
 
 ### Read the report
 

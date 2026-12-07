@@ -177,3 +177,40 @@ test('it prints each warning in the data of a passed lint once, in the data', ()
     'End of the second.',
   ]);
 });
+
+test('it prints each warning of data that the cap moved to a file after the name of the file', () => {
+  const text = renderHumanEnvelope(
+    {
+      wringer: 2,
+      ok: true,
+      command: 'lint',
+      target: 'local',
+      instance: null,
+      feature: null,
+      sha: null,
+      durationMs: 9,
+      data: null,
+      evidence: [],
+      cursors: {},
+      truncated: true,
+      truncatedPath: '.wringer/payloads/payload.json',
+      error: null,
+      warnings: [],
+    },
+    {
+      skill: 'skill/SKILL.md',
+      failures: [],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: 'The file has a numbered list.',
+        },
+      ],
+    },
+  );
+
+  expect(text).toBe(
+    'lint passed\nThe data was too large to print; it is in .wringer/payloads/payload.json.\nwarning (script): skill/references/feature-brew.md:12: The file has a numbered list.\n',
+  );
+});

@@ -66,6 +66,17 @@ test('it escapes a # in a feature name in the link target, so the link keeps the
   expect(Bun.markdown.html(text)).toContain('<a href="feature-brew%23tea.md">');
 });
 
+test.each([
+  ['two spaces', 'brew  tea', 'feature-brew%20%20tea.md'],
+  ['a tab', 'brew\ttea', 'feature-brew%09tea.md'],
+  ['a line break', 'brew\ntea', 'feature-brew%0Atea.md'],
+  ['a no-break space', 'brew tea', 'feature-brew%C2%A0tea.md'],
+])('it links a feature name with %s to the file of that exact name', (_case, name, target) => {
+  const text = renderFeaturesFile([{ name, summary: 'Brew', area: 'Kitchen' }]);
+
+  expect(Bun.markdown.html(text)).toContain(`<a href="${target}">`);
+});
+
 test('it escapes the Markdown in a feature name, so the link keeps its text', () => {
   const text = renderFeaturesFile([
     { name: 'invoice]paid', summary: 'Mark an invoice paid', area: 'Billing' },

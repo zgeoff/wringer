@@ -40,12 +40,12 @@ function foldText(text: string): string {
 
 // A link target ends at a space or a parenthesis, a `#` starts its fragment and a `?` its query,
 // and Markdown reads a backslash, `<`, `>`, `&` and a backtick as markup. Each one goes in as its
-// percent code, which a formatter leaves as it is, and so does the `%` that starts such a code.
+// percent code, and so do `%` and each character of spacing, so the target keeps every space.
 function escapeTarget(text: string): string {
-  return foldText(text).replaceAll(
-    /[\\()<>#?&`% ]/gu,
-    (character) =>
-      `%${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(2, '0')}`,
+  return text.replaceAll(/[\\()<>#?&`%\s\p{Cc}]/gu, (character) =>
+    [...new TextEncoder().encode(character)]
+      .map((byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`)
+      .join(''),
   );
 }
 

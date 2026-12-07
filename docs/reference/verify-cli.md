@@ -47,16 +47,18 @@ name, a paragraph as the first block under it, and exactly the sections `Sub-fea
 The `command` check reads two kinds of code block:
 
 - In a `wringer` block, in any file of the skill, each line is one whole command, a blank line or a
-  `#` comment. A line fails when it holds a pipe or another shell operator, a redirect, a variable
-  or a substitution, a `*`, `?` or `[` outside quotes, or when it does not start with the words of
-  `metadata.wringer-command`. `lint` then runs the line through the CLI's parser and the command's
-  argument schema, so a command or a flag that the registry lacks fails. A feature or a target that
-  the line names must be one the registry declares.
+  `#` comment. A line fails when it holds a pipe or another shell operator, a redirect, a variable,
+  a substitution or an arithmetic expansion, or when it does not start with the words of
+  `metadata.wringer-command`. A line fails too when it holds, outside quotes, a `*`, `?` or `[`, a
+  brace list such as `{a,b}`, or a `~` that the shell expands. `lint` then runs the line through the
+  CLI's parser and the command's argument schema, so a command or a flag that the registry lacks
+  fails. A feature or a target that the line names must be one the registry declares.
 - In any other code block of `SKILL.md` and of each reference that is no feature file, `lint` checks
   each line that calls the CLI. It reads the words up to the first shell operator, so `status | cat`
   passes as `status`.
 
-`lint` reads a code block inside a block quote as it reads any other.
+`lint` reads a code block inside a block quote or a list item as it reads any other. A block that
+never closes ends where its quote or its list item ends.
 
 `lint` passes with a warning of check `script`, which names a place where a feature file reads like
 a test: a `wringer` block of more than 8 lines, a line with `--expect-data`, or a numbered list.

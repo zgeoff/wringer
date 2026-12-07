@@ -64,8 +64,10 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
    target refuses each write.
 9. Write a doctor check with `.check` for each thing that must hold before a check of the app means
    anything, such as an API that answers. When a check holds only on some targets, list them in its
-   `targets`; the doctor reports it as `skipped` on the rest. Then run `bun verify up`, then
-   `bun verify doctor`. Expect: `data.passed: true`.
+   `targets`; the doctor reports it as `skipped` on the rest. Then run
+   `bun verify use --target local`, then `bun verify up`, then `bun verify doctor`. Expect:
+   `data.passed: true`. `use --target` selects the launch target: `up` refuses an attach target with
+   a `usage` error.
 10. Survey the app before you write a map, with the app running. List its pages, its commands, its
     endpoints and its tools, from its routes, its entry points and its README, and use each one once
     with the CLI. Then name one feature for each area of behaviour you found, such as placing an
@@ -153,11 +155,13 @@ scripts. `build()` fails on a registry written for it, and names what to change.
    target. Every other command refuses with `not-running` until you do.
 5. Upgrade the `verify` skill: do steps 2 to 8 of the `maintain` topic's "Upgrade the template".
    Leave out its last step, which runs `lint`: the older feature files fail it until step 6 here.
-6. Rewrite each feature file as a map. Run `bun verify up`, then `bun verify doctor`, as step 9 of
-   [Steps](#steps) says. Then do its steps 10, 11 and 13: survey the app afresh, decide its features
-   and areas, and write each map. Leave out step 12: step 5 here copied the template. The older
-   files and the repo's tests are notes, and no check moves to a map by rule. List in the PR
-   description each older check that guards something real and has no test.
+6. Rewrite each feature file as a map. Run `bun verify use --target <target>` with the name of the
+   launch target, such as `local`: after `detach`, the attach target stays selected, and `up`
+   refuses it. Then run `bun verify up`, then `bun verify doctor`, as step 9 of [Steps](#steps)
+   says. Then do its steps 10, 11 and 13: survey the app afresh, decide its features and areas, and
+   write each map. Leave out step 12: step 5 here copied the template. The older files and the
+   repo's tests are notes, and no check moves to a map by rule. List in the PR description each
+   older check that guards something real and has no test.
 7. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill folder that step 5 moved,
    and its line in `.git/info/exclude`.
 

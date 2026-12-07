@@ -585,6 +585,40 @@ test('it passes a features file whose long line a formatter wrapped', async () =
   expect(result).toStrictEqual({ failures: [], warnings: [] });
 });
 
+test.each([['>'], ['*'], ['+'], ['1.'], ['2)'], ['```'], ['~~~'], ['<div>'], ['|']])(
+  'it fails a features file whose summary is split before %s at the start of a line',
+  async (token) => {
+    const currentSkill =
+      '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+    const wringer = createWringer({ name: 'tearoom' })
+      .target('preview', { mode: 'attach', access: 'read-only', host: local() })
+      .feature({ name: 'greet', summary: `Greet ${token} visitors`, area: 'Welcome' })
+      .build();
+
+    const fixture = buildLintFixture(wringer, currentSkill);
+
+    const result = await resolveLintFindings({
+      wringer,
+      ...fixture,
+      skillFiles: fixture.skillFiles.map((file) =>
+        file.path === 'skill/references/features.md'
+          ? { path: file.path, text: file.text.replace(`Greet ${token}`, `Greet\n${token}`) }
+          : file,
+      ),
+      templateHash: 'sha256:0a1b2c3d4e5f',
+    });
+
+    expect(result.failures).toStrictEqual([
+      {
+        check: 'feature-table',
+        where: 'skill/references/features.md',
+        problem: expect.stringContaining("The features file differs from the registry's features."),
+      },
+    ]);
+  },
+);
+
 test('it passes an upgraded skill whose template example feature file is deleted', async () => {
   const templateSkill = await Bun.file(
     join(import.meta.dir, '..', '..', 'guide', 'template', 'verify', 'SKILL.md'),

@@ -35,6 +35,32 @@ test.each([
     'bun verify greet --name ~/notes',
     '`~` at the start of a word, which the shell expands to the home folder',
   ],
+  [
+    'an arithmetic expansion in double quotes',
+    'bun verify greet --name "$[1+1]"',
+    'an arithmetic expansion',
+  ],
+  ['an arithmetic expansion', 'bun verify greet --name $[1+1]', 'an arithmetic expansion'],
+  [
+    'an arithmetic expansion in parentheses',
+    'bun verify greet --name "$((1+1))"',
+    'an arithmetic expansion',
+  ],
+  [
+    'a list in braces',
+    'bun verify greet --name {Wren,Hale}',
+    '`{` outside quotes, which the shell expands to one word for each item between the braces',
+  ],
+  [
+    'a range in braces',
+    'bun verify greet --name tea{1..3}',
+    '`{` outside quotes, which the shell expands to one word for each item between the braces',
+  ],
+  [
+    'a ~ after the = of a word that starts with a name',
+    'bun verify greet name=~',
+    '`~` after `=` in a word that starts with a name, which the shell expands to the home folder',
+  ],
   ['a $ before a quote', `bun verify greet --name $'Wren'`, 'a variable'],
   ['a quote left open', "bun verify greet --name O'Brien", 'an unclosed quote'],
 ])('it finds %s', (_case, line, expected) => {
@@ -50,6 +76,10 @@ test.each([
   ['a dollar before a space in double quotes', 'bun verify greet --name "5$ each"'],
   ['a dollar before a dot', 'bun verify greet --name 5$.'],
   ['glob characters in quotes', `bun verify db query 'select * from tea' --name "[a]?"`],
+  ['a list in braces in quotes', `bun verify greet --name '{Wren,Hale}'`],
+  ['braces with one item', 'bun verify greet --name {Wren}'],
+  ['a ~ after the = of a flag', 'bun verify greet --name=~/notes'],
+  ['a dollar before a closing bracket in double quotes', 'bun verify greet --name "5$]"'],
   ['a ~ inside a word', 'bun verify greet --name a~b'],
   ['a # inside a word', 'bun verify browser goto /#top'],
   ['an escaped space', String.raw`bun verify greet --name Wren\ Hale`],
