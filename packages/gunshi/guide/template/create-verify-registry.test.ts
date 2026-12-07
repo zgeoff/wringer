@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { readTemplateHash } from '../../src/lint-command/read-template-hash.ts';
-import { resolveLintFailures } from '../../src/resolve-lint-failures.ts';
+import { resolveLintFindings } from '../../src/lint-command/resolve-lint-findings.ts';
 import { createVerifyRegistry } from './create-verify-registry.ts';
 
 test('it pairs with a verify skill whose feature files match and whose template hash is current', async () => {
@@ -15,7 +15,7 @@ test('it pairs with a verify skill whose feature files match and whose template 
     Bun.file(join(import.meta.dir, 'verify', 'references', 'features.md')).text(),
   ]);
 
-  const result = resolveLintFailures({
+  const result = await resolveLintFindings({
     wringer: createVerifyRegistry(),
     skillPath,
     skillFiles: [
@@ -26,5 +26,5 @@ test('it pairs with a verify skill whose feature files match and whose template 
     templateHash: await readTemplateHash(),
   });
 
-  expect(result).toStrictEqual([]);
+  expect(result).toStrictEqual({ failures: [], warnings: [] });
 });

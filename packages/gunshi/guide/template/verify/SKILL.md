@@ -1,131 +1,133 @@
 ---
 name: verify
 description:
-  'Uses the Larder app the way a user would with `bun verify`, and records the verdict that a
-  feature works. Load it before you check a change in the running app, drive a feature, or put the
-  verdicts in a PR.'
+  'Uses the Larder app the way a user would with `bun verify`, and records the verdict that says
+  what you checked. Load it before you check a change in the running app, drive a feature, or put
+  the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:0426214c7a98'
+  wringer-template: 'sha256:2bcfa8373beb'
   wringer-command: bun verify
 ---
 
 # Verify Larder
 
-Use `bun verify` to start the app, use each feature your change touches the way a user would, and
-record a verdict that says what you checked. Put the report in the PR with `bun verify publish`, and
-hand back the PR link and each feature you could not check.
+Use `bun verify` to start the app, drive what your change touches the way a user would, and record a
+verdict that says what you checked. Put the report in the PR with `bun verify publish`, and hand
+back the PR link and each feature you could not check.
 
 ## Key rules
 
-- [Check a change](#check-a-change): read the feature's file, start a run, drive what your change
-  touches, run `done` with what you checked, then publish.
+- [Check a change](#check-a-change): find the feature in the index, read its map, drive what your
+  change touches, run `done` with what you checked, then publish.
+- [What counts as proof](#what-counts-as-proof): drive the path a user takes, and check an effect
+  beyond the page.
+- [Keep the map true](#keep-the-map-true): fix a map in the PR that finds it wrong.
 - [Read the envelope](#read-the-envelope): branch on the exit code and `error.code`, never on the
-  message, which can change in any release.
-- [Targets](#targets): check a change on a launch target, a target whose app `bun verify up` starts
-  from your worktree.
+  message.
+- [Targets](#targets): check a change on a launch target.
 - [Commands](#commands): read `--help` before you guess a flag.
-- [Edit the skill and the registry](#edit-the-skill-and-the-registry): fix a feature's file with the
-  feature, read the reference before you edit the skill, and run `lint`.
+- [Edit the skill and the registry](#edit-the-skill-and-the-registry): read the reference before you
+  edit, and run `lint` after.
 
 ## References
 
 - [Exit codes](references/exit-codes.md): when a command fails, what to do for its exit code and
   `error.code`.
+- [The envelope](references/envelope.md): to read a field of a command's output, or to print one
+  short line with `--brief`.
 - [Edit the skill](references/edit-the-skill.md): before you edit this skill or a feature file.
-- [Features](references/features.md): to find a feature's file. Read that file before you drive the
-  feature.
+- [Features](references/features.md): to find the feature your change touches, by area.
 
 ## Check a change
 
+A feature file is a map of one feature. It gives no steps to run in order: you decide what your
+change needs checked, and drive that.
+
 1. In [Features](references/features.md), find each feature your change touches and each feature
    your task names. Read the file of each one.
-2. Pick the target your task names. When it names none, take the first launch target in the
-   [Targets](#targets) table. Run the commands in its row. `up` or `attach` starts a run, which
-   lasts until `down` or `detach`. Expect from `up` or `attach`: `ok: true`, and the app's endpoints
-   in `data.endpoints`.
+2. Pick the target your task names, or the first launch target in the [Targets](#targets) table, and
+   run the commands in its row. Expect from `up` or `attach`: `ok: true`, and the app's endpoints in
+   `data.endpoints`. The run lasts until `down` or `detach`.
 3. Run `bun verify doctor`. Expect: `data.passed: true`. When a check fails, fix its cause, and run
-   `doctor` again. A command still runs while the doctor has not passed, and its envelope then holds
-   a warning.
-4. Run `bun verify use --feature <feature>`. Then drive what your change touches: run the commands
-   of the feature file's `## Journey` that reach it, block by block in order, and any other command
-   that shows the change works. A block may use a variable that an earlier block set: when your
-   shell keeps no variables between commands, run those blocks as one command. Compare the app with
-   the file's `## End state`, and open each file a command lists in `evidence`. When a command
-   fails, do what its row in [Exit codes](references/exit-codes.md) says.
+   `doctor` again.
+4. Run `bun verify use --feature <feature>`. From the feature's map and
+   [What counts as proof](#what-counts-as-proof), list the paths your change can affect. Drive each
+   one with the commands under the map's "How to drive it", and with any other command that `--help`
+   lists. Open each file a command lists in `evidence`. When a command fails, do what its row in
+   [Exit codes](references/exit-codes.md) says.
 5. Act on what you saw:
    - When the feature works, go on to step 6.
    - When your change broke the feature, fix the app's code. Then run `bun verify up --restart` and
      `bun verify doctor`, and drive the feature again.
-   - When your change means to change the journey or the end state, fix the feature's file, run
-     `bun verify lint`, and drive the feature again.
+   - When the map is wrong, or your change means to change what it describes, fix the map as
+     [Keep the map true](#keep-the-map-true) says, and run `bun verify lint`.
    - In any other case, such as a `read-only` failure or a bug your change did not cause, go on to
      step 6, and say in `--not-reached` what you could not check and why.
-6. Record the verdict:
-   - Finish each edit to the app's code first. After an edit, run `bun verify up --restart` and
-     drive the feature again: the app still runs the code from before the edit, and `done` warns
-     with `stale-app`.
-   - Run `bun verify done --checked '<what you checked, and what you saw>'`. Add
-     `--not-reached '<what you could not check, and why>'` when there is any, or pass it alone when
-     you checked nothing. Each text holds 1,000 characters at most. The report prints your words
-     under the feature, so write what a reviewer needs, and no secret.
-   - Expect: `ok: true`. `done` records the verdict for the feature that `use --feature` set, or
-     that `--feature` names.
-   - Read `warnings` in the envelope. Each warning has a `hint` with the command that puts it right.
-     Run that command, drive the feature again, and run `done` again. A warning you leave shows in
-     the report, with a warning sign on the feature.
-7. Repeat steps 4 to 6 for each feature from step 1, in the order that
-   [Features](references/features.md) lists them. When the [Targets](#targets) section says to run a
-   feature's journey last, drive that feature after every other one.
-8. Run `bun verify report --human` to read the report. Expect: one block for each feature from step
-   1, each with a tick. A warning sign means the verdict has a warning, or has no `--checked` text.
-9. End the run: `bun verify down` after `up`, or `bun verify detach` after `attach`. `down` stops
-   the app before you push, so it does not hold memory while the push's git hook runs. `publish`
-   uploads files and writes the report, and does not need the app.
-10. Push the branch, and open a PR for it when none is open. Without an open PR, `publish` fails and
-    writes nothing. Run `bun verify publish`. To write to a PR other than the branch's own, add
-    `--pr <number>`. Expect: `ok: true`, and `data.action` of `created`, `replaced` or `unchanged`.
-    It writes the report into the PR's description. `publish` fails with `check-failed` when the
-    branch has no verdict. After a later commit or rebase, run `publish` again, so the report says
-    how far each verdict's commit is behind the head.
+6. Record the verdict. Finish each edit to the app's code first: after an edit, run
+   `bun verify up --restart` and drive the feature again, or `done` warns with `stale-app`. Run
+   `bun verify done --checked '<what you checked, and what you saw>'`. Add
+   `--not-reached '<what you could not check, and why>'` when there is any, or pass it alone when
+   you checked nothing. Each text holds 1,000 characters at most, and the report prints it, so write
+   what a reviewer needs, and no secret. Expect: `ok: true`. When the envelope holds `warnings`, run
+   the command in each `hint`, drive the feature again, and run `done` again: a warning you leave
+   shows in the report.
+7. Repeat steps 4 to 6 for each feature from step 1. When the [Targets](#targets) section or a map's
+   "Gotchas" says to drive a feature last, drive it after every other one.
+8. Run `bun verify report --human`. Expect: a block with a tick for each feature from step 1. A
+   warning sign means the verdict has a warning, or has no `--checked` text.
+9. End the run before you push, so the app holds no memory while the push's git hook runs:
+   `bun verify down` after `up`, or `bun verify detach` after `attach`.
+10. Push the branch, and open a PR for it when none is open: without one, `publish` fails and writes
+    nothing. Run `bun verify publish`. Expect: `ok: true`. It writes the report into the PR's
+    description, and fails with `check-failed` when the branch has no verdict. After a later commit
+    or rebase, run it again, so the report says how far each verdict's commit is behind the head.
+
+## What counts as proof
+
+Keep these rules in every check. A verdict is your claim that you kept them.
+
+- Drive the path a user takes. Use a query command to read state before and after that path, and
+  never to make the change the user would make.
+- Run `use --feature` before you drive a feature, so that its commands and evidence count towards
+  its verdict.
+- Run `doctor` before you drive, and act on its warnings.
+- Cover each way in, and each of the success, cancel, error, empty and reload paths that the change
+  can affect.
+- Check an effect beyond the page, such as a stored row, a log line or a response.
+- When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
+  that can.
+
+## Keep the map true
+
+- When a map disagrees with the app, fix the map in the same pull request.
+- When a change adds or changes behaviour, update the map in the same pull request.
+- Keep a map at the level of behaviour, and short enough to drive without reading the source.
+- Split a file when one of its sections needs its own preconditions.
+
+Write in a map what a user can see, such as "the heading reads 'Order <id> placed'". Leave out a
+value that only a fixture gives, such as a seeded record's ID or a row count after a known script,
+and move a check of it to the repo's tests.
 
 ## Read the envelope
 
-Each command prints one JSON envelope as its last line, or text with `--human`. A streaming command,
-such as `doctor`, prints JSON event lines before the envelope.
-
-Add `--brief` to print one short line and no event lines. Use it when you only need to know whether
-the command passed. The line holds:
-
-- `<command> ok=<true|false>`;
-- `error.code` and `error.message` on failure, or `data` on success, each cut at 200 characters;
-- `truncatedPath`, when the data was too large;
-- `evidence=<count>`;
-- `warning.<code>` and its message, once for each warning.
-
-`--brief` leaves out `error.hint`. Run the command again without `--brief` to read the hint.
-
-Read these fields:
-
-- `ok`, then `data` on success, or `error.code`, `error.message` and `error.hint` on failure;
-- `warnings`: what the command saw that may make its result mean less, such as a doctor that has not
-  passed. Each has a `code`, a `message` and a `hint`. A warning never changes `ok` or the exit
-  code;
-- `evidence`: the files the command kept, under `.wringer/`;
-- `truncatedPath`: the file that holds `data` when it was too large to print.
+Each command prints one JSON envelope as its last line, or text with `--human`. Read `ok`, then
+`data` on success, or `error.code` and `error.hint` on failure. Then read `warnings`: what the
+command saw that may make its result mean less, such as a doctor that has not passed. A warning
+never changes `ok` or the exit code. [The envelope](references/envelope.md) lists every field, and
+what `--brief` prints.
 
 When a command fails, find its exit code and `error.code` in [Exit codes](references/exit-codes.md),
 and do what that row says.
 
 ## Targets
 
-Start a launch target's app with `bun verify up`, and stop it with `bun verify down`. Connect to an
-attach target, a target whose app runs apart from `bun verify`, with `bun verify attach`.
-`bun verify detach` leaves it running. Your edits never reach an attach target's app, so check a
-change on a launch target.
+`bun verify up` starts a launch target's app from your worktree, and `bun verify down` stops it.
+`bun verify attach` connects to an attach target, whose app runs apart from `bun verify` and never
+holds your edits, and `bun verify detach` leaves it running.
 
-Run `bun verify use --target <target>` to point every later command at a target. `use` saves the
-choice in this worktree's `.wringer/`, for every shell and session. `--target` on one command points
-that command alone. A command with neither runs on the registry's first target, so run `use` first.
+`bun verify use --target <target>` points every later command at a target, and saves the choice in
+this worktree's `.wringer/`. `--target` on one command points that command alone. With neither, a
+command runs on the registry's first target.
 
 <!-- repo: targets -->
 
@@ -138,11 +140,10 @@ that command alone. A command with neither runs on the registry's first target, 
 
 ## Commands
 
-Run `bun verify --help` for the list, with each command marked `[read]` or `[write]`. A read-only
-target refuses each `[write]` command except `publish`, which writes no app data. `up` and `down`
-are `[read]`, but start and stop the app. Run `bun verify <command> --help` for a command's flags.
-The top-level list shows only the name of a group, such as `action`: run `bun verify <group> --help`
-for its commands.
+Run `bun verify --help` for the list, with each command marked `[read]` or `[write]`, and
+`bun verify <command> --help` for a command's flags. A group, such as `action`, lists its commands
+with `bun verify <group> --help`. A read-only target refuses each `[write]` command except
+`publish`. `up` and `down` are `[read]`, but start and stop the app.
 
 - Write a negative number with `=`, as in `--offset=-5`.
 - Pass an object as JSON text, as in `--filter '{"shelf":"top"}'`.
@@ -163,14 +164,11 @@ doctor checks and features. CI runs `bun verify lint` on each PR.
 
 <!-- /repo -->
 
-When your change adds a feature, add it to the registry with a name and a summary, and write its
-file.
-
-When a change to a feature makes its journey or its end state wrong, fix the feature's file in the
-same PR. Before you edit this skill or a feature file, read
+When your change adds a feature, add it to the registry with a name, a summary and an area, and
+write its file. Before you edit this skill or a feature file, read
 [Edit the skill](references/edit-the-skill.md). After you change this skill, a feature file or the
-registry, run `bun verify lint`, and fix each failure it reports.
+registry, run `bun verify lint`. Fix each failure it reports, and read each warning.
 
 **Reply:** the PR link that `bun verify publish` returned in `data.pr.url`, and each feature you
-could not check, with the command that failed and its `error.code`, or the end state you expected
-and what you saw.
+could not check, with the command that failed and its `error.code`, or what its map says and what
+you saw.

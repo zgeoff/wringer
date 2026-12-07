@@ -1,32 +1,32 @@
 # add-item
 
-Check that an item added to the pantry reaches the item list. On the `/pantry` page, a user types a
-name and presses Add, and the form sends it to the items API. The journey calls that API, as the
-form does, so it checks a change to the API. It never loads the page.
+A cook adds an item to the pantry from the pantry page. The item joins the list on the page, and the
+list the items API returns.
 
-## Journey
+## Sub-features
 
-1. Count the items:
+- add-from-page: the Add button sends the typed name to the items API, and the page lists the new
+  item.
+- item-count: each item added adds one to the count of items.
 
-   ```bash
-   bun verify use --feature add-item
-   BEFORE=$(bun verify items count --get count)
-   ```
+## How a user reaches it
 
-2. Add an item, and check that the count grew by one:
+- Open the pantry page at `/pantry`, type a name, and press the button named "Add".
 
-   ```bash
-   bun verify action add-item --name Oats
-   bun verify items count --expect-data "{\"count\":$((BEFORE + 1))}"
-   ```
+## How to drive it
 
-3. List the items, and check that the list holds `Oats`:
+```wringer
+bun verify items count
+bun verify action add-item --name Oats
+bun verify http request --path /api/items
+```
 
-   ```bash
-   bun verify http request --method GET --path /api/items --get json | grep -F '"name":"Oats"'
-   ```
+- No command loads the page. `action add-item` sends the request that the Add button sends, so it is
+  the closest path to the form. Say in `--not-reached` of `done` that you did not press the button.
+- Read the count before and after an item with `items count`: one item in the list doesn't show that
+  this check added it.
 
-## End state
+## Gotchas
 
-- The item list holds an item named `Oats`. An earlier journey may have left an `Oats` item, so this
-  check alone proves nothing: the count in step 2 proves that the journey added one.
+- An earlier check may have left an item of the same name. Compare the count before and after, and
+  never rely on the name alone.
