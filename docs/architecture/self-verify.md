@@ -58,7 +58,9 @@ agent reads always matches the installed version. The guide holds a template for
 skill. A repo's skill records the template it came from as a content hash in the
 `metadata.wringer-template` line of its frontmatter. When that hash differs from the installed
 template's hash, `lint` fails, gives the installed hash, and tells the agent to run
-`bun verify guide template`, which prints the path of the installed template folder. An edit to the
+`bun verify guide template`, which prints the path of the installed template folder. The template's
+rules under "What counts as proof" and "Keep the map true" appear in the same words in the `create`,
+`maintain` and `fresh-subagent-brief` guide topics, and a test compares them. An edit to the
 template changes the hash, so after a release that edits the template, `lint` fails in every repo
 that uses wringer until its skill is upgraded.
 

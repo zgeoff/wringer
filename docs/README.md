@@ -3,7 +3,7 @@
 ## Architecture
 
 - [How a change is verified](./architecture/how-a-change-is-verified.md): the path of a change, the
-  processes, the state folder, and where each subsystem's doc is.
+  processes, what a command costs, the state folder, and where each subsystem's doc is.
 - [Verdicts and warnings](./architecture/verdicts.md): what a verdict records, what each warning
   means, and what a run records to raise one.
 - [PR report](./architecture/pr-report.md): how `publish` writes the report into the PR description,

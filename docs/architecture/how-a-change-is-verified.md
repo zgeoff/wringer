@@ -71,9 +71,11 @@ A design for commands that the run's supervisor serves, which would take the sta
 each command, follows only when the overhead of a command that drives the app is over the limit in
 the table's last column. The measurement script holds the limit.
 
-A driver loads a module that only its service needs, such as Playwright, when the service starts,
-because only the supervisor starts a service. Loaded with the driver, Playwright more than doubles
-the overhead of every command, whichever driver the command uses.
+A driver whose service needs a module that is slow to load, such as Playwright or the MCP SDK, loads
+that module when the service starts, because only the supervisor starts a service. Loaded with the
+driver, Playwright more than doubles the overhead of every command, whichever driver the command
+uses. A test of the browser driver and one of the MCP driver each fail when a process that imports
+the driver loads the module.
 
 ## State
 
