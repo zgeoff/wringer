@@ -12,7 +12,8 @@ feature the registry no longer lists after them. A branch with no verdict has no
 Each block holds these parts:
 
 - a summary line: a tick or a warning sign, the feature, the commit the verdict was recorded at, how
-  many commands ran and how long they took, and the target;
+  many commands ran and how long they took, and the target, with the commit its deployment ran when
+  the verdict holds one;
 - the agent's words in a quote block: what it checked, and what it could not reach;
 - each warning that `done` stored;
 - the command table, with one row per command and its evidence: a link for each uploaded file, or
@@ -28,7 +29,8 @@ another branch never shows. They pick by name because a branch keeps its name th
 a commit's ancestry breaks there. On a detached head they pick the verdicts recorded on a detached
 head. When a feature has several verdicts on the branch, they pick the latest. `publish` is the only
 command that writes to the PR or uploads a file. An agent runs `bun verify report --human` to read
-the report, and `report` never changes anything.
+the report. `report` never changes a verdict, and with `--human` it prints the report whole and
+writes no payload file, whatever the report's size.
 
 ```mermaid
 flowchart LR
@@ -160,8 +162,8 @@ each link.
 ## Known limits
 
 - A branch name used a second time, in a checkout that still holds the `.wringer/` folder of its
-  first use, also shows the verdicts of the first use. The summary line of each one gives its
-  distance from the head, or "before a rebase".
+  first use, shows the first use's verdict of each feature that has no verdict from the second use.
+  The summary line of such a verdict gives its distance from the head, or "before a rebase".
 - The planner counts UTF-16 code units, which may differ from what GitHub counts toward its limit.
   `marginChars` covers the difference.
 - The renderer puts a blank line around each code block in a table cell, in case a GitHub client

@@ -68,6 +68,8 @@ The verdict holds:
 - the feature, the target and the run;
 - `checked` and `notReached`, the agent's words, scrubbed of the run's secrets;
 - the commit and the branch of the worktree, and whether the worktree had uncommitted changes;
+- `deployedRevision`, the commit that the `revision` function of an attach target returned at
+  `done`, or null when the target has none or the call failed;
 - `covers`, the first and last line of the run log that the verdict covers. It starts after the
   feature's last `done` on the run, so a second verdict covers only what the agent ran since;
 - the warnings.

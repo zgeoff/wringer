@@ -55,14 +55,13 @@ reads the run's state and the head commit. `--help` pays the start and the load,
 This is the overhead of the shop example's commands on a machine held to 2 CPUs, against a repo of
 13,000 tracked files, with Bun 1.4.3:
 
-```text
-| Command            | Overhead, median | Overhead, p95 | Against 150 ms |
-| `--help`           |            83 ms |         89 ms | -              |
-| `orders count`     |           106 ms |        121 ms | under          |
-| `http request`     |           108 ms |        114 ms | under          |
-| `browser snapshot` |           109 ms |        115 ms | under          |
-| `done`             |           169 ms |        175 ms | -              |
-```
+| Command            | Overhead, median (ms) | Overhead, p95 (ms) | Against the limit |
+| ------------------ | --------------------: | -----------------: | ----------------- |
+| `--help`           |                    89 |                 96 | -                 |
+| `orders count`     |                   107 |                117 | under             |
+| `http request`     |                   102 |                109 | under             |
+| `browser snapshot` |                   111 |                116 | under             |
+| `done`             |                   180 |                190 | -                 |
 
 To measure it again, run `taskset -c 0,1 bun run measure:overhead`. On a machine that runs other
 work, the 95th percentile of a command passes the limit in some runs, and the median stays under it.
