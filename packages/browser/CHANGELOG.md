@@ -2,19 +2,19 @@
 
 ## [0.3.7](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.6...@wringer/browser@0.3.7) (2026-12-07)
 
-
 ### Performance Improvements
 
-* load playwright and the mcp sdk only in the supervisor ([#362](https://github.com/zgeoff/wringer/issues/362)) ([7e77260](https://github.com/zgeoff/wringer/commit/7e77260173151e36c32fb3dc949cc9902460f58c))
-
+- load playwright and the mcp sdk only in the supervisor
+  ([#362](https://github.com/zgeoff/wringer/issues/362))
+  ([7e77260](https://github.com/zgeoff/wringer/commit/7e77260173151e36c32fb3dc949cc9902460f58c))
 
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.7.1
-  * peerDependencies
-    * @wringer/core bumped to 0.7.1
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.1
+  - peerDependencies
+    - @wringer/core bumped to 0.7.1
 
 ## [0.3.6](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.5...@wringer/browser@0.3.6) (2026-12-07)
 

@@ -2,14 +2,13 @@
 
 ## [0.1.17](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.16...@wringer/http@0.1.17) (2026-12-07)
 
-
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.7.1
-  * peerDependencies
-    * @wringer/core bumped to 0.7.1
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.1
+  - peerDependencies
+    - @wringer/core bumped to 0.7.1
 
 ## [0.1.16](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.15...@wringer/http@0.1.16) (2026-12-07)
 
