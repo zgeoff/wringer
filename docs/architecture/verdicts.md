@@ -80,3 +80,6 @@ and whose feature is the verdict's, or is unset. A failed command stays in the t
 wringer skips a verdict file of an older shape when it reads the verdicts. A run that an older
 version of wringer started is only stopped: `down` or `detach` ends it, and every other command on
 that target refuses with `not-running` and a hint that names the two commands to run.
+
+`build()` throws on a registry that still makes a builder call, or sets a feature field, that went
+with the gate. Its hint names the `create` guide topic, which says how to rewrite the feature files.

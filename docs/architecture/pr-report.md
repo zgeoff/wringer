@@ -24,8 +24,9 @@ no longer holds that commit. It adds "with uncommitted changes" when the worktre
 `done`.
 
 `report` and `publish` pick the verdicts by the name of the current branch, so a verdict recorded on
-another branch never shows. On a detached head they pick the verdicts recorded on a detached head.
-When a feature has several verdicts on the branch, they pick the latest. `publish` is the only
+another branch never shows. They pick by name because a branch keeps its name through a rebase, and
+a commit's ancestry breaks there. On a detached head they pick the verdicts recorded on a detached
+head. When a feature has several verdicts on the branch, they pick the latest. `publish` is the only
 command that writes to the PR or uploads a file. An agent runs `bun verify report --human` to read
 the report, and `report` never changes anything.
 
@@ -158,6 +159,9 @@ each link.
 
 ## Known limits
 
+- A branch name used a second time, in a checkout that still holds the `.wringer/` folder of its
+  first use, also shows the verdicts of the first use. The summary line of each one gives its
+  distance from the head, or "before a rebase".
 - The planner counts UTF-16 code units, which may differ from what GitHub counts toward its limit.
   `marginChars` covers the difference.
 - The renderer puts a blank line around each code block in a table cell, in case a GitHub client

@@ -23,12 +23,6 @@
   why a verdict is the agent's claim, a guard is a warning, and the gate, fingerprints and journeys
   go.
 
-## Design
-
-- [wringer rework](./design/wringer-rework/README.md): the design of the rework. The parts that make
-  a verdict the agent's claim, remove the gate and make a feature file a map are built. The
-  measurement of a command's overhead is not.
-
 ## Runbooks and reference
 
 - [Releasing](./runbooks/releasing.md): the one-time release setup, the first publish of a new
