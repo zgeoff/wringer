@@ -3,11 +3,11 @@
 - **Decision records:** [0004](../../decisions/0004-wringer-helps-agents-check-their-own-work.md)
 
 An agent uses wringer to drive an app and check its own change. Today each feature file is a bash
-script, and each command first checks that the agent may run it, which costs about 2.3 s on a 2-vCPU
-machine. A CI check, the gate, then asks for a verdict on every feature whose files a change
-touches. This design makes a feature file a map that the agent reads and drives from, and makes a
-verdict the agent's own claim with the evidence under it. It removes the gate, and the fingerprints,
-path lists and journey runner that exist to feed it.
+script, and each command that drives a launched app and needs the doctor first checks that the agent
+may run it, which costs about 2.3 s on a 2-vCPU machine. A CI check, the gate, then asks for a
+verdict on every feature whose files a change touches. This design makes a feature file a map that
+the agent reads and drives from, and makes a verdict the agent's own claim with the evidence under
+it. It removes the gate, and the fingerprints, path lists and journey runner that exist to feed it.
 
 ## Shape
 
@@ -39,9 +39,10 @@ flowchart LR
   What is left is the command's overhead. A design for commands served by the supervisor follows
   only when that overhead is more than 150 ms.
 - **The check named `gate` leaves the checks that `main` requires.** `bun verify lint` joins the
-  scripts that CI runs on each pull request, and the verify workflow is deleted. The pull request
-  that deletes the workflow can never report `gate`, so the ruleset of `main` drops the check once
-  that pull request's other checks pass, just before it merges.
+  scripts that CI runs on each pull request and that `bun run check` runs. The verify workflow and
+  the gate's package script are deleted, and the other required check, `pr / checks`, stays. The
+  pull request that deletes the workflow can never report `gate`, so the ruleset of `main` drops the
+  check once that pull request's other checks pass, just before it merges.
 
 ## Designer's calls and assumptions
 

@@ -21,7 +21,17 @@ async function setupTest(hostOptions: Partial<FileHostStandInOptions> = {}) {
 
   await mkdir(features, { recursive: true });
 
-  const host = createFileHostStandIn({ token, ...hostOptions });
+  // The link expires 30 days after the fake clock's start, so a test can move the clock past the
+  // 7 days a reused link needs.
+  const host = createFileHostStandIn({
+    token,
+    buildLink: (filename, linkHost) => ({
+      url: `https://${linkHost}/files/${filename}`,
+      expiresAt: '2026-12-13T00:00:00.000Z',
+    }),
+    ...hostOptions,
+  });
+
   const clock = createFakeClock({ startMs: Date.parse('2026-11-13T00:00:00.000Z') });
   const state = createRepoState(root, '.wringer');
   const secrets = createSecretSet();

@@ -50,7 +50,8 @@ const verdictSchema = z.strictObject({
   commit: z.string(), // HEAD when `done` ran
   dirty: z.boolean(), // the worktree held uncommitted changes when `done` ran
   branch: z.string().nullable(), // the branch when `done` ran; null on a detached HEAD
-  deployedRevision: z.string().nullable(), // what an attach target's existing `revision` option read; null without one
+  deployedRevision: z.string().nullable(), // the commit an attach target's `revision` option read at `done`; null without one
+  covers: z.strictObject({ from: z.number().int(), to: z.number().int() }), // the first and last lines of the run log it covers
   run: z.string(),
   at: z.iso.datetime(),
   target: z.strictObject({ name: nameSchema, evidence: z.enum(['upload', 'local']) }),
@@ -71,8 +72,8 @@ const warningSchema = z.strictObject({
 ```
 
 ```ts
-// core, run events. `up` records the tree the app started from, once.
-// { type: 'run-started', …existing fields, tree: string } // a git tree ID of the worktree
+// core, run events. `up` records the tree the app started from, once. `attach` records none.
+// { type: 'run-started', …existing fields, less `fingerprint`, tree?: string } // a git tree ID
 ```
 
 `report` returns the verdicts of the current branch:
@@ -92,8 +93,9 @@ const reportSchema = z.strictObject({
 });
 ```
 
-`report --human` prints the same verdicts as markdown, and `publish` writes that markdown between
-the report markers in the PR description:
+`report --human` prints the verdicts as markdown with local evidence, and `publish` writes the same
+blocks, with links to the uploaded evidence, between the report markers in the PR description. A row
+of the table names its command without arguments, because the run log holds no more:
 
 ```markdown
 <details>
@@ -106,8 +108,10 @@ the report markers in the PR description:
 
 <table>
 <tr><th>#</th><th>Command</th><th>Result</th><th>Evidence</th></tr>
-<tr><td>1</td><td><code>browser goto /</code></td><td>ok, 120 ms</td><td></td></tr>
-<tr><td>2</td><td><code>browser snapshot --until-text placed</code></td><td>ok, 310 ms</td><td><img src="https://files.example/a1.png" width="320" /></td></tr>
+<tr><td>1</td><td><code>browser goto</code></td><td>ok, 120 ms</td><td></td></tr>
+<tr><td>2</td><td><code>browser click</code></td><td>ok, 60 ms</td><td></td></tr>
+<tr><td>3</td><td><code>browser screenshot</code></td><td>ok, 310 ms</td><td>page.png (48 kB)</td></tr>
+<tr><td>4</td><td><code>orders count</code></td><td>ok, 40 ms</td><td></td></tr>
 </table>
 
 </details>
@@ -124,34 +128,51 @@ the report markers in the PR description:
 
 ## Constraints
 
-- `done` refuses only when no run exists, when the feature is unknown, or when both `checked` and
-  `notReached` are missing. In every other state it records the verdict.
-- A verdict covers the commands that ran in this run while its feature was current, or while no
-  feature was, since the run started or since the feature's last `done`. Its evidence and its
-  command table come from those commands. A failed command is among them, and the table shows it as
-  failed.
+- `done` refuses bad arguments with `usage`: an unknown feature, no feature named and none current,
+  a text over its limit, or neither `checked` nor `notReached`. It refuses with `not-running` when
+  the target has no running run. It fails with `environment` when a git read it needs fails, or when
+  it can't write the run log. In every other state it records the verdict.
+- A verdict covers the commands of this run whose feature is the verdict's, or that ran while no
+  feature was current, since the run started or since the feature's last `done`. A failed command is
+  among them. `covers` stores where that span starts and ends in the run log. `done`, `report` and
+  the upload all read the commands through `covers`, so the table and the evidence always match what
+  `done` counted.
 - `done` warns with `nothing-driven` when none of those commands is a driver command, a repo
   command, `guide`, `lint` or `features`.
 - `done` warns with `no-doctor` or `doctor-failed` for the doctor's state. The verdict stores each
   warning `done` gave.
-- A command that needs a run still refuses with `not-running` when none exists. A command on a
-  read-only target still refuses a write with `read-only`.
+- A command that needs a run still refuses with `not-running` when none is running. The rule for a
+  read-only target stays as it is: a command that touches the target refuses a write, and `publish`
+  writes only to the pull request and the file host.
 - A command that needs the doctor no longer refuses. It runs, and warns with `no-doctor` or
   `doctor-failed`.
+- `doctor` still fails with `check-failed` when one of its checks fails. `stale-app` and
+  `revision-differs` are warnings on its answer, and never change whether the doctor passed.
 - A command that drives the app never reads the worktree or git's index. It reads the HEAD commit
   for its envelope, as today. `up`, `doctor`, `done`, `report` and `publish` read more of git.
 - On a launch target, `doctor` and `done` compare the worktree's tree with the run's `tree`, and
   warn with `stale-app` when they differ. The hint names `up --restart`.
-- On an attach target that declares a revision, `doctor` and `done` warn with `revision-differs`
-  when the deployed revision isn't the worktree's HEAD. Nothing compares files.
-- The tree check reads the worktree's tree through a copy of the repo's own index, never through a
-  fresh one, so that git hashes only the files that changed.
-- `checked` and `notReached` pass through the same scrub as text evidence before they are stored.
-- The report shows, for each feature, the latest verdict whose `branch` is the current branch. It
-  lists nothing for a feature with no verdict.
-- The report holds one folded block for each verdict, as today's report holds one for each feature.
-  The block's summary line gives the sign, the feature, the commit and how far it is behind the
-  head, the count and time of its commands, and the target.
+- The tree is of the repo that holds the launch's working directory. It counts each tracked file and
+  each untracked file that git doesn't ignore, leaves out the state folder, and treats submodules as
+  today's snapshot does. The tree check reads it through a copy of the repo's own index, never
+  through a fresh one, so that git hashes only the files that changed, and it writes nothing to the
+  repo's index.
+- On an attach target that declares a revision, `doctor` and `done` each read it and resolve it to a
+  commit, as `readDeployedCommit` does today. They warn with `revision-differs` when that commit
+  isn't the worktree's HEAD, when `done` reads another commit than `doctor` read, or when the read
+  fails. Nothing compares files.
+- `--human` and `--brief` output print each warning.
+- `checked`, `notReached` and each warning's text pass through the same scrub as text evidence
+  before they are stored or printed. `branch` is stored as git gives it.
+- The report escapes the agent's words, so that a report marker or HTML in them shows as text and
+  never breaks the block.
+- The report shows, for each feature, the latest verdict whose `branch` is the current branch, or
+  whose `branch` is null on a detached HEAD. It lists nothing for a feature with no verdict.
+- The head, for `report` and for `publish`, is the worktree's HEAD. `publish --pr` writes the same
+  report to the pull request it names.
+- The report holds one folded block for each verdict, as today's report holds one for each verified
+  or stale feature. The block's summary line gives the sign, the feature, the commit and how far it
+  is behind the head, the count and time of its commands, and the target.
 - Inside the block, the agent's words come first in a quote block, word for word, then each warning,
   then the table of commands and their evidence. Everything outside the quote block is wringer's.
 - A verdict shows a tick when `checked` is set and the verdict has no warning, and a warning sign
@@ -160,14 +181,19 @@ the report markers in the PR description:
 - The report says how far the verdict's commit is behind the head. When the commit is no ancestor of
   the head, it says "before a rebase". When `dirty` is true, it says "with uncommitted changes".
 - The claim and the warnings are never cut to fit GitHub's size limit. The size planner cuts the
-  command table first, as today.
-- `publish` refuses with `check-failed` when the branch has no verdict, and when no PR is open, as
-  today.
-- The `doctor-required` error code is removed. A verdict or a run log of the old shape is skipped
-  when read, with no migration.
+  command table first, and the report notes each cut, as today. When the claims and warnings alone
+  pass the limit, `publish` fails, as it does today when nothing more can be cut.
+- `publish` refuses with `check-failed` when the branch has no verdict. That refusal is new. With no
+  open pull request it behaves as today.
+- The `doctor-required` error code is removed. A verdict of the old shape is skipped when read, with
+  no migration.
+- While the current-run pointer names a run that an older version started, `down` and `detach` still
+  stop it, and every other command that starts or needs a run, `up` and `attach` among them, refuses
+  with `not-running` and a hint that names `down`.
 - The report block holds no data comment. `publish` removes one that an older version wrote.
-- The registry builder throws at `build()` on each removed call or field, and the message names
-  `guide create`.
+- The registry builder keeps each removed call as a stub that takes any arguments. `build()` throws
+  when a stub was called or a feature holds a removed field. The message names `guide create`, and
+  says that `wringer-gunshi guide create` prints it without a registry.
 - These are removed, with their tests, docs and error codes:
 
   | Removed                                                                                 | What goes with it                                                                                                                           |
@@ -215,14 +241,19 @@ the report markers in the PR description:
 
 ## Accepted risks
 
+- **An agent drives one feature while another is current.** Its commands count towards the other
+  feature. It reaches a reviewer, who sees a verdict whose command table is short or empty, with
+  `nothing-driven` when nothing else ran. The agent runs `use --feature`, drives again and records
+  the verdict again.
 - **A branch name used a second time also shows the verdicts of its first use.** It reaches a
-  reviewer, who sees a verdict marked "before a rebase" on a commit the pull request never held. The
-  agent records the verdict again.
+  reviewer, who sees a verdict at a commit that isn't among the pull request's commits, and marked
+  "before a rebase" when the first use never merged. The agent records the verdict again.
 - **An agent drives an app that runs code from before its last edit.** It reaches the agent, which
   sees `stale-app` at `doctor` or `done`, and a reviewer, who sees the warning in the report. The
   agent restarts the app and checks again.
 - **A verdict claims more than the agent checked.** It reaches a reviewer, who reads the command
-  table under the claim and sees what ran. The reviewer asks for the check, or a test.
+  table under the claim and sees what ran, or a note that the table was cut. The reviewer asks for
+  the check, or a test.
 - **A feature that a change broke has no verdict, and nothing fails.** It reaches a reviewer, who
   sees which features the report lists, or that the pull request has no report at all, and users
   when no test covers the behaviour. A test for that behaviour puts it right.

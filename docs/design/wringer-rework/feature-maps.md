@@ -66,6 +66,9 @@ export interface FeatureDefinition {
   readonly summary: string; // one line, shown in the index
   readonly area: string; // the index groups features by area, in registry order
 }
+
+// `features` returns this, in place of each feature's paths and reach.
+// { features: [{ name, summary, area, file }], markdown?: string } // `markdown` with --markdown
 ```
 
 `features --markdown` prints the index, and `references/features.md` holds it:
@@ -116,20 +119,26 @@ they are:
 - Every line of a `wringer` block is one whole command as the agent would type it, a blank line, or
   a `#` comment. A line with shell syntax, such as a pipe, a variable or an `if`, fails the
   `command` check.
-- `lint` parses each `wringer` line with the CLI's own parser and the command's argument schema, as
-  it parses a journey line today. A command or flag the registry lacks fails the `command` check.
+- `lint` checks that each `wringer` line is one command and nothing more, then runs it through the
+  CLI's own parser and the command's argument schema. A command or flag the registry lacks fails the
+  `command` check.
 - A code block marked `bash` or `sh` in a feature file fails the `feature-file` check. Its hint says
   to move a command to a `wringer` block and an exact check to a test.
 - `lint` still checks each command line in a `bash` block of `SKILL.md` and of every other
   reference, as today.
 - `lint` warns with `script` when a feature file has a `wringer` block of more than 8 lines, a line
-  with `--expect-data`, or a numbered list of steps.
+  with `--expect-data`, or a numbered list.
+- A map may say in order how a user reaches something, and what the user then sees. It holds no
+  sequence of commands with a result to assert after each one. That sequence is a test.
 - A feature file describes behaviour that a user can see, such as "the heading reads 'Order <id>
   placed'". It holds no value that only a fixture gives, such as a seeded order's ID or a row count
   after a known script. The "Keep the map true" section tells the agent to leave such a value out of
   the map and move it to the repo's tests. `lint` checks none of it beyond the `script` warning.
 - "What counts as proof" holds these rules, in the template's words:
-  - Drive the path a user takes. Read state with a query command only after that path ran.
+  - Drive the path a user takes. Use a query command to read state before and after that path, and
+    never to make the change the user would make.
+  - Run `use --feature` before you drive a feature, so that its commands and evidence count towards
+    its verdict.
   - Run `doctor` before you drive, and act on its warnings.
   - Cover each way in, and each of the success, cancel, error, empty and reload paths that the
     change can affect.
@@ -158,9 +167,9 @@ they are:
 
 ## Decisions
 
-- **A feature file is a map, with no steps and no expected values.** A scripted journey is a weaker
-  copy of a test, and an agent that improvises from a map covers more than one path.
-  [0004](../../decisions/0004-wringer-helps-agents-check-their-own-work.md)
+- **A feature file is a map, with no scripted steps and no values for a test to assert.** A scripted
+  journey is a weaker copy of a test, and an agent that improvises from a map covers more than one
+  path. [0004](../../decisions/0004-wringer-helps-agents-check-their-own-work.md)
 - **The agent matches its change to features through the index.** A feature lists no paths, and
   wringer never works out which features a change reaches.
 - **Commands sit in `wringer` blocks that `lint` parses,** so a renamed command or flag fails `lint`
@@ -174,18 +183,18 @@ they are:
   the evidence folders already read names from the registry, and `lint` already compares the index
   with it. Reading the list from the files' own titles would save one edit per new feature, and
   would move name checks from a typed registry to a folder read.
-- **`script` is a warning.** A long block or a numbered list is sometimes right, and the hint tells
-  the agent what belongs in a test.
+- **`script` is a warning.** A long block is sometimes right, and so is a numbered list of how a
+  user reaches a page. The hint tells the agent what belongs in a test.
 - **A `bash` block in a feature file is a failure.** One shell block is where a script starts, and
   the `wringer` block gives every command a home.
 - **The guide does the rewrite of a repo with older files.** One topic then serves a new repo and an
   old one. The agent lists, in its pull request description, each older check that guards something
   real and has no test.
-- **Assumes the CLI's line parser handles a `wringer` line as it handles a journey line.** `lint`
-  runs each journey line through the same parser today. The builder runs the shop example's commands
-  through it in a `wringer` block first. When a line needs shell quoting the parser lacks, the
-  builder extends the parser, and keeps shell syntax out. `lint` still parses the `bash` blocks of
-  `SKILL.md`, so the builder keeps that parsing when the journey code goes.
+- **A `wringer` line gets a stricter check than a line in another reference.** The scanner that
+  `lint` runs over `SKILL.md` today stops at the first shell operator and checks what came before
+  it, so `status | cat` passes as `status`. A `wringer` line with any shell operator, variable or
+  substitution fails. The builder keeps the scanner for the `bash` blocks of `SKILL.md` and the
+  other references when the journey code goes.
 
 ## Accepted risks
 
@@ -199,7 +208,7 @@ they are:
 ## Builder decides
 
 - The wording of each template section and each lint hint.
-- How `lint` finds a numbered list of steps.
+- How `lint` finds a numbered list.
 - How the test compares the shared lines of the templates and the guide.
 - The areas and the maps of the shop example, and of wringer's own registry.
 

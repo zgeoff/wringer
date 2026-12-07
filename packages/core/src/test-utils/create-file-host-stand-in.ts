@@ -21,7 +21,7 @@ export interface FileHostStandInOptions {
   readonly redirectTo?: string | undefined;
 
   // The link the host returns for each file; its default is an https link on the stand-in's own
-  // host, `<url>/files/<filename>`.
+  // host, `<url>/files/<filename>`, that expires in 2099, so a test on the real clock can reuse it.
   readonly buildLink?: ((filename: string, host: string) => unknown) | undefined;
 }
 
@@ -85,7 +85,7 @@ export function createFileHostStandIn(options: FileHostStandInOptions): FileHost
 
       const answer = options.buildLink?.(file.name, host) ?? {
         url: `https://${host}/files/${file.name}`,
-        expiresAt: '2026-12-13T00:00:00.000Z',
+        expiresAt: '2099-01-01T00:00:00.000Z',
       };
 
       return Response.json(answer, { status: 201 });

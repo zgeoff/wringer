@@ -32,8 +32,8 @@ never polices the agent.
 ## Why
 
 - Each guard was added to stop an agent faking a verdict, which agents don't do. Together the guards
-  made every command cost about 2.3 s on a build machine, forced restarts after every edit, and made
-  verification about a fifth of each agent build's time.
+  made every command that drives a launched app cost about 2.3 s on a build machine, forced restarts
+  after every edit, and made verification about a fifth of each agent build's time.
 - The gate asked for a verdict on every feature that a change's paths reached, so a one-line wiring
   edit sent an agent through journeys of features it never changed.
 - Scripted journeys turned feature files into weaker e2e tests. A test proves the behaviour better,
@@ -56,7 +56,7 @@ never polices the agent.
 
 - The gate goes. [0003](./0003-the-gate-passes-a-stale-verdict.md) stops applying once it does.
 - Fingerprints go, with the paths each feature lists. A verdict records the commit it was checked
-  at, and the report shows that commit against the pull request's head.
+  at, and the report shows that commit against the branch's head.
   [0001](./0001-fingerprint-each-feature-separately.md) stops applying.
 - Journeys go. A feature file keeps its commands in blocks that `lint` checks against the registry,
   so they stay valid. [0002](./0002-a-journey-is-a-bash-script.md) stops applying.
