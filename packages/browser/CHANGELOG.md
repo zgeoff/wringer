@@ -2,14 +2,13 @@
 
 ## [0.3.5](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.4...@wringer/browser@0.3.5) (2026-12-07)
 
-
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.6.0
-  * peerDependencies
-    * @wringer/core bumped to 0.6.0
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.6.0
+  - peerDependencies
+    - @wringer/core bumped to 0.6.0
 
 ## [0.3.4](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.3...@wringer/browser@0.3.4) (2026-12-03)
 
