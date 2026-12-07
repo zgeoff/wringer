@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:d14afc03ef5d'
+  wringer-template: 'sha256:0426214c7a98'
   wringer-command: bun verify
 ---
 
@@ -41,9 +41,10 @@ When a blocker stops you before `publish`, hand back the blocker.
    `local`: each journey writes, and the read-only `demo` target refuses writes. `use` saves the
    target in this worktree's `.wringer/` folder, so it holds in a new shell or session.
 3. Run `bun verify use --feature <feature>`. Then drive what your change touches: run the commands
-   of the feature file's `## Journey` that reach it, one `bash` block at a time from the repo root,
-   and any other command that shows the change works. Compare the app with the file's
-   `## End state`, and open each file a command lists in `evidence`.
+   of the feature file's `## Journey` that reach it, block by block in order from the repo root, and
+   any other command that shows the change works. A block may use a variable that an earlier block
+   set: when your shell keeps no variables between commands, run those blocks as one command.
+   Compare the app with the file's `## End state`, and open each file a command lists in `evidence`.
 4. Act on what you saw:
    - When the feature works, go on to step 5.
    - When your change broke the feature, fix the package, run `bun verify up --restart` and

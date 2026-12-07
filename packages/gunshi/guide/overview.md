@@ -79,13 +79,15 @@ These locations are defaults. When you change one, change each place that refers
   such as `bun verify`.
 
 In the `verify` skill's `SKILL.md`, each `<!-- repo: <part> -->` block ends at `<!-- /repo -->` and
-holds what only this repo knows. Rewrite those blocks, the frontmatter's `name` and `description`,
-and the `#` title. Keep every other line. An upgrade of the template replaces every line outside the
-blocks. Put each repo choice, such as where an agent reports a refused write, in a block or in the
-repo's code. The repo owns each `references/feature-*.md` whole. Leave unchanged each other file
-that the template ships in `references/`. Keep `metadata.wringer-template` as the template has it.
-`lint` compares that value with the hash of the template that the installed `@wringer/gunshi` ships.
-The `maintain` topic's upgrade copies in the new value.
+holds what only this repo knows. Rewrite those blocks, the frontmatter's `name`, `description` and
+`metadata.wringer-command`, and the `#` title. Keep every other line: an upgrade of the template
+replaces each one. Put each repo choice, such as where an agent reports a refused write, in a block
+or in the repo's code. The repo owns each `references/feature-*.md` whole, and
+`references/features.md`, which you write from the registry in the `create` topic. Leave
+`references/exit-codes.md` and `references/edit-the-skill.md` unchanged: an upgrade replaces them.
+Keep `metadata.wringer-template` as the template has it. `lint` compares that value with the hash of
+the template that the installed `@wringer/gunshi` ships. The `maintain` topic's upgrade copies in
+the new value.
 
 ## Create
 
@@ -95,7 +97,8 @@ skill, and `bun verify lint` passing.
 
 ## Prove
 
-The work is done only when each of these holds. The `prove` topic gives the commands.
+The work is done only when each of these holds. The `prove` topic gives the commands. When one does
+not hold, fix what that topic names, and start its steps again.
 
 1. `bun verify doctor` passes on `local`.
 2. A fresh subagent that loads only the new `verify` skill records a verdict with no warning on

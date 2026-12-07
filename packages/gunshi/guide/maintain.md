@@ -56,5 +56,6 @@ installed template.
    `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. A skill
    from an older template keeps this table in `SKILL.md`, between `wringer:features` markers. Leave
    that table behind: the new `SKILL.md` has no place for it.
-8. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill and its line in
-   `.git/info/exclude`.
+8. Run `bun verify lint`. Expect: `ok: true`. When it fails, fix each failure in `data.failures`,
+   with the old skill beside you, and run it again. Once it passes, delete the old skill and its
+   line in `.git/info/exclude`.

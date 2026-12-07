@@ -51,8 +51,9 @@ wringer doesn't defend against these:
 ## The secret set
 
 Each command builds a secret set from the secrets the registry declares, the process env and the
-driver configs. A driver adds each secret it learns at runtime, such as a session cookie, before it
-writes any evidence that holds it.
+driver configs. For where the declared values come from, read
+[Declared secret source](../reference/declared-secret-source.md). A driver adds each secret it
+learns at runtime, such as a session cookie, before it writes any evidence that holds it.
 
 The scrubber replaces each secret wherever it appears in a text, in each of these spellings:
 

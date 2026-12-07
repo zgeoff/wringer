@@ -3,7 +3,7 @@
 - Give each feature a file, `references/feature-<name>.md`, with two sections:
   - `## Journey`, whose first `bash` block starts with `bun verify use --feature <name>`;
   - `## End state`, the state of the app that shows the feature works.
-- Write the journey as numbered steps, each with a `bash` block that an agent runs by hand, so make
+- Write the journey as numbered steps, each with a `bash` block that an agent runs by hand. Make
   each check fail its command:
   - Put a check flag on the command that returns the value, such as `--expect-data '{"count":2}'` or
     a `browser snapshot --until-text`. `--help` lists each command's flags.
@@ -15,11 +15,11 @@
   - Leave out `up`, `down`, `attach`, `detach`, `done`, `publish`, `use --target` and `--target`:
     the agent runs them around the journey, as "Check a change" in `SKILL.md` says. Leave out
     `set +e` and `|| true`, which hide a failure.
-  - Make each `bash` block run alone in one shell, with the variables it uses set in it, so an agent
-    can run one step without the others.
+  - Use a variable in any block after the one that sets it: the agent runs the blocks in order, and
+    runs them as one command when its shell keeps no variables between commands.
 - Edit only these parts of `SKILL.md`. An upgrade of the template replaces every line of `SKILL.md`
   outside them.
-  - the frontmatter's `name` and `description`, and the `#` title;
+  - the frontmatter's `name`, `description` and `metadata.wringer-command`, and the `#` title;
   - the lines between `<!-- repo: <block> -->` and the next `<!-- /repo -->`.
 - After you change the registry, write `references/features.md` with
   `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. The file

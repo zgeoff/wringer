@@ -5,7 +5,7 @@ description:
   feature works. Load it before you check a change in the running app, drive a feature, or put the
   verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:d14afc03ef5d'
+  wringer-template: 'sha256:0426214c7a98'
   wringer-command: bun verify
 ---
 
@@ -47,10 +47,11 @@ hand back the PR link and each feature you could not check.
    `doctor` again. A command still runs while the doctor has not passed, and its envelope then holds
    a warning.
 4. Run `bun verify use --feature <feature>`. Then drive what your change touches: run the commands
-   of the feature file's `## Journey` that reach it, one `bash` block at a time, and any other
-   command that shows the change works. Compare the app with the file's `## End state`, and open
-   each file a command lists in `evidence`. When a command fails, do what its row in
-   [Exit codes](references/exit-codes.md) says.
+   of the feature file's `## Journey` that reach it, block by block in order, and any other command
+   that shows the change works. A block may use a variable that an earlier block set: when your
+   shell keeps no variables between commands, run those blocks as one command. Compare the app with
+   the file's `## End state`, and open each file a command lists in `evidence`. When a command
+   fails, do what its row in [Exit codes](references/exit-codes.md) says.
 5. Act on what you saw:
    - When the feature works, go on to step 6.
    - When your change broke the feature, fix the app's code. Then run `bun verify up --restart` and

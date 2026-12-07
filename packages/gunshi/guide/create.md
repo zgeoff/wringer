@@ -9,6 +9,8 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
 
 ## Steps
 
+When a step's "Expect" does not hold, fix the cause and run the step again before you go on.
+
 1. Install each driver the app needs, at an exact version, such as
    `bun add --dev --exact @wringer/http`. Expect: each one in `devDependencies`.
 

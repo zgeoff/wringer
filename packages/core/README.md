@@ -71,8 +71,8 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
   checked, with the commit and the commands it ran.
 - **[Warnings](../../docs/architecture/verdicts.md#warnings):** a command that drives a stale app,
   or runs before the doctor passed, still runs and says so.
-- **[A report](../../docs/architecture/pr-report.md):** `publish` writes each verdict into the pull
-  request, with its evidence.
+- **[A report](../../docs/architecture/pr-report.md):** `publish` writes each feature's latest
+  verdict into the pull request, with its evidence.
 - **[Read-only targets](../../docs/reference/core.md#read-only-targets):** every driver refuses a
   write there with `read-only`, unless the target grants it.
 - **[No leaked secrets](../../docs/reference/core.md#secrets):** `.secret()` scrubs each value from

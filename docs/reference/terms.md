@@ -1,8 +1,13 @@
 # Terms
 
-Each term that wringer's docs use is defined here, and only here. Other docs link a term to its
-entry. The entries run from what a repo writes, through what an agent does, to what a reviewer
-reads.
+Each term that wringer's docs use for the system as it is now is defined here, and only here. Other
+docs link a term to its entry, and the [docs index](../README.md) lists those docs. The entries run
+from what a repo writes, through what an agent does, to what a reviewer reads.
+
+A decision record keeps the words of the system it was written for. Fingerprint, gate, shared glob
+and ignore list name parts that
+[decision 0004](../decisions/0004-wringer-helps-agents-check-their-own-work.md) removed, so this
+page has no entry for them.
 
 ## Registry
 
@@ -86,7 +91,7 @@ publish, such as test data.
 
 ## Report
 
-The block in a PR description that shows each verdict of the branch: the agent's words, the
-warnings, and a table of the commands with their evidence. `bun verify publish` uploads the evidence
-and writes the block into the PR description, and `bun verify report --human` prints the same block
-to preview.
+The block in a PR description that shows the latest verdict of each feature on the branch: the
+agent's words, the warnings, and a table of the commands with their evidence. `bun verify publish`
+uploads the evidence and writes the block into the PR description, and `bun verify report --human`
+prints the same block to preview.

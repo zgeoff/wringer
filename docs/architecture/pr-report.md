@@ -4,9 +4,10 @@ This doc uses the words the [terms](../reference/terms.md) page defines: registr
 feature, run, verdict, warning, evidence and report.
 
 `bun verify publish` writes a PR's report into the PR description and uploads the report's evidence.
-The report holds one folded block for each verdict recorded on the branch, in the order of the
-registry's features, with a feature the registry no longer lists after them. A branch with no
-verdict has no report, and `publish` fails with `check-failed`.
+The report holds one folded block for each feature that has a verdict on the branch, and the block
+shows the feature's latest verdict. The blocks follow the order of the registry's features, with a
+feature the registry no longer lists after them. A branch with no verdict has no report, and
+`publish` fails with `check-failed`.
 
 Each block holds these parts:
 
@@ -22,11 +23,11 @@ far the verdict's commit is behind the head: a count of commits, or "before a re
 no longer holds that commit. It adds "with uncommitted changes" when the worktree had them at
 `done`.
 
-`report` picks the verdicts by the name of the current branch, so a verdict recorded on another
-branch never shows. On a detached head it picks the verdicts recorded on a detached head. It shows
-the latest verdict of each feature. `publish` is the only command that writes to the PR or uploads a
-file. An agent runs `bun verify report --human` to read the report, and `report` never changes
-anything.
+`report` and `publish` pick the verdicts by the name of the current branch, so a verdict recorded on
+another branch never shows. On a detached head they pick the verdicts recorded on a detached head.
+When a feature has several verdicts on the branch, they pick the latest. `publish` is the only
+command that writes to the PR or uploads a file. An agent runs `bun verify report --human` to read
+the report, and `report` never changes anything.
 
 ```mermaid
 flowchart LR

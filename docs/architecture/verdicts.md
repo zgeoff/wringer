@@ -68,7 +68,7 @@ The verdict holds:
 - the feature, the target and the run;
 - `checked` and `notReached`, the agent's words, scrubbed of the run's secrets;
 - the commit and the branch of the worktree, and whether the worktree had uncommitted changes;
-- `covers`, the first and last line of the run log that the verdict speaks for. It starts after the
+- `covers`, the first and last line of the run log that the verdict covers. It starts after the
   feature's last `done` on the run, so a second verdict covers only what the agent ran since;
 - the warnings.
 

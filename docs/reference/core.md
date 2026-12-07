@@ -16,15 +16,16 @@ Each action and command takes `effect: 'read' | 'write'`, which defaults to `wri
 
 ## Read-only targets
 
-Each driver client and exec refuses a write on a read-only target with `read-only` and the target's
-hint. A target's driver config lists the writes it grants.
+Each driver client and exec refuses a write on a read-only target with the
+[`read-only`](./error-codes.md) error code and the target's hint. A target's driver config lists the
+writes it grants.
 
 ## Secrets
 
 `.secret(...envNames)` names the environment variables that hold the repo's secrets. Core replaces
 every known secret with `[redacted:<name>]` in text evidence, the envelope and the run log, and
-checks each file again before `report` uploads it. Core keeps binary evidence, such as a screenshot,
-as it is.
+checks each file again before `publish` uploads it. Core keeps binary evidence, such as a
+screenshot, as it is.
 
 ## Run state
 

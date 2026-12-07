@@ -15,8 +15,10 @@
 
 Let your agents put their work through the **wringer** before calling it done.
 
-They drive the real app through the repo's own verify CLI, keep the evidence, and post it to the
-pull request. CI fails a pull request whose changed feature has no verdict.
+They drive the real app through the repo's own verify CLI, keep the evidence, and post a report to
+the pull request. The report holds what your agent says it checked, the warnings it got and the
+commands it ran. You read it there. CI never reads a verdict, and never fails a pull request that
+has none.
 
 ## Install
 
@@ -61,8 +63,8 @@ bun verify done --checked 'The page placed an order, and the count grew by one.'
 
 ### Read the report
 
-Each verdict gets a folded block under `## Verification` in the pull request, with your agent's
-words, the warnings and the commands it ran:
+Each feature's latest verdict gets a folded block under `## Verification` in the pull request, with
+your agent's words, the warnings and the commands it ran:
 
 ```text
 ✅ place-order · checked at 3f9c2a1 · 4 commands · 2 s · local
@@ -79,7 +81,7 @@ words, the warnings and the commands it ran:
 - **[Secrets stay out](./docs/architecture/redaction.md):** wringer scrubs secrets from the
   evidence, the output and the logs before anything uploads.
 - **[Hands off production](./docs/reference/terms.md#target):** a read-only target refuses every
-  write.
+  write, except the ones you grant it.
 
 ## Packages
 

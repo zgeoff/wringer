@@ -25,8 +25,9 @@
 
 ## Design
 
-- [wringer rework](./design/wringer-rework/README.md): the design that makes a verdict the agent's
-  claim and removes the gate, which is built, and makes a feature file a map, which is not.
+- [wringer rework](./design/wringer-rework/README.md): the design of the rework. The part that makes
+  a verdict the agent's claim and removes the gate is built. The part that makes a feature file a
+  map is not.
 
 ## Runbooks and reference
 
