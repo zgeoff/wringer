@@ -21,6 +21,14 @@
   journey's checks are flags and bash tests on plain shell lines.
 - [0003: The gate passes a stale verdict](./decisions/0003-the-gate-passes-a-stale-verdict.md): why
   a verdict on an earlier state of the feature's code passes `gate`.
+- [0004: wringer helps agents check their own work](./decisions/0004-wringer-helps-agents-check-their-own-work.md):
+  why a verdict is the agent's claim, a guard is a warning, and the gate, fingerprints and journeys
+  go.
+
+## Design
+
+- [wringer rework](./design/wringer-rework/README.md): the design, not yet built, that makes a
+  feature file a map and a verdict the agent's claim, and removes the gate.
 
 ## Runbooks and reference
 
