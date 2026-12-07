@@ -1,13 +1,11 @@
 import { WringerError, defineDriver, evidenceSchema } from '@wringer/core';
 import type { DriverSession, Evidence, Fence } from '@wringer/core';
 import { systemClock } from '@zgeoff/std';
-import { chromium } from 'playwright-core';
 import { z } from 'zod';
 import { buildAppURL } from './build-app-url.ts';
 import { callPage } from './call-page.ts';
 import { makeChromiumLauncher } from './chromium-launch/make-chromium-launcher.ts';
 import { resolveInstallCommand } from './chromium-launch/resolve-install-command.ts';
-import { runBrowserInstall } from './chromium-launch/run-browser-install.ts';
 import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
 import type { SnapshotElement } from './find-snapshot-element.ts';
@@ -27,7 +25,6 @@ import {
   tabsSchema,
 } from './page-service-contract.ts';
 import type { ElementTarget, PageArgs } from './page-service-contract.ts';
-import { startBrowserPage } from './page-session/start-browser-page.ts';
 import { pickActionEffect } from './pick-browser-effect.ts';
 import { readSnapshot } from './snapshot-wait/read-snapshot.ts';
 import { snapshotArgsSchema } from './snapshot-wait/snapshot-args-schema.ts';
@@ -128,12 +125,17 @@ export const browser = defineDriver({
   targetConfig: targetConfigSchema,
   services: {
     page: {
-      start: (ctx) => {
+      // Only the supervisor starts the page. Playwright takes about 150 ms to load, so it loads
+      // here, and a command's own process never pays for it.
+      start: async (ctx) => {
         const installCommand = resolveInstallCommand().text;
 
-        return startBrowserPage({
+        const playwright = await import('playwright-core');
+        const session = await import('./page-session/start-browser-page.ts');
+
+        return session.startBrowserPage({
           launchBrowser: makeChromiumLauncher(
-            (options) => chromium.launch(options),
+            (options) => playwright.chromium.launch(options),
             ctx.options.executablePath,
             installCommand,
           ),
@@ -147,7 +149,11 @@ export const browser = defineDriver({
       },
     },
   },
-  install: (ctx) => runBrowserInstall(ctx.options.executablePath, ctx),
+  install: async (ctx) => {
+    const install = await import('./chromium-launch/run-browser-install.ts');
+
+    await install.runBrowserInstall(ctx.options.executablePath, ctx);
+  },
   client: (session, fence): BrowserClient => {
     const page = session.service('page');
 

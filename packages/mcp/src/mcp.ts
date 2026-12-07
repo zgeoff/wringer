@@ -7,7 +7,6 @@ import {
   structuredContentSchema,
   toolInfoSchema,
 } from './clients-service-contract.ts';
-import { startMCPClients } from './mcp-clients/start-mcp-clients.ts';
 import { mcpTargetConfigSchema } from './mcp-target-config.ts';
 import type { MCPTargetConfig } from './mcp-target-config.ts';
 import { pickMCPEffect } from './pick-mcp-effect.ts';
@@ -72,10 +71,17 @@ export const mcp = defineDriver({
   targetConfig: mcpTargetConfigSchema,
   services: {
     clients: {
-      start: (ctx) =>
-        Promise.resolve(
-          startMCPClients({ config: ctx.config, env: process.env, root: process.cwd() }),
-        ),
+      // Only the supervisor starts the clients. The MCP SDK takes tens of milliseconds to load, so
+      // it loads here, and a command's own process never pays for it.
+      start: async (ctx) => {
+        const clients = await import('./mcp-clients/start-mcp-clients.ts');
+
+        return clients.startMCPClients({
+          config: ctx.config,
+          env: process.env,
+          root: process.cwd(),
+        });
+      },
     },
   },
   client: (session, fence): MCPClient => makeClient(session, fence),

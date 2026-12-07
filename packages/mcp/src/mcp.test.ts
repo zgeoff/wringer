@@ -747,3 +747,18 @@ test('it stops each stdio child on detach', async () => {
 
   expect(() => process.kill(pid, 0)).toThrow();
 });
+
+test('it loads no module of the MCP SDK when a process imports the driver', () => {
+  const script = `
+    await import(${JSON.stringify(join(import.meta.dir, 'index.ts'))});
+    const loaded = Object.keys(require.cache).filter((path) => path.includes('@modelcontextprotocol'));
+    process.stdout.write(JSON.stringify(loaded));
+  `;
+
+  const result = Bun.spawnSync({ cmd: [process.execPath, '--eval', script] });
+
+  expect({ exitCode: result.exitCode, loaded: result.stdout.toString() }).toStrictEqual({
+    exitCode: 0,
+    loaded: '[]',
+  });
+});
