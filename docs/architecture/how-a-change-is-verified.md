@@ -67,8 +67,8 @@ To measure it again, run `taskset -c 0,1 bun run measure:overhead`. On a machine
 work, the 95th percentile of a command passes the limit in some runs, and the median stays under it.
 
 A design for commands that the run's supervisor serves, which would take the start and the load off
-each command, follows only when the overhead of a command that drives the app is over the limit in
-the table's last column. The measurement script holds the limit.
+each command, follows only when the overhead of a command that drives the app is over 150
+milliseconds, the limit in the table's last column.
 
 A driver whose service needs a module that is slow to load, such as Playwright or the MCP SDK, loads
 that module when the service starts, because only the supervisor starts a service. Loaded with the

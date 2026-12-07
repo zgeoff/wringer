@@ -5,12 +5,15 @@ import {
   createNodePullRequestHost,
   createNodeRepoHost,
   createRepoState,
+  createWringer,
   envelopeSchema,
   exitCodeFor,
+  local,
   makeProcessSupervisorPort,
   runIDSchema,
   supervisorCommandName,
 } from '@wringer/core';
+import type { Wringer } from '@wringer/core';
 import { createTestRepo } from '@wringer/core/test-utils/create-test-repo.ts';
 import { parsePublishedEnvelope } from '@wringer/core/test-utils/parse-published-envelope.ts';
 import { readRepoRoot } from './read-repo-root.ts';
@@ -26,12 +29,13 @@ async function setupTest() {
   const supervised: (readonly string[])[] = [];
   const selfCommand = [process.execPath, join(import.meta.dir, 'test-utils', 'demo-cli.ts')];
 
-  const run = async (
+  const runOn = async (
+    registry: Wringer,
     argv: readonly string[],
     cwd = repo.root,
     env: Readonly<Record<string, string>> = {},
   ) => {
-    const exitCode = await runCLI(wringer, {
+    const exitCode = await runCLI(registry, {
       argv,
       cwd,
       isTTY: false,
@@ -45,10 +49,10 @@ async function setupTest() {
       },
       readRepoRoot,
       openRepo: (root) => ({
-        state: createRepoState(root, wringer.stateDir),
+        state: createRepoState(root, registry.stateDir),
         repoHost: createNodeRepoHost(),
         pullRequests: createNodePullRequestHost(root),
-        supervisor: makeProcessSupervisorPort({ selfCommand, root, stateDir: wringer.stateDir }),
+        supervisor: makeProcessSupervisorPort({ selfCommand, root, stateDir: registry.stateDir }),
       }),
       runSupervisor: (_wringer, supervisorArgv) => {
         supervised.push(supervisorArgv);
@@ -64,6 +68,9 @@ async function setupTest() {
     };
   };
 
+  const run = (argv: readonly string[], cwd?: string, env?: Readonly<Record<string, string>>) =>
+    runOn(wringer, argv, cwd, env);
+
   // `attach` starts a real supervisor process, which `detach` must stop before the folder goes.
   onTestFinished(async () => {
     await run(['detach', '--target', 'prod']);
@@ -77,6 +84,9 @@ async function setupTest() {
     root: repo.root,
     supervised,
     run,
+
+    // Runs the CLI of another registry in the same repo.
+    runOn,
     readTargetEvents: async (target: string) => {
       const pointers = await state.readPointers();
 
@@ -663,24 +673,47 @@ test.each([
 test('it prints a report over the data cap whole with --human when no payload file can be written', async () => {
   const ctx = await setupTest();
 
-  await ctx.run(['attach', '--target', 'prod']);
-  await ctx.run(['use', '--target', 'prod']);
-  await ctx.run(['use', '--feature', 'greeting']);
+  const desks = createWringer({ name: 'desks' })
+    .target('prod', {
+      mode: 'attach',
+      access: 'read-only',
+      host: local(),
+      endpoints: () => ({ web: 'https://demo.example' }),
+    })
+    .feature(
+      ...Array.from({ length: 16 }, (_, desk) => ({
+        name: `desk-${String(desk)}`,
+        summary: `Greet a visitor at desk ${String(desk)}`,
+        area: 'Front desk',
+      })),
+    )
+    .build();
 
-  for (let greeted = 0; greeted < 400; greeted += 1) {
-    await ctx.run(['action', 'greet', '--name', 'Ines']);
+  await ctx.runOn(desks, ['attach', '--target', 'prod']);
+
+  for (const feature of desks.features) {
+    await ctx.runOn(desks, [
+      'done',
+      '--target',
+      'prod',
+      '--feature',
+      feature.name,
+      '--checked',
+      'The desk greeted Ines. '.repeat(40),
+      '--not-reached',
+      'The desk was shut on Sunday. '.repeat(30),
+    ]);
   }
 
-  await ctx.run(['done', '--checked', 'The desk greeted Ines.']);
-  await ctx.run(['detach']);
+  await ctx.runOn(desks, ['detach', '--target', 'prod']);
   await ctx.blockPayloadFolder();
 
-  const result = await ctx.run(['report', '--human']);
+  const result = await ctx.runOn(desks, ['report', '--human']);
 
   expect(result).toStrictEqual({
     exitCode: 0,
     stdout: expect.stringMatching(
-      /^<!-- wringer:report -->[\s\S]*<td>400<\/td>[\s\S]*<!-- \/wringer:report -->\n$/u,
+      /^<!-- wringer:report -->[\s\S]{32768,}<code>desk-15<\/code>[\s\S]*<!-- \/wringer:report -->\n$/u,
     ),
     stderr: '',
   });

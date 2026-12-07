@@ -65,13 +65,15 @@ or both. It refuses with `usage` when both texts are missing or the feature is u
 
 The verdict holds:
 
-- the feature, the target and the run;
+- the feature, the run, the time of `done`, and the target with whether its evidence uploads or
+  stays local;
 - `checked` and `notReached`, the agent's words, scrubbed of the run's secrets;
 - the commit and the branch of the worktree, and whether the worktree had uncommitted changes;
 - `deployedRevision`, the commit that the `revision` function of an attach target returned at
   `done`, or null when the target has none or the call failed;
 - `covers`, the first and last line of the run log that the verdict covers. It starts after the
   feature's last `done` on the run, so a second verdict covers only what the agent ran since;
+- the evidence of the commands in those lines;
 - the warnings.
 
 The report builds the feature's command table from the envelopes in those lines that drove the app
