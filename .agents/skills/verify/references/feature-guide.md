@@ -1,35 +1,43 @@
 # guide
 
-`bun verify guide` lists the topics of the guide for adding a verify CLI to a repo, and
-`bun verify guide <topic>` prints one topic.
+`bun verify guide` prints the guide for adding a verify CLI to a repo, which `@wringer/gunshi` ships
+with a template for the repo's verify skill.
 
-Start a run with `bun verify up` first, as for every feature, even though the `guide` command never
-touches the app: `done` records a verdict only in a run.
+## Sub-features
 
-## Journey
+- topics: `guide` lists the topics, each with a one-line summary.
+- topic: `guide <topic>` returns the topic's text in `data.text`, with the version of the installed
+  `@wringer/gunshi`.
+- template: `guide template` prints the path of the installed template folder.
+- unknown-topic: a topic the guide lacks fails with `usage`, and the hint lists the topics.
+- shared-rules: the rules under "What counts as proof" and "Keep the map true" stand in the same
+  words in the template's `SKILL.md` and in the topics `create`, `maintain` and
+  `fresh-subagent-brief`.
 
-1. Ask for a topic the guide lacks, and check that it fails with a usage error whose hint lists the
-   topics. `|| CODE=$?` keeps the journey going past the failure it expects:
+## How a user reaches it
 
-   ```bash
-   bun verify use --feature guide
-   CODE=0
-   NOPE=$(bun verify guide nope) || CODE=$?
-   [ "$CODE" -eq 2 ]
-   [[ "$NOPE" == *'"code":"usage"'* && "$NOPE" == *'create'* ]]
-   ```
+- An agent runs `bun verify guide <topic>` in a repo with a verify CLI, or
+  `bunx wringer-gunshi guide <topic>` in a repo without one. Neither needs a run.
 
-2. List the topics, and print one:
+## How to drive it
 
-   ```bash
-   bun verify guide --get topics | grep -F '"name":"create"'
-   VERSION=$(bun verify guide create --expect-data '{"topic":"create"}' --get version)
-   grep -F "\"version\": \"$VERSION\"" packages/gunshi/package.json
-   ```
+```wringer
+bun verify guide
+bun verify guide create
+bun verify guide maintain --human
+bun verify guide template
+```
 
-## End state
+- With `--human`, a topic prints as the Markdown an agent reads. Read the part your change touches
+  there.
+- To see the `usage` failure, ask for a topic the guide lacks, such as `bun verify guide nope`.
 
-- `guide nope` exits 2 with `error.code` `usage`, and its `error.hint` lists the topics.
-- `guide` returns `data.topics`, a list that holds `create`.
-- `guide create` returns `data.topic` `create`, the topic's `data.text`, and `data.version`, the
-  version of the installed `@wringer/gunshi`.
+## Gotchas
+
+- An edit under `packages/gunshi/guide/template/` changes the template's hash. `bun verify lint`
+  then fails with check `template` until this skill, the shop's skill and the template's own
+  `SKILL.md` record the new hash.
+- A test compares the shared rules. Change a rule in the template and in each of the three topics,
+  in the same words.
+- `done` records a verdict only in a run, so start one for the verdict even though `guide` needs
+  none.

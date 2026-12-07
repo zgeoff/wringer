@@ -32,12 +32,12 @@ test('it passes lint over the shop verify skill, its feature files and its featu
 
   expect(result).toStrictEqual({
     exitCode: 0,
-    data: { skill: 'packages/shop-example/verify-shop/SKILL.md', failures: [] },
+    data: { skill: 'packages/shop-example/verify-shop/SKILL.md', failures: [], warnings: [] },
     stderr: '',
   });
 });
 
-test('#features --markdown lists the shop features and the features file', async () => {
+test('#features --markdown lists the shop features and the features file, grouped by area', async () => {
   const ctx = setupTest();
 
   const result = await ctx.runVerify('features', '--markdown');
@@ -49,37 +49,60 @@ test('#features --markdown lists the shop features and the features file', async
         {
           name: 'place-order',
           summary: 'Place an order from the shop page',
+          area: 'Ordering',
           file: 'references/feature-place-order.md',
         },
         {
           name: 'order-failure',
           summary: 'Show on the page that an order failed',
+          area: 'Ordering',
           file: 'references/feature-order-failure.md',
         },
         {
           name: 'list-orders',
           summary: 'List the placed orders through the orders API',
+          area: 'Orders API',
           file: 'references/feature-list-orders.md',
         },
         {
           name: 'order-log',
           summary: 'Log one line for each order placed',
+          area: 'Order log',
           file: 'references/feature-order-log.md',
+        },
+        {
+          name: 'orders-screen',
+          summary: 'List the orders on the terminal screen, and read them again on a key press',
+          area: 'Other clients',
+          file: 'references/feature-orders-screen.md',
+        },
+        {
+          name: 'order-tools',
+          summary: 'List and place orders through the tools of the MCP server',
+          area: 'Other clients',
+          file: 'references/feature-order-tools.md',
         },
       ],
       markdown: [
         '# Features',
         '',
-        "Read a feature's file before you drive the feature.",
+        '## Ordering',
         '',
-        'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
+        '- [place-order](feature-place-order.md): Place an order from the shop page',
+        '- [order-failure](feature-order-failure.md): Show on the page that an order failed',
         '',
-        '| Feature | Summary | File |',
-        '| --- | --- | --- |',
-        '| place-order | Place an order from the shop page | [feature-place-order.md](feature-place-order.md) |',
-        '| order-failure | Show on the page that an order failed | [feature-order-failure.md](feature-order-failure.md) |',
-        '| list-orders | List the placed orders through the orders API | [feature-list-orders.md](feature-list-orders.md) |',
-        '| order-log | Log one line for each order placed | [feature-order-log.md](feature-order-log.md) |',
+        '## Orders API',
+        '',
+        '- [list-orders](feature-list-orders.md): List the placed orders through the orders API',
+        '',
+        '## Order log',
+        '',
+        '- [order-log](feature-order-log.md): Log one line for each order placed',
+        '',
+        '## Other clients',
+        '',
+        '- [orders-screen](feature-orders-screen.md): List the orders on the terminal screen, and read them again on a key press',
+        '- [order-tools](feature-order-tools.md): List and place orders through the tools of the MCP server',
       ].join('\n'),
     },
     stderr: '',

@@ -1,19 +1,38 @@
 # db-driver
 
-The db driver runs SQL on the shop's database and returns the rows.
+The db driver, `@wringer/db`, runs one SQL statement on the app's database and returns the rows.
 
-## Journey
+## Sub-features
 
-1. Count the orders, place one, and check that the count grew by one:
+- read: `db query` runs a statement that reads, and returns `columns`, `rows` and `rowCount`.
+- write: a statement that writes runs only with `--write`. Without the flag, the driver refuses it.
+- wait: with `--wait-ms` and `--expect-data`, the driver runs a read again until the rows match or
+  the wait runs out.
+- read-only: on a read-only target, the driver refuses `--write`, with `read-only`.
 
-   ```bash
-   bun verify use --feature db-driver
-   BEFORE=$(bun verify db query 'select count(*) as orders from orders' --get 'rows[0].orders')
-   bun verify action place-order
-   bun verify db query 'select count(*) as orders from orders' \
-     --expect-data "{\"rows\":[{\"orders\":$((BEFORE + 1))}]}"
-   ```
+## How a user reaches it
 
-## End state
+- An agent runs `bun verify db query '<sql>'` in a run on a target that gives the driver a database.
+  The shop example keeps its orders in the table `orders`, with the columns `id` and `item`, in a
+  SQLite file in the run's folder.
 
-- The `orders` value in the first row of the second query is one more than in the first query.
+## How to drive it
+
+```wringer
+bun verify db query 'select id, item from orders order by id'
+bun verify db query 'select count(*) as orders from orders'
+bun verify action place-order
+bun verify db query "insert into orders (item) values ('mug')" --write
+```
+
+- `action place-order` adds a row through the app, to show that a later read returns it.
+- `bun verify orders count` is a repo command built on the driver's client. It returns the same
+  count in `data.orders`.
+
+## Gotchas
+
+- Each `bun verify up` and `bun verify up --restart` starts the app on a new, empty database.
+- A row you insert with `--write` shows in the shop's page, API, screen and tools like any other
+  order. Say so in `done` when you leave one behind.
+- The shop example uses SQLite. Name a change to the Postgres path in `--not-reached`, and run its
+  tests with `bun run test:docker`.

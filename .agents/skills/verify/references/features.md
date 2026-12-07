@@ -1,17 +1,27 @@
 # Features
 
-Read a feature's file before you drive the feature.
+## Drivers
 
-Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.
+- [browser-driver](feature-browser-driver.md): Drive the shop page in a real browser
+- [http-driver](feature-http-driver.md): Send HTTP requests to the app and read the answers
+- [db-driver](feature-db-driver.md): Query the app database and read the rows
+- [stream-driver](feature-stream-driver.md): Read the app's log lines
+- [terminal-driver](feature-terminal-driver.md): Drive the shop's terminal screen in a
+  pseudo-terminal
+- [mcp-driver](feature-mcp-driver.md): Call the shop's MCP tools to list and place orders
 
-| Feature         | Summary                                                              | File                                                     |
-| --------------- | -------------------------------------------------------------------- | -------------------------------------------------------- |
-| browser-driver  | Drive the shop page in a real browser                                | [feature-browser-driver.md](feature-browser-driver.md)   |
-| http-driver     | Send HTTP requests to the app and read the answers                   | [feature-http-driver.md](feature-http-driver.md)         |
-| db-driver       | Query the app database and read the rows                             | [feature-db-driver.md](feature-db-driver.md)             |
-| stream-driver   | Read the app's log lines                                             | [feature-stream-driver.md](feature-stream-driver.md)     |
-| terminal-driver | Drive the shop's terminal screen in a pseudo-terminal                | [feature-terminal-driver.md](feature-terminal-driver.md) |
-| mcp-driver      | Call the shop's MCP tools to list and place orders                   | [feature-mcp-driver.md](feature-mcp-driver.md)           |
-| core            | Run the app, keep each run and its evidence, and report each verdict | [feature-core.md](feature-core.md)                       |
-| cli             | Parse the command line and print each envelope                       | [feature-cli.md](feature-cli.md)                         |
-| guide           | Print the guide for adding a verify CLI, or one of its topics        | [feature-guide.md](feature-guide.md)                     |
+## Runs and verdicts
+
+- [runs](feature-runs.md): Start and stop the app, keep each run, and warn when a run is not fit to
+  check on
+- [verdicts](feature-verdicts.md): Record an agent's verdict, and report the verdicts in the pull
+  request
+
+## Command line
+
+- [cli](feature-cli.md): Parse the command line and print each envelope
+
+## Skill and guide
+
+- [lint](feature-lint.md): Check the registry and the verify skill against each other
+- [guide](feature-guide.md): Print the guide for adding a verify CLI, or one of its topics

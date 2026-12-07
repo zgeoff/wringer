@@ -1,24 +1,37 @@
 # list-orders
 
-A client lists every placed order with `GET /api/orders`.
+A client lists every placed order through the orders API. Each order has an ID and an item.
 
-## Journey
+## Sub-features
 
-1. Place an order, and keep its ID. The action always orders a mug:
+- list: `GET /api/orders` answers with status 200 and a JSON list of the orders, oldest first, each
+  with an `id` and an `item`.
+- empty-list: before any order is placed, the list is empty.
+- new-order: an order placed by any way in, the page, the API or the MCP tool, joins the end of the
+  list.
+- unknown-path: any other path under `/api/` answers with status 404.
 
-   ```bash
-   bun verify:shop use --feature list-orders
-   ID=$(bun verify:shop action place-order --get id)
-   ```
+## How a user reaches it
 
-2. List the orders, and check that the list holds the new one:
+- Send `GET /api/orders` to the app. The shop's terminal screen and its `list_orders` MCP tool read
+  the same list.
 
-   ```bash
-   bun verify:shop http request --path /api/orders --expect-data '{"status":200}' --get json | grep -F "{\"id\":$ID,\"item\":\"mug\"}"
-   ```
+## How to drive it
 
-## End state
+```wringer
+bun verify:shop http request --path /api/orders
+bun verify:shop action place-order
+bun verify:shop orders count
+```
 
-- `http request` returns `data.status` 200.
-- The `data.json` of `http request` lists an order whose `id` is the one in the `data.id` of
-  `action place-order`, and whose item is `mug`.
+- `action place-order` sends `POST /api/orders`, the request that the page's button sends, and
+  returns the new order's `id`.
+- `orders count` reads the number of stored orders from the database, to set against the length of
+  the list. The `demo` target has no database driver, so it refuses this command.
+- `http request` keeps each response as evidence.
+
+## Gotchas
+
+- `up` and `up --restart` start the app on an empty database, so the list of a new run is empty
+  until you place an order.
+- The shop sells one item: the `item` of every order is `mug`.
