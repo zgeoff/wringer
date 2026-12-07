@@ -11,7 +11,7 @@ const operators: Readonly<Record<string, string>> = {
 
 // What a command line holds that only a shell reads, as words for a failure, or null for a line
 // that is one command. Single quotes keep their text as it is, double quotes still expand `$` and
-// a backtick, and a `$` before a space expands nothing.
+// a backtick, and a `$` before any other character, such as a space or a closing quote, is text.
 export function findShellSyntax(line: string): string | null {
   let quote: "'" | '"' | null = null;
   let isWordStart = true;
@@ -24,7 +24,7 @@ export function findShellSyntax(line: string): string | null {
 
     if (quote === "'") {
       quote = character === "'" ? null : quote;
-    } else if (character === '$' && /\S/u.test(line.charAt(index + 1))) {
+    } else if (character === '$' && isExpansionStart(line.charAt(index + 1), quote)) {
       return line.charAt(index + 1) === '(' ? 'a command substitution' : 'a variable';
     } else if (character === '`') {
       return 'a command substitution';
@@ -42,8 +42,19 @@ export function findShellSyntax(line: string): string | null {
       return 'a comment after the command';
     } else if (operators[character] !== undefined) {
       return operators[character];
+    } else if (character === '*' || character === '?' || character === '[') {
+      return `\`${character}\` outside quotes, which the shell matches against file names`;
+    } else if (character === '~' && wasWordStart) {
+      return '`~` at the start of a word, which the shell expands to the home folder';
     }
   }
 
   return quote === null ? null : 'an unclosed quote';
+}
+
+// The shell expands `$` only before one of these, and before a quote outside double quotes.
+const expansionStartPattern = /[\w{(@*#?!$-]/u;
+
+function isExpansionStart(next: string, quote: '"' | null): boolean {
+  return expansionStartPattern.test(next) || (quote === null && (next === "'" || next === '"'));
 }

@@ -201,6 +201,11 @@ test.each([
     'bun verify action greet --name $(whoami)',
     'The line holds a command substitution.',
   ],
+  [
+    'a glob character outside quotes',
+    'bun verify action greet --name Wre?',
+    'The line holds `?` outside quotes, which the shell matches against file names.',
+  ],
   ['a command the registry lacks', 'bun verify action wave --name Wren', 'wave'],
   ['a flag the command lacks', 'bun verify action greet --name Wren --shout', 'shout'],
   ['an argument its schema refuses', 'bun verify action greet', 'name'],
@@ -271,6 +276,113 @@ test('it passes a wringer line that is one whole command, under a comment and a 
   expect(result).toStrictEqual({ failures: [], warnings: [] });
 });
 
+test('it passes a wringer line with a dollar sign that ends a double-quoted value', async () => {
+  const currentSkill =
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+  const wringer = createDemoWringer();
+  const fixture = buildLintFixture(wringer, currentSkill);
+
+  const result = await resolveLintFindings({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path.endsWith('feature-greeting.md')
+        ? {
+            path: file.path,
+            text: file.text.replace(
+              'bun verify use --feature greeting',
+              'bun verify action greet --name "Wren$"',
+            ),
+          }
+        : file,
+    ),
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result).toStrictEqual({ failures: [], warnings: [] });
+});
+
+test('it checks the code blocks inside a block quote: a wringer line, and a bash block of a feature file', async () => {
+  const currentSkill =
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+  const wringer = createDemoWringer();
+  const fixture = buildLintFixture(wringer, currentSkill);
+
+  const quoted = [
+    '',
+    '> ```wringer',
+    '> bun verify action wave',
+    '> ```',
+    '>',
+    '> ```bash',
+    '> ls',
+    '> ```',
+    '',
+  ].join('\n');
+
+  const result = await resolveLintFindings({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path.endsWith('feature-greeting.md')
+        ? { path: file.path, text: `${file.text}${quoted}` }
+        : file,
+    ),
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result).toStrictEqual({
+    failures: [
+      {
+        check: 'command',
+        where: 'skill/references/feature-greeting.md:24',
+        problem: expect.stringMatching(/^`bun verify action wave`: .*wave/u),
+      },
+      {
+        check: 'feature-file',
+        where: 'skill/references/feature-greeting.md:27',
+        problem: expect.stringContaining('A feature file holds no `bash` block.'),
+      },
+    ],
+    warnings: [],
+  });
+});
+
+test('it checks a bash line of SKILL.md inside a block quote', async () => {
+  const skill = [
+    '---',
+    'metadata:',
+    '  wringer-template: sha256:0a1b2c3d4e5f',
+    '  wringer-command: bun verify',
+    '---',
+    '',
+    '> ```bash',
+    '> bun verify action wave',
+    '> ```',
+  ].join('\n');
+
+  const wringer = createDemoWringer();
+
+  const result = await resolveLintFindings({
+    wringer,
+    ...buildLintFixture(wringer, skill),
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result).toStrictEqual({
+    failures: [
+      {
+        check: 'command',
+        where: 'skill/SKILL.md:8',
+        problem: expect.stringMatching(/^`bun verify action wave`: .*wave/u),
+      },
+    ],
+    warnings: [],
+  });
+});
+
 test('it checks a bash line of SKILL.md up to its first shell operator, as check `command`', async () => {
   const skill = [
     '---',
@@ -283,6 +395,7 @@ test('it checks a bash line of SKILL.md up to its first shell operator, as check
     'bun verify status | cat',
     'bun verify action wave | cat',
     'bun verify use --feature <feature>',
+    'bun verify status | echo <file>',
     '```',
   ].join('\n');
 
@@ -313,14 +426,14 @@ test('it checks a bash line of SKILL.md up to its first shell operator, as check
 
 test.each([
   [
-    'a wringer block of more than 8 commands',
+    'a wringer block of more than 8 lines',
     (text: string) =>
       text.replace(
         'bun verify use --feature greeting',
         Array.from({ length: 9 }, () => 'bun verify status').join('\n'),
       ),
     'greeting.md:15',
-    'The `wringer` block holds 9 commands, more than 8.',
+    'The `wringer` block holds 9 lines, more than 8.',
   ],
   [
     'a wringer line with --expect-data',
@@ -414,6 +527,33 @@ test('it fails a features file that an edit changed, and a missing one', async (
         problem: `The skill folder has no \`references/features.md\`. ${hint}`,
       },
     ],
+  ]);
+});
+
+test('it fails a features file whose headings and items stand on one line', async () => {
+  const currentSkill =
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+  const wringer = createDemoWringer();
+  const fixture = buildLintFixture(wringer, currentSkill);
+
+  const result = await resolveLintFindings({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path === 'skill/references/features.md'
+        ? { path: file.path, text: file.text.replaceAll(/\s*\n\s*/gu, ' ') }
+        : file,
+    ),
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result.failures).toStrictEqual([
+    {
+      check: 'feature-table',
+      where: 'skill/references/features.md',
+      problem: expect.stringContaining("The features file differs from the registry's features."),
+    },
   ]);
 });
 

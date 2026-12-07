@@ -188,3 +188,93 @@ test('it adds each warning with its code and message after the evidence count', 
     'orders.count ok=true data={"orders":2} evidence=0 warning.no-doctor=The doctor has not passed in this run.\n',
   );
 });
+
+test('it prints each warning in the data whole when lint passes', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: true,
+    command: 'lint',
+    target: 'local',
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: {
+      skill: 'skill/SKILL.md',
+      failures: [],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: `The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+        },
+        {
+          check: 'script',
+          where: 'skill/references/feature-pour.md:30',
+          problem: `The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+        },
+      ],
+    },
+    evidence: [],
+    cursors: {},
+    error: null,
+    warnings: [],
+  });
+
+  expect({
+    lines: text.split('\n').length,
+    warnings: text.match(/warning\.script=\S+ .*?End of the (?:first|second)\./gu),
+  }).toStrictEqual({
+    lines: 2,
+    warnings: [
+      `warning.script=skill/references/feature-brew.md:12: The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+      `warning.script=skill/references/feature-pour.md:30: The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+    ],
+  });
+});
+
+test('it prints each warning in the data whole when lint fails', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: false,
+    command: 'lint',
+    target: 'local',
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: {
+      skill: 'skill/SKILL.md',
+      failures: [
+        { check: 'command', where: 'skill/SKILL.md:9', problem: 'No command named wave.' },
+      ],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: `The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+        },
+        {
+          check: 'script',
+          where: 'skill/references/feature-pour.md:30',
+          problem: `The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+        },
+      ],
+    },
+    evidence: [],
+    cursors: {},
+    error: { code: 'check-failed', message: '1 lint failure(s).', hint: 'Fix each failure.' },
+    warnings: [],
+  });
+
+  expect({
+    lines: text.split('\n').length,
+    warnings: text.match(/warning\.script=\S+ .*?End of the (?:first|second)\./gu),
+  }).toStrictEqual({
+    lines: 2,
+    warnings: [
+      `warning.script=skill/references/feature-brew.md:12: The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+      `warning.script=skill/references/feature-pour.md:30: The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+    ],
+  });
+});

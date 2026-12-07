@@ -10,7 +10,7 @@
   belong to: the agent runs them around its check.
 - Never write a run of commands with a result to check after each one: that run is a test, and it
   goes in the package's tests. `lint` warns with check `script` where a map reads like one: a
-  `wringer` block of more than 8 commands, a line with `--expect-data`, or a numbered list.
+  `wringer` block of more than 8 lines, a line with `--expect-data`, or a numbered list.
 - When your change adds a feature, add it to the registry with a name, a summary and an area, and
   write its file.
 - After you change the registry, write `references/features.md` with

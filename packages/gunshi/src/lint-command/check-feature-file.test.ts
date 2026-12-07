@@ -75,7 +75,7 @@ test('it reports a title that differs from the name, a second title and a missin
     {
       line: 1,
       problem:
-        'The file has no opening paragraph. Say under the title what the feature does for a user.',
+        'The file has no opening paragraph. Say in a paragraph under the title what the feature does for a user.',
     },
   ]);
 });
@@ -161,4 +161,72 @@ test('it reads a heading inside a code block as text of the block', () => {
   ].join('\n');
 
   expect(checkFeatureFile(text, 'brew')).toStrictEqual([]);
+});
+
+test.each([
+  ['a bullet list', ['- A cook brews a pot of tea.']],
+  ['a numbered list', ['1. A cook brews a pot of tea.']],
+  ['a block quote', ['> A cook brews a pot of tea.']],
+  ['a code block before the paragraph', ['```text', 'tea', '```', '', 'A cook brews a pot.']],
+])('it reports %s in place of the opening paragraph', (_case, opening) => {
+  const text = [
+    '# brew',
+    '',
+    ...opening,
+    '',
+    '## Sub-features',
+    '## How a user reaches it',
+    '## How to drive it',
+    '## Gotchas',
+  ].join('\n');
+
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
+    {
+      line: 1,
+      problem:
+        'The file has no opening paragraph. Say in a paragraph under the title what the feature does for a user.',
+    },
+  ]);
+});
+
+test.each([
+  ['two spaces', '  ## Notes'],
+  ['three spaces', '   ## Notes'],
+])('it reports an extra section whose heading stands after %s', (_case, heading) => {
+  const text = [
+    '# brew',
+    '',
+    'A cook brews a pot of tea.',
+    '',
+    '## Sub-features',
+    '## How a user reaches it',
+    '## How to drive it',
+    '## Gotchas',
+    heading,
+  ].join('\n');
+
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
+    { line: 9, problem: expect.stringContaining('A feature file has no `## Notes` section here.') },
+  ]);
+});
+
+test('it reports a second title that stands after two spaces', () => {
+  const text = [
+    '# brew',
+    '',
+    'A cook brews a pot of tea.',
+    '',
+    '  # Pour',
+    '## Sub-features',
+    '## How a user reaches it',
+    '## How to drive it',
+    '## Gotchas',
+  ].join('\n');
+
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
+    {
+      line: 5,
+      problem: "The file has a second `#` title, `Pour`. Keep one title, the feature's name.",
+    },
+  ]);
 });

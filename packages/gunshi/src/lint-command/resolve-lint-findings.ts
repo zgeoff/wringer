@@ -26,7 +26,7 @@ export const lintWarningSchema = z.strictObject({
   problem: z.string(),
 });
 
-type LintWarning = z.infer<typeof lintWarningSchema>;
+export type LintWarning = z.infer<typeof lintWarningSchema>;
 
 export interface LintInput {
   readonly wringer: Wringer;
@@ -242,7 +242,9 @@ function collectFeaturesFileFailures(
     ];
   }
 
-  if (foldWhitespace(file.text) === foldWhitespace(renderFeaturesFile(input.wringer.features))) {
+  const expected = collectIndexBlocks(renderFeaturesFile(input.wringer.features));
+
+  if (collectIndexBlocks(file.text).join('\n') === expected.join('\n')) {
     return [];
   }
 
@@ -260,10 +262,27 @@ function quoteShellWord(path: string): string {
   return /^[\w./@+-]+$/u.test(path) ? path : `'${path.replaceAll("'", String.raw`'\''`)}'`;
 }
 
-// The text without what a formatter changes: line endings, blank lines, and the line a long list
-// item wraps onto.
-function foldWhitespace(text: string): string {
-  return text.trim().replaceAll(/\s+/gu, ' ');
+// The index as its title, headings and list items, in order. A formatter wraps a long item, so a
+// line after an item that starts no item and no heading goes on that item. Headings and items run
+// together on one line make one block, as Markdown reads them.
+function collectIndexBlocks(text: string): readonly string[] {
+  const blocks: string[] = [];
+  let isItemOpen = false;
+
+  for (const line of text.split(/\r?\n/u)) {
+    const trimmed = line.trim().replaceAll(/\s+/gu, ' ');
+    const startsBlock = /^(?:- |#)/u.test(trimmed);
+
+    if (trimmed !== '' && isItemOpen && !startsBlock) {
+      blocks.push(`${blocks.pop() ?? ''} ${trimmed}`);
+    } else if (trimmed !== '') {
+      blocks.push(trimmed);
+    }
+
+    isItemOpen = trimmed !== '' && (trimmed.startsWith('- ') || (isItemOpen && !startsBlock));
+  }
+
+  return blocks;
 }
 
 function collectTemplateFailures(

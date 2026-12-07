@@ -22,43 +22,54 @@ const openingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*(?<info>.*)$/u;
 
 // A closing fence holds no info string, so "```ts" inside a block is a line of the block.
 const closingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*$/u;
+const quoteMarkerPattern = /^(?: {0,3}> ?)+/u;
+
+interface OpenBlock {
+  readonly marker: string;
+  readonly isQuoted: boolean;
+  readonly lines: MarkdownLine[];
+}
 
 // A Markdown file as its fenced code blocks and the lines outside them. A fence that never closes
-// runs to the end of the file.
+// runs to the end of the file. A fence inside a block quote opens a block too: each of its lines
+// loses the quote's `>` markers, and the block ends where the quote does.
 export function parseMarkdownBlocks(text: string): MarkdownBlocks {
   const prose: MarkdownLine[] = [];
   const blocks: FencedBlock[] = [];
-
-  let open: { readonly marker: string; readonly block: FencedBlock; lines: MarkdownLine[] } | null =
-    null;
+  let open: OpenBlock | null = null;
 
   for (const [index, line] of text.split(/\r?\n/u).entries()) {
-    const entry = { line: index + 1, text: line };
+    const quoteMarker = quoteMarkerPattern.exec(line)?.[0] ?? '';
+    const unquoted = line.slice(quoteMarker.length);
+
+    if (open?.isQuoted === true && quoteMarker === '') {
+      open = null;
+    }
 
     if (open === null) {
-      const opened = openingFencePattern.exec(line)?.groups;
+      const opened = openingFencePattern.exec(unquoted)?.groups;
 
       if (opened === undefined) {
-        prose.push(entry);
+        prose.push({ line: index + 1, text: line });
       } else {
         const lines: MarkdownLine[] = [];
 
-        const block = {
+        blocks.push({
           language: (opened['info'] ?? '').trim().split(/\s+/u)[0] ?? '',
-          line: entry.line,
+          line: index + 1,
           lines,
-        };
+        });
 
-        blocks.push(block);
-
-        open = { marker: opened['marker'] ?? '```', block, lines };
+        open = { marker: opened['marker'] ?? '```', isQuoted: quoteMarker !== '', lines };
       }
-    } else if (
-      closingFencePattern.exec(line)?.groups?.['marker']?.startsWith(open.marker) === true
-    ) {
-      open = null;
     } else {
-      open.lines.push(entry);
+      const content = open.isQuoted ? unquoted : line;
+
+      if (closingFencePattern.exec(content)?.groups?.['marker']?.startsWith(open.marker) === true) {
+        open = null;
+      } else {
+        open.lines.push({ line: index + 1, text: content });
+      }
     }
   }
 

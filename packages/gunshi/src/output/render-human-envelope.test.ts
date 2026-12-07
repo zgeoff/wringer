@@ -94,3 +94,86 @@ test('it prints each warning with its code and hint after the output of the comm
     'action.refund failed (check-failed): The refund failed.\nhint: Read the log.\nwarning (doctor-failed): The last doctor of this run failed.\nhint: Run `doctor --target local`.\n',
   );
 });
+
+test('it prints each warning in the data of a failed lint after the failure', () => {
+  const text = renderHumanEnvelope({
+    wringer: 2,
+    ok: false,
+    command: 'lint',
+    target: 'local',
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: {
+      skill: 'skill/SKILL.md',
+      failures: [
+        { check: 'command', where: 'skill/SKILL.md:9', problem: 'No command named wave.' },
+      ],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: `The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+        },
+        {
+          check: 'script',
+          where: 'skill/references/feature-pour.md:30',
+          problem: `The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+        },
+      ],
+    },
+    evidence: [],
+    cursors: {},
+    error: { code: 'check-failed', message: '1 lint failure(s).', hint: 'Fix each failure.' },
+    warnings: [],
+  });
+
+  expect(text).toBe(
+    [
+      'lint failed (check-failed): 1 lint failure(s).',
+      'hint: Fix each failure.',
+      `warning (script): skill/references/feature-brew.md:12: The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+      `warning (script): skill/references/feature-pour.md:30: The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+      '',
+    ].join('\n'),
+  );
+});
+
+test('it prints each warning in the data of a passed lint once, in the data', () => {
+  const text = renderHumanEnvelope({
+    wringer: 2,
+    ok: true,
+    command: 'lint',
+    target: 'local',
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: {
+      skill: 'skill/SKILL.md',
+      failures: [],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: `The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+        },
+        {
+          check: 'script',
+          where: 'skill/references/feature-pour.md:30',
+          problem: `The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+        },
+      ],
+    },
+    evidence: [],
+    cursors: {},
+    error: null,
+    warnings: [],
+  });
+
+  expect(text.match(/End of the (?:first|second)\./gu)).toStrictEqual([
+    'End of the first.',
+    'End of the second.',
+  ]);
+});

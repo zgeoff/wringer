@@ -1,8 +1,9 @@
 import type { Envelope } from '@wringer/core';
 import { z } from 'zod';
+import { collectDataWarnings } from './collect-data-warnings.ts';
 
 // A person reads the same envelope as an agent, as text: the error and its hint, or the data, then
-// each warning. A command whose data carries Markdown, such as `report`, prints that Markdown as
+// each warning, a warning in the data of a failed command included. A command whose data carries Markdown, such as `report`, prints that Markdown as
 // its data.
 export function renderHumanEnvelope(envelope: Envelope): string {
   return `${renderBody(envelope)}${renderWarnings(envelope)}`;
@@ -40,9 +41,19 @@ function renderBody(envelope: Envelope): string {
   return `${envelope.command} passed${data}${truncated}\n`;
 }
 
-// Each warning on its own line, after the command's own output.
+// Each warning on its own line, after the command's own output. The data of a failed command is
+// not printed, so a warning it holds prints here.
 function renderWarnings(envelope: Envelope): string {
-  return envelope.warnings
-    .map((warning) => `warning (${warning.code}): ${warning.message}\nhint: ${warning.hint}\n`)
-    .join('');
+  const own = envelope.warnings.map(
+    (warning) => `warning (${warning.code}): ${warning.message}\nhint: ${warning.hint}\n`,
+  );
+
+  const inData =
+    envelope.error === null
+      ? []
+      : collectDataWarnings(envelope.data).map(
+          (warning) => `warning (${warning.check}): ${warning.where}: ${warning.problem}\n`,
+        );
+
+  return [...own, ...inData].join('');
 }

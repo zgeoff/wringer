@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { collectScriptWarnings } from './collect-script-warnings.ts';
 
-test('it returns nothing for a wringer block of 8 commands, with comments and blank lines between them', () => {
+test('it returns nothing for a wringer block of 8 lines, a comment and a blank line among them', () => {
   const text = [
     '```wringer',
     '# Fill, then brew.',
@@ -12,8 +12,6 @@ test('it returns nothing for a wringer block of 8 commands, with comments and bl
     'bun verify pot fill',
     'bun verify timer start',
     'bun verify timer read',
-    'bun verify pot pour',
-    'bun verify cup read',
     '```',
     '',
     '- Read the timer with `timer read`.',
@@ -22,7 +20,7 @@ test('it returns nothing for a wringer block of 8 commands, with comments and bl
   expect(collectScriptWarnings(text)).toStrictEqual([]);
 });
 
-test('it warns of a wringer block of more than 8 commands, at the line of its fence', () => {
+test('it warns of a wringer block of more than 8 lines, at the line of its fence', () => {
   const text = [
     '# brew',
     '```wringer',
@@ -42,15 +40,42 @@ test('it warns of a wringer block of more than 8 commands, at the line of its fe
     {
       line: 2,
       problem:
-        'The `wringer` block holds 9 commands, more than 8. Show how to drive the feature in fewer, and move a fixed run of steps with a result to check after each one to a test.',
+        'The `wringer` block holds 9 lines, more than 8. Show how to drive the feature in fewer, and move a fixed run of steps with a result to check after each one to a test.',
     },
   ]);
 });
 
-test('it warns of a wringer line with --expect-data', () => {
-  const text = ['```wringer', `bun verify cup read --expect-data '{"full":true}'`, '```'].join(
-    '\n',
-  );
+test('it warns of a wringer block of one command and eight comment lines', () => {
+  const text = [
+    '```wringer',
+    '# Fill the kettle.',
+    '# Boil it.',
+    '# Warm the pot.',
+    '# Fill the pot.',
+    '# Start the timer.',
+    '# Read the timer.',
+    '# Pour the pot.',
+    '# Then read the cup:',
+    'bun verify cup read',
+    '```',
+  ].join('\n');
+
+  expect(collectScriptWarnings(text)).toStrictEqual([
+    {
+      line: 1,
+      problem:
+        'The `wringer` block holds 9 lines, more than 8. Show how to drive the feature in fewer, and move a fixed run of steps with a result to check after each one to a test.',
+    },
+  ]);
+});
+
+test.each([
+  ['with its value as the next word', `bun verify cup read --expect-data '{"full":true}'`],
+  ['with its value after =', 'bun verify cup read --expect-data={}'],
+  ['in single quotes', "bun verify cup read '--expect-data={}'"],
+  ['in double quotes', 'bun verify cup read "--expect-data" 1'],
+])('it warns of a wringer line with --expect-data %s', (_case, line) => {
+  const text = ['```wringer', line, '```'].join('\n');
 
   expect(collectScriptWarnings(text)).toStrictEqual([
     {
@@ -59,6 +84,17 @@ test('it warns of a wringer line with --expect-data', () => {
         'The line checks a value with `--expect-data`. Say in the map what a user sees, and move a check of an exact value to a test.',
     },
   ]);
+});
+
+test('it returns nothing for --expect-data inside a quoted value or a comment', () => {
+  const text = [
+    '```wringer',
+    "bun verify done --checked 'Read the cup with no --expect-data flag.'",
+    '# --expect-data belongs in a test.',
+    '```',
+  ].join('\n');
+
+  expect(collectScriptWarnings(text)).toStrictEqual([]);
 });
 
 test('it warns once of a numbered list, at its first item', () => {

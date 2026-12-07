@@ -8,8 +8,12 @@ export interface FeatureFileProblem {
 
 const shellLanguages = new Set(['bash', 'sh', 'shell', 'zsh']);
 
+// How a line starts that opens a list, a block quote, a table, a heading or a rule, and so opens no
+// paragraph.
+const otherBlockPattern = /^\s*(?:[-*+]\s|\d+[.)]\s|>|\||#{1,6}\s|(?:[-*_]\s*){3,}$)/u;
+
 // Why a feature file is not a map: its one `#` title differs from the feature's name, it has no
-// opening paragraph, its `##` sections are not the four of a map in their order, or it holds a
+// opening paragraph as the first block under the title, its `##` sections are not the four of a map in their order, or it holds a
 // shell code block.
 export function checkFeatureFile(text: string, name: string): readonly FeatureFileProblem[] {
   const parsed = parseMarkdownBlocks(text);
@@ -18,11 +22,16 @@ export function checkFeatureFile(text: string, name: string): readonly FeatureFi
   const [title, ...moreTitles] = titles;
   const firstSection = sections[0]?.line ?? Number.POSITIVE_INFINITY;
 
+  const opening = parsed.prose.find(
+    (entry) => entry.line > (title?.line ?? 0) && entry.text.trim() !== '',
+  );
+
   const hasOpening =
     title !== undefined &&
-    parsed.prose.some(
-      (entry) => entry.line > title.line && entry.line < firstSection && entry.text.trim() !== '',
-    );
+    opening !== undefined &&
+    opening.line < firstSection &&
+    !otherBlockPattern.test(opening.text) &&
+    !parsed.blocks.some((block) => block.line > title.line && block.line < opening.line);
 
   return [
     ...(title === undefined
@@ -45,7 +54,7 @@ export function checkFeatureFile(text: string, name: string): readonly FeatureFi
           {
             line: title.line,
             problem:
-              'The file has no opening paragraph. Say under the title what the feature does for a user.',
+              'The file has no opening paragraph. Say in a paragraph under the title what the feature does for a user.',
           },
         ]
       : []),
@@ -60,7 +69,8 @@ export function checkFeatureFile(text: string, name: string): readonly FeatureFi
 }
 
 function collectHeadings(prose: readonly MarkdownLine[], level: number): readonly MarkdownLine[] {
-  const pattern = new RegExp(String.raw`^#{${level}}\s+(?<title>.*?)\s*#*\s*$`, 'u');
+  // Markdown reads a heading with up to three spaces before it, and drops a closing run of `#`.
+  const pattern = new RegExp(String.raw`^ {0,3}#{${level}}\s+(?<title>.*?)(?:\s+#+)?\s*$`, 'u');
 
   return prose.flatMap((entry) => {
     const title = pattern.exec(entry.text)?.groups?.['title'];

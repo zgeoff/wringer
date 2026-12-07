@@ -62,6 +62,60 @@ test('it renders only the title for a registry with no features', () => {
 test('it escapes a # in a feature name in the link target, so the link keeps the whole file name', () => {
   const text = renderFeaturesFile([{ name: 'brew#tea', summary: 'Brew', area: 'Kitchen' }]);
 
-  expect(text.split('\n').at(-1)).toBe('- [brew#tea](feature-brew%23tea.md): Brew');
+  expect(text.split('\n').at(-1)).toBe(String.raw`- [brew\#tea](feature-brew%23tea.md): Brew`);
   expect(Bun.markdown.html(text)).toContain('<a href="feature-brew%23tea.md">');
+});
+
+test('it escapes the Markdown in a feature name, so the link keeps its text', () => {
+  const text = renderFeaturesFile([
+    { name: 'invoice]paid', summary: 'Mark an invoice paid', area: 'Billing' },
+    { name: 'late_fee*', summary: 'Add a late fee', area: 'Billing' },
+  ]);
+
+  expect({ lines: text.split('\n').slice(-2), html: Bun.markdown.html(text) }).toStrictEqual({
+    lines: [
+      String.raw`- [invoice\]paid](feature-invoice]paid.md): Mark an invoice paid`,
+      String.raw`- [late\_fee\*](feature-late_fee*.md): Add a late fee`,
+    ],
+    html: expect.stringContaining('<a href="feature-invoice%5Dpaid.md">invoice]paid</a>'),
+  });
+});
+
+test('it renders an area that ends in # under its own heading, apart from the area without it', () => {
+  const text = renderFeaturesFile([
+    { name: 'pay', summary: 'Pay an invoice', area: 'Billing #' },
+    { name: 'refund', summary: 'Refund an invoice', area: 'Billing' },
+  ]);
+
+  expect(text).toBe(
+    [
+      '# Features',
+      '',
+      String.raw`## Billing \#`,
+      '',
+      '- [pay](feature-pay.md): Pay an invoice',
+      '',
+      '## Billing',
+      '',
+      '- [refund](feature-refund.md): Refund an invoice',
+    ].join('\n'),
+  );
+});
+
+test('it puts two areas that differ only in spacing under one heading', () => {
+  const text = renderFeaturesFile([
+    { name: 'pay', summary: 'Pay an invoice', area: 'Billing  desk ' },
+    { name: 'refund', summary: 'Refund an invoice', area: 'Billing desk' },
+  ]);
+
+  expect(text).toBe(
+    [
+      '# Features',
+      '',
+      '## Billing desk',
+      '',
+      '- [pay](feature-pay.md): Pay an invoice',
+      '- [refund](feature-refund.md): Refund an invoice',
+    ].join('\n'),
+  );
 });

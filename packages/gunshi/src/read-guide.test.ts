@@ -98,3 +98,18 @@ test.each(['create', 'maintain', 'fresh-subagent-brief'])(
     expect(collectListItems(topic?.text ?? '')).toIncludeAllMembers(rules);
   },
 );
+
+test('it tells a reader of the maintain topic to fix a registry that cannot load before the first command that loads it', async () => {
+  const guide = await readGuide();
+
+  const maintain = guide.topics.find((topic) => topic.name === 'maintain')?.text ?? '';
+  const steps = (maintain.split('\n## Upgrade the template\n')[1] ?? '').replaceAll(/\s+/gu, ' ');
+
+  expect({
+    registry: steps.indexOf('"Upgrade a registry from an older version"'),
+    template: steps.indexOf('`bun verify guide template`'),
+  }).toStrictEqual({
+    registry: expect.toBeWithin(0, steps.indexOf('`bun verify guide template`')),
+    template: expect.toBePositive(),
+  });
+});

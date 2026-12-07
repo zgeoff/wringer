@@ -40,3 +40,44 @@ test('it runs a fence that never closes to the end of the file', () => {
     blocks: [{ language: '', line: 1, lines: [{ line: 2, text: 'bun verify up' }] }],
   });
 });
+
+test('it reads a fence inside a block quote as a block, without the quote markers', () => {
+  const parsed = parseMarkdownBlocks(
+    ['> Brew:', '>', '> ```wringer', '> bun verify up', '>', '> ```', '> After.'].join('\n'),
+  );
+
+  expect(parsed).toStrictEqual({
+    prose: [
+      { line: 1, text: '> Brew:' },
+      { line: 2, text: '>' },
+      { line: 7, text: '> After.' },
+    ],
+    blocks: [
+      {
+        language: 'wringer',
+        line: 3,
+        lines: [
+          { line: 4, text: 'bun verify up' },
+          { line: 5, text: '' },
+        ],
+      },
+    ],
+  });
+});
+
+test('it ends a block inside a block quote at the first line outside the quote', () => {
+  const parsed = parseMarkdownBlocks(['> ```bash', '> ls', 'After.'].join('\n'));
+
+  expect(parsed).toStrictEqual({
+    prose: [{ line: 3, text: 'After.' }],
+    blocks: [{ language: 'bash', line: 1, lines: [{ line: 2, text: 'ls' }] }],
+  });
+});
+
+test('it keeps a line that starts with > inside a block outside a quote as it is', () => {
+  const parsed = parseMarkdownBlocks(['```text', '> quoted', '```'].join('\n'));
+
+  expect(parsed.blocks).toStrictEqual([
+    { language: 'text', line: 1, lines: [{ line: 2, text: '> quoted' }] },
+  ]);
+});

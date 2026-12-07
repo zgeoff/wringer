@@ -18,7 +18,7 @@
   change" in `SKILL.md` says.
 - Say in order how a user reaches something, and what the user then sees. Never write a run of
   commands with a result to check after each one: that run is a test, and it goes in the repo's
-  tests. `lint` warns with check `script` on a `wringer` block of more than 8 commands, a line with
+  tests. `lint` warns with check `script` on a `wringer` block of more than 8 lines, a line with
   `--expect-data`, and a numbered list. Read each warning, and keep what it names only when the map
   needs it.
 - Write what a user can see, and leave out each value that only a fixture gives, as "Keep the map

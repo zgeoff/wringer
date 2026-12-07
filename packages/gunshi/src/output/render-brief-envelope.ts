@@ -1,7 +1,9 @@
 import type { Envelope } from '@wringer/core';
+import { collectDataWarnings } from './collect-data-warnings.ts';
 
 // One line for an agent. Each free-text field folds its whitespace and is clipped, so a long
-// message or a newline in a name never breaks the line.
+// message or a newline in a name never breaks the line. A warning in the data, as `lint` returns,
+// prints whole after the envelope's own: the clipped data would cut the first and drop the rest.
 export function renderBriefEnvelope(envelope: Envelope): string {
   const parts = [foldWhitespace(envelope.command), `ok=${String(envelope.ok)}`];
 
@@ -24,6 +26,12 @@ export function renderBriefEnvelope(envelope: Envelope): string {
 
   for (const warning of envelope.warnings) {
     parts.push(`warning.${warning.code}=${clip(foldWhitespace(warning.message))}`);
+  }
+
+  for (const warning of collectDataWarnings(envelope.data)) {
+    parts.push(
+      `warning.${warning.check}=${foldWhitespace(`${warning.where}: ${warning.problem}`)}`,
+    );
   }
 
   return `${parts.join(' ')}\n`;

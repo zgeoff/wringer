@@ -35,7 +35,8 @@ bun verify features --markdown --get markdown
   pipe in a `wringer` line fails `command`, a `## Journey` heading fails `feature-file`, and a
   numbered list warns with `script`.
 - `lint` returns its failures in `data.failures` and its warnings in `data.warnings`, each with the
-  check, the place and the problem.
+  check, the place and the problem. `lint --brief` and `lint --human` print each warning whole, when
+  `lint` fails too.
 
 ## Gotchas
 

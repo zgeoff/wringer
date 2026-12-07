@@ -1,3 +1,5 @@
+import { parseMarkdownBlocks } from './parse-markdown-blocks.ts';
+import type { MarkdownLine } from './parse-markdown-blocks.ts';
 import { parseShellWords } from './parse-shell-words.ts';
 import type { MarkdownFile } from './types.ts';
 
@@ -26,67 +28,46 @@ export function collectBlockCommands(
   );
 }
 
-interface FencedLine {
-  readonly line: number;
-  readonly text: string;
+// Each line of a block that is no `wringer` block, with a line that goes on joined to its start.
+function collectFencedLines(text: string, cliWords: readonly string[]): readonly MarkdownLine[] {
+  return parseMarkdownBlocks(text)
+    .blocks.filter((block) => block.language !== 'wringer')
+    .flatMap((block) => collectJoinedLines(block.lines, cliWords));
 }
 
-const openingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*(?<language>\S*)/u;
+function collectJoinedLines(
+  lines: readonly MarkdownLine[],
+  cliWords: readonly string[],
+): readonly MarkdownLine[] {
+  const joined: MarkdownLine[] = [];
+  let pending: MarkdownLine | null = null;
 
-// A closing fence holds no info string, so "```ts" inside a block is a line of the block.
-const closingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*$/u;
+  for (const entry of lines) {
+    // An apostrophe in a value, such as `--name O'Brien`, leaves a quote open; the next CLI line
+    // starts a new command, so the open line ends there and fails as unclosed.
+    if (
+      pending !== null &&
+      hasOpenQuote(pending.text, cliWords) &&
+      isCLILine(entry.text, cliWords)
+    ) {
+      joined.push(pending);
 
-function collectFencedLines(text: string, cliWords: readonly string[]): readonly FencedLine[] {
-  const fenced: FencedLine[] = [];
-  let fence: string | null = null;
-  let isStrictBlock = false;
-  let pending: FencedLine | null = null;
+      pending = null;
+    }
 
-  for (const [index, line] of text.split(/\r?\n/u).entries()) {
-    if (fence === null) {
-      const opened = openingFencePattern.exec(line)?.groups;
+    const next: MarkdownLine = pending === null ? entry : joinLine(pending, entry.text, cliWords);
 
-      fence = opened?.['marker'] ?? null;
-      isStrictBlock = opened?.['language'] === 'wringer';
-    } else if (closingFencePattern.exec(line)?.groups?.['marker']?.startsWith(fence) === true) {
-      fence = null;
+    if (next.text.endsWith('\\') || hasOpenQuote(next.text, cliWords)) {
+      pending = next;
+    } else {
+      pending = null;
 
-      if (pending !== null) {
-        fenced.push(toFinishedLine(pending));
-
-        pending = null;
-      }
-    } else if (!isStrictBlock) {
-      // An apostrophe in a value, such as `--name O'Brien`, leaves a quote open; the next CLI line
-      // starts a new command, so the open line ends there and fails as unclosed.
-      if (pending !== null && hasOpenQuote(pending.text, cliWords) && isCLILine(line, cliWords)) {
-        fenced.push(pending);
-
-        pending = null;
-      }
-
-      const joined: FencedLine =
-        pending === null ? { line: index + 1, text: line } : joinLine(pending, line, cliWords);
-
-      if (joined.text.endsWith('\\') || hasOpenQuote(joined.text, cliWords)) {
-        pending = joined;
-      } else {
-        pending = null;
-
-        fenced.push(joined);
-      }
+      joined.push(next);
     }
   }
 
-  // A fence that never closes runs to the end of the file.
-  return pending === null ? fenced : [...fenced, toFinishedLine(pending)];
-}
-
-// A closing fence ends a continued line, and its last backslash then escapes nothing.
-function toFinishedLine(pending: FencedLine): FencedLine {
-  return pending.text.endsWith('\\')
-    ? { line: pending.line, text: pending.text.slice(0, -1) }
-    : pending;
+  // The end of the block ends a continued line.
+  return pending === null ? joined : [...joined, toFinishedLine(pending)];
 }
 
 function hasOpenQuote(text: string, cliWords: readonly string[]): boolean {
@@ -111,10 +92,17 @@ function stripPrompt(text: string): string {
 
 // Outside quotes the shell drops a backslash and its newline, so the next line goes on in the same
 // word; inside a quote it keeps the newline as part of the word.
-function joinLine(pending: FencedLine, line: string, cliWords: readonly string[]): FencedLine {
+function joinLine(pending: MarkdownLine, line: string, cliWords: readonly string[]): MarkdownLine {
   return hasOpenQuote(pending.text, cliWords)
     ? { line: pending.line, text: `${pending.text}\n${line}` }
     : { line: pending.line, text: `${pending.text.slice(0, -1)}${line}` };
+}
+
+// The last backslash of a block's last line escapes nothing.
+function toFinishedLine(pending: MarkdownLine): MarkdownLine {
+  return pending.text.endsWith('\\')
+    ? { line: pending.line, text: pending.text.slice(0, -1) }
+    : pending;
 }
 
 const assignmentPattern = /^[A-Za-z_]\w*=/u;
