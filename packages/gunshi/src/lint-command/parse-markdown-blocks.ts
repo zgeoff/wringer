@@ -23,8 +23,8 @@ const openingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*(?<info>.*)$/u;
 // A closing fence holds no info string, so "```ts" inside a block is a line of the block.
 const closingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*$/u;
 
-// What holds a fenced block: the count of block quotes around it, and the column where the text of
-// its list item starts, or 0 outside a list.
+// What holds a fenced block: the count of block quotes around it, and the column that each of its
+// lines reaches, which is where the text of its list item starts, or 0 outside a list.
 interface Container {
   readonly quoteDepth: number;
   readonly indent: number;
@@ -35,6 +35,8 @@ interface OpenBlock {
   readonly container: Container;
   readonly lines: MarkdownLine[];
 }
+
+const tabWidth = 4;
 
 // A Markdown file as its fenced code blocks and the lines outside them. A block runs to its closing
 // fence, to the end of the block quote or the list item that holds its fence, or to the end of the
@@ -80,9 +82,18 @@ export function parseMarkdownBlocks(text: string): MarkdownBlocks {
           lines,
         });
 
+        const item = items.at(-1) ?? 0;
+
+        // Markdown reads a fence four columns right of its container as a line of an indented code
+        // block, which ends at the first line left of that column.
+        const isIndentedCode = found.items.length === 0 && indent >= item + tabWidth;
+
         open = {
           marker: opened['marker'] ?? '```',
-          container: { quoteDepth: found.quoteDepth, indent: items.at(-1) ?? 0 },
+          container: {
+            quoteDepth: found.quoteDepth,
+            indent: isIndentedCode ? item + tabWidth : item,
+          },
           lines,
         };
       }
@@ -135,8 +146,6 @@ function splitQuoteMarkers(line: string, limit: number): QuotedLine {
 
   return { depth, rest };
 }
-
-const tabWidth = 4;
 
 // The count of columns before the line's first character that is no space, with a tab as four.
 function measureIndent(text: string): number {

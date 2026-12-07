@@ -6,6 +6,7 @@ import { collectBlockCommands } from './collect-block-commands.ts';
 import { collectMapCommands } from './collect-map-commands.ts';
 import { collectScriptWarnings } from './collect-script-warnings.ts';
 import { findShellPlaceholder } from './find-shell-placeholder.ts';
+import { htmlBlockStartPattern } from './html-block-start-pattern.ts';
 import { parseSkillMetadata } from './parse-skill-metadata.ts';
 import type { SkillMetadata } from './parse-skill-metadata.ts';
 import { resolveCommandProblem } from './resolve-command-problem.ts';
@@ -263,10 +264,9 @@ function quoteShellWord(path: string): string {
 }
 
 // How a line starts that Markdown never reads as more text of the list item above it: another
-// item, a heading, a block quote, a code block, a table, HTML or a rule. A formatter never starts
-// a wrapped line with one of them.
+// item, a heading, a block quote, a code block or a rule. A block of HTML ends the item too.
 const blockStartPattern =
-  /^(?:[-*+](?: |$)|\d{1,9}[.)](?: |$)|#|>|`{3}|~{3}|<|\||(?:[-*_] ?){3,}$|=+$)/u;
+  /^(?:[-*+](?: |$)|\d{1,9}[.)](?: |$)|#{1,6}(?: |$)|>|`{3}|~{3}|(?:[-*_] ?){3,}$)/u;
 
 // The index as its title, headings and list items, in order, each with its indent. A formatter
 // wraps a long item, so a line after an item that starts no other block goes on that item.
@@ -278,9 +278,8 @@ function collectIndexBlocks(text: string): readonly string[] {
   for (const line of text.split(/\r?\n/u)) {
     const indent = /^\s*/u.exec(line)?.[0] ?? '';
     const trimmed = line.trim().replaceAll(/\s+/gu, ' ');
-
-    const isContinuation: boolean =
-      trimmed !== '' && isItemOpen && !blockStartPattern.test(trimmed);
+    const startsBlock = blockStartPattern.test(trimmed) || htmlBlockStartPattern.test(trimmed);
+    const isContinuation: boolean = trimmed !== '' && isItemOpen && !startsBlock;
 
     if (isContinuation) {
       blocks.push(`${blocks.pop() ?? ''} ${trimmed}`);

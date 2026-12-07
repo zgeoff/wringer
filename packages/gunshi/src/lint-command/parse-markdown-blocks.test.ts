@@ -147,15 +147,42 @@ test('it ends a block inside a nested list item at the next item of the outer li
 });
 
 test.each([
-  ['a list marker', ['- ```wringer', '  bun verify up', '  ```']],
-  ['a list marker inside a block quote', ['> - ```wringer', '>   bun verify up', '>   ```']],
-  ['a block quote inside a list item', ['- > ```wringer', '  > bun verify up', '  > ```']],
-])('it reads a fence that stands after %s as a block', (_case, lines) => {
+  ['a list marker', ['- ```wringer', '  bun verify up', '  ```'], '  bun verify up'],
+  [
+    'a list marker inside a block quote',
+    ['> - ```wringer', '>   bun verify up', '>   ```'],
+    '  bun verify up',
+  ],
+  [
+    'a block quote inside a list item',
+    ['- > ```wringer', '  > bun verify up', '  > ```'],
+    'bun verify up',
+  ],
+])('it reads a fence that stands after %s as a block', (_case, lines, text) => {
   const parsed = parseMarkdownBlocks(lines.join('\n'));
 
-  expect(parsed.blocks.map((block) => block.lines.map((entry) => entry.text.trim()))).toStrictEqual(
-    [['bun verify up']],
+  expect(parsed).toStrictEqual({
+    prose: [],
+    blocks: [{ language: 'wringer', line: 1, lines: [{ line: 2, text }] }],
+  });
+});
+
+test('it ends a block whose fence stands four spaces in at the first line left of the fence', () => {
+  const parsed = parseMarkdownBlocks(
+    ['Brew:', '', '    ```text', '    steep', '', '```wringer', 'bun verify up', '```'].join('\n'),
   );
+
+  expect(parsed.blocks).toStrictEqual([
+    {
+      language: 'text',
+      line: 3,
+      lines: [
+        { line: 4, text: '    steep' },
+        { line: 5, text: '' },
+      ],
+    },
+    { language: 'wringer', line: 6, lines: [{ line: 7, text: 'bun verify up' }] },
+  ]);
 });
 
 test('it keeps a top-level block with a line left of its fence whole', () => {

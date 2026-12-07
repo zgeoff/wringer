@@ -55,6 +55,7 @@ commands that drive it. Your agent reads the map, and drives what its change tou
 
 ```bash
 bun verify up
+bun verify doctor
 bun verify use --feature place-order
 bun verify orders count
 bun verify browser goto /

@@ -1,3 +1,4 @@
+import { htmlBlockStartPattern } from './html-block-start-pattern.ts';
 import { parseMarkdownBlocks } from './parse-markdown-blocks.ts';
 import type { MarkdownLine } from './parse-markdown-blocks.ts';
 
@@ -102,22 +103,16 @@ const indentedCodePattern = /^(?: {0,3}\t| {4})/u;
 const otherBlockPattern =
   /^\s*(?:[-*+](?:\s|$)|\d{1,9}[.)](?:\s|$)|>|#{1,6}(?:\s|$)|(?:[-*_]\s*){3,}$)/u;
 
-const htmlBlockNames =
-  'address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|pre|script|search|section|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|track|ul';
-
-// How a line starts that opens a block of HTML: a comment or a declaration, a tag that HTML lays
-// out as a block, or any one tag that fills the line.
-const htmlBlockPattern = new RegExp(
-  String.raw`^ {0,3}<(?:[!?]|/?(?:${htmlBlockNames})(?:\s|/?>|$)|/?[a-z][\w-]*(?:\s[^>]*)?/?>\s*$)`,
-  'iu',
-);
+// A tag that fills its line opens a block of HTML when no paragraph stands above it.
+const loneTagPattern = /^ {0,3}<\/?[a-z][\w-]*(?:\s[^>]*)?\/?>\s*$/iu;
 
 function isParagraphLine(text: string): boolean {
   return (
     text.trim() !== '' &&
     !indentedCodePattern.test(text) &&
     !otherBlockPattern.test(text) &&
-    !htmlBlockPattern.test(text)
+    !htmlBlockStartPattern.test(text) &&
+    !loneTagPattern.test(text)
   );
 }
 

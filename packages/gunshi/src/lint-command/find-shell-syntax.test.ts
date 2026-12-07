@@ -52,6 +52,11 @@ test.each([
     '`{` outside quotes, which the shell expands to one word for each item between the braces',
   ],
   [
+    'a list in braces with a quoted item',
+    'bun verify greet --name {Wren,"Ines Hale"}',
+    '`{` outside quotes, which the shell expands to one word for each item between the braces',
+  ],
+  [
     'a range in braces',
     'bun verify greet --name tea{1..3}',
     '`{` outside quotes, which the shell expands to one word for each item between the braces',
@@ -78,6 +83,9 @@ test.each([
   ['glob characters in quotes', `bun verify db query 'select * from tea' --name "[a]?"`],
   ['a list in braces in quotes', `bun verify greet --name '{Wren,Hale}'`],
   ['braces with one item', 'bun verify greet --name {Wren}'],
+  ['braces with a quoted comma', 'bun verify greet --name {Wren","Hale}'],
+  ['braces with an escaped comma', String.raw`bun verify greet --name {Wren\,Hale}`],
+  ['braces that a space splits into words', 'bun verify greet --name { Wren, Hale }'],
   ['a ~ after the = of a flag', 'bun verify greet --name=~/notes'],
   ['a dollar before a closing bracket in double quotes', 'bun verify greet --name "5$]"'],
   ['a ~ inside a word', 'bun verify greet --name a~b'],

@@ -19,9 +19,6 @@ const expansions: Readonly<Record<string, string>> = {
 // `:` in that word's value.
 const assignmentPattern = /^[A-Za-z_]\w*=(?:.*:)?$/u;
 
-// The shell expands braces that hold a comma or a `..` range, and leaves `{}` and `{a}` as text.
-const braceListPattern = /^\{\S*(?:,|\.\.)\S*\}/u;
-
 // What a command line holds that only a shell reads, as words for a failure, or null for a line
 // that is one command. Single quotes keep their text as it is, double quotes still expand `$` and
 // a backtick, and a `$` before any other character, such as a space or a closing quote, is text.
@@ -67,7 +64,7 @@ export function findShellSyntax(line: string): string | null {
       return '`~` at the start of a word, which the shell expands to the home folder';
     } else if (character === '~' && assignmentPattern.test(line.slice(wordStart, index))) {
       return '`~` after `=` in a word that starts with a name, which the shell expands to the home folder';
-    } else if (character === '{' && braceListPattern.test(line.slice(index))) {
+    } else if (character === '{' && hasBraceList(line.slice(index + 1))) {
       return '`{` outside quotes, which the shell expands to one word for each item between the braces';
     }
   }
@@ -80,4 +77,29 @@ const expansionStartPattern = /[\w{([@*#?!$-]/u;
 
 function isExpansionStart(next: string, quote: '"' | null): boolean {
   return expansionStartPattern.test(next) || (quote === null && (next === "'" || next === '"'));
+}
+
+// Whether the text after a `{` makes a list the shell expands: a comma or a `..` range, then a
+// `}`, all outside quotes and in the same word. The shell leaves `{}` and `{a}` as text.
+function hasBraceList(text: string): boolean {
+  let quote: string | null = null;
+  let hasSeparator = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text.charAt(index);
+
+    if (quote !== null) {
+      quote = character === quote ? null : quote;
+    } else if (character === '\\') {
+      index += 1;
+    } else if (character === "'" || character === '"') {
+      quote = character;
+    } else if (character === '}' || /\s/u.test(character)) {
+      return character === '}' && hasSeparator;
+    } else if (character === ',' || text.startsWith('..', index)) {
+      hasSeparator = true;
+    }
+  }
+
+  return false;
 }
