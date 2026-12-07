@@ -30,9 +30,9 @@ shared skills are in your agent's own install. This repo's own skills are in `.a
 | `deslop`        | editing the prose of a skill you wrote or changed, before its PR                   |
 | `ci-design`     | adding, changing, or reviewing a workflow, a job, or a trigger                     |
 
-To check a change to a package, load the [`verify` skill](.agents/skills/verify/SKILL.md) and run
-the package's feature through `bun verify`. The `verify` skill belongs to this repo, so edit it
-here. repo-sync delivers each other skill in `.agents/skills/`.
+To check a change to a package, load the [`verify` skill](.agents/skills/verify/SKILL.md), read the
+map of each feature the change touches, and drive it with `bun verify`. The `verify` skill belongs
+to this repo, so edit it here. repo-sync delivers each other skill in `.agents/skills/`.
 
 When you write or edit a skill, including a file in its `references/`, such as a feature file of the
 `verify` skill or of the `verify-shop` skill in `packages/shop-example/verify-shop/`:

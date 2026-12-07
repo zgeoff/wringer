@@ -29,15 +29,37 @@ of the installed template folder, to copy from. `--human` prints a topic's text 
 ## lint
 
 `bun verify.ts lint` checks the features and the verify skill with no running app, so CI can run it
-on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
+on a fresh checkout. It returns each failure in `data.failures` and each warning in `data.warnings`,
+as a check, a place and a problem. It exits with code 1 and `check-failed` on any failure:
 
-- a missing or orphaned `references/feature-<name>.md`, or a feature file without `## Journey` and
-  `## End state` or whose first `bash` line is not `<cli> use --feature <name>`;
-- a missing `references/features.md` in the skill folder, or one that differs from
-  `features --markdown`;
-- a target that sets `evidence: 'upload'` while the registry has no upload hook;
-- a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or
-  `metadata.wringer-command`, or another template hash. The `maintain` guide topic upgrades it.
+| Check           | Fails on                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`       | a line of a `wringer` code block that is not one whole command the CLI takes, or a CLI line in another code block that the CLI would refuse   |
+| `feature-file`  | a missing or orphaned `references/feature-<name>.md`, a feature file that is not shaped as a map, or a `bash` or `sh` block in a feature file |
+| `feature-table` | a missing `references/features.md` in the skill folder, or one that differs from `features --markdown`                                        |
+| `registry`      | a target that sets `evidence: 'upload'` while the registry has no upload hook                                                                 |
+| `template`      | a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or `metadata.wringer-command`, or another template hash               |
+
+A feature file is shaped as a [map](./terms.md#map) when it has one `#` title equal to the feature's
+name, a paragraph under it, and exactly the sections `Sub-features`, `How a user reaches it`,
+`How to drive it` and `Gotchas`, in that order.
+
+The `command` check reads two kinds of code block:
+
+- In a `wringer` block, in any file of the skill, each line is one whole command, a blank line or a
+  `#` comment. A line fails when it holds a pipe or another shell operator, a redirect, a variable
+  or a substitution, or when it does not start with the words of `metadata.wringer-command`. `lint`
+  then runs the line through the CLI's parser and the command's argument schema, so a command or a
+  flag that the registry lacks fails. A feature or a target that the line names must be one the
+  registry declares.
+- In any other code block of `SKILL.md` and of each reference that is no feature file, `lint` checks
+  each line that calls the CLI. It reads the words up to the first shell operator, so `status | cat`
+  passes as `status`.
+
+`lint` passes with a warning of check `script`, which names a place where a feature file reads like
+a test: a `wringer` block of more than 8 commands, a line with `--expect-data`, or a numbered list.
+
+The `maintain` guide topic says how to fix a map and how to upgrade the template.
 
 ## Behaviour
 

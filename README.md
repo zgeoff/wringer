@@ -44,20 +44,21 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart' })
+  .feature({ name: 'checkout', summary: 'Pay for the cart', area: 'Cart' })
   .build();
 ```
 
-### Walk a journey
+### Drive a feature
+
+Each feature has a map in the repo's verify skill: what it holds, how a user reaches it, and the
+commands that drive it. Your agent reads the map, and drives what its change touches:
 
 ```bash
 bun verify use --feature place-order
-BEFORE=$(bun verify orders count --get orders)
-
 bun verify browser goto /
 bun verify browser click --role button --name 'Place order'
 bun verify browser snapshot --until-text placed
-bun verify orders count --expect-data "{\"orders\":$((BEFORE + 1))}"
+bun verify orders count
 bun verify done --checked 'The page placed an order, and the count grew by one.'
 ```
 
@@ -76,6 +77,8 @@ your agent's words, the warnings and the commands it ran:
   database, logs, a terminal and an MCP server.
 - **[The agent's claim](./docs/decisions/0004-wringer-helps-agents-check-their-own-work.md):** a
   verdict holds what the agent says it checked, beside the commands it ran.
+- **[Maps, never scripts](./docs/reference/terms.md#map):** a feature file says how to drive a
+  feature, and a check that must be exact stays in your tests.
 - **[Warnings, never refusals](./docs/architecture/verdicts.md#warnings):** a command still runs
   when the app is stale or the doctor has not passed, and says so.
 - **[Secrets stay out](./docs/architecture/redaction.md):** wringer scrubs secrets from the

@@ -1,7 +1,7 @@
 # How a change is verified
 
 Look up these words on the [terms](../reference/terms.md) page: registry, target, driver, command,
-feature, journey, run, doctor, verdict, warning, evidence and report.
+feature, map, run, doctor, verdict, warning, evidence and report.
 
 Each repo builds its own verify CLI, run as `bun verify`, from the `@wringer/*` packages and a
 registry of its own. A coding agent uses that CLI to drive the repo's real app, records a verdict
@@ -21,12 +21,13 @@ flowchart LR
 
 ## The path of a change
 
-1. The agent reads the file of each feature its change touches, in the repo's verify skill.
+1. The agent finds each feature its change touches in the index of the repo's verify skill, and
+   reads the feature's map. wringer never works out which features a change reaches.
 2. The agent starts a run on a target. On a launch target, `up` launches the app. On an attach
    target, `attach` reaches an app that already runs elsewhere.
 3. The agent runs `doctor` to check that the app and each driver are ready.
-4. The agent drives what its change touches with driver commands, such as a browser click or an http
-   request. Each command writes its evidence.
+4. The agent decides from the map what its change needs checked, and drives that with driver
+   commands, such as a browser click or an http request. Each command writes its evidence.
 5. The agent runs `done` with what it checked, which records the feature's verdict with the commit
    and the commands. [Verdicts and warnings](./verdicts.md) covers what a verdict holds and what
    `done` warns about.

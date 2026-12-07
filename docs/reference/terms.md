@@ -4,8 +4,8 @@ Each term that wringer's docs use for the system as it is now is defined here, a
 docs link a term to its entry, and the [docs index](../README.md) lists those docs. The entries run
 from what a repo writes, through what an agent does, to what a reviewer reads.
 
-A decision record keeps the words of the system it was written for. Fingerprint, gate, shared glob
-and ignore list name parts that
+A decision record keeps the words of the system it was written for. Fingerprint, gate, journey,
+shared glob and ignore list name parts that
 [decision 0004](../decisions/0004-wringer-helps-agents-check-their-own-work.md) removed, so this
 page has no entry for them.
 
@@ -44,14 +44,17 @@ write.
 
 ## Feature
 
-A named part of the repo that has its own verdict. The registry gives it a name and a one-line
-summary. The repo's `verify` skill, which tells an agent how to drive the app, holds one file for
-each feature.
+A named part of the repo that has its own verdict. The registry gives it a name, a one-line summary
+and an area, the part of the app it belongs to. The repo's `verify` skill, which tells an agent how
+to drive the app, holds one file for each feature, and an index that lists the features by area.
 
-## Journey
+## Map
 
-The commands that use one feature, and the end state that shows it works. A feature's file gives its
-journey as numbered steps with `bash` blocks, which an agent runs by hand, whole or in part.
+A feature's file in the `verify` skill. It says what the feature holds, how a user reaches it, which
+commands drive it and what misleads, under four fixed sections. An agent reads the map, decides what
+its change needs checked, and drives that. A map holds no steps to run in order and no value to
+assert: a check that must be exact and repeatable is a test in the repo's own tests.
+[The verify CLI](./verify-cli.md#lint) lists what `lint` checks in a map.
 
 ## Run
 

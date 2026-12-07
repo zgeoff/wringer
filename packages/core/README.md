@@ -41,7 +41,7 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart' })
+  .feature({ name: 'checkout', summary: 'Pay for the cart', area: 'Cart' })
   .secret('STRIPE_KEY')
   .build();
 ```
