@@ -106,9 +106,9 @@ jobs:
   # Runs on a push only, after every other job succeeded or was skipped, so it ships the commit
   # that the run tested. A release takes two merges: the shared release-please job opens or
   # updates the release PR after a releasable commit lands, and its sync command repairs the PR's
-  # lockfile and formatting. A maintainer merges the PR by hand, so merge stays off, and the first
-  # passed run of that merge tags the release. Its queue keeps every waiting run; the default
-  # replaces a waiting run, which would skip its release.
+  # lockfile and formatting. The job then merges the PR once its checks pass, and the first passed
+  # run of that merge tags the release. Its queue keeps every waiting run; the default replaces a
+  # waiting run, which would skip its release.
   release:
     needs: [pick-tests, checks, test-browser, test-docker, pack]
     if: >-
@@ -124,7 +124,9 @@ jobs:
     uses: zgeoff/tools/.github/workflows/release-please.yml@c0ba1809021da352702df7f5c5949e22b11e15ce # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
-      merge: false
+      # every package is below 1.0, where a breaking change is a minor bump, so no release waits
+      # for a person to batch breaking changes
+      merge: true
     secrets:
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 

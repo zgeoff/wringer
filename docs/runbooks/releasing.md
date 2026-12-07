@@ -3,14 +3,15 @@
 release-please and the [`main` workflow](../../.github/workflows/main.yml) release each `@wringer/*`
 package to npm on its own version. The workflow's release job calls the shared release-please
 workflow of [zgeoff/tools](https://github.com/zgeoff/tools) at the commit the workflow pins, with
-its merge input off. release-please opens one release pull request after a releasable commit lands
-on `main`, with a version bump and a changelog for each package the commit changed. The run of that
-pull request's merge tags each release, and its publish job then publishes each released package
-with npm provenance, through the shared `npm-publish.yml` workflow of `zgeoff/tools`, from tarballs
-that the run's pack job made. Both jobs run only after every test job of the run passed or was
-skipped. Use this runbook for the steps the tooling does not do: the one-time setup, the first
-publish of each new package, merging each release pull request, and the recoveries a failed release
-needs. To see what the shared workflows do, read them in zgeoff/tools.
+its merge input on. release-please opens one release pull request after a releasable commit lands on
+`main`, with a version bump and a changelog for each package the commit changed, and the release job
+merges it once its checks pass. The run of that pull request's merge tags each release, and its
+publish job then publishes each released package with npm provenance, through the shared
+`npm-publish.yml` workflow of `zgeoff/tools`, from tarballs that the run's pack job made. Both jobs
+run only after every test job of the run passed or was skipped. Use this runbook for the steps the
+tooling does not do: the one-time setup, the first publish of each new package, merging a release
+pull request that the release job left open, and the recoveries a failed release needs. To see what
+the shared workflows do, read them in zgeoff/tools.
 
 ## One-time setup
 
@@ -66,12 +67,16 @@ A package's first version goes out from a maintainer's machine, and CI publishes
 
 ## Merge a release pull request
 
-Nothing merges a release pull request on its own, so each release waits for a maintainer.
+The release job merges a release pull request once its checks pass. It leaves the pull request open
+when a check fails, when GitHub reports the pull request as not mergeable, or when the checks run
+longer than 15 minutes. The release job of the next push to `main` tries the merge again. To release
+sooner, merge the pull request yourself.
 
 1. Find the open pull request from the `release-please--branches--main` branch. Its changes bump
    each released package's version and update its changelog. The release job adds a commit that
    syncs the lockfile and the formatting when the bump needs one.
-2. Check that the pull request passes its checks, then merge it.
+2. Check that the pull request passes its checks, then merge it. When a check fails, fix its cause
+   on `main` first, and the release job updates the pull request.
 3. Expect a new `main` workflow run. Once its checks and tests pass, its release job tags
    `@wringer/<folder>@<version>` for each released package, and its publish job publishes them. The
    log of the publish job ends with each package's `npm publish`. A run that a newer push replaced
