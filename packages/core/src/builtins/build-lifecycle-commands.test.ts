@@ -61,6 +61,7 @@ async function setupTest() {
     .feature({
       name: 'verify-planted-scope-token',
       summary: 'Check a scope',
+      area: 'Scopes',
     })
     .build();
 
@@ -76,7 +77,7 @@ async function setupTest() {
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4004' } : null),
       }),
     })
-    .feature({ name: 'checkout', summary: 'Pay for the cart' })
+    .feature({ name: 'checkout', summary: 'Pay for the cart', area: 'Cart' })
     .build();
 
   // The patient registry's own session, so its supervisor starts the patient target. Only a test
@@ -154,7 +155,7 @@ async function setupTest() {
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4006' } : null),
       }),
     })
-    .feature({ name: 'firing', summary: 'Fire a pot' })
+    .feature({ name: 'firing', summary: 'Fire a pot', area: 'Kiln' })
     .build();
 
   // The workshop registry's own session, so its supervisor starts the workshop's targets.

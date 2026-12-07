@@ -33,7 +33,7 @@ test('it lists the same secrets, targets, commands and doctor checks in the wrin
   expect(wringer.checks.map((check) => check.name)).toStrictEqual(['orders-api']);
 });
 
-test('it names the wringer registry and registers one feature for each package', () => {
+test('it names the wringer registry, and registers a feature for each driver and each part of the core and the CLI', () => {
   const registry = createWringerRegistry();
 
   expect({
@@ -48,8 +48,10 @@ test('it names the wringer registry and registers one feature for each package',
       'stream-driver',
       'terminal-driver',
       'mcp-driver',
-      'core',
+      'runs',
+      'verdicts',
       'cli',
+      'lint',
       'guide',
     ],
   });

@@ -44,22 +44,31 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart' })
+  .feature({ name: 'place-order', summary: 'Place an order from the shop page', area: 'Ordering' })
   .build();
 ```
 
-### Walk a journey
+### Drive a feature
+
+Each feature has a map in the repo's verify skill: what it holds, how a user reaches it, and the
+commands that drive it. Your agent reads the map, and drives what its change touches. In this repo,
+`bun verify:shop` is the CLI of the [shop example](./packages/shop-example), and these lines drive
+its `place-order` feature:
 
 ```bash
-bun verify use --feature place-order
-BEFORE=$(bun verify orders count --get orders)
-
-bun verify browser goto /
-bun verify browser click --role button --name 'Place order'
-bun verify browser snapshot --until-text placed
-bun verify orders count --expect-data "{\"orders\":$((BEFORE + 1))}"
-bun verify done --checked 'The page placed an order, and the count grew by one.'
+bun verify:shop up
+bun verify:shop doctor
+bun verify:shop use --feature place-order
+bun verify:shop orders count
+bun verify:shop browser goto /
+bun verify:shop browser click --role button --name 'Place order'
+bun verify:shop browser snapshot --until-text placed
+bun verify:shop orders count
+bun verify:shop done --checked 'The page placed an order, and the count grew by one.'
 ```
+
+In your repo, the CLI takes the name of the script you give it, such as `bun verify`. Here,
+`bun verify` drives wringer's own features.
 
 ### Read the report
 
@@ -67,7 +76,7 @@ Each feature's latest verdict gets a folded block under `## Verification` in the
 your agent's words, the warnings and the commands it ran:
 
 ```text
-✅ place-order · checked at 3f9c2a1 · 4 commands · 2 s · local
+✅ place-order · checked at 3f9c2a1 · 5 commands · 2 s · local
 ```
 
 ## Features
@@ -76,8 +85,10 @@ your agent's words, the warnings and the commands it ran:
   database, logs, a terminal and an MCP server.
 - **[The agent's claim](./docs/decisions/0004-wringer-helps-agents-check-their-own-work.md):** a
   verdict holds what the agent says it checked, beside the commands it ran.
+- **[Maps, never scripts](./docs/reference/terms.md#map):** a feature file says how to drive a
+  feature, and a check that must be exact stays in your tests.
 - **[Warnings, never refusals](./docs/architecture/verdicts.md#warnings):** a command still runs
-  when the app is stale or the doctor has not passed, and says so.
+  when the doctor has not passed, and `doctor` and `done` say when the app is stale.
 - **[Secrets stay out](./docs/architecture/redaction.md):** wringer scrubs secrets from the
   evidence, the output and the logs before anything uploads.
 - **[Hands off production](./docs/reference/terms.md#target):** a read-only target refuses every

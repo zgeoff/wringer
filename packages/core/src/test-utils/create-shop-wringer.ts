@@ -509,10 +509,11 @@ export function createShopWringer(): Wringer {
         },
       }),
     )
-    .feature({ name: 'checkout', summary: 'Pay for the cart' })
+    .feature({ name: 'checkout', summary: 'Pay for the cart', area: 'Cart' })
     .feature({
       name: 'search',
       summary: 'Find a product',
+      area: 'Catalogue',
     })
     .build();
 }

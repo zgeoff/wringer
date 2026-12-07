@@ -122,6 +122,17 @@ function buildWringer(parts: Parts): Wringer {
     });
   }
 
+  const unplaced = parts.features.find(
+    (feature) => !Object.hasOwn(feature, 'area') || feature.area.trim() === '',
+  );
+
+  if (unplaced !== undefined) {
+    throw new WringerError('usage', {
+      message: `The feature \`${unplaced.name}\` has no \`area\`, which the features file groups it under.`,
+      hint: 'Give each feature an `area`, such as `Ordering`, as `guide create` says. `wringer-gunshi guide create` prints it without a registry.',
+    });
+  }
+
   if (parts.targets.length === 0) {
     throw new WringerError('usage', { message: 'A wringer CLI needs at least one target.' });
   }

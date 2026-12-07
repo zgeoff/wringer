@@ -76,6 +76,7 @@ export function createVerifyRegistry(): Wringer {
     .feature({
       name: 'add-item',
       summary: 'Add an item from the pantry page',
+      area: 'Pantry',
     })
     .build();
 }

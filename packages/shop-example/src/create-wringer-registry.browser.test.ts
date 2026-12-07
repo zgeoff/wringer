@@ -37,7 +37,7 @@ async function setupTest() {
   return {
     registry,
 
-    // Drives one feature's journey on the `local` target and records its verdict.
+    // Drives one feature on the `local` target and records its verdict.
     verify: async (wringer: Wringer, feature: string) => {
       await runStep(wringer, ['up']);
       await runStep(wringer, ['doctor']);

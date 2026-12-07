@@ -904,6 +904,23 @@ test('it keeps a declared secret out of the error an action throws', async () =>
   });
 });
 
+test('it returns data over the cap whole beside the envelope, without the declared secret', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['action', 'echo-flood'], { text: 'planted-shop-token' });
+
+  const text = JSON.stringify(result.data);
+
+  expect({
+    data: result.envelope.data,
+    isOverCap: text.length > 32 * 1024,
+    held: text.includes('planted-shop-token'),
+  }).toStrictEqual({ data: null, isOverCap: true, held: false });
+});
+
 test('it writes an over-cap payload file without the declared secret', async () => {
   const ctx = await setupTest();
 

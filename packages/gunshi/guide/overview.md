@@ -7,13 +7,13 @@ these in the repo:
 
 - a verify CLI on the `@wringer/*` packages, which an agent runs as `bun verify <command>`;
 - its [registry](https://github.com/zgeoff/wringer/blob/main/docs/reference/terms.md#registry), with
-  the targets, the commands and each feature's name and summary;
-- a `verify` skill, with a feature file for each feature, `references/feature-<name>.md`, that gives
-  its journey and end state.
+  the targets, the commands and each feature's name, summary and area;
+- a `verify` skill, with a feature file for each feature, `references/feature-<name>.md`. The file
+  is a map of the feature: what it holds, how a user reaches it, how to drive it, and what misleads.
 
 The [terms page](https://github.com/zgeoff/wringer/blob/main/docs/reference/terms.md) defines each
-word this guide uses: registry, target, driver, action, command, feature, journey, run, doctor,
-verdict, warning, evidence and report.
+word this guide uses: registry, target, driver, action, command, feature, map, run, doctor, verdict,
+warning, evidence and report.
 
 Then prove that the CLI, the registry and the skill work, and wire the checks that keep them true.
 Hand back the PR that adds them, with the proof in its description.
@@ -24,12 +24,13 @@ Hand back the PR that adds them, with the proof in its description.
 - [Install](#install): add the packages, then read this guide from the CLI at the version the repo
   installs.
 - [The template](#the-template): the files to copy, with fixed parts and repo parts.
-- [Create](#create): read the repo, then write the CLI, the actions, the checks, 3 to 5 features and
-  the `verify` skill.
-- [Prove](#prove): doctor passes, a fresh subagent records a verdict with no warning on every
-  feature, the CLI warns after an edit and refuses a write on a read-only target, and
-  `bun verify publish` writes the report into the PR.
-- [Maintain](#maintain): `lint` in CI, and a template upgrade when `lint` asks.
+- [Create](#create): read the repo, write the CLI, the actions and the checks, survey the app, then
+  write a map for each feature and the `verify` skill.
+- [Prove](#prove): doctor passes, a fresh subagent checks a small change with the skill alone, the
+  CLI warns after an edit and refuses a write on a read-only target, and `bun verify publish` writes
+  the report into the PR.
+- [Maintain](#maintain): `lint` in CI, a map fixed with its feature, and a template upgrade when
+  `lint` asks.
 
 ## Topics
 
@@ -40,7 +41,7 @@ Run `bunx wringer-gunshi guide <topic>` in a repo with no verify CLI yet, or
 - `create`: writing the CLI, the registry and the `verify` skill in a repo.
 - `prove`: the proof steps and what each shows in the PR.
 - `fresh-subagent-brief`: the brief to give the subagent in the prove flow.
-- `maintain`: wiring `lint` into CI, and upgrading the template.
+- `maintain`: wiring `lint` into CI, fixing a map, and upgrading the template.
 - `template`: where the template files are, to copy from.
 
 ## Install
@@ -83,17 +84,19 @@ holds what only this repo knows. Rewrite those blocks, the frontmatter's `name`,
 `metadata.wringer-command`, and the `#` title. Keep every other line: an upgrade of the template
 replaces each one. Put each repo choice, such as where an agent reports a refused write, in a block
 or in the repo's code. The repo owns each `references/feature-*.md` whole, and
-`references/features.md`, which you write from the registry in the `create` topic. Leave
-`references/exit-codes.md` and `references/edit-the-skill.md` unchanged: an upgrade replaces them.
-Keep `metadata.wringer-template` as the template has it. `lint` compares that value with the hash of
-the template that the installed `@wringer/gunshi` ships. The `maintain` topic's upgrade copies in
-the new value.
+`references/features.md`, the index that you write from the registry in the `create` topic. Leave
+`references/exit-codes.md`, `references/envelope.md` and `references/edit-the-skill.md` unchanged:
+an upgrade replaces them. Keep `metadata.wringer-template` as the template has it. `lint` compares
+that value with the hash of the template that the installed `@wringer/gunshi` ships. The `maintain`
+topic's upgrade copies in the new value.
 
 ## Create
 
 Read how the app starts, what it prints when it is ready, and which state it keeps. Then follow the
-`create` topic: it ends with 3 to 5 features in the registry, each with a journey in the `verify`
-skill, and `bun verify lint` passing.
+`create` topic: you survey the running app, and it ends with a feature in the registry for each area
+of behaviour, a map of each one in the `verify` skill, and `bun verify lint` passing. In a repo
+whose feature files come from an older version of wringer, the same topic says how to rewrite them
+as maps.
 
 ## Prove
 
@@ -101,9 +104,9 @@ The work is done only when each of these holds. The `prove` topic gives the comm
 not hold, fix what that topic names, and start its steps again.
 
 1. `bun verify doctor` passes on `local`.
-2. A fresh subagent that loads only the new `verify` skill records a verdict with no warning on
-   every feature. Each new feature file needs one pass by an agent who did not write it, and this
-   run is that pass.
+2. You make a small change to the app, and a fresh subagent that loads only the new `verify` skill
+   checks it: it finds the feature in the index, drives what the change touches, records a verdict
+   with its claim, and names no gap in the skill or the map.
 3. After an edit to a file of the repo, `bun verify doctor` warns with `stale-app`. On a read-only
    target, if the repo has one, try one write: the CLI refuses it with `read-only`.
 4. `bun verify publish` has written the report into the description of the PR that adds the CLI.
@@ -117,7 +120,8 @@ Keep these in place, as the `maintain` topic shows:
   agent's words and the evidence there. Nothing in CI fails a PR that has no verdict.
 - **`lint` in CI.** It needs no running app. When it reports another template hash, upgrade the
   template as the `maintain` topic says.
-- **A journey fixed with its feature.** A PR that changes a feature updates the feature's journey.
+- **A map fixed with its feature.** A PR that changes a feature's behaviour updates the feature's
+  map, and a PR that finds a map wrong fixes it.
 
 Don't add a scheduled job. An agent checks a feature each time a PR changes it.
 

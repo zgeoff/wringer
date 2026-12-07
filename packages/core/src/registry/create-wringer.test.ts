@@ -1,5 +1,6 @@
 import { expect, expectTypeOf, test } from 'bun:test';
 import { z } from 'zod';
+import type { FeatureDefinition } from '../feature-definition.ts';
 import { local } from '../host/local.ts';
 import { notes } from '../test-utils/notes.ts';
 import { WringerError } from '../wringer-error.ts';
@@ -253,7 +254,7 @@ test('it refuses a launch target that carries attach-only endpoints, at compile 
 test('it refuses a feature name of 65 characters', () => {
   const builder = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature({ name: 'a'.repeat(65), summary: 'Pay' });
+    .feature({ name: 'a'.repeat(65), summary: 'Pay', area: 'Till' });
 
   expect(() => builder.build()).toThrowWithMessage(
     WringerError,
@@ -293,7 +294,7 @@ test.each([
 test('it accepts a feature name of 64 characters', () => {
   const wringer = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature({ name: 'a'.repeat(64), summary: 'Pay' })
+    .feature({ name: 'a'.repeat(64), summary: 'Pay', area: 'Till' })
     .build();
 
   expect(wringer.features.map((feature) => feature.name)).toStrictEqual(['a'.repeat(64)]);
@@ -337,7 +338,7 @@ test.each([
 test.each(['entries', 'extra', 'paths', 'commands'])(
   'it refuses a feature that still holds the removed field %s, and names `guide create`',
   (field) => {
-    const feature = { name: 'pay', summary: 'Pay', [field]: ['src/pay.ts'] };
+    const feature = { name: 'pay', summary: 'Pay', area: 'Till', [field]: ['src/pay.ts'] };
 
     const builder = createWringer({ name: 'shop' })
       .target('local', { mode: 'attach', access: 'read-write', host: local() })
@@ -353,13 +354,33 @@ test.each(['entries', 'extra', 'paths', 'commands'])(
   },
 );
 
-test('it registers a feature with its name and summary', () => {
+test('it registers a feature with its name, summary and area', () => {
   const wringer = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature({ name: 'pay', summary: 'Pay' })
+    .feature({ name: 'pay', summary: 'Pay', area: 'Till' })
     .build();
 
-  expect(wringer.features).toStrictEqual([{ name: 'pay', summary: 'Pay' }]);
+  expect(wringer.features).toStrictEqual([{ name: 'pay', summary: 'Pay', area: 'Till' }]);
+});
+
+test.each([
+  ['with no area', { name: 'pay', summary: 'Pay' }],
+  ['with a blank area', { name: 'pay', summary: 'Pay', area: ' ' }],
+])('it refuses a feature %s, and names `guide create`', (_label, written) => {
+  // A registry in plain JavaScript, or one written for an older version, reaches `feature` unchecked.
+  const feature = z.custom<FeatureDefinition>().parse(written);
+
+  const builder = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .feature(feature);
+
+  expect(() => builder.build()).toThrow(
+    expect.objectContaining({
+      code: 'usage',
+      message: expect.stringContaining('The feature `pay` has no `area`'),
+      hint: expect.stringContaining('`guide create`'),
+    }),
+  );
 });
 
 test.each([

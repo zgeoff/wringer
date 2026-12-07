@@ -1,30 +1,49 @@
 # cli
 
-The CLI parses the command line and prints each command's result: a JSON envelope, text with
-`--human`, or one short line with `--brief`.
+The CLI, `@wringer/gunshi`, turns a command line into a command of the registry, and prints the
+command's result as a JSON envelope, as text, or as one short line.
 
-## Journey
+## Sub-features
 
-1. Print the features file, and check that it lists this feature:
+- help: `--help` on the CLI, a group or a command lists the commands or the flags, with each command
+  marked `[read]` or `[write]`.
+- flags: each argument of a command's schema is a flag or a positional. A wrong flag or value fails
+  with `usage` and exit code 2.
+- output: a command prints one JSON envelope as its last line, text with `--human`, or one short
+  line with `--brief`.
+- get: `--get <path>` prints the value at a path of the data, such as `rows[0].id`.
+- check-flags: `--expect-data` fails the command with `check-failed` when the data differs from the
+  JSON it is given.
+- exit-codes: the exit code follows `error.code`, as the "Read the envelope" section of `SKILL.md`
+  lists.
 
-   ```bash
-   bun verify use --feature cli
-   bun verify features --markdown --get markdown | grep -F '| cli '
-   ```
+## How a user reaches it
 
-2. Print a command's help, and its result as text and as one short line:
+- An agent types `bun verify <command>` with flags. Every command of every feature goes through the
+  CLI.
 
-   ```bash
-   bun verify orders count --help
-   HUMAN=$(bun verify orders count --human)
-   [[ "$HUMAN" != '{'* ]]
-   bun verify orders count --brief | grep -E '^orders\.count ok=true'
-   ```
+## How to drive it
 
-## End state
+```wringer
+bun verify --help
+bun verify orders count --help
+bun verify orders count
+bun verify orders count --human
+bun verify orders count --brief
+bun verify orders count --get orders
+bun verify status --get endpoints.web
+```
 
-- `features --markdown` returns the text of [Features](features.md) in `data.markdown`, with one row
-  for each feature.
-- `orders count --help` prints the command's flags and exits 0.
-- `orders count --human` prints text, not JSON.
-- `orders count --brief` prints one line that starts `orders.count ok=true`.
+- To see a `usage` failure, run `bun verify orders count --nope`. Expect exit code 2.
+- To see a check flag fail, pass `--expect-data` a count the shop can't hold, such as
+  `'{"orders":-1}'`. Expect exit code 1 and `check-failed`.
+- [Check flags](../../../../docs/reference/check-flags.md) lists the check flags, and how each one
+  compares.
+
+## Gotchas
+
+- `--brief` cuts each field at 200 characters and leaves out `error.hint`. It prints each warning in
+  the `data.warnings` of `lint` whole.
+- Write a negative number with `=`, as in `--timeout-ms=-1`, or the CLI reads it as a flag.
+- `lint` parses each command of this skill with the same parser. After a change to parsing, run
+  `bun verify lint` as well.

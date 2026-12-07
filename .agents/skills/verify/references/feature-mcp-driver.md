@@ -1,44 +1,42 @@
 # mcp-driver
 
-The mcp driver, `@wringer/mcp`, calls the tools of the shop's MCP server. `bun verify up` starts the
-shop app and the MCP server, so you start nothing yourself. The server has two tools, and neither
-takes arguments:
+The mcp driver, `@wringer/mcp`, lists the tools of an MCP server and calls one, and keeps each
+result as evidence.
 
-- `list_orders` lists the shop's orders.
-- `place_order` places one order for a `mug`.
+## Sub-features
 
-Before each pass of the journey, run `bun verify up --restart` and `bun verify doctor`. The restart
-empties the orders table, so the first `list_orders` returns no orders and the next order gets the
-`id` 1.
+- tools: `mcp tools` lists the tools of a server, each with its description and whether the target
+  lists it as a read.
+- call: `mcp call <tool>` calls a tool, with `--args` as a JSON object when the tool takes
+  arguments, and returns its `content` and `structuredContent`.
+- evidence: each call keeps one file as evidence.
+- read-only: on a read-only target, the driver refuses a tool that the target does not list as a
+  read.
 
-Each command names no server. On a target with more than one server, add `--server <name>`. A tool
-that fails still returns `ok: true`, so each call checks `isError`.
+## How a user reaches it
 
-## Journey
+- An agent runs `bun verify mcp <command>` in a run. The `local` target names one MCP server,
+  `shop`. The driver starts it on the first `mcp` command of the run, and stops it when the run
+  ends. The server has two tools, and neither takes arguments: `list_orders` and `place_order`.
 
-1. List the tools. `inReadTools` is true when the target's config lists the tool in `readTools`, the
-   tools a read-only target allows:
+## How to drive it
 
-   ```bash
-   bun verify use --feature mcp-driver
-   bun verify mcp tools --expect-data '{"server":"shop","tools":[{"name":"list_orders","inReadTools":true},{"name":"place_order","inReadTools":false}]}'
-   ```
+```wringer
+bun verify mcp tools
+bun verify mcp call list_orders
+bun verify mcp call place_order
+bun verify orders count
+```
 
-2. List the orders, place one, and list them again:
+- `orders count` reads the number of stored orders, to show that `place_order` reached the app.
+- With one server on the target, a command needs no `--server`.
 
-   ```bash
-   bun verify mcp call list_orders --expect-data '{"isError":false,"structuredContent":{"orders":[]}}'
-   bun verify mcp call place_order --expect-data '{"isError":false,"structuredContent":{"id":1}}'
-   bun verify mcp call list_orders --expect-data '{"isError":false,"structuredContent":{"orders":[{"id":1,"item":"mug"}]}}'
-   ```
+## Gotchas
 
-   Open the file in the first command's `evidence`. Expect: its name ends in
-   `call-list_orders.json`.
-
-## End state
-
-- `mcp tools` returns `server: "shop"` and exactly two tools, `list_orders` with `inReadTools: true`
-  and `place_order` with `inReadTools: false`.
-- The first `mcp call list_orders` returns no orders, and keeps one evidence file.
-- `mcp call place_order` returns the order `id` 1, and the second `list_orders` returns that order,
-  a `mug`.
+- A tool that fails still returns `ok: true`. Read `isError` in the data of each `mcp call`.
+- The target lists `list_orders` as a read and `place_order` as a write. `mcp tools` shows that in
+  `inReadTools`.
+- The driver starts the MCP server on the first `mcp` command of a run, not at `up`, so that command
+  waits for the server to start.
+- Only `local` names the server. The `demo` target has no config for the driver, and refuses its
+  commands.

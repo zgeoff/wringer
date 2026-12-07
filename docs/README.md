@@ -25,9 +25,9 @@
 
 ## Design
 
-- [wringer rework](./design/wringer-rework/README.md): the design of the rework. The part that makes
-  a verdict the agent's claim and removes the gate is built. The part that makes a feature file a
-  map is not.
+- [wringer rework](./design/wringer-rework/README.md): the design of the rework. The parts that make
+  a verdict the agent's claim, remove the gate and make a feature file a map are built. The
+  measurement of a command's overhead is not.
 
 ## Runbooks and reference
 
@@ -35,8 +35,8 @@
   package, merging a release pull request, and the recoveries a failed release needs.
 - [Check flags](./reference/check-flags.md): `--get`, `--expect-data`, the waits that fail a
   command, and `browser reset`.
-- [The verify CLI](./reference/verify-cli.md): the guide, `lint` and how the CLI reads flags and
-  prints.
+- [The verify CLI](./reference/verify-cli.md): the guide, what `lint` checks in the skill and its
+  feature maps, and how the CLI reads flags and prints.
 - [Drivers](./reference/browser-driver.md): the [browser](./reference/browser-driver.md),
   [db](./reference/db-driver.md), [http](./reference/http-driver.md),
   [MCP](./reference/mcp-driver.md), [stream](./reference/stream-driver.md) and
@@ -44,8 +44,8 @@
 - [The core package](./reference/core.md): the envelope, the default effect, secrets, globs, run
   state and hosts.
 - [Error codes](./reference/error-codes.md): each error code, its exit code and what it means.
-- [Terms](./reference/terms.md): what registry, target, driver, action, command, feature, journey,
-  run, doctor, verdict, warning, evidence and report mean.
+- [Terms](./reference/terms.md): what registry, target, driver, action, command, feature, map, run,
+  doctor, verdict, warning, evidence and report mean.
 - [Browser locators](./reference/browser-locators.md): the flags that pick one element for a
   `@wringer/browser` command.
 - [Declared secret source](./reference/declared-secret-source.md): where `runVerify` reads the

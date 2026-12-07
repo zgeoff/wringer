@@ -25,7 +25,7 @@ function setupTest() {
   };
 }
 
-test('it passes lint over wringer verify skill, its feature files and its feature table', async () => {
+test('it passes lint over the wringer verify skill, its feature files and its features file', async () => {
   const ctx = setupTest();
 
   const failures = await ctx.readLintFailures();

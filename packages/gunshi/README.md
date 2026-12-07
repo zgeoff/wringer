@@ -47,11 +47,12 @@ bunx --package @wringer/gunshi wringer-gunshi guide
 
 - **[A guide that ships with it](../../docs/reference/verify-cli.md#guide):** `guide` walks an agent
   through adding a verify CLI, a registry and a verify skill.
-- **[lint](../../docs/reference/verify-cli.md#lint):** checks the features and the verify skill with
-  no running app, so CI can run it.
+- **[lint](../../docs/reference/verify-cli.md#lint):** checks each feature map and each command in
+  the verify skill with no running app, so CI can run it.
 - **[Output for agents and people](../../docs/reference/verify-cli.md#behaviour):** JSON for an
   agent, text in a terminal, and `--brief` for one line.
-- **No daemon:** the script starts itself again as the run's supervisor.
+- **No daemon to install:** the script starts itself again as the run's supervisor, and `down` or
+  `detach` stops it.
 
 ## Documentation
 

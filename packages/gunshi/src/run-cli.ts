@@ -132,7 +132,7 @@ async function dispatchInvocation(
     },
   });
 
-  writeEnvelope(renderEnvelope(result.envelope, mode));
+  writeEnvelope(renderEnvelope(result.envelope, mode, result.data));
 
   if (result.got !== null) {
     ports.writeStdout(`${formatDataValue(result.got.value)}\n`);

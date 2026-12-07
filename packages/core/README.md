@@ -41,7 +41,7 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart' })
+  .feature({ name: 'checkout', summary: 'Pay for the cart', area: 'Cart' })
   .secret('STRIPE_KEY')
   .build();
 ```
@@ -78,7 +78,8 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
 - **[No leaked secrets](../../docs/reference/core.md#secrets):** `.secret()` scrubs each value from
   text evidence, the envelope and the run log.
 - **[Built-in commands](../../docs/reference/terms.md#command):** `up`, `doctor`, `done`, `report`
-  and `publish`. `up` starts one supervisor process that owns the app and every driver.
+  and `publish`. `up` or `attach` starts one supervisor process that owns every driver's background
+  service, and on a launch target the app too.
 - **[Local or remote](../../docs/reference/core.md#hosts):** `local()` and `ssh()` hosts, each able
   to follow a long-running command line by line.
 - **[Typed errors](../../docs/reference/error-codes.md):** every failure carries an error code with

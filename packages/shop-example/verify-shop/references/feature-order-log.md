@@ -1,30 +1,35 @@
 # order-log
 
-The app writes one line to its log for each order placed.
+The app writes one line to its log for each order placed, with the order's ID.
 
-## Journey
+## Sub-features
 
-1. Place an order, and keep its ID:
+- placed-line: each stored order writes the line "order <id> placed", once.
+- every-way-in: an order placed from the page, through the API or with the MCP tool writes the same
+  line.
+- failed-order: an order that the API could not store writes no line.
 
-   ```bash
-   bun verify:shop use --feature order-log
-   ID=$(bun verify:shop action place-order --get id)
-   ```
+## How a user reaches it
 
-2. Read the whole log until it holds the order's line. The line can reach the log after the action
-   returns, so the loop reads up to five times, a second apart. Then check that the line shows once:
+- An operator reads the app's output. A shopper adds a line by pressing "Place order" on the page at
+  `/`.
 
-   ```bash
-   RECORDS=''
-   for attempt in 1 2 3 4 5; do
-     RECORDS=$(bun verify:shop stream read app --from 0 --get records)
-     if [[ "$RECORDS" == *"\"order $ID placed\""* ]]; then break; fi
-     sleep 1
-   done
-   [ "$(grep -o "\"order $ID placed\"" <<<"$RECORDS" | wc -l)" -eq 1 ]
-   ```
+## How to drive it
 
-## End state
+```wringer
+bun verify:shop action place-order
+bun verify:shop stream read app
+bun verify:shop stream read app --from 0
+```
 
-- The log holds the line `order <id> placed` once, where `<id>` is the `data.id` of
-  `action place-order`.
+- `action place-order` returns the order's `id`, to look for in the line.
+- `stream read app` returns the lines written since `use` last ran, and `--from 0` returns the whole
+  log of the run.
+
+## Gotchas
+
+- A line can reach the log a moment after the order is stored. When the line is missing, read the
+  log once more before you call it a failure.
+- `stream read` keeps no evidence. Quote the line you read in `--checked` of `done`.
+- The log's first line is the app's ready line, a JSON object, and no order line.
+- The `demo` target has no stream driver, so drive this feature on `local`.

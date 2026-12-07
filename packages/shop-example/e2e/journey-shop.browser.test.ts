@@ -112,7 +112,7 @@ test('it shows on the page that an order failed', async () => {
   expect(shown).toBeTrue();
 });
 
-test('it writes every envelope of the journey in the published schema', async () => {
+test('it writes every envelope of a check in the published schema', async () => {
   const ctx = await setupTest();
 
   await ctx.run(['up']);
