@@ -1,57 +1,164 @@
 import { expect, test } from 'bun:test';
 import { checkFeatureFile } from './check-feature-file.ts';
 
-test('it returns nothing for a file with both sections and the use line first', () => {
+test('it returns nothing for a file with its title, an opening paragraph and the four sections in order', () => {
   const text = [
     '# brew',
     '',
-    '## Journey',
+    'A cook brews a pot of tea.',
     '',
-    '```bash',
-    '$ bun verify use --feature brew',
+    '## Sub-features',
+    '',
+    '- steep: the leaves steep for four minutes.',
+    '',
+    '## How a user reaches it',
+    '',
+    '- Press Brew on the kettle page.',
+    '',
+    '## How to drive it',
+    '',
+    '```wringer',
     'bun verify kettle fill',
     '```',
     '',
-    '## End state',
+    '## Gotchas',
     '',
-    '- The pot is full.',
+    '- The kettle keeps its heat between runs.',
   ].join('\n');
 
-  expect(checkFeatureFile(text, 'brew', ['bun', 'verify'])).toStrictEqual([]);
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([]);
 });
 
-test('it ignores a heading inside a code block', () => {
-  const text = ['# brew', '', '```md', '## Journey', '## End state', '```'].join('\n');
-
-  expect(checkFeatureFile(text, 'brew', null).map((found) => found.line)).toStrictEqual([1, 1]);
-});
-
-test('it skips the use line check when the command words are unknown', () => {
-  const text = '## Journey\n\n```bash\nwhatever\n```\n\n## End state\n';
-
-  expect(checkFeatureFile(text, 'brew', null)).toStrictEqual([]);
-});
-
-test('it takes the first bash block of the Journey, not an earlier text block', () => {
-  const text = [
-    '## Journey',
-    '',
-    '```text',
-    'noise',
-    '```',
-    '',
-    '```bash',
-    'bun verify use --feature steep',
-    '```',
-    '',
-    '## End state',
-  ].join('\n');
-
-  expect(checkFeatureFile(text, 'brew', ['bun', 'verify'])).toStrictEqual([
+test('it reports a file with no title, and each of the four sections it lacks', () => {
+  expect(checkFeatureFile('A cook brews a pot of tea.\n', 'brew')).toStrictEqual([
+    { line: 1, problem: 'The file has no title. Start it with `# brew`.' },
     {
-      line: 8,
-      problem:
-        "The first line of the Journey's first `bash` block is `bun verify use --feature steep`, and it must be `bun verify use --feature brew`.",
+      line: 1,
+      problem: `The file has no \`## Sub-features\` section. A feature file has \`## Sub-features\`, \`## How a user reaches it\`, \`## How to drive it\`, \`## Gotchas\`, in that order, as \`guide create\` says.`,
+    },
+    {
+      line: 1,
+      problem: `The file has no \`## How a user reaches it\` section. A feature file has \`## Sub-features\`, \`## How a user reaches it\`, \`## How to drive it\`, \`## Gotchas\`, in that order, as \`guide create\` says.`,
+    },
+    {
+      line: 1,
+      problem: `The file has no \`## How to drive it\` section. A feature file has \`## Sub-features\`, \`## How a user reaches it\`, \`## How to drive it\`, \`## Gotchas\`, in that order, as \`guide create\` says.`,
+    },
+    {
+      line: 1,
+      problem: `The file has no \`## Gotchas\` section. A feature file has \`## Sub-features\`, \`## How a user reaches it\`, \`## How to drive it\`, \`## Gotchas\`, in that order, as \`guide create\` says.`,
     },
   ]);
+});
+
+test('it reports a title that differs from the name, a second title and a missing opening paragraph', () => {
+  const text = [
+    '# Brew a pot',
+    '',
+    '## Sub-features',
+    '## How a user reaches it',
+    '## How to drive it',
+    '## Gotchas',
+    '',
+    '# steep',
+  ].join('\n');
+
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
+    {
+      line: 1,
+      problem: "The title is `Brew a pot`, and it must be the feature's name, `brew`.",
+    },
+    {
+      line: 8,
+      problem: "The file has a second `#` title, `steep`. Keep one title, the feature's name.",
+    },
+    {
+      line: 1,
+      problem:
+        'The file has no opening paragraph. Say under the title what the feature does for a user.',
+    },
+  ]);
+});
+
+test('it reports a section that a feature file lacks a place for, and a section written twice', () => {
+  const text = [
+    '# brew',
+    'A cook brews a pot of tea.',
+    '## Sub-features',
+    '## How a user reaches it',
+    '## Journey',
+    '## How to drive it',
+    '## Gotchas',
+    '## Gotchas',
+  ].join('\n');
+
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
+    {
+      line: 5,
+      problem: `A feature file has no \`## Journey\` section here. It has \`## Sub-features\`, \`## How a user reaches it\`, \`## How to drive it\`, \`## Gotchas\`, once each. Move the section's text into one of them, or into the feature file of its own feature.`,
+    },
+    {
+      line: 8,
+      problem: `A feature file has no \`## Gotchas\` section here. It has \`## Sub-features\`, \`## How a user reaches it\`, \`## How to drive it\`, \`## Gotchas\`, once each. Move the section's text into one of them, or into the feature file of its own feature.`,
+    },
+  ]);
+});
+
+test('it reports the first section that stands out of order', () => {
+  const text = [
+    '# brew',
+    'A cook brews a pot of tea.',
+    '## Sub-features',
+    '## How to drive it',
+    '## How a user reaches it',
+    '## Gotchas',
+  ].join('\n');
+
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
+    {
+      line: 4,
+      problem: `\`## How to drive it\` is out of order. Put the sections in this order: \`## Sub-features\`, \`## How a user reaches it\`, \`## How to drive it\`, \`## Gotchas\`.`,
+    },
+  ]);
+});
+
+test.each(['bash', 'sh'])(
+  'it reports a %s block, and says to move a command to a wringer block and a check to a test',
+  (language) => {
+    const text = [
+      '# brew',
+      'A cook brews a pot of tea.',
+      '## Sub-features',
+      '## How a user reaches it',
+      '## How to drive it',
+      `\`\`\`${language}`,
+      'bun verify kettle fill',
+      '```',
+      '## Gotchas',
+    ].join('\n');
+
+    expect(checkFeatureFile(text, 'brew')).toStrictEqual([
+      {
+        line: 6,
+        problem: `A feature file holds no \`${language}\` block. Move each command to a \`wringer\` block, one whole command to a line, and move an exact check to a test.`,
+      },
+    ]);
+  },
+);
+
+test('it reads a heading inside a code block as text of the block', () => {
+  const text = [
+    '# brew',
+    'A cook brews a pot of tea.',
+    '## Sub-features',
+    '## How a user reaches it',
+    '## How to drive it',
+    '```text',
+    '## Journey',
+    '# steep',
+    '```',
+    '## Gotchas',
+  ].join('\n');
+
+  expect(checkFeatureFile(text, 'brew')).toStrictEqual([]);
 });

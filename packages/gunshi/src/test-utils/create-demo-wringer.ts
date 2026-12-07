@@ -144,6 +144,6 @@ export function createDemoWringer(): Wringer {
       timeoutMs: 1000,
       run: () => Promise.resolve({}),
     })
-    .feature({ name: 'greeting', summary: 'Greet a visitor' })
+    .feature({ name: 'greeting', summary: 'Greet a visitor', area: 'Front desk' })
     .build();
 }

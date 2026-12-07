@@ -2,9 +2,13 @@ import { join } from 'node:path';
 import { WringerError, buildBuiltinCommand } from '@wringer/core';
 import type { BuiltinContext, RegisteredCommand } from '@wringer/core';
 import { z } from 'zod';
-import { lintFailureSchema, resolveLintFailures } from '../resolve-lint-failures.ts';
 import { collectLintFiles } from './collect-lint-files.ts';
 import { readTemplateHash } from './read-template-hash.ts';
+import {
+  lintFailureSchema,
+  lintWarningSchema,
+  resolveLintFindings,
+} from './resolve-lint-findings.ts';
 
 const lintArgsSchema = z.strictObject({});
 
@@ -13,6 +17,9 @@ type LintArgs = z.infer<typeof lintArgsSchema>;
 const lintDataSchema = z.strictObject({
   skill: z.string(),
   failures: z.array(lintFailureSchema),
+
+  // A warning never fails `lint`: it names a place where a feature file reads like a test script.
+  warnings: z.array(lintWarningSchema),
 });
 
 type LintData = z.infer<typeof lintDataSchema>;
@@ -57,14 +64,14 @@ async function runLint(ctx: BuiltinContext, skillFolder: string): Promise<LintDa
 
   const skillPath = `${lintFiles.skillFolder}/SKILL.md`;
 
-  const failures = resolveLintFailures({
+  const found = await resolveLintFindings({
     wringer: ctx.wringer,
     skillPath,
     skillFiles,
     templateHash: await readTemplateHash(),
   });
 
-  const data = { skill: skillPath, failures: [...failures] };
+  const data = { skill: skillPath, failures: [...found.failures], warnings: [...found.warnings] };
   const error = buildLintError(data);
 
   if (error !== null) {

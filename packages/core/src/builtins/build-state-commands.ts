@@ -43,6 +43,7 @@ type UseData = z.infer<typeof useDataSchema>;
 const featureEntrySchema = z.strictObject({
   name: z.string(),
   summary: z.string(),
+  area: z.string(),
   file: z.string(),
 });
 
@@ -136,7 +137,8 @@ export function buildStateCommands(): readonly RegisteredCommand[] {
 
   const features: BuiltinCommandSpec<z.infer<typeof featuresArgsSchema>, FeaturesData> = {
     path: ['features'],
-    summary: "List the repo's features, each with its summary and its file in the skill folder",
+    summary:
+      "List the repo's features, each with its summary, its area and its file in the skill folder",
     args: featuresArgsSchema,
     data: featuresDataSchema,
     effect: 'read',
@@ -149,6 +151,7 @@ export function buildStateCommands(): readonly RegisteredCommand[] {
         features: registered.map((feature) => ({
           name: feature.name,
           summary: feature.summary,
+          area: feature.area,
           file: buildFeatureFile(feature.name),
         })),
       };

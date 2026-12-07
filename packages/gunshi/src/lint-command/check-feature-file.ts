@@ -1,105 +1,117 @@
+import { parseMarkdownBlocks } from './parse-markdown-blocks.ts';
+import type { MarkdownLine } from './parse-markdown-blocks.ts';
+
 export interface FeatureFileProblem {
   readonly line: number;
   readonly problem: string;
 }
 
-const openingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*(?<info>.*)$/u;
-const closingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*$/u;
-const headingPattern = /^##\s+(?<title>.*?)\s*#*\s*$/u;
+const shellLanguages = new Set(['bash', 'sh', 'shell', 'zsh']);
 
-interface Fence {
-  readonly marker: string;
-  readonly language: string;
-  readonly line: number;
+// Why a feature file is not a map: its one `#` title differs from the feature's name, it has no
+// opening paragraph, its `##` sections are not the four of a map in their order, or it holds a
+// shell code block.
+export function checkFeatureFile(text: string, name: string): readonly FeatureFileProblem[] {
+  const parsed = parseMarkdownBlocks(text);
+  const titles = collectHeadings(parsed.prose, 1);
+  const sections = collectHeadings(parsed.prose, 2);
+  const [title, ...moreTitles] = titles;
+  const firstSection = sections[0]?.line ?? Number.POSITIVE_INFINITY;
+
+  const hasOpening =
+    title !== undefined &&
+    parsed.prose.some(
+      (entry) => entry.line > title.line && entry.line < firstSection && entry.text.trim() !== '',
+    );
+
+  return [
+    ...(title === undefined
+      ? [{ line: 1, problem: `The file has no title. Start it with \`# ${name}\`.` }]
+      : []),
+    ...(title !== undefined && title.text !== name
+      ? [
+          {
+            line: title.line,
+            problem: `The title is \`${title.text}\`, and it must be the feature's name, \`${name}\`.`,
+          },
+        ]
+      : []),
+    ...moreTitles.map((extra) => ({
+      line: extra.line,
+      problem: `The file has a second \`#\` title, \`${extra.text}\`. Keep one title, the feature's name.`,
+    })),
+    ...(title !== undefined && !hasOpening
+      ? [
+          {
+            line: title.line,
+            problem:
+              'The file has no opening paragraph. Say under the title what the feature does for a user.',
+          },
+        ]
+      : []),
+    ...collectSectionProblems(sections),
+    ...parsed.blocks
+      .filter((block) => shellLanguages.has(block.language))
+      .map((block) => ({
+        line: block.line,
+        problem: `A feature file holds no \`${block.language}\` block. Move each command to a \`wringer\` block, one whole command to a line, and move an exact check to a test.`,
+      })),
+  ];
 }
 
-// Why a feature file is misshapen: it lacks `## Journey` or `## End state`, its Journey holds no
-// `bash` block, or the first line of that block is not `<cli> use --feature <name>`. `cliWords` is
-// the words that call the CLI, or null when the skill's frontmatter does not give them.
-export function checkFeatureFile(
-  text: string,
-  name: string,
-  cliWords: readonly string[] | null,
-): readonly FeatureFileProblem[] {
-  const lines = text.split(/\r?\n/u);
-  const problems: FeatureFileProblem[] = [];
-  let fence: Fence | null = null;
-  let section: string | null = null;
-  let journeyLine: number | null = null;
-  let hasEndState = false;
-  let firstBlock: { readonly line: number; readonly text: string | null } | null = null;
-  let inFirstBlock = false;
+function collectHeadings(prose: readonly MarkdownLine[], level: number): readonly MarkdownLine[] {
+  const pattern = new RegExp(String.raw`^#{${level}}\s+(?<title>.*?)\s*#*\s*$`, 'u');
 
-  for (const [index, line] of lines.entries()) {
-    const lineNumber = index + 1;
+  return prose.flatMap((entry) => {
+    const title = pattern.exec(entry.text)?.groups?.['title'];
 
-    if (fence === null) {
-      const opened = openingFencePattern.exec(line);
+    return title === undefined ? [] : [{ line: entry.line, text: title }];
+  });
+}
 
-      if (opened?.groups !== undefined) {
-        fence = {
-          marker: opened.groups['marker'] ?? '```',
-          language: (opened.groups['info'] ?? '').trim().split(/\s+/u)[0] ?? '',
-          line: lineNumber,
-        };
+// The sections of a feature file, in the order the file holds them.
+export const featureFileSections = [
+  'Sub-features',
+  'How a user reaches it',
+  'How to drive it',
+  'Gotchas',
+] as const;
 
-        if (section === 'Journey' && firstBlock === null && fence.language === 'bash') {
-          firstBlock = { line: lineNumber, text: null };
-          inFirstBlock = true;
-        }
+const sectionList = featureFileSections.map((section) => `\`## ${section}\``).join(', ');
 
-        continue;
-      }
+function collectSectionProblems(sections: readonly MarkdownLine[]): readonly FeatureFileProblem[] {
+  const expected: readonly string[] = featureFileSections;
 
-      const title = headingPattern.exec(line)?.groups?.['title'];
+  const missing = expected
+    .filter((section) => !sections.some((found) => found.text === section))
+    .map((section) => ({
+      line: 1,
+      problem: `The file has no \`## ${section}\` section. A feature file has ${sectionList}, in that order, as \`guide create\` says.`,
+    }));
 
-      if (title !== undefined) {
-        section = title;
+  const extra = sections
+    .filter(
+      (found, index) =>
+        !expected.includes(found.text) ||
+        sections.findIndex((other) => other.text === found.text) !== index,
+    )
+    .map((found) => ({
+      line: found.line,
+      problem: `A feature file has no \`## ${found.text}\` section here. It has ${sectionList}, once each. Move the section's text into one of them, or into the feature file of its own feature.`,
+    }));
 
-        if (title === 'Journey') {
-          journeyLine ??= lineNumber;
-        }
-
-        if (title === 'End state') {
-          hasEndState = true;
-        }
-      }
-
-      continue;
-    }
-
-    if (closingFencePattern.exec(line)?.groups?.['marker']?.startsWith(fence.marker) === true) {
-      fence = null;
-      inFirstBlock = false;
-      continue;
-    }
-
-    if (inFirstBlock && firstBlock?.text === null && line.trim() !== '') {
-      firstBlock = { line: lineNumber, text: line.trim().replace(/^\$\s+/u, '') };
-    }
+  if (missing.length > 0 || extra.length > 0) {
+    return [...missing, ...extra];
   }
 
-  if (journeyLine === null) {
-    problems.push({ line: 1, problem: 'The file has no `## Journey` section.' });
-  } else if (firstBlock?.text === null || firstBlock === null) {
-    problems.push({
-      line: journeyLine,
-      problem: 'The `## Journey` section has no `bash` block with a command in it.',
-    });
-  } else if (cliWords !== null) {
-    const expected = `${cliWords.join(' ')} use --feature ${name}`;
+  const misplaced = sections.find((found, index) => found.text !== expected[index]);
 
-    if (firstBlock.text !== expected) {
-      problems.push({
-        line: firstBlock.line,
-        problem: `The first line of the Journey's first \`bash\` block is \`${firstBlock.text}\`, and it must be \`${expected}\`.`,
-      });
-    }
-  }
-
-  if (!hasEndState) {
-    problems.push({ line: 1, problem: 'The file has no `## End state` section.' });
-  }
-
-  return problems;
+  return misplaced === undefined
+    ? []
+    : [
+        {
+          line: misplaced.line,
+          problem: `\`## ${misplaced.text}\` is out of order. Put the sections in this order: ${sectionList}.`,
+        },
+      ];
 }

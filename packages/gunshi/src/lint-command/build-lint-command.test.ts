@@ -88,11 +88,76 @@ test.each([
       exitCode: 0,
       envelope: expect.objectContaining({
         ok: true,
-        data: { skill: 'docs/verify/SKILL.md', failures: [] },
+        data: { skill: 'docs/verify/SKILL.md', failures: [], warnings: [] },
       }),
     });
   },
 );
+
+test('it passes with exit code 0 and lists a `script` warning for a feature file with a numbered list', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeSkill(
+    `---\nmetadata:\n  wringer-template: ${await readTemplateHash()}\n  wringer-command: bun verify\n---\n`,
+  );
+
+  const featurePath = join(ctx.root, 'docs/verify/references/feature-greeting.md');
+
+  const feature = await Bun.file(featurePath).text();
+
+  await Bun.write(featurePath, feature.replace('- Open the app.', '1. Open the app.'));
+
+  const exitCode = await ctx.lint('docs/verify', '--json');
+
+  expect({
+    exitCode,
+    envelope: ctx.readEnvelope(),
+  }).toStrictEqual({
+    exitCode: 0,
+    envelope: expect.objectContaining({
+      ok: true,
+      data: {
+        skill: 'docs/verify/SKILL.md',
+        failures: [],
+        warnings: [
+          {
+            check: 'script',
+            where: 'docs/verify/references/feature-greeting.md:11',
+            problem:
+              'The file has a numbered list. Keep it when it says in order how a user reaches something. Move steps with a result to check after each one to a test.',
+          },
+        ],
+      },
+    }),
+  });
+});
+
+test('it passes a wringer line that calls `guide` or `lint`, which the CLI adds to the registry', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeSkill(
+    `---\nmetadata:\n  wringer-template: ${await readTemplateHash()}\n  wringer-command: bun verify\n---\n`,
+  );
+
+  const featurePath = join(ctx.root, 'docs/verify/references/feature-greeting.md');
+
+  const feature = await Bun.file(featurePath).text();
+
+  await Bun.write(
+    featurePath,
+    feature.replace(
+      'bun verify use --feature greeting',
+      'bun verify guide create\nbun verify lint',
+    ),
+  );
+
+  const exitCode = await ctx.lint('docs/verify', '--json');
+
+  expect({ exitCode, data: ctx.readEnvelope().data }).toStrictEqual({
+    exitCode: 0,
+    data: { skill: 'docs/verify/SKILL.md', failures: [], warnings: [] },
+  });
+});
 
 test('it fails with exit code 1 on a skill that records another template', async () => {
   const ctx = await setupTest();
@@ -119,6 +184,7 @@ test('it fails with exit code 1 on a skill that records another template', async
             problem: expect.stringContaining('template sha256:111111111111'),
           },
         ],
+        warnings: [],
       },
     }),
   });
@@ -145,9 +211,10 @@ test('it treats a tracked feature file that the working tree deleted as gone', a
         check: 'feature-file',
         where: 'feature greeting',
         problem:
-          'The skill folder has no `references/feature-greeting.md`. Write it with a Journey and an End state.',
+          'The skill folder has no `references/feature-greeting.md`. Write it as a map: the title `# greeting`, an opening paragraph, then `## Sub-features`, `## How a user reaches it`, `## How to drive it`, `## Gotchas`.',
       },
     ],
+    warnings: [],
   });
 });
 
@@ -158,6 +225,6 @@ test('it prints each failure with its place for a person', async () => {
   expect({ exitCode, stdout: ctx.stdout.join('') }).toStrictEqual({
     exitCode: 1,
     stdout:
-      'lint failed (check-failed): 2 lint failure(s). feature greeting: The skill folder has no `references/feature-greeting.md`. Write it with a Journey and an End state. docs/verify/SKILL.md: The verify skill is missing.\nhint: Fix each failure in the registry or the verify skill, then run `lint` again.\n',
+      'lint failed (check-failed): 2 lint failure(s). feature greeting: The skill folder has no `references/feature-greeting.md`. Write it as a map: the title `# greeting`, an opening paragraph, then `## Sub-features`, `## How a user reaches it`, `## How to drive it`, `## Gotchas`. docs/verify/SKILL.md: The verify skill is missing.\nhint: Fix each failure in the registry or the verify skill, then run `lint` again.\n',
   });
 });

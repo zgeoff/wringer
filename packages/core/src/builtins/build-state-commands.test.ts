@@ -117,7 +117,7 @@ test('#use --target marks the cursors of the run of the target it selects', asyn
   expect(result.envelope.data).toStrictEqual({ target: 'prod', feature: null, cursors: {} });
 });
 
-test('#features lists each feature with its summary and file, with no run', async () => {
+test('#features lists each feature with its summary, area and file, with no run', async () => {
   const ctx = await setupTest();
   const result = await ctx.run('local', ['features']);
 
@@ -131,18 +131,20 @@ test('#features lists each feature with its summary and file, with no run', asyn
       {
         name: 'checkout',
         summary: 'Pay for the cart',
+        area: 'Cart',
         file: 'references/feature-checkout.md',
       },
       {
         name: 'search',
         summary: 'Find a product',
+        area: 'Catalogue',
         file: 'references/feature-search.md',
       },
     ],
   });
 });
 
-test('#features --markdown adds the features file, one row per feature in registry order', async () => {
+test('#features --markdown adds the features file, with each feature under its area in registry order', async () => {
   const ctx = await setupTest();
   const result = await ctx.run('local', ['features'], { markdown: true });
 
@@ -151,25 +153,26 @@ test('#features --markdown adds the features file, one row per feature in regist
       {
         name: 'checkout',
         summary: 'Pay for the cart',
+        area: 'Cart',
         file: 'references/feature-checkout.md',
       },
       {
         name: 'search',
         summary: 'Find a product',
+        area: 'Catalogue',
         file: 'references/feature-search.md',
       },
     ],
     markdown: [
       '# Features',
       '',
-      "Read a feature's file before you drive the feature.",
+      '## Cart',
       '',
-      'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
+      '- [checkout](feature-checkout.md): Pay for the cart',
       '',
-      '| Feature | Summary | File |',
-      '| --- | --- | --- |',
-      '| checkout | Pay for the cart | [feature-checkout.md](feature-checkout.md) |',
-      '| search | Find a product | [feature-search.md](feature-search.md) |',
+      '## Catalogue',
+      '',
+      '- [search](feature-search.md): Find a product',
     ].join('\n'),
   });
 });
