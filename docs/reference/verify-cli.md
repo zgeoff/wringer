@@ -4,8 +4,7 @@ Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or `bun veri
 for an action the registry declares. The CLI lists the built-in commands, such as `up`, `doctor` and
 `lint`, beside the commands that the registry declares and that its drivers add. A registry can't
 declare a command named `lint`: `runVerify` throws `Two commands share the name`, as `build()` does
-on any duplicate name. `journey run <feature>` runs a feature's journey as one bash script, as
-[Journeys](../architecture/journeys.md) says.
+on any duplicate name.
 
 `skill` is the path, from the repo root, of the folder that holds the repo's verify skill: the
 Markdown that tells the repo's agents how to use each feature. `lint` reads that folder. The path
@@ -17,9 +16,9 @@ in place of the process env. [Declared secret source](./declared-secret-source.m
 
 ## Guide
 
-The package ships a guide in `guide/`. It walks an agent through adding a verify CLI, a feature map
-and a verify skill to a repo, and through the checks that prove them. Its `template/` folder holds
-the example files for the repo's own verify skill, which the agent writes.
+The package ships a guide in `guide/`. It walks an agent through adding a verify CLI, a registry and
+a verify skill to a repo, and through the checks that prove them. Its `template/` folder holds the
+example files for the repo's own verify skill, which the agent writes.
 
 The CLI prints the guide of the installed version, so no copy in the repo goes stale.
 `bun verify guide` prints the version and the topics, and `bun verify guide create` one topic. A
@@ -32,16 +31,10 @@ of the installed template folder, to copy from. `--human` prints a topic's text 
 `bun verify.ts lint` checks the features and the verify skill with no running app, so CI can run it
 on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
 
-- a feature, `.shared()` or `.ignore()` glob that matches no file, or a file that no such glob
-  matches;
 - a missing or orphaned `references/feature-<name>.md`, or a feature file without `## Journey` and
   `## End state` or whose first `bash` line is not `<cli> use --feature <name>`;
 - a missing `references/features.md` in the skill folder, or one that differs from
   `features --markdown`;
-- a registry file that no `.shared()` glob and no feature's files cover;
-- a CLI call in a code block, which starts with the `metadata.wringer-command` words, that fails to
-  parse, fails the command's schema, or names a feature or target the registry lacks;
-- a journey script that fails a check [Journeys](../architecture/journeys.md#lint) lists;
 - a target that sets `evidence: 'upload'` while the registry has no upload hook;
 - a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or
   `metadata.wringer-command`, or another template hash. The `maintain` guide topic upgrades it.

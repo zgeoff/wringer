@@ -6,9 +6,9 @@
 ## The envelope
 
 In JSON mode, every command writes one JSON envelope, and a streaming command writes NDJSON events
-before it. The envelope carries `wringer: 1`, so check the version before you read the rest. Core
-exports the envelope's zod schema as `envelopeSchema`, and its JSON Schema as
-`@wringer/core/envelope.schema.json`.
+before it. The envelope carries `wringer: 2`, so check the version before you read the rest. Its
+`warnings` list holds each [warning](./terms.md#warning) of the command. Core exports the envelope's
+zod schema as `envelopeSchema`, and its JSON Schema as `@wringer/core/envelope.schema.json`.
 
 ## Actions and commands
 
@@ -25,11 +25,6 @@ hint. A target's driver config lists the writes it grants.
 every known secret with `[redacted:<name>]` in text evidence, the envelope and the run log, and
 checks each file again before `report` uploads it. Core keeps binary evidence, such as a screenshot,
 as it is.
-
-## Globs
-
-`extra`, `paths` and the ignore globs all match with `Bun.Glob`. Any path an ignore glob matches
-counts as no change, even when a feature owns it too.
 
 ## Run state
 

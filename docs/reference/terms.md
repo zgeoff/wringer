@@ -7,10 +7,10 @@ reads.
 ## Registry
 
 A repo's declaration of what wringer needs to know about it: its targets, drivers, actions,
-commands, doctor checks, features, shared globs, ignore list, and the secrets the CLI redacts. The
-repo builds it with `createWringer` from `@wringer/core`, and `runVerify` from `@wringer/gunshi`
-turns it into the repo's verify CLI, which an agent runs as `bun verify <command>`. Each registry
-has a name, which the report records.
+commands, doctor checks, features, and the secrets the CLI redacts. The repo builds it with
+`createWringer` from `@wringer/core`, and `runVerify` from `@wringer/gunshi` turns it into the
+repo's verify CLI, which an agent runs as `bun verify <command>`. Each registry has a name, which
+the report records.
 
 ## Target
 
@@ -33,22 +33,20 @@ A setup step that the repo writes, such as seeding a record, which an agent runs
 ## Command
 
 Any verify CLI command. wringer builds in the lifecycle and verdict commands, such as `up`,
-`doctor`, `done`, `report` and `gate`. Drivers and the repo add the rest. Each command that a driver
-or the repo adds declares its effect, `read` or `write`. A command that declares none is a write.
+`doctor`, `done`, `report` and `publish`. Drivers and the repo add the rest. Each command that a
+driver or the repo adds declares its effect, `read` or `write`. A command that declares none is a
+write.
 
 ## Feature
 
-A named part of the repo that has its own verdict. It has a summary and the files whose change can
-alter its behaviour. Name them with `entries`, the files or folders whose imports wringer follows,
-and `extra`, the globs of files no import reaches. A feature that has not moved to `entries` still
-lists `paths`, the globs of its files.
+A named part of the repo that has its own verdict. The registry gives it a name and a one-line
+summary. The repo's `verify` skill, which tells an agent how to drive the app, holds one file for
+each feature.
 
 ## Journey
 
-The commands that use one feature, and the end state that shows it works. The repo's `verify` skill,
-which tells an agent how to drive the app, gives one journey for each feature, as numbered steps
-with `bash` blocks. `bun verify journey run <feature>` runs those blocks as one bash script that
-stops at the first command that fails. [Journeys](../architecture/journeys.md) covers the runner.
+The commands that use one feature, and the end state that shows it works. A feature's file gives its
+journey as numbered steps with `bash` blocks, which an agent runs by hand, whole or in part.
 
 ## Run
 
@@ -60,24 +58,23 @@ services.
 
 ## Doctor
 
-The checks that a run passes before the CLI lets any command touch the app. `bun verify doctor` runs
-them. Until they pass, the CLI refuses such a command with `doctor-required`. A repo check that
-lists `targets` runs only on those targets. On any other target, the doctor reports it as `skipped`,
-and a skipped check never fails the doctor.
+The checks that show the app and each driver are ready. `bun verify doctor` runs them. A command
+that drives the app before they pass still runs, with a warning. A repo check that lists `targets`
+runs only on those targets. On any other target, the doctor reports it as `skipped`, and a skipped
+check never fails the doctor.
 
 ## Verdict
 
-The record that `bun verify done` writes: a feature works at its current fingerprint, on one target.
-A verdict is stale once its feature's fingerprint changes, and the gate still passes it. An attach
-target can report the commit it runs. A verdict on such a target is pinned: `done` records it only
-when that commit holds the same code as the worktree in the feature's files. A verdict on any other
-target is unpinned.
+The record that `bun verify done` writes: what the agent says it checked for a feature, and what it
+could not reach, with the commit, the target and the commands the agent ran. A verdict is the
+agent's claim. wringer never judges it, and nothing in CI reads it.
 
-## Fingerprint
+## Warning
 
-A hash of the diff against the merge base with the PR's base branch, limited to one feature's files
-and the shared globs, with the ignore list left out. The same change gives the same fingerprint in
-any clone, and an edit to another feature's files leaves it as it was.
+A note on an envelope that a result may mean less than it looks, such as an app that runs code from
+before the last edit. A warning has a code, a message and a hint, and never changes whether the
+command passed. `done` stores its warnings in the verdict.
+[Verdicts and warnings](../architecture/verdicts.md#warnings) lists the codes.
 
 ## Evidence
 
@@ -89,29 +86,7 @@ publish, such as test data.
 
 ## Report
 
-The block in a PR description that lists each changed feature with its status and, for a verified
-feature, its journey and its evidence. `bun verify publish` uploads the evidence and writes the
-block into the PR description, and `bun verify report --human` prints the same block to preview. The
-block ends with an HTML comment that holds each verdict's data, and the gate reads the verdicts from
-that comment.
-
-## Gate
-
-The check that CI runs on each PR. `bun verify gate` fails a PR in each of these cases:
-
-- A changed feature has no verdict in the report.
-- A changed path is in no feature's files, matches no shared glob and nothing in the ignore list.
-- The registry's gate policy, `.gate({ unpinned: 'refuse' })`, refuses unpinned verdicts, and a
-  changed feature has only an unpinned verdict.
-
-## Shared glob
-
-A glob of files that change every feature's behaviour, such as a lock file. A change to a file that
-a shared glob matches changes every feature's fingerprint. The repo lists them with `.shared()` in
-the registry.
-
-## Ignore list
-
-The globs of the files the running app never reads, such as docs and tests. A path that an ignore
-glob matches counts as no change: the gate skips it, and the CLI leaves it out of every fingerprint.
-The repo lists them with `.ignore()` in the registry.
+The block in a PR description that shows each verdict of the branch: the agent's words, the
+warnings, and a table of the commands with their evidence. `bun verify publish` uploads the evidence
+and writes the block into the PR description, and `bun verify report --human` prints the same block
+to preview.

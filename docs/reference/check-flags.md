@@ -8,7 +8,6 @@ page defines run, doctor and evidence.
 ```bash
 ID=$(bun verify db query "select short_id from notes" --get 'rows[0].short_id')
 bun verify action script-reply --text 'Done.' --expect-data '{"replies":1}'
-bun verify judge 'The body is folded.'
 ```
 
 ## `--get`
@@ -39,14 +38,6 @@ command never runs.
 The error lists each path that differs, such as `rows[1].private: expected 1, got 0`, and nothing
 that matched. An array of the wrong length names both lengths. The failed envelope keeps the
 command's `data`, so you can read the actual values.
-
-## `judge`
-
-Use `judge <text>` to name something for the agent to judge by eye, such as a screenshot. Its `data`
-holds the text and the evidence of the last envelope in the run's log that kept evidence, or no
-evidence when none did. It needs a run but no doctor pass, it reads only the run's log, and `done`
-never counts it as a command that drove the feature, as
-[Recording a verdict](../architecture/verdicts.md#recording-a-verdict) describes.
 
 ## Waits
 

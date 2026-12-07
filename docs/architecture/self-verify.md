@@ -1,15 +1,15 @@
 # Self-verify
 
 This doc uses the words the [terms](../reference/terms.md) page defines: registry, target, action,
-command, doctor, feature, journey, verdict, evidence, report, gate, shared glob and ignore list.
+command, doctor, feature, journey, verdict, evidence and report.
 
 wringer verifies its own changes with its own verify CLI. The root `bun verify` runs wringer's own
 registry, whose features cover wringer's packages: one per driver package, `core`, `cli` for the
-source of `@wringer/gunshi`, and `guide` for the guide text that `@wringer/gunshi` ships. To verify
-a change, an agent runs the feature's journey with `bun verify journey run`, which runs wringer's
-commands against the shop example, a small app in `packages/shop-example/`, and the agent checks the
-end state. A PR that changes a package carries a report, and the `gate` job in CI fails the PR
-unless each changed package has a verdict.
+source of `@wringer/gunshi`, and `guide` for the guide text that `@wringer/gunshi` ships. To check a
+change, an agent drives the feature of each package it changed: it runs wringer's commands against
+the shop example, a small app in `packages/shop-example/`, and records what it checked with
+`bun verify done`. A PR that changes a package carries the report. Nothing in CI fails a PR that has
+none.
 
 ```mermaid
 flowchart LR
@@ -17,10 +17,10 @@ flowchart LR
   skill -->|"agent runs"| cli[bun verify: wringer's registry]
   cli -->|"drives"| shop[shop example app]
   cli -->|"done, then publish, writes"| body[PR description]
-  body -->|"read by"| ci[verify workflow: lint and gate jobs]
+  body -->|"read by"| reviewer[reviewer]
 ```
 
-[Verdicts and the gate](./verdicts.md) covers the verdicts, and [PR report](./pr-report.md) covers
+[Verdicts and warnings](./verdicts.md) covers the verdicts, and [PR report](./pr-report.md) covers
 how they reach the PR.
 
 ## wringer's registry and the shop's
@@ -31,27 +31,11 @@ wringer has two registries over the same tree:
   package, because it reuses the shop's targets, its seed action and its doctor check. That package
   is private, so the registry ships to no one.
 - **The shop's registry**, the example that a repo copies to start its own. Its features cover only
-  the shop app, and its ignore list holds every path outside the shop example.
+  the shop app.
 
-In wringer's registry, each driver package, such as `@wringer/http`, is one feature. `core` is one
-feature too. Its source sits in one flat folder, so a split into several features would need a glob
-per file name, and each new file would then match no feature. The ignore list holds tests, test
-utils, docs, `.claude/`, `scripts/`, and the files that Renovate and release-please change, such as
-`package.json` and `bun.lock`. A change limited to them leaves every verdict standing.
-
-The registry takes its paths from `build-feature-files.ts`, which lists each package folder by hand
-and never reads a `package.json` or globs over every package. It keeps a list of core paths, the
-code under every journey: the core package, the CLI's source and the shop app's wiring. The `cli`
-and `core` features are the smoke journeys. Their paths are the core paths and every other feature's
-own paths. A change to the core paths runs only those two journeys. A change to a driver's files
-runs that driver's journey and those two. The `cli` feature alone owns the verify tool's own files,
-such as the registries. A part of the shop app that one driver's journey alone uses, such as the
-terminal screen, belongs to that driver's feature.
-
-`bun verify lint` reads the registry and the git file list. It fails on each file that git tracks
-and that matches no feature's `paths` and nothing in the ignore list, so every new package or folder
-belongs to the core paths, to a feature, or to the ignore list on purpose. Both registries cover
-every file in the tree, so `lint` passes for each.
+In wringer's registry, each driver package, such as `@wringer/http`, is one feature. `core` and
+`cli` are features too, and a change to either package touches both: every command runs through
+them.
 
 wringer's `local` target uploads its evidence to the file host in `CLOUD_FILES_URL`, so a reviewer
 can open each file from the PR. The shop's `local` target keeps its evidence on the machine, the
@@ -67,8 +51,7 @@ reads the skill folder, and starts no run. It fails in each of these cases:
 - a feature file matches no feature;
 - a feature file lacks its `## Journey` or `## End state` section;
 - a journey's first command isn't `bun verify use --feature <name>`, which sets the feature that
-  later commands, such as `done`, act on when they get no `--feature`;
-- a journey's script fails a check that [Journeys](./journeys.md#lint) lists.
+  later commands, such as `done`, act on when they get no `--feature`.
 
 Write the feature list to the skill's `references/features.md` with
 `bun verify features --markdown --get markdown`. `lint` fails when the file is missing or differs
@@ -89,28 +72,7 @@ The shop's verify skill sits in `packages/shop-example/verify-shop/`. It's the w
 template, and `verify-shop.test.ts` runs the shop's `lint` over it. Agents in this repo load only
 wringer's own verify skill.
 
-## The CI jobs
+## CI
 
-The verify workflow runs two required jobs on every PR, `lint` and `gate`, with no path filter. The
-workflow holds no secret, and its token has read access to contents and pull requests and nothing
-else, so it runs the same way on a PR from a fork. Every value from the event, such as the PR
-number, reaches a script through `env:`, and never through a `${{ }}` expression inside a `run:`
-step.
-
-The `gate` job runs `bun run ci:verify-pr`, the same script that an agent runs to check that a PR's
-verification is done. The script reads the PR description with `gh pr view`, never from the event
-payload, so a rerun reads the current text. It runs these checks in order, and stops at the first
-that fails:
-
-1. the branch has a PR;
-2. the description holds a report, unless the PR changes no feature;
-3. the report names wringer's registry;
-4. `bun verify gate` passes.
-
-A PR that changes no feature needs no report. When the description holds no report, the script runs
-`bun verify gate` on an empty description. The gate passes only when every feature's fingerprint is
-empty and it lists no unmapped path, and the script then passes the PR. A broken report, or a report
-from another registry, still fails the PR.
-
-The script exits 2 when it can't run, such as when `gh` is missing or the base branch isn't fetched,
-so a broken setup never reads as a failed verdict.
+CI runs `bun verify lint` on each PR, as the `verify:lint` script that `.github/ci.yml` lists. It
+needs no running app. CI drives no feature and reads no verdict.

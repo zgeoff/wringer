@@ -42,7 +42,7 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart', entries: ['src/checkout/index.ts'] })
+  .feature({ name: 'checkout', summary: 'Pay for the cart' })
   .build();
 ```
 
@@ -54,28 +54,28 @@ BEFORE=$(bun verify orders count --get orders)
 
 bun verify browser goto /
 bun verify browser click --role button --name 'Place order'
-bun verify judge 'The page heading reads "Order <id> placed", with an order ID in place of <id>.'
+bun verify browser snapshot --until-text placed
 bun verify orders count --expect-data "{\"orders\":$((BEFORE + 1))}"
+bun verify done --checked 'The page placed an order, and the count grew by one.'
 ```
 
 ### Read the report
 
-Each changed feature gets a line under `## Verification` in the pull request:
+Each verdict gets a folded block under `## Verification` in the pull request, with your agent's
+words, the warnings and the commands it ran:
 
 ```text
-✅ checkout · 6 commands · 4 s · local
+✅ place-order · checked at 3f9c2a1 · 4 commands · 2 s · local
 ```
 
 ## Features
 
 - **[Six drivers](./docs/reference/terms.md#driver):** a browser, HTTP, a SQLite or Postgres
   database, logs, a terminal and an MCP server.
-- **[A verdict per feature](./docs/decisions/0001-fingerprint-each-feature-separately.md):** a
-  change to one feature leaves the others' verdicts standing.
-- **[Stale isn't failed](./docs/decisions/0003-the-gate-passes-a-stale-verdict.md):** the gate
-  passes a verdict from an earlier commit, and the report says so.
-- **[Journeys are bash](./docs/decisions/0002-a-journey-is-a-bash-script.md):** a journey is one
-  script that stops at the first failing command.
+- **[The agent's claim](./docs/decisions/0004-wringer-helps-agents-check-their-own-work.md):** a
+  verdict holds what the agent says it checked, beside the commands it ran.
+- **[Warnings, never refusals](./docs/architecture/verdicts.md#warnings):** a command still runs
+  when the app is stale or the doctor has not passed, and says so.
 - **[Secrets stay out](./docs/architecture/redaction.md):** wringer scrubs secrets from the
   evidence, the output and the logs before anything uploads.
 - **[Hands off production](./docs/reference/terms.md#target):** a read-only target refuses every
