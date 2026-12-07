@@ -71,9 +71,9 @@ A package's first version goes out from a maintainer's machine, and CI publishes
 
 The release job merges a release pull request once its checks pass. It leaves the pull request open
 when a check fails, when GitHub reports the pull request as not mergeable, or when the checks run
-longer than 15 minutes. After that wait, it turns on GitHub's auto-merge when `pr / checks` is the
-only check still running. The release job of the next push to `main` tries the merge again. Merge a
-pull request that stays open yourself.
+longer than 15 minutes. After that wait, it turns on GitHub's auto-merge when the only check still
+running is `pr / checks`, the check that the ruleset on `main` requires. The release job of the next
+push to `main` tries the merge again. Merge a pull request that stays open yourself.
 
 1. Find the open pull request from the `release-please--branches--main` branch. Its changes bump
    each released package's version and update its changelog. The release job adds a commit that
@@ -83,9 +83,9 @@ pull request that stays open yourself.
 3. Expect a new `main` workflow run. Once its checks and tests pass, its release job tags
    `@wringer/<folder>@<version>` for each released package, and its publish job publishes them. The
    log of the publish job ends with each package's `npm publish`. A run that a newer push replaced
-   while it waited never runs. The next run, which holds its commit, tags the release and publishes
-   nothing for it, because the publish job publishes a version only from the commit its tag points
-   at. The next release carries those changes to npm.
+   while it waited never runs. The next run tags the release at the pull request's merge commit and
+   publishes nothing for it, because the publish job publishes a version only from the run of the
+   commit its tag points at. The next release carries those changes to npm.
 4. Check the registry:
 
    ```bash
