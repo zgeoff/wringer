@@ -25,24 +25,33 @@ const openingFencePattern =
   /^(?<before>(?:\s|>|[-*+]\s|\d{1,9}[.)]\s)*)(?<marker>`{3,}|~{3,})\s*(?<info>.*)$/u;
 
 // A closing fence holds no info string, so "```ts" inside a block is a line of the block.
-const closingFencePattern = /^[\s>]*(?<marker>`{3,}|~{3,})\s*$/u;
+const closingFencePattern = /^\s*(?<marker>`{3,}|~{3,})\s*$/u;
+const quotedClosingFencePattern = /^[\s>]*(?<marker>`{3,}|~{3,})\s*$/u;
+const quotedLinePattern = /^\s*>/u;
 
 interface OpenBlock {
   readonly marker: string;
+  readonly isQuoted: boolean;
   readonly lines: MarkdownLine[];
 }
 
 // A Markdown file as its fenced code blocks and the lines outside them. A block runs to its closing
-// fence, or to the end of the file. A block inside a list or a block quote keeps each line as the
-// file holds it.
+// fence, or to the end of the file. A block whose fence stands after a `>` ends at the first line
+// without one too. A block inside a list or a block quote keeps each line as the file holds it.
 export function parseMarkdownBlocks(text: string): MarkdownBlocks {
   const prose: MarkdownLine[] = [];
   const blocks: FencedBlock[] = [];
   let open: OpenBlock | null = null;
 
   for (const [index, line] of text.split(/\r?\n/u).entries()) {
+    if (open?.isQuoted === true && !quotedLinePattern.test(line)) {
+      open = null;
+    }
+
     if (open !== null) {
-      if (closingFencePattern.exec(line)?.groups?.['marker']?.startsWith(open.marker) === true) {
+      const closing = open.isQuoted ? quotedClosingFencePattern : closingFencePattern;
+
+      if (closing.exec(line)?.groups?.['marker']?.startsWith(open.marker) === true) {
         open = null;
       } else {
         open.lines.push({ line: index + 1, text: line });
@@ -65,7 +74,11 @@ export function parseMarkdownBlocks(text: string): MarkdownBlocks {
         lines,
       });
 
-      open = { marker: opened['marker'] ?? '```', lines };
+      open = {
+        marker: opened['marker'] ?? '```',
+        isQuoted: (opened['before'] ?? '').includes('>'),
+        lines,
+      };
     }
   }
 

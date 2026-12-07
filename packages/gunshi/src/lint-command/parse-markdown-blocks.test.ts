@@ -79,3 +79,34 @@ test.each([
     });
   },
 );
+
+test('it keeps a quoted fence inside a block that opened outside a quote as a line of the block', () => {
+  const parsed = parseMarkdownBlocks(['```bash', '> ```', 'bun verify up', '```'].join('\n'));
+
+  expect(parsed).toStrictEqual({
+    prose: [],
+    blocks: [
+      {
+        language: 'bash',
+        line: 1,
+        isNested: false,
+        lines: [
+          { line: 2, text: '> ```' },
+          { line: 3, text: 'bun verify up' },
+        ],
+      },
+    ],
+  });
+});
+
+test('it ends a block that opened inside a block quote at the first line outside the quote', () => {
+  const parsed = parseMarkdownBlocks(['> ```text', '> steep', '', '## Gotchas'].join('\n'));
+
+  expect(parsed).toStrictEqual({
+    prose: [
+      { line: 3, text: '' },
+      { line: 4, text: '## Gotchas' },
+    ],
+    blocks: [{ language: 'text', line: 1, isNested: true, lines: [{ line: 2, text: '> steep' }] }],
+  });
+});
