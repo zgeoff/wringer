@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/zgeoff/wringer/compare/@wringer/core@0.7.0...@wringer/core@0.7.1) (2026-12-07)
+
+
+### Performance Improvements
+
+* load playwright and the mcp sdk only in the supervisor ([#362](https://github.com/zgeoff/wringer/issues/362)) ([7e77260](https://github.com/zgeoff/wringer/commit/7e77260173151e36c32fb3dc949cc9902460f58c))
+
 ## [0.7.0](https://github.com/zgeoff/wringer/compare/@wringer/core@0.6.0...@wringer/core@0.7.0) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES
