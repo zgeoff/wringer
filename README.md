@@ -51,23 +51,24 @@ export const registry = createWringer({ name: 'shop' })
 ### Drive a feature
 
 Each feature has a map in the repo's verify skill: what it holds, how a user reaches it, and the
-commands that drive it. Your agent reads the map, and drives what its change touches:
+commands that drive it. Your agent reads the map, and drives what its change touches. In this repo,
+`bun verify:shop` is the CLI of the [shop example](./packages/shop-example), and these lines drive
+its `place-order` feature:
 
 ```bash
-bun verify up
-bun verify doctor
-bun verify use --feature place-order
-bun verify orders count
-bun verify browser goto /
-bun verify browser click --role button --name 'Place order'
-bun verify browser snapshot --until-text placed
-bun verify orders count
-bun verify done --checked 'The page placed an order, and the count grew by one.'
+bun verify:shop up
+bun verify:shop doctor
+bun verify:shop use --feature place-order
+bun verify:shop orders count
+bun verify:shop browser goto /
+bun verify:shop browser click --role button --name 'Place order'
+bun verify:shop browser snapshot --until-text placed
+bun verify:shop orders count
+bun verify:shop done --checked 'The page placed an order, and the count grew by one.'
 ```
 
-To run these lines in this repo, replace `bun verify` with `bun verify:shop`, the CLI of the
-[shop example](./packages/shop-example), which holds `place-order`. Here, `bun verify` drives
-wringer's own features.
+In your repo, the CLI takes the name of the script you give it, such as `bun verify`. Here,
+`bun verify` drives wringer's own features.
 
 ### Read the report
 
