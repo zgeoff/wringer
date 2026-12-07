@@ -3,7 +3,6 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { createLockHolder } from '../test-utils/create-lock-holder.ts';
-import { WringerError } from '../wringer-error.ts';
 import { appendRunEvent, canMoveRunStatus, findRunStatusMove } from './append-run-event.ts';
 import { createNodeStateFileSystem } from './create-node-state-file-system.ts';
 import { parseRunLog } from './parse-run-log.ts';
@@ -32,17 +31,6 @@ function setupTest() {
         lockTimeoutMs,
         line: `${JSON.stringify(event)}\n`,
         event,
-        refuse: null,
-      }),
-    appendRefused: (event: RunEvent, refusal: WringerError) =>
-      appendRunEvent({
-        fs: createNodeStateFileSystem(),
-        logPath,
-        lockPath,
-        lockTimeoutMs: 2000,
-        line: `${JSON.stringify(event)}\n`,
-        event,
-        refuse: () => refusal,
       }),
     readLog: () => readFile(logPath, 'utf8'),
 
@@ -142,23 +130,6 @@ test('#appendRunEvent keeps a log that ends on a whole line as it was before the
   );
 });
 
-test('#appendRunEvent rejects with the refusal its check returns and writes nothing', async () => {
-  const ctx = setupTest();
-
-  await writeFile(ctx.logPath, '{"type":"run-ended","at":"2026-11-04T10:00:00.000Z"}\n');
-
-  const refusal = new WringerError('doctor-required', { message: 'The doctor ran again.' });
-
-  const [settled] = await Promise.allSettled([
-    ctx.appendRefused({ type: 'run-ended', at: '2026-11-04T10:00:05.000Z' }, refusal),
-  ]);
-
-  expect({ settled, log: await ctx.readLog() }).toStrictEqual({
-    settled: { status: 'rejected', reason: refusal },
-    log: '{"type":"run-ended","at":"2026-11-04T10:00:00.000Z"}\n',
-  });
-});
-
 test('#appendRunEvent refuses a move that the status table does not allow', async () => {
   const ctx = setupTest();
 
@@ -167,7 +138,6 @@ test('#appendRunEvent refuses a move that the status table does not allow', asyn
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'f00d',
   });
 
   await ctx.append({ type: 'run-ended', at: '2026-11-04T10:00:01.000Z' });
@@ -180,10 +150,12 @@ test('#appendRunEvent refuses a move that the status table does not allow', asyn
 
   const log = await ctx.readLog();
 
-  expect({ wrote, types: parseRunLog(log).map((event) => event.type) }).toStrictEqual({
-    wrote: false,
-    types: ['run-started', 'run-ended'],
-  });
+  expect({ wrote, types: parseRunLog(log).entries.map((entry) => entry.event.type) }).toStrictEqual(
+    {
+      wrote: false,
+      types: ['run-started', 'run-ended'],
+    },
+  );
 });
 
 test.each([

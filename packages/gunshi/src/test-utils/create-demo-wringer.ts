@@ -31,14 +31,10 @@ const tiltArgsSchema = z.strictObject({
 const leanArgsSchema = z.strictObject({ degrees: z.number() });
 const moveArgsSchema = z.strictObject({ item: z.string().min(1), target: z.string().min(1) });
 
-export interface DemoOptions {
-  readonly ignore?: readonly string[] | undefined;
-}
-
 // A repo's verify CLI for the adapter's tests: targets `local` and read-only `prod`, an action with
 // every flag type, commands with positionals, union or signed arguments, a positional named after a
 // global flag, a command that never ends, a passing doctor check, and one only `local` runs.
-export function createDemoWringer(options: DemoOptions = {}): Wringer {
+export function createDemoWringer(): Wringer {
   return createWringer({ name: 'demo' })
     .target('local', {
       mode: 'launch',
@@ -148,7 +144,6 @@ export function createDemoWringer(options: DemoOptions = {}): Wringer {
       timeoutMs: 1000,
       run: () => Promise.resolve({}),
     })
-    .feature({ name: 'greeting', summary: 'Greet a visitor', paths: ['src/**'] })
-    .ignore(...(options.ignore ?? []))
+    .feature({ name: 'greeting', summary: 'Greet a visitor' })
     .build();
 }

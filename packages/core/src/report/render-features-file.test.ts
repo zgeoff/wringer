@@ -3,15 +3,15 @@ import { renderFeaturesFile } from './render-features-file.ts';
 
 test('it renders a title and one row per feature, in the order given, with a link to its file', () => {
   const text = renderFeaturesFile([
-    { name: 'brew', summary: 'Brew a pot', paths: ['src/brew/**'] },
-    { name: 'pour', summary: 'Pour a cup', paths: ['src/pour/**'] },
+    { name: 'brew', summary: 'Brew a pot' },
+    { name: 'pour', summary: 'Pour a cup' },
   ]);
 
   expect(text).toBe(
     [
       '# Features',
       '',
-      "Read a feature's file before you run its journey.",
+      "Read a feature's file before you drive the feature.",
       '',
       'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
       '',
@@ -24,9 +24,7 @@ test('it renders a title and one row per feature, in the order given, with a lin
 });
 
 test('it escapes a pipe in a summary and folds a line break to a space', () => {
-  const text = renderFeaturesFile([
-    { name: 'brew', summary: 'Brew | steep\nthe leaves', paths: ['src/**'] },
-  ]);
+  const text = renderFeaturesFile([{ name: 'brew', summary: 'Brew | steep\nthe leaves' }]);
 
   expect(text.split('\n').at(-1)).toBe(
     String.raw`| brew | Brew \| steep the leaves | [feature-brew.md](feature-brew.md) |`,
@@ -41,9 +39,7 @@ test('it renders only the table header for a registry with no features', () => {
 });
 
 test('it escapes a backslash before a pipe, so the row keeps its three cells', () => {
-  const text = renderFeaturesFile([
-    { name: 'brew', summary: String.raw`Brew \| pour`, paths: ['src/**'] },
-  ]);
+  const text = renderFeaturesFile([{ name: 'brew', summary: String.raw`Brew \| pour` }]);
 
   expect(text.split('\n').at(-1)).toBe(
     String.raw`| brew | Brew \\\| pour | [feature-brew.md](feature-brew.md) |`,
@@ -56,7 +52,7 @@ test('it escapes a backslash before a pipe, so the row keeps its three cells', (
 });
 
 test('it escapes a pipe in a feature name in the name cell, the link text and the link target', () => {
-  const text = renderFeaturesFile([{ name: 'brew|steep', summary: 'Brew', paths: ['src/**'] }]);
+  const text = renderFeaturesFile([{ name: 'brew|steep', summary: 'Brew' }]);
 
   expect(text.split('\n').at(-1)).toBe(
     String.raw`| brew\|steep | Brew | [feature-brew\|steep.md](feature-brew\|steep.md) |`,
@@ -72,7 +68,7 @@ test('it escapes a pipe in a feature name in the name cell, the link text and th
 });
 
 test('it escapes a # in a feature name in the link target, so the link keeps the whole file name', () => {
-  const text = renderFeaturesFile([{ name: 'brew#tea', summary: 'Brew', paths: ['src/**'] }]);
+  const text = renderFeaturesFile([{ name: 'brew#tea', summary: 'Brew' }]);
 
   expect(text.split('\n').at(-1)).toBe(
     '| brew#tea | Brew | [feature-brew#tea.md](feature-brew%23tea.md) |',

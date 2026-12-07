@@ -7,14 +7,13 @@ these in the repo:
 
 - a verify CLI on the `@wringer/*` packages, which an agent runs as `bun verify <command>`;
 - its [registry](https://github.com/zgeoff/wringer/blob/main/docs/reference/terms.md#registry), with
-  each feature's `entries`, the files whose imports wringer follows, and the ignore list set with
-  `.ignore`;
+  the targets, the commands and each feature's name and summary;
 - a `verify` skill, with a feature file for each feature, `references/feature-<name>.md`, that gives
   its journey and end state.
 
 The [terms page](https://github.com/zgeoff/wringer/blob/main/docs/reference/terms.md) defines each
 word this guide uses: registry, target, driver, action, command, feature, journey, run, doctor,
-verdict, fingerprint, evidence, report, gate, shared glob and ignore list.
+verdict, warning, evidence and report.
 
 Then prove that the CLI, the registry and the skill work, and wire the checks that keep them true.
 Hand back the PR that adds them, with the proof in its description.
@@ -25,12 +24,12 @@ Hand back the PR that adds them, with the proof in its description.
 - [Install](#install): add the packages, then read this guide from the CLI at the version the repo
   installs.
 - [The template](#the-template): the files to copy, with fixed parts and repo parts.
-- [Create](#create): read the repo, then write the CLI, the actions, the checks, 3 to 5 features,
-  the ignore list and the `verify` skill.
-- [Prove](#prove): doctor passes, a fresh subagent reaches `done` on every feature, the CLI refuses
-  a command before the doctor passes and a write on a read-only target, and `bun verify publish`
-  writes the report into the PR.
-- [Maintain](#maintain): the gate and `lint` in CI, and a template upgrade when `lint` asks.
+- [Create](#create): read the repo, then write the CLI, the actions, the checks, 3 to 5 features and
+  the `verify` skill.
+- [Prove](#prove): doctor passes, a fresh subagent records a verdict with no warning on every
+  feature, the CLI warns after an edit and refuses a write on a read-only target, and
+  `bun verify publish` writes the report into the PR.
+- [Maintain](#maintain): `lint` in CI, and a template upgrade when `lint` asks.
 
 ## Topics
 
@@ -41,7 +40,7 @@ Run `bunx wringer-gunshi guide <topic>` in a repo with no verify CLI yet, or
 - `create`: writing the CLI, the registry and the `verify` skill in a repo.
 - `prove`: the proof steps and what each shows in the PR.
 - `fresh-subagent-brief`: the brief to give the subagent in the prove flow.
-- `maintain`: wiring the gate and `lint` into CI, and upgrading the template.
+- `maintain`: wiring `lint` into CI, and upgrading the template.
 - `template`: where the template files are, to copy from.
 
 ## Install
@@ -74,10 +73,7 @@ Skip `create-verify-registry.test.ts` in the template: it tests the template ins
 
 These locations are defaults. When you change one, change each place that refers to it:
 
-- the folder `scripts/verify/`:
-  - the `verify` script's path in `package.json`;
-  - its glob in the registry's `.shared` list;
-  - the `registry` option of `runVerify`, when the registry lives apart from `verify.ts`;
+- the folder `scripts/verify/`: the `verify` script's path in `package.json`;
 - the skill folder: `runVerify`'s `skill` option, a path from the repo root;
 - the script name `verify`: the `package.json` script and the skill's `metadata.wringer-command`,
   such as `bun verify`.
@@ -95,34 +91,31 @@ The `maintain` topic's upgrade copies in the new value.
 
 Read how the app starts, what it prints when it is ready, and which state it keeps. Then follow the
 `create` topic: it ends with 3 to 5 features in the registry, each with a journey in the `verify`
-skill, an ignore list for the files with no runtime effect, and `bun verify lint` passing.
+skill, and `bun verify lint` passing.
 
 ## Prove
 
 The work is done only when each of these holds. The `prove` topic gives the commands.
 
 1. `bun verify doctor` passes on `local`.
-2. A fresh subagent that loads only the new `verify` skill reaches `done` on every feature. Each new
-   feature file needs one pass by an agent who did not write it, and this run is that pass.
-3. After an edit to a file that a feature owns, a command that touches the app fails with
-   `doctor-required`. On a read-only target, if the repo has one, try one write: the CLI refuses it
-   with `read-only`.
-4. `bun verify publish` has written the report into the description of the PR that adds the CLI. The
-   gate reads the report from the HTML comment at the report's end.
+2. A fresh subagent that loads only the new `verify` skill records a verdict with no warning on
+   every feature. Each new feature file needs one pass by an agent who did not write it, and this
+   run is that pass.
+3. After an edit to a file of the repo, `bun verify doctor` warns with `stale-app`. On a read-only
+   target, if the repo has one, try one write: the CLI refuses it with `read-only`.
+4. `bun verify publish` has written the report into the description of the PR that adds the CLI.
 
 ## Maintain
 
 Keep these in place, as the `maintain` topic shows:
 
-- **The gate on each PR.** A PR that touches a file a feature owns needs a verdict that the agent
-  recorded with `bun verify done`. A verdict recorded before a later edit passes, and the report
-  marks it as verified at an earlier state, unless the registry refuses it as unpinned. A PR that
-  touches a file outside every feature's files and the ignore list fails until you add the file to a
-  feature's `extra`, or to the ignore list.
+- **A verdict in each PR that changes a feature.** The agent drives what the change touches, records
+  what it checked with `bun verify done`, and publishes the report into the PR. A reviewer reads the
+  agent's words and the evidence there. Nothing in CI fails a PR that has no verdict.
 - **`lint` in CI.** It needs no running app. When it reports another template hash, upgrade the
   template as the `maintain` topic says.
 - **A journey fixed with its feature.** A PR that changes a feature updates the feature's journey.
 
-Don't add a scheduled job. The gate checks a feature each time a PR changes it.
+Don't add a scheduled job. An agent checks a feature each time a PR changes it.
 
 **Reply:** the PR link, and for each prove step, the command and the output lines that show it held.

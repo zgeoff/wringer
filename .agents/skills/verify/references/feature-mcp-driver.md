@@ -28,10 +28,12 @@ that fails still returns `ok: true`, so each call checks `isError`.
 
    ```bash
    bun verify mcp call list_orders --expect-data '{"isError":false,"structuredContent":{"orders":[]}}'
-   bun verify judge 'The evidence holds one file, whose name ends in call-list_orders.json.'
    bun verify mcp call place_order --expect-data '{"isError":false,"structuredContent":{"id":1}}'
    bun verify mcp call list_orders --expect-data '{"isError":false,"structuredContent":{"orders":[{"id":1,"item":"mug"}]}}'
    ```
+
+   Open the file in the first command's `evidence`. Expect: its name ends in
+   `call-list_orders.json`.
 
 ## End state
 

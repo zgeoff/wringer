@@ -1,6 +1,4 @@
 import { expect, test } from 'bun:test';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
 import type { Wringer } from '@wringer/core';
 import { createFakePullRequestHost } from '@wringer/core/test-utils/create-fake-pull-request-host.ts';
 import { createFileHostStandIn } from '@wringer/core/test-utils/create-file-host-stand-in.ts';
@@ -45,16 +43,10 @@ async function setupTest() {
       await runStep(wringer, ['doctor']);
       await runStep(wringer, ['use'], { feature });
       await runStep(wringer, ['action', 'place-order']);
-      await runStep(wringer, ['done']);
+      await runStep(wringer, ['done'], { checked: 'The action placed one order.' });
     },
     publish: (wringer: Wringer) => run(wringer, ['publish'], { pr: 7 }),
     readBody: () => pullRequests.readStoredBody(7) ?? '',
-    writeFiles: async (paths: readonly string[]) => {
-      for (const path of paths) {
-        await mkdir(dirname(join(shop.repo.root, path)), { recursive: true });
-        await writeFile(join(shop.repo.root, path), 'changed\n');
-      }
-    },
   };
 }
 
@@ -67,7 +59,6 @@ test('#publish links the evidence of a verdict on local to the file host, with t
   updateEnv('CLOUD_FILES_URL', host.url);
   updateEnv('CLOUD_FILES_TOKEN', token);
 
-  await ctx.writeFiles(['packages/http/src/send-request.ts']);
   await ctx.verify(ctx.registry, 'http-driver');
 
   const result = await ctx.publish(ctx.registry);
@@ -96,7 +87,6 @@ test('#publish keeps the evidence of a shop registry verdict local and uploads n
   updateEnv('CLOUD_FILES_URL', host.url);
   updateEnv('CLOUD_FILES_TOKEN', token);
 
-  await ctx.writeFiles(['packages/shop-example/src/shop-app.ts']);
   await ctx.verify(registry, 'list-orders');
 
   const result = await ctx.publish(registry);

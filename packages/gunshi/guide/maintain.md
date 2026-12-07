@@ -1,58 +1,29 @@
 # Maintain
 
-Keep the gate, lint and the journeys true, and upgrade the verify skill
+Keep lint and the journeys true, and upgrade the verify skill
 
-Wire `bun verify lint` and the gate into the repo's CI, fix a journey when its feature changes, and
-upgrade the `verify` skill when `lint` reports an older template.
+Wire `bun verify lint` into the repo's CI, fix a journey when its feature changes, and upgrade the
+`verify` skill when `lint` reports an older template.
 
-## Wire the checks into CI
+## Wire lint into CI
 
-`bun verify lint` and `bun verify gate --base <ref> --body-file <file>` need no running app, so they
-run in any job that has the repo's dependencies. The gate reads the last report block in the PR body
-and works out the code's fingerprint itself. It fails with exit code 1 in each of these cases:
-
-- A changed feature has no verdict. A verdict for older code in the feature's own files or a shared
-  path passes, and the report marks it as verified at an earlier state.
-- A changed file is in no feature's files and matches no glob in the ignore list, which you set with
-  `.ignore` in the registry. `bun verify gate` lists each such file in `data.unmapped`. When the
-  running app never reads the file, add it to the ignore list. Otherwise add it to a feature's
-  `extra`, or import it from a file the feature's `entries` reach.
-- The registry sets `.gate({ unpinned: 'refuse' })`, and a changed feature has only an unpinned
-  verdict.
-
-Add a workflow like this one. When the repo's other workflows pin each action to a commit SHA, pin
-these the same way.
+`bun verify lint` needs no running app, so it runs in any job that has the repo's dependencies. Add
+it to the job that runs the repo's other static checks, as one more step:
 
 ```yaml
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, edited]
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the gate needs the merge base
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: bun verify lint
-      - run: jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.md"
-      - run: bun verify gate --base "origin/$GITHUB_BASE_REF" --body-file "$RUNNER_TEMP/pr-body.md"
+- run: bun verify lint
 ```
 
-Keep the `edited` type: `bun verify publish` writes the report into the PR body after the push, and
-the gate reads the report only from there. Keep it a workflow of its own, so a body edit reruns only
-this job.
+No CI step reads the verdicts. An agent publishes its report into the PR description, and the
+reviewer reads it there.
 
 ## Fix a drifted journey
 
 A journey breaks when a change to its feature, such as a renamed button, makes a command of its
-journey fail, or leaves the app different from the end state the journey expects.
-`bun verify journey run <feature>` stops at the command that failed, and its `data.stop` gives the
-line of the feature file. Fix the feature's journey in the feature's `references/feature-<name>.md`
-in the `verify` skill, in the same PR. Then follow the `verify` skill's "Check a change" for that
-feature. Run `bun verify publish` to replace the report in the PR description.
+journey fail, or leaves the app different from the end state the journey expects. Fix the feature's
+journey in the feature's `references/feature-<name>.md` in the `verify` skill, in the same PR. Then
+follow the `verify` skill's "Check a change" for that feature. Run `bun verify publish` to replace
+the report in the PR description.
 
 ## Upgrade the template
 

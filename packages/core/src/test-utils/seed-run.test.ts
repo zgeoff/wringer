@@ -22,7 +22,6 @@ test('it starts the run with an attach to the box target', async () => {
       at: '2026-11-04T10:00:00.000Z',
       target: 'box',
       mode: 'attach',
-      fingerprint: 'empty',
     },
   ]);
 });

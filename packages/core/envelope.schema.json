@@ -8,7 +8,7 @@
       "properties": {
         "wringer": {
           "type": "number",
-          "const": 1
+          "const": 2
         },
         "ok": {
           "type": "boolean"
@@ -90,7 +90,6 @@
                     "check-failed",
                     "usage",
                     "read-only",
-                    "doctor-required",
                     "not-running",
                     "target-not-allowed",
                     "environment",
@@ -112,6 +111,32 @@
               "type": "null"
             }
           ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "no-doctor",
+                  "doctor-failed",
+                  "stale-app",
+                  "revision-differs",
+                  "nothing-driven"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "hint": {
+                "type": "string"
+              }
+            },
+            "required": ["code", "message", "hint"],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -126,7 +151,8 @@
         "data",
         "evidence",
         "cursors",
-        "error"
+        "error",
+        "warnings"
       ],
       "additionalProperties": false,
       "oneOf": [
@@ -163,7 +189,7 @@
       "properties": {
         "wringer": {
           "type": "number",
-          "const": 1
+          "const": 2
         },
         "event": {
           "type": "string",

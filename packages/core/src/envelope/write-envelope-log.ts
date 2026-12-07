@@ -1,22 +1,14 @@
 import type { RunView } from '../state/build-run-view.ts';
-import type { Pointers, RunViewRefusal, StatePort } from '../state/create-file-state.ts';
-import type { JourneyTag } from '../state/run-event.ts';
+import type { StatePort } from '../state/create-file-state.ts';
 import { toWringerError } from '../to-wringer-error.ts';
 import type { WringerError } from '../wringer-error.ts';
 import type { Envelope } from './envelope.ts';
 
 export interface LogRequest {
-  // Decided from the pointers as they stand under the pointers' lock, which the append holds.
-  readonly drive: (pointers: Pointers) => boolean;
+  // True for a command that drives, whose envelope counts towards a verdict's commands.
+  readonly drive: boolean;
   readonly failure: WringerError | null;
   readonly now: () => Date;
-
-  // Checked against the run as its log stands under the run's lock; a refusal keeps the envelope
-  // out of the log and becomes the envelope's failure.
-  readonly refuse: RunViewRefusal | null;
-
-  // The journey script that made the call, or null for a call made by hand.
-  readonly journey: JourneyTag | null;
 }
 
 // The command has already run, so a log write that fails, such as an event over the log's cap,
@@ -28,9 +20,7 @@ export async function writeEnvelopeLog(
   request: LogRequest,
 ): Promise<WringerError | null> {
   try {
-    await state.withPointersLock((pointers) =>
-      logEnvelope(state, run, envelope, { ...request, drive: request.drive(pointers) }),
-    );
+    await logEnvelope(state, run, envelope, request);
 
     return null;
   } catch (error) {
@@ -38,16 +28,11 @@ export async function writeEnvelopeLog(
   }
 }
 
-// The request with its drive decided under the pointers' lock.
-interface LogEntry extends Omit<LogRequest, 'drive'> {
-  readonly drive: boolean;
-}
-
 async function logEnvelope(
   state: StatePort,
   run: RunView,
   envelope: Envelope,
-  request: LogEntry,
+  request: LogRequest,
 ): Promise<void> {
   const at = request.now().toISOString();
 
@@ -60,17 +45,7 @@ async function logEnvelope(
     });
   }
 
-  const event = {
-    type: 'envelope',
-    at,
-    drive: request.drive && envelope.ok,
-    envelope,
-    ...(request.journey === null ? {} : { journey: request.journey }),
-  } as const;
-
-  await (request.refuse === null
-    ? state.appendEvent(run.runID, event)
-    : state.appendEventUnless(run.runID, event, request.refuse));
+  await state.appendEvent(run.runID, { type: 'envelope', at, drive: request.drive, envelope });
 }
 
 // A stack this long is a runaway, and the log refuses an event past its cap.

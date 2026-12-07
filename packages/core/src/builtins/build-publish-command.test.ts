@@ -106,15 +106,20 @@ async function setupTest() {
     shop,
 
     // Drives the checkout feature on the uploading `local` target and records its verdict.
-    verifyCheckout: async (action: readonly string[], args: unknown = {}) => {
+    verifyCheckout: async (
+      action: readonly string[],
+      args: unknown = {},
+      checked = 'Paid for the cart with a saved card.',
+    ) => {
       await mkdir(join(shop.repo.root, 'src', 'checkout'), { recursive: true });
       await writeFile(join(shop.repo.root, 'src', 'checkout', 'pay.ts'), 'export const pay = 1;\n');
       await dispatchOn(uploading, ['up'], {});
       await dispatchOn(uploading, ['doctor'], {});
       await dispatchOn(uploading, ['use'], { feature: 'checkout' });
       await dispatchOn(uploading, ['action', ...action], args);
-      await dispatchOn(uploading, ['done'], {});
+      await dispatchOn(uploading, ['done'], { checked });
     },
+    stopRun: () => dispatchOn(uploading, ['down'], {}),
     publish: (args: unknown = {}, options?: Parameters<typeof dispatchOn>[3]) =>
       dispatchOn(uploading, ['publish'], args, options),
     publishWith: (
@@ -123,8 +128,6 @@ async function setupTest() {
       options?: Parameters<typeof dispatchOn>[3],
     ) => dispatchOn(wringer, ['publish'], args, options),
     readPublished: (data: unknown) => publishedSchema.parse(data),
-    readReportBase: (markdown: string | undefined) =>
-      markdown?.match(/"base":"(?<base>[^"]*)"/u)?.groups?.['base'],
     readBody: (host: FakePullRequestHost = pullRequests) => host.readStoredBody(7) ?? '',
     token,
     prURL,
@@ -204,6 +207,68 @@ test('#publish replaces an earlier block and keeps the text around it', async ()
     keeps: ctx.readBody().endsWith('A note from the author.\n'),
     markers: ctx.readBody().split('<!-- wringer:report -->').length - 1,
   }).toStrictEqual({ action: 'unchanged', keeps: true, markers: 1 });
+});
+
+test('#publish removes the data comment that an older version wrote into the block', async () => {
+  const ctx = await setupTest();
+
+  await ctx.verifyCheckout(['receipt']);
+
+  await ctx.pullRequests.writeBody(
+    7,
+    [
+      ctx.intro,
+      '<!-- wringer:report -->',
+      '<p>✅ <code>checkout</code> · 1 step</p>',
+      '<!-- wringer-data v2 {"version":2,"claims":[]} -->',
+      '<!-- /wringer:report -->',
+      '',
+    ].join('\n'),
+  );
+
+  const result = await ctx.publish();
+
+  expect({
+    action: ctx.readPublished(result.envelope.data).action,
+    dataComments: ctx.readBody().split('wringer-data').length - 1,
+    markers: ctx.readBody().split('<!-- wringer:report -->').length - 1,
+    intro: ctx.readBody().startsWith(ctx.intro),
+  }).toStrictEqual({ action: 'replaced', dataComments: 0, markers: 1, intro: true });
+});
+
+test('#publish keeps one block when the claim holds both report markers and code fences, however often it publishes', async () => {
+  const ctx = await setupTest();
+
+  const claim = [
+    'Saw the banner. <!-- /wringer:report -->',
+    '```',
+    '<!-- wringer:report -->',
+    '~~~',
+    'After the fences.',
+  ].join('\n');
+
+  await ctx.verifyCheckout(['receipt'], {}, claim);
+  await ctx.publish();
+
+  const bodyAfterFirst = ctx.readBody();
+
+  const second = await ctx.publish();
+
+  expect({
+    action: ctx.readPublished(second.envelope.data).action,
+    unchanged: ctx.readBody() === bodyAfterFirst,
+    openers: ctx.readBody().split('<!-- wringer:report -->').length - 1,
+    closers: ctx.readBody().split('<!-- /wringer:report -->').length - 1,
+    fences: ctx.readBody().split(/```|~~~/u).length - 1,
+    intro: ctx.readBody().startsWith(ctx.intro),
+  }).toStrictEqual({
+    action: 'unchanged',
+    unchanged: true,
+    openers: 1,
+    closers: 1,
+    fences: 0,
+    intro: true,
+  });
 });
 
 test('#publish leaves the description as it was when an upload fails', async () => {
@@ -296,8 +361,11 @@ test('#publish fails when another writer replaces the block after the write', as
   });
 });
 
-test('#publish runs on the read-only target with no run', async () => {
+test('#publish runs on the read-only target with no running run', async () => {
   const ctx = await setupTest();
+
+  await ctx.verifyCheckout(['photo']);
+  await ctx.stopRun();
 
   const result = await ctx.shop.dispatch(
     ctx.uploading,
@@ -309,8 +377,7 @@ test('#publish runs on the read-only target with no run', async () => {
   expect({
     ok: result.envelope.ok,
     action: result.envelope.ok ? ctx.readPublished(result.envelope.data).action : null,
-    runs: await ctx.state.listRuns(),
-  }).toStrictEqual({ ok: true, action: 'created', runs: [] });
+  }).toStrictEqual({ ok: true, action: 'created' });
 });
 
 test('#publish with --dry-run uploads nothing, writes nothing and counts the files it would upload', async () => {
@@ -461,6 +528,7 @@ test('#publish fails with environment, and says to open the PR, when the branch 
   const ctx = await setupTest();
 
   await ctx.git('checkout', '--quiet', '-b', 'feature-without-pr');
+  await ctx.verifyCheckout(['photo']);
 
   const result = await ctx.publish();
 
@@ -473,15 +541,11 @@ test('#publish fails with environment, and says to open the PR, when the branch 
   });
 });
 
-test('#publish with --dry-run builds the report against the default base when the branch has no PR', async () => {
+test('#publish with --dry-run builds the report with no PR when the branch has none', async () => {
   const ctx = await setupTest();
 
-  await ctx.verifyCheckout(['photo']);
   await ctx.git('checkout', '--quiet', '-b', 'feature-without-pr');
-  await ctx.git('add', '--all');
-  await ctx.git('commit', '--quiet', '-m', 'feat: add checkout');
-  await ctx.git('update-ref', 'refs/remotes/origin/trunk', 'HEAD');
-  await ctx.git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
+  await ctx.verifyCheckout(['photo']);
 
   const result = await ctx.publishWith(ctx.uploading, { dryRun: true });
 
@@ -492,37 +556,52 @@ test('#publish with --dry-run builds the report against the default base when th
     pr: data.pr,
     action: data.action,
     dryRun: data.dryRun,
-    reportBase: ctx.readReportBase(data.markdown),
+    claimed: data.markdown?.includes('> **Checked.** Paid for the cart with a saved card.'),
     body: ctx.readBody(),
   }).toStrictEqual({
     ok: true,
     pr: null,
     action: 'created',
     dryRun: true,
-    reportBase: 'origin/trunk',
+    claimed: true,
     body: ctx.intro,
   });
 });
 
-test('#publish with --dry-run and --base builds the report against that base when the branch has no PR', async () => {
+test.each([
+  {
+    name: 'a branch',
+    dryRun: false,
+    message: 'No verdict is recorded on the branch main, so there is no report to publish.',
+  },
+  {
+    name: 'a branch, on a dry run',
+    dryRun: true,
+    message: 'No verdict is recorded on the branch main, so there is no report to publish.',
+  },
+])(
+  '#publish refuses with check-failed when $name has no verdict, and writes nothing',
+  async (row) => {
+    const ctx = await setupTest();
+    const result = await ctx.publish({ dryRun: row.dryRun });
+
+    expect({
+      code: result.envelope.error?.code,
+      message: result.envelope.error?.message,
+      body: ctx.readBody(),
+    }).toStrictEqual({ code: 'check-failed', message: row.message, body: ctx.intro });
+  },
+);
+
+test('#publish refuses a verdict that another branch recorded', async () => {
   const ctx = await setupTest();
 
   await ctx.verifyCheckout(['photo']);
-  await ctx.git('checkout', '--quiet', '-b', 'feature-without-pr');
-  await ctx.git('update-ref', 'refs/remotes/origin/trunk', 'HEAD');
-  await ctx.git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
+  await ctx.git('checkout', '--quiet', '-b', 'elsewhere');
 
-  const result = await ctx.publishWith(ctx.uploading, { dryRun: true, base: 'main' });
-  const bad = await ctx.publishWith(ctx.uploading, { dryRun: true, base: 'no-such-base' });
+  const result = await ctx.publish({ pr: 7 });
 
-  const data = ctx.readPublished(result.envelope.data);
-
-  expect({
-    ok: result.envelope.ok,
-    pr: data.pr,
-    reportBase: ctx.readReportBase(data.markdown),
-    badOk: bad.envelope.ok,
-  }).toStrictEqual({ ok: true, pr: null, reportBase: 'main', badOk: false });
+  expect(result.envelope.error?.code).toBe('check-failed');
 });
 
 test('#publish with --dry-run still fails when the PR lookup fails for another reason', async () => {
@@ -533,6 +612,8 @@ test('#publish with --dry-run still fails when the PR lookup fails for another r
     findOpen: () => Promise.reject(new Error('gh exploded')),
   };
 
+  await ctx.verifyCheckout(['photo']);
+
   const result = await ctx.publish({ dryRun: true }, { pullRequests: broken });
 
   expect(result.envelope.ok).toBe(false);
@@ -542,6 +623,7 @@ test('#publish without --dry-run still fails when the branch has no PR', async (
   const ctx = await setupTest();
 
   await ctx.git('checkout', '--quiet', '-b', 'feature-without-pr');
+  await ctx.verifyCheckout(['photo']);
 
   const result = await ctx.publish({ upload: false });
 
@@ -562,6 +644,8 @@ test('#publish lists the open PRs of a branch that has several', async () => {
     findOpen: () => Promise.resolve({ kind: 'many', numbers: [7, 9] }),
   };
 
+  await ctx.verifyCheckout(['photo']);
+
   const result = await ctx.publish({}, { pullRequests: several });
 
   expect(result.envelope.error?.message).toBe(
@@ -573,6 +657,7 @@ test('#publish needs --pr on a detached HEAD', async () => {
   const ctx = await setupTest();
 
   await ctx.git('checkout', '--quiet', '--detach');
+  await ctx.verifyCheckout(['photo']);
 
   const refused = await ctx.publish();
   const named = await ctx.publish({ pr: 7 });
@@ -585,6 +670,9 @@ test('#publish needs --pr on a detached HEAD', async () => {
 
 test('#publish refuses a PR that is closed when --pr names it', async () => {
   const ctx = await setupTest();
+
+  await ctx.verifyCheckout(['photo']);
+
   const result = await ctx.publish({ pr: 8 });
 
   expect({
@@ -862,6 +950,7 @@ test('#publish takes the PR from --pr, whatever branch is checked out', async ()
   const ctx = await setupTest();
 
   await ctx.git('checkout', '--quiet', '-b', 'elsewhere');
+  await ctx.verifyCheckout(['photo']);
 
   const result = await ctx.publish({ pr: 7 });
 

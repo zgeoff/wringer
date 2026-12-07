@@ -1,24 +1,16 @@
 import { expect, test } from 'bun:test';
 import { runEventSchema } from './run-event.ts';
 
-test('it keeps the fingerprint of a feature named __proto__ in a scopes-read event', () => {
-  const event = runEventSchema.parse({
-    type: 'scopes-read',
-    at: '2026-11-04T10:00:00.500Z',
-    featureFingerprints: [
-      ['checkout', 'empty'],
-      ['__proto__', 'empty'],
-    ],
+test('it refuses a run-started event that holds a fingerprint', () => {
+  const result = runEventSchema.safeParse({
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+    fingerprint: 'empty',
   });
 
-  expect(event).toStrictEqual({
-    type: 'scopes-read',
-    at: '2026-11-04T10:00:00.500Z',
-    featureFingerprints: [
-      ['checkout', 'empty'],
-      ['__proto__', 'empty'],
-    ],
-  });
+  expect(result.success).toBe(false);
 });
 
 test('it parses a revision-read event and refuses a branch name as the revision', () => {

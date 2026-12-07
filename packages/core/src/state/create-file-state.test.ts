@@ -176,7 +176,6 @@ test('it reads the events before a torn last line of the log', async () => {
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'attach',
-    fingerprint: 'f00d',
   });
 
   await appendFile(buildRunPaths(ctx.stateDir, runID).log, '{"type":"launch-re');
@@ -189,7 +188,6 @@ test('it reads the events before a torn last line of the log', async () => {
       at: '2026-11-04T10:00:00.000Z',
       target: 'local',
       mode: 'attach',
-      fingerprint: 'f00d',
     },
   ]);
 });
@@ -203,7 +201,6 @@ test('it starts the next event on a line of its own after a torn last line', asy
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'attach',
-    fingerprint: 'f00d',
   });
 
   await appendFile(buildRunPaths(ctx.stateDir, runID).log, '{"type":"launch-re');
@@ -218,7 +215,6 @@ test('it starts the next event on a line of its own after a torn last line', asy
       at: '2026-11-04T10:00:00.000Z',
       target: 'local',
       mode: 'attach',
-      fingerprint: 'f00d',
     },
     { type: 'run-ended', at: '2026-11-04T10:00:02.000Z' },
   ]);
@@ -233,7 +229,6 @@ test('it leaves out a crash that arrives after the run ended', async () => {
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'attach',
-    fingerprint: 'f00d',
   });
 
   await ctx.state.appendEvent(runID, { type: 'run-ended', at: '2026-11-04T10:00:02.000Z' });
@@ -267,7 +262,6 @@ test('it writes a manifest of the run from its log', async () => {
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'f00d',
   });
 
   await ctx.state.appendEvent(runID, {
@@ -284,7 +278,8 @@ test('it writes a manifest of the run from its log', async () => {
     target: 'local',
     instance: 'mf3k2a-7q1z',
     mode: 'launch',
-    fingerprint: 'f00d',
+    tree: null,
+    revision: null,
     status: 'starting',
     doctor: {
       state: 'passed',
@@ -304,7 +299,6 @@ test('it reads the log for a manifest only once the run lock is free', async () 
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'f00d',
   });
 
   let written: Promise<void> | undefined;
@@ -462,7 +456,6 @@ test.each([
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendEvent(runID, runEventSchema.parse(row.last));

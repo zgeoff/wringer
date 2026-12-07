@@ -1,6 +1,4 @@
 import { expect, test } from 'bun:test';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { DispatchResult } from '@wringer/core';
 import { createTestSession } from '@wringer/core/test-utils/create-test-session.ts';
 import { parsePublishedEnvelope } from '@wringer/core/test-utils/parse-published-envelope.ts';
@@ -19,7 +17,6 @@ async function setupTest() {
   const results: DispatchResult[] = [];
 
   return {
-    root: shop.repo.root,
     results,
     run: async (path: readonly string[], args: unknown = {}) => {
       const result = await shop.dispatch(registry, path, args, {
@@ -34,15 +31,8 @@ async function setupTest() {
   };
 }
 
-test('it drives a page, an http call, a stream read and a db query, then reports the feature verified', async () => {
+test('it drives a page, an http call, a stream read and a db query, then reports the verdict with the claim', async () => {
   const ctx = await setupTest();
-
-  await mkdir(join(ctx.root, 'packages', 'shop-example', 'src'), { recursive: true });
-
-  await writeFile(
-    join(ctx.root, 'packages', 'shop-example', 'src', 'shop-page.html'),
-    '<button type="button">Place order</button>\n',
-  );
 
   await ctx.run(['up']);
   await ctx.run(['doctor']);
@@ -72,15 +62,17 @@ test('it drives a page, an http call, a stream read and a db query, then reports
   });
 
   const counted = await ctx.run(['db', 'query'], { sql: 'select count(*) as orders from orders' });
-  const done = await ctx.run(['done']);
+  const done = await ctx.run(['done'], { checked: 'The page placed order 1, a mug.' });
   const report = await ctx.run(['report']);
 
-  const features = [
-    expect.objectContaining({ name: 'place-order', status: 'verified' }),
-    expect.objectContaining({ name: 'order-failure', status: 'unchanged' }),
-    expect.objectContaining({ name: 'list-orders', status: 'unchanged' }),
-    expect.objectContaining({ name: 'order-log', status: 'unchanged' }),
-  ];
+  const verdict = expect.objectContaining({
+    feature: 'place-order',
+    run: done.envelope.instance,
+    checked: 'The page placed order 1, a mug.',
+    warnings: [],
+  });
+
+  const reported = expect.objectContaining({ verdicts: [expect.objectContaining({ verdict })] });
 
   expect({
     orders,
@@ -92,10 +84,8 @@ test('it drives a page, an http call, a stream read and a db query, then reports
     orders: [{ id: 1, item: 'mug' }],
     logged: 0,
     counted: { columns: ['orders'], rows: [{ orders: 1 }], rowCount: 1 },
-    done: expect.objectContaining({ feature: 'place-order', run: done.envelope.instance }),
-    report: expect.objectContaining({
-      report: expect.objectContaining({ complete: true, features }),
-    }),
+    done: { verdict },
+    report: expect.objectContaining({ report: reported }),
   });
 });
 
@@ -133,7 +123,7 @@ test('it writes every envelope of the journey in the published schema', async ()
   await ctx.run(['http', 'request'], { path: '/api/orders' });
   await ctx.run(['stream', 'read'], { name: 'app', from: 0 });
   await ctx.run(['db', 'query'], { sql: 'select count(*) as orders from orders' });
-  await ctx.run(['done']);
+  await ctx.run(['done'], { checked: 'The page, the API, the log and the database answered.' });
   await ctx.run(['report']);
   await ctx.run(['db', 'query'], { sql: 'delete from orders' });
 

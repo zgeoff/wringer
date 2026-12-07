@@ -3,7 +3,7 @@ import { local } from '../host/local.ts';
 import { raceDeadline } from '../race-deadline.ts';
 import { bindDrivers } from '../registry/bind-drivers.ts';
 import { createWringer } from '../registry/create-wringer.ts';
-import type { GatePolicy, Wringer } from '../types.ts';
+import type { Wringer } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { notes } from './notes.ts';
 
@@ -16,11 +16,10 @@ const directorySchema = z.strictObject({ directory: z.string() });
 // A verify CLI for tests: launch targets `local`, `broken` (exits first) and `slow` (ready after
 // 0.5 s), read-only `prod` (hinted) and `archive`, `constructor`, named for an inherited key, and
 // actions that read, write, keep evidence, hang, throw, flood and pause.
-export function createShopWringer(options: { readonly gate?: GatePolicy } = {}): Wringer {
+export function createShopWringer(): Wringer {
   const shop = bindDrivers([notes({ prefix: '' })] as const);
 
   return createWringer({ name: 'shop' })
-    .gate(options.gate ?? { unpinned: 'allow' })
     .use(...shop.drivers)
     .secret('SHOP_API_TOKEN')
     .target(
@@ -510,14 +509,10 @@ export function createShopWringer(options: { readonly gate?: GatePolicy } = {}):
         },
       }),
     )
-    .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
+    .feature({ name: 'checkout', summary: 'Pay for the cart' })
     .feature({
       name: 'search',
       summary: 'Find a product',
-      paths: ['src/search/**'],
-      commands: ['features', 'reindex'],
     })
-    .shared('package.json')
-    .ignore('**/*.md')
     .build();
 }

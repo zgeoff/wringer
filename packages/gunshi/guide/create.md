@@ -63,31 +63,10 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
    such as an API that answers. When a check holds only on some targets, list them in its `targets`;
    the doctor reports it as `skipped` on the rest. Then run `bun verify up`, then
    `bun verify doctor`. Expect: `data.passed: true`. Run `bun verify down`.
-10. Write 3 to 5 features with `.feature`, each with `name`, `summary` and `entries`. Pick the
-    journeys users take most, from the app's routes and its README, and give each feature the files
-    or folders where its code starts, such as a route's page. wringer follows the imports from each
-    entry, so the feature owns every file the entry reaches, through workspace packages too. Write
-    each glob relative to the repo root, as `git ls-files` prints paths. Add `extra` globs for the
-    files no import reaches, such as a journey file or an asset that code loads by name. Then run
-    `bun verify features`, and read how many files each feature reaches.
-11. Map every file the repo tracks. In CI, `bun verify gate` fails a PR that changes a file that no
-    feature reaches or lists in `extra`, and that no shared glob or ignore glob matches.
-    - Call `.ignore` with the globs of the files the running app never reads, such as `docs/**`,
-      `**/*.md`, `**/*.test.ts`, `.github/**` and `.claude/**`. Never ignore a file that changes
-      behaviour: the gate skips an ignored file even when a feature owns it.
-    - Add each other file to the `extra` of each feature whose behaviour it changes.
-    - Call `.shared` with the globs of the files that change every feature, such as `package.json`
-      and the registry's own folder. Never copy one such list into each feature's `extra`: a change
-      to a copied file flags every feature that holds the copy. `lint` fails a registry file that no
-      shared glob and no feature's files cover.
-    - Read each warning that `bun verify features` prints. It names a file and line with an
-      `import()` whose path is not a literal, which wringer cannot follow. Add the files that import
-      loads to `extra`.
-
-    Expect: each file that `git ls-files` prints is in a feature's files, or matches a shared glob
-    or an ignore glob.
-
-12. Copy `verify/` from the template to `.claude/skills/verify/`. Rewrite the frontmatter's `name`
+10. Write 3 to 5 features with `.feature`, each with a `name` and a one-line `summary`. Pick the
+    journeys users take most, from the app's routes and its README. Then run `bun verify features`.
+    Expect: each feature, with its summary and the path of its file.
+11. Copy `verify/` from the template to `.claude/skills/verify/`. Rewrite the frontmatter's `name`
     and `description` and the `#` title for the app. Set `metadata.wringer-command` to the command
     that runs the script, `bun verify` by default. Rewrite each `<!-- repo: <part> -->` block:
     - `targets`: one row per target, with the command that starts a run, and what to do on a
@@ -99,14 +78,35 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
     Then delete `references/feature-add-item.md` and write one `references/feature-<name>.md` per
     feature, in the template's form: what it does, how a user reaches it, a `## Journey` section
     whose first `bash` block starts with `bun verify use --feature <name>`, and a `## End state`
-    section. Write the journey as numbered steps that `bun verify journey run` runs as one bash
-    script, as the template's `references/edit-the-skill.md` says: a check flag or a bash test for
-    each value, a `--get` variable for each value a later command takes, and a `judge` line after
-    each screenshot. Last, run
+    section. Write the journey as numbered steps that an agent runs by hand, as the template's
+    `references/edit-the-skill.md` says: a check flag or a bash test for each value, a `--get`
+    variable for each value a later command takes, and what to look for in each screenshot. Last,
+    run
     `bun verify features --markdown --get markdown > .claude/skills/verify/references/features.md`
     to replace the template's example `references/features.md` with the repo's features.
 
-13. Run `bun verify lint`. Expect: `ok: true`, and `data.commands`, the count of CLI calls it
-    parsed, above 0. A count of 0 means it found no journey.
-14. Run `bun verify --help`, then `bun verify <group> --help` for each group it lists, such as
+12. Run `bun verify lint`. Expect: `ok: true`, and an empty `data.failures`.
+13. Run `bun verify --help`, then `bun verify <group> --help` for each group it lists, such as
     `action`. Expect: every action and repo command, each marked `[read]` or `[write]`.
+
+## Upgrade a registry from a version with the gate
+
+A version of wringer before this one had a gate, fingerprints and `journey run`. `build()` fails on
+a registry written for it, and names what to remove. `bunx wringer-gunshi guide create` prints these
+steps while the registry cannot load.
+
+1. In the registry, remove each `.shared()`, `.ignore()` and `.gate()` call, and the `entries`,
+   `extra`, `paths` and `commands` of each feature. Keep each feature's `name` and `summary`.
+2. In `verify.ts`, remove the `registry` option of `runVerify`.
+3. In CI, remove each step that runs `bun verify gate`, and the required check of that name in the
+   branch's rules. Keep the `bun verify lint` step.
+4. In each feature file, remove each `bun verify judge` line, and say in the step's prose what to
+   look for. Keep `## Journey` and `## End state`.
+5. Upgrade the `verify` skill, as the `maintain` topic's "Upgrade the template" says.
+6. Run `bun verify lint`. Expect: `ok: true`.
+7. Stop each run the older version started: `bun verify down`, or `bun verify detach` on an attach
+   target. Every other command refuses with `not-running` until you do.
+
+An agent now records a verdict with `bun verify done --checked '<what it checked>'`, where it ran
+`journey run` and a bare `done` before. A verdict that the older version recorded no longer shows in
+the report.

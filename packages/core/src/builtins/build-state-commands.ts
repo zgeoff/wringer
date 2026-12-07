@@ -2,7 +2,6 @@ import { join, relative } from 'node:path';
 import { z } from 'zod';
 import { unassignedFeature } from '../dispatch/open-drive.ts';
 import { findOwnValue } from '../find-own-value.ts';
-import { resolveFeatures } from '../import-walk/resolve-features.ts';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
 import { buildFeatureFile, renderFeaturesFile } from '../report/render-features-file.ts';
 import { buildRunPaths } from '../state/build-state-paths.ts';
@@ -44,15 +43,6 @@ type UseData = z.infer<typeof useDataSchema>;
 const featureEntrySchema = z.strictObject({
   name: z.string(),
   summary: z.string(),
-  entries: z.array(z.string()),
-  extra: z.array(z.string()),
-  paths: z.array(z.string()),
-
-  // How many files the feature's entries reach.
-  reached: z.number().int().nonnegative(),
-
-  // The reached files, only for the feature that `--feature` names.
-  files: z.array(z.string()).optional(),
   file: z.string(),
 });
 
@@ -60,8 +50,6 @@ const featuresArgsSchema = z.strictObject({ markdown: z.boolean().default(false)
 
 const featuresDataSchema = z.strictObject({
   features: z.array(featureEntrySchema),
-  shared: z.array(z.string()),
-  ignore: z.array(z.string()),
   markdown: z.string().optional(),
 });
 
@@ -148,44 +136,26 @@ export function buildStateCommands(): readonly RegisteredCommand[] {
 
   const features: BuiltinCommandSpec<z.infer<typeof featuresArgsSchema>, FeaturesData> = {
     path: ['features'],
-    summary:
-      "List the repo's feature map, with each feature's entries, paths and reached file count; --feature <name> lists the files",
+    summary: "List the repo's features, each with its summary and its file in the skill folder",
     args: featuresArgsSchema,
     data: featuresDataSchema,
     effect: 'read',
     needsRun: false,
     needsDoctor: false,
-    run: async (args, ctx) => {
+    run: (args, ctx) => {
       const registered = ctx.wringer.features;
 
-      const resolved = await resolveFeatures(ctx.session.repoHost, ctx.wringer, ctx.session.root);
-
-      const reach = resolved.reach;
-
-      for (const warning of reach.values().flatMap((each) => each.warnings)) {
-        ctx.emit('warning', { message: warning });
-      }
-
       const data = {
-        features: registered.map((feature) => {
-          const reached = reach.get(feature.name)?.reached ?? [];
-
-          return {
-            name: feature.name,
-            summary: feature.summary,
-            entries: [...feature.entries],
-            extra: [...feature.extra],
-            paths: [...feature.paths],
-            reached: reached.length,
-            ...(ctx.session.feature === feature.name ? { files: [...reached] } : {}),
-            file: buildFeatureFile(feature.name),
-          };
-        }),
-        shared: [...ctx.wringer.shared],
-        ignore: [...ctx.wringer.ignore],
+        features: registered.map((feature) => ({
+          name: feature.name,
+          summary: feature.summary,
+          file: buildFeatureFile(feature.name),
+        })),
       };
 
-      return args.markdown ? { ...data, markdown: renderFeaturesFile(registered) } : data;
+      const printed = args.markdown ? { ...data, markdown: renderFeaturesFile(registered) } : data;
+
+      return Promise.resolve(printed);
     },
   };
 

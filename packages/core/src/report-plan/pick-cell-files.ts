@@ -1,15 +1,15 @@
-import type { JourneyFile } from '../report-document/report-document.ts';
+import type { ReportFile } from '../report-document/report-document.ts';
 import { isRasterFile } from '../report/is-raster-file.ts';
 import { reportCutLimits } from './report-cut-limits.ts';
 
 export interface CellFiles {
-  readonly kept: readonly JourneyFile[];
+  readonly kept: readonly ReportFile[];
   readonly hidden: number;
 }
 
 // The files an Evidence cell shows. A shortened cell keeps the images first and shows its files in
 // their own order.
-export function pickCellFiles(files: readonly JourneyFile[], shortened: boolean): CellFiles {
+export function pickCellFiles(files: readonly ReportFile[], shortened: boolean): CellFiles {
   if (!shortened || files.length < reportCutLimits.shortenFromFiles) {
     return { kept: files, hidden: 0 };
   }

@@ -5,5 +5,4 @@ import { createWringerRegistry } from './create-wringer-registry.ts';
 // `bun verify <command>`.
 await runVerify(createWringerRegistry({ demoURL: process.env['SHOP_DEMO_URL'] }), {
   skill: '.agents/skills/verify',
-  registry: 'packages/shop-example/src/create-wringer-registry.ts',
 });

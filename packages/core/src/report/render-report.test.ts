@@ -1,46 +1,58 @@
 import { expect, test } from 'bun:test';
-import { parseReportComment } from '../report-document/parse-report-comment.ts';
+import type { Warning } from '../envelope/envelope.ts';
 import type {
-  FeatureReport,
-  JourneyFile,
-  JourneyStep,
   LocalCause,
+  ReportCommand,
   ReportDocument,
+  ReportFile,
 } from '../report-document/report-document.ts';
 import { noCuts } from '../report-plan/report-plan.ts';
 import { createSecretSet } from '../secrets/create-secret-set.ts';
-import type { Verdict } from '../verdict/report-schema.ts';
+import type { ReportEntry, Verdict } from '../verdict/report-schema.ts';
 import { renderReport } from './render-report.ts';
 
 interface DocumentOptions {
   readonly evidence?: 'upload' | LocalCause;
   readonly verdict?: Verdict;
+  readonly behind?: number | null;
+  readonly rebased?: boolean;
   readonly linkHosts?: readonly string[];
-  readonly unmapped?: readonly string[];
-  readonly others?: readonly FeatureReport[];
-  readonly status?: 'verified' | 'stale';
 }
 
 function setupTest() {
-  const at = '2026-11-04T10:00:00.000Z';
   const digest = 'c'.repeat(64);
-  const command = 'browser screenshot';
   const backslash = String.fromCodePoint(92);
   const secrets = createSecretSet();
+  const commit = '3f2a91c'.padEnd(40, '0');
+  const targetName = 'local';
+  const stepName = 'browser screenshot';
+  const summaryOpen = '<summary>';
 
   const buildVerdict = (overrides: Partial<Verdict> = {}): Verdict => ({
     feature: 'checkout',
-    fingerprint: 'b'.repeat(40),
-    featureFingerprint: 'a'.repeat(40),
+    checked: 'Paid for a cart of two items.',
+    notReached: null,
+    commit,
+    dirty: false,
+    branch: 'pay-by-card',
+    deployedRevision: null,
+    covers: { from: 1, to: 6 },
     run: 'r1',
-    at,
-    target: { name: 'local', evidence: 'upload' },
-    pin: { kind: 'local' },
+    at: '2026-11-04T10:00:00.000Z',
+    target: { name: targetName, evidence: 'upload' },
     evidence: [],
+    warnings: [],
     ...overrides,
   });
 
-  const buildFile = (path: string, overrides: Partial<JourneyFile> = {}): JourneyFile => ({
+  const buildWarning = (overrides: Partial<Warning> = {}): Warning => ({
+    code: 'no-doctor',
+    message: 'The doctor has not run on this run.',
+    hint: `Run \`doctor --target ${targetName}\`.`,
+    ...overrides,
+  });
+
+  const buildFile = (path: string, overrides: Partial<ReportFile> = {}): ReportFile => ({
     evidence: { kind: 'screenshot', path, sha256: digest },
     bytes: 2048,
     url: null,
@@ -48,8 +60,8 @@ function setupTest() {
     ...overrides,
   });
 
-  const buildStep = (overrides: Partial<JourneyStep> = {}): JourneyStep => ({
-    command,
+  const buildStep = (overrides: Partial<ReportCommand> = {}): ReportCommand => ({
+    name: stepName,
     ok: true,
     code: null,
     durationMs: 550,
@@ -59,26 +71,21 @@ function setupTest() {
   });
 
   const buildDocument = (
-    steps: readonly JourneyStep[],
+    commands: readonly ReportCommand[],
     options: DocumentOptions = {},
   ): ReportDocument => {
-    const verdict = options.verdict ?? buildVerdict();
+    const entry: ReportEntry = {
+      verdict: options.verdict ?? buildVerdict(),
+      behind: options.behind === undefined ? 0 : options.behind,
+      rebased: options.rebased ?? false,
+    };
 
     return {
       registry: 'shop',
-      report: {
-        base: 'origin/main',
-        fingerprint: 'b'.repeat(40),
-        complete: true,
-        features: [
-          { name: verdict.feature, changed: true, status: options.status ?? 'verified', verdict },
-          ...(options.others ?? [
-            { name: 'search', changed: false, status: 'unchanged' as const, verdict: null },
-          ]),
-        ],
-        unmapped: [...(options.unmapped ?? [])],
-      },
-      journeys: new Map([[verdict.feature, { steps, evidence: options.evidence ?? 'upload' }]]),
+      report: { branch: 'pay-by-card', head: 'd'.repeat(40), verdicts: [entry] },
+      sections: new Map([
+        [entry.verdict.feature, { entry, commands, evidence: options.evidence ?? 'upload' }],
+      ]),
       linkHosts: options.linkHosts ?? [],
     };
   };
@@ -91,163 +98,211 @@ function setupTest() {
     return text.slice(start, text.indexOf('\n```\n', start));
   };
 
+  const readSummary = (text: string): string =>
+    text.slice(text.indexOf(summaryOpen) + summaryOpen.length, text.indexOf('</summary>'));
+
   return {
     buildVerdict,
+    buildWarning,
     buildFile,
     buildStep,
     backslash,
     readDataBlock,
-    render: (steps: readonly JourneyStep[], options: DocumentOptions = {}) =>
-      renderReport(buildDocument(steps, options), noCuts, secrets),
-    renderDocument: (options: DocumentOptions) =>
-      renderReport(buildDocument([], options), noCuts, secrets),
-    renderWithUnmapped: (unmapped: readonly string[]) =>
-      renderReport(buildDocument([buildStep()], { unmapped }), noCuts, secrets),
-    renderWithSecretTarget: (value: string) => {
-      secrets.add({ name: 'SHOP_API_TOKEN', value, origin: 'declared' });
-
-      return renderReport(
-        buildDocument([buildStep()], {
-          verdict: buildVerdict({ target: { name: value, evidence: 'upload' } }),
-        }),
+    readSummary,
+    render: (commands: readonly ReportCommand[], options: DocumentOptions = {}) =>
+      renderReport(buildDocument(commands, options), noCuts, secrets),
+    renderEmpty: () =>
+      renderReport(
+        {
+          registry: 'shop',
+          report: { branch: 'pay-by-card', head: 'd'.repeat(40), verdicts: [] },
+          sections: new Map(),
+          linkHosts: [],
+        },
         noCuts,
         secrets,
-      );
-    },
-    renderWithSecret: (value: string, unmapped: readonly string[]) => {
+      ),
+    renderWithSecret: (value: string, verdict: Verdict) => {
       secrets.add({ name: 'SHOP_API_TOKEN', value, origin: 'declared' });
 
-      return renderReport(buildDocument([buildStep()], { unmapped }), noCuts, secrets);
+      return renderReport(buildDocument([buildStep()], { verdict }), noCuts, secrets);
     },
   };
 }
 
-test('it renders the markers, one journey section and the data comment in order', () => {
+test('it renders one folded block for a verdict: the summary, the claim in a quote block, then the command table', () => {
   const ctx = setupTest();
-  const text = ctx.render([ctx.buildStep(), ctx.buildStep({ command: 'http get' })]);
 
-  const lines = text
-    .split('\n')
-    .filter((line) => /^(?:<!--|<table>|<details>|<\/details>)/u.test(line));
+  const verdict = ctx.buildVerdict({
+    checked: 'Placed an order from the page.',
+    notReached: 'The failure banner.',
+  });
 
-  expect(lines.map((line) => line.slice(0, 12))).toStrictEqual([
-    '<!-- wringer',
-    '<details>',
-    '<table>',
-    '</details>',
-    '<!-- wringer',
-    '<!-- /wringe',
-  ]);
+  const text = ctx.render([ctx.buildStep(), ctx.buildStep({ name: 'orders count' })], {
+    verdict,
+    behind: 2,
+    evidence: 'upload',
+  });
 
-  expect(lines[0]).toBe('<!-- wringer:report -->');
-  expect(lines[4]?.startsWith('<!-- wringer-data v2 ')).toBe(true);
-  expect(lines[5]).toBe('<!-- /wringer:report -->');
+  expect(text).toBe(
+    [
+      '<!-- wringer:report -->',
+      '',
+      '<details>',
+      '<summary>✅ <code>checkout</code> · checked at <code>3f2a91c</code>, 2 commits before the head · 2 commands · 1 s · local</summary>',
+      '',
+      '> **Checked.** Placed an order from the page.',
+      '>',
+      '> **Not reached.** The failure banner.',
+      '',
+      '<table>',
+      '<tr><th>#</th><th>Command</th><th>Result</th><th>Evidence</th></tr>',
+      '<tr><td>1</td><td><code>browser screenshot</code></td><td>ok, 550 ms</td><td></td></tr>',
+      '<tr><td>2</td><td><code>orders count</code></td><td>ok, 550 ms</td><td></td></tr>',
+      '</table>',
+      '',
+      '</details>',
+      '<!-- /wringer:report -->',
+    ].join('\n'),
+  );
 });
 
-test('it gives a verified feature a summary with its mark, count, duration and target', () => {
+test('it says that the branch has no verdict when the report holds none', () => {
   const ctx = setupTest();
 
-  const text = ctx.render([
-    ctx.buildStep({ durationMs: 1800 }),
-    ctx.buildStep({ durationMs: 2300 }),
-  ]);
-
-  expect(text).toContain('<summary>✅ <code>checkout</code> · 2 commands · 4 s · local</summary>');
+  expect(ctx.renderEmpty()).toBe(
+    '<!-- wringer:report -->\n\n<p>No verdict is recorded on this branch.</p>\n<!-- /wringer:report -->',
+  );
 });
 
-test('it gives a stale feature its journey section, with a summary that says it was verified at an earlier state', () => {
+test.each([
+  {
+    name: 'a tick when checked is set and it has no warning',
+    checked: 'Paid.',
+    warned: false,
+    sign: '✅',
+  },
+  { name: 'a warning sign when checked is not set', checked: null, warned: false, sign: '⚠️' },
+  { name: 'a warning sign when it has a warning', checked: 'Paid.', warned: true, sign: '⚠️' },
+])('it gives a verdict $name', (row) => {
   const ctx = setupTest();
-  const text = ctx.render([ctx.buildStep({ durationMs: 1800 })], { status: 'stale' });
 
-  expect({
-    summary: text.includes(
-      '<summary>⚠️ <code>checkout</code> · verified at an earlier state · 1 command · 2 s · local</summary>',
-    ),
-    row: text.includes('<code>browser screenshot</code>'),
-  }).toStrictEqual({ summary: true, row: true });
+  const verdict = ctx.buildVerdict({
+    checked: row.checked,
+    notReached: 'The refund page.',
+    warnings: row.warned ? [ctx.buildWarning()] : [],
+  });
+
+  const summary = ctx.readSummary(ctx.render([ctx.buildStep()], { verdict }));
+
+  expect(summary).toStartWith(`${row.sign} <code>checkout</code>`);
 });
 
-test('it gives a stale feature with no journey one paragraph with no fix', () => {
+test('it keeps the tick of a verdict with uncommitted changes that is behind the head', () => {
   const ctx = setupTest();
-  const others: FeatureReport[] = [{ name: 'cart', changed: true, status: 'stale', verdict: null }];
 
-  expect(ctx.render([ctx.buildStep()], { others })).toContain(
-    '<p>⚠️ <code>cart</code> · verified at an earlier state</p>',
+  const text = ctx.render([ctx.buildStep()], {
+    verdict: ctx.buildVerdict({ dirty: true }),
+    behind: 3,
+  });
+
+  expect(ctx.readSummary(text)).toStartWith('✅ <code>checkout</code>');
+});
+
+test.each([
+  {
+    name: 'nothing when it is the head',
+    behind: 0,
+    rebased: false,
+    dirty: false,
+    words: 'checked at <code>3f2a91c</code> ·',
+  },
+  {
+    name: '1 commit before the head',
+    behind: 1,
+    rebased: false,
+    dirty: false,
+    words: ', 1 commit before the head ·',
+  },
+  {
+    name: '4 commits before the head',
+    behind: 4,
+    rebased: false,
+    dirty: false,
+    words: ', 4 commits before the head ·',
+  },
+  {
+    name: 'before a rebase when its commit is no ancestor of the head',
+    behind: null,
+    rebased: true,
+    dirty: false,
+    words: ', before a rebase ·',
+  },
+  {
+    name: 'with uncommitted changes when it was dirty',
+    behind: 0,
+    rebased: false,
+    dirty: true,
+    words: '</code>, with uncommitted changes ·',
+  },
+  {
+    name: 'both the distance and the uncommitted changes',
+    behind: 2,
+    rebased: false,
+    dirty: true,
+    words: ', 2 commits before the head, with uncommitted changes ·',
+  },
+])('it says of the commit: $name', (row) => {
+  const ctx = setupTest();
+
+  const text = ctx.render([ctx.buildStep()], {
+    verdict: ctx.buildVerdict({ dirty: row.dirty }),
+    behind: row.behind,
+    rebased: row.rebased,
+  });
+
+  expect(ctx.readSummary(text)).toContain(row.words);
+});
+
+test('it says nothing driven for a verdict that covers no command, and renders no table', () => {
+  const ctx = setupTest();
+
+  const verdict = ctx.buildVerdict({
+    checked: null,
+    notReached: 'The log line.',
+    warnings: [
+      ctx.buildWarning({
+        code: 'nothing-driven',
+        message: 'No command drove the app for checkout before `done`.',
+        hint: 'Drive the feature, then run `done` again.',
+      }),
+    ],
+  });
+
+  const text = ctx.render([], { verdict });
+
+  expect(text).toBe(
+    [
+      '<!-- wringer:report -->',
+      '',
+      '<details>',
+      '<summary>⚠️ <code>checkout</code> · checked at <code>3f2a91c</code> · nothing driven · local</summary>',
+      '',
+      '> **Not reached.** The log line.',
+      '',
+      '**Warning:** No command drove the app for checkout before &#96;done&#96;. Drive the feature, then run &#96;done&#96; again.',
+      '',
+      '</details>',
+      '<!-- /wringer:report -->',
+    ].join('\n'),
   );
 });
 
 test('it shows a duration under a second in milliseconds', () => {
   const ctx = setupTest();
+  const text = ctx.render([ctx.buildStep({ durationMs: 320 }), ctx.buildStep({ durationMs: 210 })]);
 
-  expect(ctx.render([ctx.buildStep({ durationMs: 383 })])).toContain(
-    '<summary>✅ <code>checkout</code> · 1 command · 383 ms · local</summary>',
-  );
-});
-
-test('it gives no table of every feature', () => {
-  const ctx = setupTest();
-
-  expect(ctx.render([ctx.buildStep()])).not.toContain('<th>Feature</th>');
-});
-
-test.each([
-  {
-    status: 'missing',
-    line: '<p>❌ <code>cart</code> · no verdict · Fix it: run its journey and <code>bun verify done</code>, then <code>bun verify publish</code>.</p>',
-  },
-  {
-    status: 'unpinned',
-    line: '<p>⚠️ <code>cart</code> · unpinned · The target reports no commit, and the registry refuses an unpinned verdict. Fix it: point the feature at a target that reports its commit, run its journey and <code>bun verify done</code> again, then <code>bun verify publish</code>.</p>',
-  },
-] as const)('it gives a $status feature one paragraph with its fix', (row) => {
-  const ctx = setupTest();
-
-  const others: FeatureReport[] = [
-    { name: 'cart', changed: true, status: row.status, verdict: null },
-  ];
-
-  expect(ctx.render([ctx.buildStep()], { others })).toContain(row.line);
-});
-
-test('it lists the changed features in registry order and the unchanged ones after them', () => {
-  const ctx = setupTest();
-
-  const others: FeatureReport[] = [
-    { name: 'cart', changed: true, status: 'missing', verdict: null },
-    { name: 'search', changed: false, status: 'unchanged', verdict: null },
-  ];
-
-  const text = ctx.render([ctx.buildStep()], { others });
-  const positions = ['<code>checkout</code>', '<code>cart</code> · no verdict', 'Unchanged:'];
-
-  expect(positions.map((mark) => text.indexOf(mark))).toBeArrayOfSize(3);
-
-  expect(positions.map((mark) => text.indexOf(mark))).toStrictEqual(
-    positions.map((mark) => text.indexOf(mark)).toSorted((left, right) => left - right),
-  );
-
-  expect(text).not.toContain('<code>search</code> ·');
-});
-
-test.each([
-  { count: 0, line: null },
-  { count: 1, line: '<p>Unchanged: <code>u1</code>.</p>' },
-  { count: 3, line: '<p>Unchanged: <code>u1</code>, <code>u2</code> and <code>u3</code>.</p>' },
-  { count: 4, line: '<p>Unchanged: <code>u1</code>, <code>u2</code> and 2 more.</p>' },
-])('it names $count unchanged features in one paragraph', (row) => {
-  const ctx = setupTest();
-
-  const others: FeatureReport[] = Array.from({ length: row.count }, (_unused, index) => ({
-    name: `u${index + 1}`,
-    changed: false,
-    status: 'unchanged',
-    verdict: null,
-  }));
-
-  const text = ctx.render([ctx.buildStep()], { others });
-  const found = text.split('\n').find((line) => line.startsWith('<p>Unchanged:')) ?? null;
-
-  expect(found).toBe(row.line);
+  expect(ctx.readSummary(text)).toContain('· 2 commands · 530 ms ·');
 });
 
 test('it shows the first 7 characters of a deployed revision beside the target', () => {
@@ -255,42 +310,93 @@ test('it shows the first 7 characters of a deployed revision beside the target',
 
   const verdict = ctx.buildVerdict({
     target: { name: 'preview', evidence: 'upload' },
-    pin: { kind: 'deployed', revision: '5e1d0a7'.padEnd(40, '0') },
+    deployedRevision: '5e1d0a7'.padEnd(40, '0'),
   });
 
   expect(ctx.render([ctx.buildStep()], { verdict })).toContain('· preview (5e1d0a7)</summary>');
 });
 
-test('it renders values holding a closing cell tag, a comment end, three backticks and the closing marker as text', () => {
+test('it shows a claim that holds the report markers, HTML, code fences, Markdown and a mention as text on one line', () => {
+  const ctx = setupTest();
+
+  const claim = [
+    'Saw <b>bold</b> <!-- /wringer:report --> and <!-- wringer:report -->',
+    '```',
+    '~~~',
+    '</details> **loud** _soft_ [link](https://example.test) @reviewer #12 | cell `code`',
+  ].join('\n');
+
+  const text = ctx.render([ctx.buildStep()], { verdict: ctx.buildVerdict({ checked: claim }) });
+  const quoted = text.split('\n').find((line) => line.startsWith('> **Checked.**')) ?? '';
+
+  expect({
+    quoted,
+    openers: text.split('<!-- wringer:report -->').length - 1,
+    closers: text.split('<!-- /wringer:report -->').length - 1,
+    folds: text.split('</details>').length - 1,
+  }).toStrictEqual({
+    quoted:
+      '> **Checked.** Saw &lt;b&gt;bold&lt;/b&gt; &lt;!-- /wringer:report --&gt; and &lt;!-- wringer:report --&gt; &#96;&#96;&#96; &#126;&#126;&#126; &lt;/details&gt; &#42;&#42;loud&#42;&#42; &#95;soft&#95; &#91;link&#93;(https://example.test) &#64;reviewer &#35;12 &#124; cell &#96;code&#96;',
+    openers: 1,
+    closers: 1,
+    folds: 1,
+  });
+});
+
+test('it scrubs a secret that holds an ampersand from the claim before it escapes the claim', () => {
+  const ctx = setupTest();
+
+  const text = ctx.renderWithSecret(
+    'planted&shop-token',
+    ctx.buildVerdict({ checked: 'Signed in with planted&shop-token.' }),
+  );
+
+  expect(text).toContain(
+    '> **Checked.** Signed in with &#91;redacted:SHOP&#95;API&#95;TOKEN&#93;.',
+  );
+});
+
+test('it renders a target name holding a closing cell tag, a comment end, three backticks and the closing marker as text', () => {
   const ctx = setupTest();
   const hostile = '</td> --> ``` <!-- /wringer:report --> "x" \'y\' & z';
   const verdict = ctx.buildVerdict({ target: { name: hostile, evidence: 'upload' } });
-  const step = ctx.buildStep({ command: hostile, code: hostile, ok: false });
-  const text = ctx.render([step], { verdict });
-  const outside = text.slice(0, text.indexOf('<!-- wringer-data'));
+  const command = ctx.buildStep({ name: hostile, code: hostile, ok: false });
+  const text = ctx.render([command], { verdict });
 
   expect({
-    markers: outside.split('<!-- /wringer:report -->').length - 1,
-    commentEnds: outside.split('-->').length - 1,
-    fences: outside.split('```').length - 1,
-    closers: outside.split('</td> -->').length - 1,
-  }).toStrictEqual({ markers: 0, commentEnds: 1, fences: 0, closers: 0 });
+    markers: text.split('<!-- /wringer:report -->').length - 1,
+    commentEnds: text.split('-->').length - 1,
+    fences: text.split('```').length - 1,
+    closers: text.split('</td> -->').length - 1,
+  }).toStrictEqual({ markers: 1, commentEnds: 2, fences: 0, closers: 0 });
+});
+
+test('it holds no data comment', () => {
+  const ctx = setupTest();
+
+  expect(ctx.render([ctx.buildStep({ data: { count: 1 } })])).not.toContain('wringer-data');
+});
+
+test.each([
+  { cause: 'target-local', note: "<code>evidence: 'upload'</code>" },
+  { cause: 'recorded-local', note: 'recorded while its target kept evidence local' },
+  { cause: 'target-gone', note: 'no longer in the registry' },
+  { cause: 'no-upload-flag', note: '<code>--no-upload</code>' },
+  { cause: 'run-log-missing', note: 'run log is gone' },
+] as const)('it notes the cause $cause once in the block', (row) => {
+  const ctx = setupTest();
+  const text = ctx.render([], { evidence: row.cause });
+
+  expect(text.split(row.note).length - 1).toBe(1);
 });
 
 test('it keeps only the command path in a code element, without a backtick, < or >', () => {
   const ctx = setupTest();
 
-  expect(ctx.render([ctx.buildStep({ command: 'a`<b>' })])).toContain('<td><code>ab</code></td>');
+  expect(ctx.render([ctx.buildStep({ name: 'a`<b>' })])).toContain('<td><code>ab</code></td>');
 });
 
-test('it keeps one data comment that reads back as the report claims', () => {
-  const ctx = setupTest();
-  const read = parseReportComment(ctx.render([ctx.buildStep()]));
-
-  expect(read.ok && read.comment.claims.map((claim) => claim.feature)).toStrictEqual(['checkout']);
-});
-
-test('it shows step data of an uploading journey with secrets and url credentials redacted', () => {
+test('it shows command data of an uploading section with secrets and url credentials redacted', () => {
   const ctx = setupTest();
 
   const data = {
@@ -320,7 +426,7 @@ test('it shows step data of an uploading journey with secrets and url credential
   expect(text).toContain('<th>Data</th>');
 });
 
-test('it escapes <, > and a backtick in step data as JSON escapes so a code block stays closed', () => {
+test('it escapes <, > and a backtick in command data as JSON escapes so a code block stays closed', () => {
   const ctx = setupTest();
   const text = ctx.render([ctx.buildStep({ data: { html: '</td>``` -->' } })]);
   const escape = (code: string) => `${ctx.backslash}u${code}`;
@@ -331,7 +437,7 @@ test('it escapes <, > and a backtick in step data as JSON escapes so a code bloc
   );
 });
 
-test('it cuts step data longer than 2,000 code points and says so', () => {
+test('it cuts command data longer than 2,000 code points and says so', () => {
   const ctx = setupTest();
   const text = ctx.render([ctx.buildStep({ data: { text: '😀'.repeat(3000) } })]);
   const [kept = '', note] = ctx.readDataBlock(text).split('\n… ');
@@ -342,7 +448,7 @@ test('it cuts step data longer than 2,000 code points and says so', () => {
   });
 });
 
-test('it hides step data of a journey whose evidence stays local and leaves out the Data column', () => {
+test('it hides command data of a section whose evidence stays local and leaves out the Data column', () => {
   const ctx = setupTest();
 
   const text = ctx.render([ctx.buildStep({ data: { status: 200 } })], {
@@ -356,38 +462,18 @@ test.each([
   { title: 'null', data: null },
   { title: 'an empty object', data: {} },
   { title: 'an empty array', data: [] },
-])('it shows no Data column for a step whose data is $title', (row) => {
+])('it shows no Data column for a command whose data is $title', (row) => {
   const ctx = setupTest();
 
   expect(ctx.render([ctx.buildStep({ data: row.data })])).not.toContain('<th>Data</th>');
 });
 
-test('it drops step data that is one evidence item of the step', () => {
+test('it drops command data that is one evidence item of the command', () => {
   const ctx = setupTest();
   const file = ctx.buildFile('.wringer/runs/r1/features/cart.png');
-  const step = ctx.buildStep({ files: [file], data: file.evidence });
+  const command = ctx.buildStep({ files: [file], data: file.evidence });
 
-  expect(ctx.render([step])).not.toContain('<th>Data</th>');
-});
-
-test.each([
-  { cause: 'target-local', note: "<code>evidence: 'upload'</code>" },
-  { cause: 'recorded-local', note: 'recorded while its target kept evidence local' },
-  { cause: 'target-gone', note: 'no longer in the registry' },
-  { cause: 'no-upload-flag', note: '<code>--no-upload</code>' },
-  { cause: 'run-log-missing', note: 'run log is gone' },
-] as const)('it notes the cause $cause once in the journey section', (row) => {
-  const ctx = setupTest();
-  const text = ctx.renderDocument({ evidence: row.cause });
-
-  expect(text.split(row.note).length - 1).toBe(1);
-});
-
-test('it renders no journey table for a journey with no rows', () => {
-  const ctx = setupTest();
-  const text = ctx.renderDocument({ evidence: 'run-log-missing' });
-
-  expect(text.split('<table>').length - 1).toBe(0);
+  expect(ctx.render([command])).not.toContain('<th>Data</th>');
 });
 
 test('it shows an uploaded raster image as an image and another file as a link named by its kind', () => {
@@ -435,39 +521,9 @@ test('it shows a local file by its name and size, or as missing', () => {
   );
 });
 
-test('it names the changed paths that no feature maps', () => {
-  const ctx = setupTest();
-
-  expect(ctx.renderWithUnmapped(['scripts/<seed>.ts'])).toContain(
-    '<p>Changed paths that no feature maps: <code>scripts/seed.ts</code>.</p>',
-  );
-});
-
-test('it scrubs a secret that holds an ampersand from a path before it escapes the path', () => {
-  const ctx = setupTest();
-  const text = ctx.renderWithSecret('planted&shop-token', ['scripts/planted&shop-token.ts']);
-
-  expect(text).toContain('<code>scripts/[redacted:SHOP_API_TOKEN].ts</code>');
-});
-
-test('it scrubs a secret that holds an angle bracket from the data comment', () => {
-  const ctx = setupTest();
-  const text = ctx.renderWithSecretTarget('planted<shop-token');
-
-  expect(text).not.toContain('planted');
-  expect(text).not.toContain(String.raw`planted\u003cshop-token`);
-  expect(text).toContain('[redacted:SHOP_API_TOKEN]');
-});
-
-test('it leaves out the unmapped line when every path maps', () => {
-  const ctx = setupTest();
-
-  expect(ctx.renderWithUnmapped([])).not.toContain('no feature maps');
-});
-
 test('it gives the same text for the same document', () => {
   const ctx = setupTest();
-  const step = ctx.buildStep({ data: { count: 1 } });
+  const command = ctx.buildStep({ data: { count: 1 } });
 
-  expect(ctx.render([step])).toBe(ctx.render([step]));
+  expect(ctx.render([command])).toBe(ctx.render([command]));
 });

@@ -2,14 +2,13 @@ import { expect, test } from 'bun:test';
 import fc from 'fast-check';
 import invariant from 'tiny-invariant';
 import type {
-  FeatureReport,
-  JourneyFile,
-  JourneyStep,
+  ReportCommand,
   ReportDocument,
+  ReportFile,
 } from '../report-document/report-document.ts';
 import { renderReport } from '../report/render-report.ts';
 import { createSecretSet } from '../secrets/create-secret-set.ts';
-import type { Verdict } from '../verdict/report-schema.ts';
+import type { ReportEntry } from '../verdict/report-schema.ts';
 import { collectShownFiles } from './collect-shown-files.ts';
 import { planReport } from './plan-report.ts';
 import { noCuts } from './report-plan.ts';
@@ -17,9 +16,11 @@ import type { ReportPlan } from './report-plan.ts';
 
 interface FeatureSpec {
   readonly name: string;
-  readonly steps: readonly StepSpec[];
+  readonly commands: readonly StepSpec[];
   readonly evidence?: 'upload' | 'target-local';
-  readonly status?: FeatureReport['status'];
+
+  // The agent's claim, when the test sets its length.
+  readonly checked?: string;
 }
 
 interface StepSpec {
@@ -33,27 +34,36 @@ function setupTest() {
   const host = 'files.example';
   const filler = 'x';
 
-  const buildVerdict = (feature: string): Verdict => ({
-    feature,
-    fingerprint: digest.slice(0, 40),
-    featureFingerprint: digest.slice(0, 40),
-    run: 'r1',
-    at: '2026-11-04T10:00:00.000Z',
-    target: { name: 'local', evidence: 'upload' },
-    pin: { kind: 'local' },
-    evidence: [],
+  const buildEntry = (feature: FeatureSpec): ReportEntry => ({
+    verdict: {
+      feature: feature.name,
+      checked: feature.checked ?? 'Paid for a cart of two items.',
+      notReached: null,
+      commit: digest.slice(0, 40),
+      dirty: false,
+      branch: 'pay-by-card',
+      deployedRevision: null,
+      covers: { from: 1, to: 40 },
+      run: 'r1',
+      at: '2026-11-04T10:00:00.000Z',
+      target: { name: 'local', evidence: 'upload' },
+      evidence: [],
+      warnings: [],
+    },
+    behind: 0,
+    rebased: false,
   });
 
   // Every file has a path of its own, so a test can tell the files apart.
   const buildDocument = (features: readonly FeatureSpec[]): ReportDocument => {
     let counter = 0;
 
-    const buildStep = (spec: StepSpec): JourneyStep => ({
-      command: 'browser screenshot',
+    const buildStep = (spec: StepSpec): ReportCommand => ({
+      name: 'browser screenshot',
       ok: true,
       code: null,
       durationMs: 120,
-      files: (spec.files ?? []).map((extension): JourneyFile => ({
+      files: (spec.files ?? []).map((extension): ReportFile => ({
         evidence: {
           kind: 'screenshot',
           path: `out/f${(counter += 1)}.${extension}`,
@@ -66,24 +76,19 @@ function setupTest() {
       data: spec.data ?? null,
     });
 
+    const entries = features.map((feature) => buildEntry(feature));
+
     return {
       registry: 'shop',
-      report: {
-        base: 'origin/main',
-        fingerprint: 'b'.repeat(40),
-        complete: true,
-        features: features.map((feature) => ({
-          name: feature.name,
-          changed: true,
-          status: feature.status ?? 'verified',
-          verdict: buildVerdict(feature.name),
-        })),
-        unmapped: [],
-      },
-      journeys: new Map(
-        features.map((feature) => [
+      report: { branch: 'pay-by-card', head: 'd'.repeat(40), verdicts: entries },
+      sections: new Map(
+        features.map((feature, index) => [
           feature.name,
-          { steps: feature.steps.map(buildStep), evidence: feature.evidence ?? 'upload' },
+          {
+            entry: entries[index] ?? buildEntry(feature),
+            commands: feature.commands.map(buildStep),
+            evidence: feature.evidence ?? 'upload',
+          },
         ]),
       ),
       linkHosts: [host],
@@ -97,15 +102,15 @@ function setupTest() {
 
     return {
       ...document,
-      journeys: new Map(
-        [...document.journeys].map(([name, journey]) => [
+      sections: new Map(
+        [...document.sections].map(([name, section]) => [
           name,
           {
-            ...journey,
-            steps: journey.steps.map((step) => ({
-              ...step,
-              files: step.files.map((file) =>
-                journey.evidence === 'upload' ? { ...file, url } : file,
+            ...section,
+            commands: section.commands.map((command) => ({
+              ...command,
+              files: command.files.map((file) =>
+                section.evidence === 'upload' ? { ...file, url } : file,
               ),
             })),
           },
@@ -125,9 +130,9 @@ function setupTest() {
   const featuresArbitrary = fc
     .array(
       fc.record({
-        steps: fc.array(stepArbitrary, { maxLength: 30 }),
+        commands: fc.array(stepArbitrary, { maxLength: 30 }),
         evidence: fc.constantFrom('upload' as const, 'upload' as const, 'target-local' as const),
-        status: fc.constantFrom('verified' as const, 'stale' as const),
+        checked: fc.string({ maxLength: 300 }),
       }),
       { minLength: 1, maxLength: 3 },
     )
@@ -150,7 +155,7 @@ function setupTest() {
 
 test('it takes no cut when the uncut report fits', () => {
   const ctx = setupTest();
-  const document = ctx.buildDocument([{ name: 'checkout', steps: [{ data: ctx.dataOf(50) }] }]);
+  const document = ctx.buildDocument([{ name: 'checkout', commands: [{ data: ctx.dataOf(50) }] }]);
   const result = ctx.plan(document, ctx.uncutChars(document));
 
   expect(result).toStrictEqual({
@@ -163,15 +168,15 @@ test('it takes no cut when the uncut report fits', () => {
   });
 });
 
-test('it drops the data of every step at once, whatever the amount it must save', () => {
+test('it drops the data of every command at once, whatever the amount it must save', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
     {
       name: 'checkout',
-      steps: [{ data: ctx.dataOf(300) }, { data: ctx.dataOf(100) }, { data: ctx.dataOf(300) }],
+      commands: [{ data: ctx.dataOf(300) }, { data: ctx.dataOf(100) }, { data: ctx.dataOf(300) }],
     },
-    { name: 'cart', steps: [{ data: ctx.dataOf(200) }, {}] },
+    { name: 'cart', commands: [{ data: ctx.dataOf(200) }, {}] },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
@@ -189,7 +194,7 @@ test('it keeps the Data column with an em dash in each cell and notes the cut', 
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', steps: [{ data: ctx.dataOf(300) }, {}] },
+    { name: 'checkout', commands: [{ data: ctx.dataOf(300) }, {}] },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
@@ -202,11 +207,13 @@ test('it keeps the Data column with an em dash in each cell and notes the cut', 
   }).toStrictEqual({ header: true, dashes: 2, json: false });
 });
 
-test('it says step data was left out and that the linked files are complete when the report links one', () => {
+test('it says command data was left out and that the linked files are complete when the report links one', () => {
   const ctx = setupTest();
 
   const document = ctx.withLinks(
-    ctx.buildDocument([{ name: 'checkout', steps: [{ files: ['png'], data: ctx.dataOf(600) }] }]),
+    ctx.buildDocument([
+      { name: 'checkout', commands: [{ files: ['png'], data: ctx.dataOf(600) }] },
+    ]),
     80,
   );
 
@@ -217,11 +224,11 @@ test('it says step data was left out and that the linked files are complete when
   );
 });
 
-test('it says only that step data was left out when the report links no file', () => {
+test('it says only that command data was left out when the report links no file', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', steps: [{ files: ['png'], data: ctx.dataOf(600) }] },
+    { name: 'checkout', commands: [{ files: ['png'], data: ctx.dataOf(600) }] },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
@@ -231,11 +238,11 @@ test('it says only that step data was left out when the report links no file', (
   );
 });
 
-test('it skips the data cut and its note when no step has data', () => {
+test('it skips the data cut and its note when no command has data', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', steps: Array.from({ length: 12 }, () => ({})) },
+    { name: 'checkout', commands: Array.from({ length: 12 }, () => ({})) },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
@@ -250,7 +257,7 @@ test('it drops a small data block before it collapses a table, though the note c
   const document = ctx.buildDocument([
     {
       name: 'checkout',
-      steps: Array.from({ length: 12 }, (_unused, index) =>
+      commands: Array.from({ length: 12 }, (_unused, index) =>
         index === 0 ? { data: { ok: 1 } } : {},
       ),
     },
@@ -274,7 +281,9 @@ test('it sizes the note without the links sentence when the cuts leave no link',
   const ctx = setupTest();
 
   const document = ctx.withLinks(
-    ctx.buildDocument([{ name: 'checkout', steps: [{ files: ['png'], data: ctx.dataOf(600) }] }]),
+    ctx.buildDocument([
+      { name: 'checkout', commands: [{ files: ['png'], data: ctx.dataOf(600) }] },
+    ]),
     80,
   );
 
@@ -291,13 +300,13 @@ test('it sizes the note without the links sentence when the cuts leave no link',
   expect(ctx.render(document, result.plan)).not.toContain('linked evidence files');
 });
 
-test('it drops step data before it collapses a table', () => {
+test('it drops command data before it collapses a table', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
     {
       name: 'checkout',
-      steps: Array.from({ length: 14 }, (_unused, index) => ({ data: ctx.dataOf(100 + index) })),
+      commands: Array.from({ length: 14 }, (_unused, index) => ({ data: ctx.dataOf(100 + index) })),
     },
   ]);
 
@@ -315,7 +324,7 @@ test('it collapses a table of 12 rows to its first and last 5 rows once the data
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', steps: Array.from({ length: 12 }, () => ({})) },
+    { name: 'checkout', commands: Array.from({ length: 12 }, () => ({})) },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
@@ -332,7 +341,7 @@ test('it leaves a table of 11 rows whole', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', steps: Array.from({ length: 11 }, () => ({})) },
+    { name: 'checkout', commands: Array.from({ length: 11 }, () => ({})) },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
@@ -344,7 +353,7 @@ test('it cuts a cell of 4 files to 3 and keeps the images', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', steps: [{ files: ['json', 'png', 'webm', 'jpg'] }] },
+    { name: 'checkout', commands: [{ files: ['json', 'png', 'webm', 'jpg'] }] },
   ]);
 
   const linked = ctx.withLinks(document, 80);
@@ -364,9 +373,13 @@ test('it cuts a cell of 4 files to 3 and keeps the images', () => {
   ]);
 });
 
-test('it replaces a journey section with one line when every other cut is taken', () => {
+test('it leaves out a command table when every other cut is taken, and keeps the claim whole', () => {
   const ctx = setupTest();
-  const document = ctx.buildDocument([{ name: 'checkout', steps: [{}, {}, {}] }]);
+
+  const document = ctx.buildDocument([
+    { name: 'checkout', checked: 'Paid with a saved card.', commands: [{}, {}, {}] },
+  ]);
+
   const plain = ctx.plan(document, 0);
   const minimum = plain.ok ? 0 : plain.minimumChars;
   const result = ctx.plan(document, minimum);
@@ -378,22 +391,43 @@ test('it replaces a journey section with one line when every other cut is taken'
     omitted: 1,
   });
 
-  expect(result.ok && ctx.render(document, result.plan)).toContain(
-    '<p>✅ <code>checkout</code> · 3 commands · 360 ms · local. The journey is left out to fit the PR description.</p>',
+  expect(result.ok && ctx.render(document, result.plan)).toBe(
+    [
+      '<!-- wringer:report -->',
+      '',
+      '<details>',
+      '<summary>✅ <code>checkout</code> · checked at <code>ccccccc</code> · 3 commands · 360 ms · local</summary>',
+      '',
+      '> **Checked.** Paid with a saved card.',
+      '',
+      '<p><i>The command table is left out to fit the PR description.</i></p>',
+      '',
+      '</details>',
+      '<!-- /wringer:report -->',
+    ].join('\n'),
   );
+});
+
+test('it fails, and never cuts the claim, when the claims alone pass the budget', () => {
+  const ctx = setupTest();
+  const checked = 'Paid. '.repeat(160);
+  const document = ctx.buildDocument([{ name: 'checkout', checked, commands: [{}] }]);
+  const result = ctx.plan(document, 800);
+
+  expect(result).toStrictEqual({ ok: false, minimumChars: expect.toBeWithin(960, 2000) });
 });
 
 test('it fails with the smallest size it can reach when the report cannot fit', () => {
   const ctx = setupTest();
-  const document = ctx.buildDocument([{ name: 'checkout', steps: [{}, {}] }]);
+  const document = ctx.buildDocument([{ name: 'checkout', commands: [{}, {}] }]);
   const result = ctx.plan(document, 100);
 
   expect(result).toStrictEqual({ ok: false, minimumChars: expect.toBeWithin(101, 100_000) });
 });
 
-test('it keeps an empty journey whole when its one-line omission is longer', () => {
+test('it keeps a block with no command whole, as the note of a left-out table would only add to it', () => {
   const ctx = setupTest();
-  const document = ctx.buildDocument([{ name: 'checkout', steps: [] }]);
+  const document = ctx.buildDocument([{ name: 'checkout', commands: [] }]);
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
 
   expect(result).toStrictEqual({ ok: false, minimumChars: ctx.uncutChars(document) });
@@ -417,11 +451,11 @@ test('it never reports a smallest size above the uncut size', () => {
   );
 });
 
-test('it sizes a local journey and a missing file as local cells', () => {
+test('it sizes a local section and a missing file as local cells', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', evidence: 'target-local', steps: [{ files: ['png'] }] },
+    { name: 'checkout', evidence: 'target-local', commands: [{ files: ['png'] }] },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document), 500);
@@ -435,7 +469,7 @@ test('it fits a report of 4 features and 210 evidence files', () => {
 
   const feature = (name: string, extra: number) => ({
     name,
-    steps: [
+    commands: [
       ...Array.from({ length: 5 }, () => ({
         files: Array.from({ length: 10 }, () => 'png'),
         data: ctx.dataOf(1500),
@@ -452,8 +486,8 @@ test('it fits a report of 4 features and 210 evidence files', () => {
   const result = ctx.plan(document, 61_200, 512);
   const rendered = result.ok ? ctx.render(document, result.plan) : '';
 
-  const files = [...document.journeys.values()].flatMap((journey) =>
-    journey.steps.flatMap((step) => step.files),
+  const files = [...document.sections.values()].flatMap((section) =>
+    section.commands.flatMap((command) => command.files),
   );
 
   expect(files).toHaveLength(210);
@@ -513,35 +547,18 @@ test('it never shows with a smaller budget a file that a larger budget hid', () 
   );
 });
 
-test.each([
-  { status: 'verified', shown: ['out/f1.png'] },
-  { status: 'stale', shown: ['out/f1.png'] },
-  { status: 'unpinned', shown: [] },
-  { status: 'missing', shown: [] },
-] as const)('it shows the evidence of a $status feature with a journey: $shown', (row) => {
-  const ctx = setupTest();
-
-  const document = ctx.buildDocument([
-    { name: 'checkout', status: row.status, steps: [{ files: ['png'] }] },
-  ]);
-
-  expect(collectShownFiles(document, noCuts, 80).map((file) => file.evidence.path)).toStrictEqual([
-    ...row.shown,
-  ]);
-});
-
 test('it renders a collapsed table as the first 5 rows, a gap row and the last 5 rows', () => {
   const ctx = setupTest();
 
   const document = ctx.buildDocument([
-    { name: 'checkout', steps: Array.from({ length: 12 }, () => ({})) },
+    { name: 'checkout', commands: Array.from({ length: 12 }, () => ({})) },
   ]);
 
   const result = ctx.plan(document, ctx.uncutChars(document) - 1);
   const text = result.ok ? ctx.render(document, result.plan) : '';
 
   expect(
-    text.match(/<tr><td>(?<row>\d+)<\/td>|<tr><td colspan="4">2 more steps not shown/gu),
+    text.match(/<tr><td>(?<row>\d+)<\/td>|<tr><td colspan="4">2 more commands not shown/gu),
   ).toHaveLength(11);
 
   expect(text).toContain('<td>5</td>');
@@ -555,7 +572,7 @@ test('it sizes a link at its full length when a secret matches the filler of a s
   ctx.secrets.add({ name: 'FILLER', value: 'aaaaaaaa', origin: 'declared' });
 
   const document = ctx.withLinks(
-    ctx.buildDocument([{ name: 'checkout', steps: [{ files: ['png', 'webm'] }] }]),
+    ctx.buildDocument([{ name: 'checkout', commands: [{ files: ['png', 'webm'] }] }]),
     512,
   );
 
@@ -569,8 +586,8 @@ test('it collapses the longer table first, whatever its row count', () => {
 
   const document = ctx.withLinks(
     ctx.buildDocument([
-      { name: 'images', steps: Array.from({ length: 12 }, () => ({ files: ['png'] })) },
-      { name: 'empty', steps: Array.from({ length: 13 }, () => ({})) },
+      { name: 'images', commands: Array.from({ length: 12 }, () => ({ files: ['png'] })) },
+      { name: 'empty', commands: Array.from({ length: 13 }, () => ({})) },
     ]),
     80,
   );
@@ -589,18 +606,18 @@ test('it collapses the longer table first, whatever its row count', () => {
 
 test('it sizes a file the upload guard refuses as a local cell, so the rendered length equals the plan', () => {
   const ctx = setupTest();
-  const document = ctx.buildDocument([{ name: 'checkout', steps: [{ files: ['png', 'png'] }] }]);
+  const document = ctx.buildDocument([{ name: 'checkout', commands: [{ files: ['png', 'png'] }] }]);
 
   const guarded: ReportDocument = {
     ...document,
-    journeys: new Map(
-      [...document.journeys].map(([name, journey]) => [
+    sections: new Map(
+      [...document.sections].map(([name, section]) => [
         name,
         {
-          ...journey,
-          steps: journey.steps.map((step) => ({
-            ...step,
-            files: step.files.map((file) =>
+          ...section,
+          commands: section.commands.map((command) => ({
+            ...command,
+            files: command.files.map((file) =>
               file.evidence.path === 'out/f1.png'
                 ? { ...file, refusal: 'hash-mismatch' as const }
                 : file,
@@ -618,14 +635,14 @@ test('it sizes a file the upload guard refuses as a local cell, so the rendered 
   // Only the file the guard lets through gets a link; the refused one renders as its local cell.
   const uploaded: ReportDocument = {
     ...linked,
-    journeys: new Map(
-      [...linked.journeys].map(([name, journey]) => [
+    sections: new Map(
+      [...linked.sections].map(([name, section]) => [
         name,
         {
-          ...journey,
-          steps: journey.steps.map((step) => ({
-            ...step,
-            files: step.files.map((file) =>
+          ...section,
+          commands: section.commands.map((command) => ({
+            ...command,
+            files: command.files.map((file) =>
               file.refusal === null ? file : { ...file, url: null },
             ),
           })),

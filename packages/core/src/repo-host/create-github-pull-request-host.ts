@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { GitRequest } from '../change-facts/run-git.ts';
+import type { GitRequest } from '../git/run-git.ts';
 import type { ProcessRequest, ProcessResult } from '../host/run-process.ts';
 import { WringerError } from '../wringer-error.ts';
 import { parseGitHubRepo } from './parse-github-repo.ts';

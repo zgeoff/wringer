@@ -1,15 +1,16 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { once } from 'node:events';
-import { mkdir, readFile, readdir } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
-import { runGit } from '../change-facts/run-git.ts';
+import { runGit } from '../git/run-git.ts';
 import { local } from '../host/local.ts';
 import { createWringer } from '../registry/create-wringer.ts';
 import { defineDriver } from '../registry/define-driver.ts';
+import { buildRunPaths } from '../state/build-state-paths.ts';
 import { listenSupervisorSocket } from '../supervisor/listen-supervisor-socket.ts';
 import { makeProcessSupervisorPort } from '../supervisor/make-process-supervisor-port.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
@@ -19,11 +20,11 @@ import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
-  const fingerprintGate = Promise.withResolvers<undefined>();
+  const treeGate = Promise.withResolvers<undefined>();
 
   // Before the session, so gated work ends before the session's cleanup waits for it.
   onTestFinished(() => {
-    fingerprintGate.resolve(undefined);
+    treeGate.resolve(undefined);
   });
 
   const shop = await createTestSession({ wringer });
@@ -60,7 +61,6 @@ async function setupTest() {
     .feature({
       name: 'verify-planted-scope-token',
       summary: 'Check a scope',
-      paths: ['src/scope/**'],
     })
     .build();
 
@@ -76,7 +76,7 @@ async function setupTest() {
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4004' } : null),
       }),
     })
-    .feature({ name: 'checkout', summary: 'Pay for the cart', paths: ['src/checkout/**'] })
+    .feature({ name: 'checkout', summary: 'Pay for the cart' })
     .build();
 
   // The patient registry's own session, so its supervisor starts the patient target. Only a test
@@ -154,7 +154,7 @@ async function setupTest() {
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4006' } : null),
       }),
     })
-    .feature({ name: 'firing', summary: 'Fire a pot', paths: ['src/firing/**'] })
+    .feature({ name: 'firing', summary: 'Fire a pot' })
     .build();
 
   // The workshop registry's own session, so its supervisor starts the workshop's targets.
@@ -190,14 +190,61 @@ async function setupTest() {
     readInstalls: () => installs,
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
+
+    // The run log an older version wrote, whose first event holds a fingerprint, with the pointer
+    // of the target on it.
+    writeOutdatedRun: async (target: string, mode: 'launch' | 'attach') => {
+      const log = buildRunPaths(join(shop.repo.root, wringer.stateDir), 'old-run').log;
+
+      await mkdir(dirname(log), { recursive: true });
+
+      await writeFile(
+        log,
+        [
+          JSON.stringify({
+            type: 'run-started',
+            at: '2026-11-04T10:00:00.000Z',
+            target,
+            mode,
+            fingerprint: 'empty',
+          }),
+          JSON.stringify({
+            type: 'scopes-read',
+            at: '2026-11-04T10:00:00.500Z',
+            featureFingerprints: [],
+          }),
+          JSON.stringify({ type: 'run-ready', at: '2026-11-04T10:00:01.000Z' }),
+          '',
+        ].join('\n'),
+      );
+
+      await shop.state.writePointers((pointers) => ({
+        ...pointers,
+        currentRun: { ...pointers.currentRun, [target]: 'old-run' },
+      }));
+    },
+
+    // The repo's own index bytes and the names of its loose objects.
+    readGitState: async () => {
+      const index = await readFile(join(shop.repo.root, '.git', 'index'));
+      const objects = await readdir(join(shop.repo.root, '.git', 'objects'), { recursive: true });
+      const names = await readdir(join(shop.repo.root, '.git'));
+
+      return {
+        index: index.toString('base64'),
+        objects: objects.toSorted(),
+        status: await shop.repo.git('status', '--porcelain'),
+        scratch: names.filter((name) => name.startsWith('wringer-tree-')),
+      };
+    },
     runWithin: (target: string, path: readonly string[], timeoutMs: number) =>
       shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs }),
 
-    // The fingerprint read's first git call, `merge-base`, waits for the gate, so the deadline
-    // passes mid-read. The envelope's SHA read never waits.
-    runWithGatedFingerprint: (target: string, timeoutMs: number) => {
+    // The tree read's first git call, `rev-parse --show-toplevel`, waits for the gate, so the
+    // deadline passes mid-read. The envelope's SHA read never waits.
+    runWithGatedTree: (target: string, timeoutMs: number) => {
       const gitGates: Readonly<Record<string, Promise<unknown>>> = {
-        'merge-base': fingerprintGate.promise,
+        '--show-toplevel': treeGate.promise,
       };
 
       return shop.dispatch(
@@ -211,7 +258,7 @@ async function setupTest() {
           repoHost: {
             ...shop.session.repoHost,
             runGit: async (request) => {
-              await gitGates[request.args[0] ?? ''];
+              await gitGates[request.args.at(-1) ?? ''];
 
               return runGit(request);
             },
@@ -219,8 +266,8 @@ async function setupTest() {
         },
       );
     },
-    openFingerprintGate: () => {
-      fingerprintGate.resolve(undefined);
+    openTreeGate: () => {
+      treeGate.resolve(undefined);
     },
     runWithClock: (target: string, path: readonly string[], now: () => Date) =>
       shop.dispatch(wringer, path, {}, { ...shop.session, target, now }),
@@ -388,7 +435,6 @@ test('#up keeps a live run and its pointer when its supervisor answers the ping 
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendEvent('late-run', {
@@ -444,7 +490,6 @@ test('#up marks a run whose supervisor is gone as crashed, then starts a new run
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendEvent('gone-run', {
@@ -501,7 +546,6 @@ test('#up removes the secrets file of a run whose supervisor is gone', async () 
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendEvent('gone-run', {
@@ -529,7 +573,6 @@ test('#up removes the secrets file of a crashed run it replaces', async () => {
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendSecret('crashed-run', {
@@ -566,7 +609,7 @@ test("#up runs the install of each driver the target configures, and prints the 
   }).toStrictEqual({
     exitCode: 0,
     installs: ['kiln'],
-    lines: [{ wringer: 1, event: 'kiln-install', data: { build: 'glaze 4' } }],
+    lines: [{ wringer: 2, event: 'kiln-install', data: { build: 'glaze 4' } }],
   });
 });
 
@@ -764,12 +807,12 @@ test('#up logs a failed stop of the run it abandoned at its deadline to the run'
   });
 });
 
-test('#up starts no run when its deadline passes while it reads the fingerprint', async () => {
+test('#up starts no run when its deadline passes while it reads the tree of the worktree', async () => {
   const ctx = await setupTest();
 
-  await ctx.runWithGatedFingerprint('local', 100);
+  await ctx.runWithGatedTree('local', 100);
 
-  ctx.openFingerprintGate();
+  ctx.openTreeGate();
 
   await ctx.waitForTargetLock('local');
 
@@ -778,7 +821,7 @@ test('#up starts no run when its deadline passes while it reads the fingerprint'
   expect(pointers.currentRun['local']).toBeUndefined();
 });
 
-test('#up keeps the secrets file of the run it would replace when its deadline passes while it reads the fingerprint', async () => {
+test('#up keeps the secrets file of the run it would replace when its deadline passes while it reads the tree of the worktree', async () => {
   const ctx = await setupTest();
 
   await ctx.state.appendEvent('crashed-run', {
@@ -786,7 +829,6 @@ test('#up keeps the secrets file of the run it would replace when its deadline p
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendSecret('crashed-run', {
@@ -805,9 +847,9 @@ test('#up keeps the secrets file of the run it would replace when its deadline p
     currentRun: { local: 'crashed-run' },
   }));
 
-  await ctx.runWithGatedFingerprint('local', 100);
+  await ctx.runWithGatedTree('local', 100);
 
-  ctx.openFingerprintGate();
+  ctx.openTreeGate();
 
   await ctx.waitForTargetLock('local');
 
@@ -929,12 +971,116 @@ test('#up refuses a registry whose feature name holds a declared secret, logging
   });
 });
 
-test('#up logs the feature names unchanged when none holds a secret', async () => {
+test('#up starts the run of a registry whose feature names hold no declared secret', async () => {
   const ctx = await setupTest();
   const result = await ctx.runScoped({ SAMPLE_API_TOKEN: 'unrelated-sample-value' }, ['up']);
-  const view = await ctx.state.readRun(result.envelope.instance ?? '');
 
-  expect([...(view?.scopesRead?.keys() ?? [])]).toStrictEqual(['verify-planted-scope-token']);
+  expect(result.envelope.ok).toBe(true);
+});
+
+test('#up records the tree of the worktree in the run it starts, and a changed file gives another tree', async () => {
+  const ctx = await setupTest();
+  const first = await ctx.run('local', ['up']);
+
+  await writeFile(join(ctx.root, 'pay.ts'), 'export const pay = 2;\n');
+
+  const second = await ctx.run('local', ['up'], { restart: true });
+
+  const [before, after] = await Promise.all([
+    ctx.state.readRun(first.envelope.instance ?? ''),
+    ctx.state.readRun(second.envelope.instance ?? ''),
+  ]);
+
+  expect({
+    before: before?.tree,
+    after: after?.tree,
+    differ: before?.tree !== after?.tree,
+  }).toStrictEqual({
+    before: expect.stringMatching(/^[0-9a-f]{40}$/u),
+    after: expect.stringMatching(/^[0-9a-f]{40}$/u),
+    differ: true,
+  });
+});
+
+test('#up leaves the index and the object store of the repo as they were', async () => {
+  const ctx = await setupTest();
+
+  await writeFile(join(ctx.root, 'pay.ts'), 'export const pay = 2;\n');
+
+  const before = await ctx.readGitState();
+
+  await ctx.run('local', ['up']);
+
+  const after = await ctx.readGitState();
+
+  expect(after).toStrictEqual(before);
+});
+
+test.each([
+  {
+    command: 'up',
+    target: 'local',
+    mode: 'launch',
+    hint: 'Run `down --target local`, then `up --target local`.',
+  },
+  {
+    command: 'attach',
+    target: 'prod',
+    mode: 'attach',
+    hint: 'Run `detach --target prod`, then `attach --target prod`.',
+  },
+] as const)(
+  'it refuses $command with not-running while the pointer names a run that an older version started',
+  async (row) => {
+    const ctx = await setupTest();
+
+    await ctx.writeOutdatedRun(row.target, row.mode);
+
+    const result = await ctx.run(row.target, [row.command]);
+    const pointers = await ctx.state.readPointers();
+
+    expect({
+      code: result.envelope.error?.code,
+      hint: result.envelope.error?.hint,
+      currentRun: pointers.currentRun[row.target],
+    }).toStrictEqual({ code: 'not-running', hint: row.hint, currentRun: 'old-run' });
+  },
+);
+
+test.each([
+  { command: 'down', target: 'local', mode: 'launch' },
+  { command: 'detach', target: 'prod', mode: 'attach' },
+] as const)('it clears a run that an older version started with $command', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.writeOutdatedRun(row.target, row.mode);
+
+  const result = await ctx.run(row.target, [row.command]);
+  const pointers = await ctx.state.readPointers();
+
+  expect({ ok: result.envelope.ok, currentRun: pointers.currentRun }).toStrictEqual({
+    ok: true,
+    currentRun: {},
+  });
+});
+
+test('#status refuses nothing, and a drive command refuses with not-running, on a run that an older version started', async () => {
+  const ctx = await setupTest();
+
+  await ctx.writeOutdatedRun('local', 'launch');
+
+  const status = await ctx.run('local', ['status']);
+  const drive = await ctx.run('local', ['action', 'count']);
+
+  expect({
+    status: status.envelope.ok,
+    code: drive.envelope.error?.code,
+    hint: drive.envelope.error?.hint,
+  }).toStrictEqual({
+    status: true,
+    code: 'not-running',
+    hint: 'Run `down --target local`, then `up --target local`.',
+  });
 });
 
 test('#down stops the run, ends its log and clears the pointer', async () => {
@@ -962,7 +1108,6 @@ test('#down marks a run whose supervisor is gone as crashed and clears the point
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendEvent('gone-run', {
@@ -1019,7 +1164,6 @@ test('#down keeps a live run and its pointer when its supervisor answers too lat
     at: '2026-11-04T10:00:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'empty',
   });
 
   await ctx.state.appendEvent('late-run', {

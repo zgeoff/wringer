@@ -1,18 +1,16 @@
 import { buildDoctorCommand } from '../builtins/build-doctor-command.ts';
 import { buildExecCommand } from '../builtins/build-exec-command.ts';
-import { buildJudgeCommand } from '../builtins/build-judge-command.ts';
 import { buildLifecycleCommands } from '../builtins/build-lifecycle-commands.ts';
 import { buildStateCommands } from '../builtins/build-state-commands.ts';
 import { buildVerdictCommands } from '../builtins/build-verdict-commands.ts';
 import { maxReadyTimeoutMs } from '../builtins/pick-ready-timeout-ms.ts';
-import type { FeatureDefinition, RegisteredFeature } from '../feature-definition.ts';
+import type { FeatureDefinition } from '../feature-definition.ts';
 import type {
   ActionDefinition,
   AnyDriver,
   AnyDrivers,
   CheckDefinition,
   CommandSpec,
-  GatePolicy,
   HookHandlers,
   RegisteredCommand,
   RunnableRepoCheck,
@@ -41,9 +39,12 @@ export interface WringerBuilder<Ds extends AnyDrivers> {
   readonly check: <Input, Data>(check: CheckDefinition<Input, Data, Ds>) => WringerBuilder<Ds>;
   readonly secret: (...envNames: readonly string[]) => WringerBuilder<Ds>;
   readonly feature: (...features: readonly FeatureDefinition[]) => WringerBuilder<Ds>;
-  readonly shared: (...globs: readonly string[]) => WringerBuilder<Ds>;
-  readonly ignore: (...globs: readonly string[]) => WringerBuilder<Ds>;
-  readonly gate: (policy: GatePolicy) => WringerBuilder<Ds>;
+
+  // Removed calls, kept so that a registry of an older version loads and `build` can say what to
+  // change. Each takes any arguments, and `build` throws when one was called.
+  readonly shared: (...removed: readonly unknown[]) => WringerBuilder<Ds>;
+  readonly ignore: (...removed: readonly unknown[]) => WringerBuilder<Ds>;
+  readonly gate: (...removed: readonly unknown[]) => WringerBuilder<Ds>;
   readonly hook: <Name extends keyof HookHandlers>(
     name: Name,
     handler: HookHandlers[Name],
@@ -61,9 +62,7 @@ export function createWringer(options: WringerOptions): WringerBuilder<readonly 
     commands: [],
     checks: [],
     features: [],
-    shared: [],
-    ignore: [],
-    gatePolicy: { unpinned: 'allow' },
+    removedCalls: [],
     hooks: {},
     secrets: [],
   });
@@ -75,10 +74,10 @@ interface Parts {
   readonly targets: readonly (readonly [string, TargetDefinition])[];
   readonly commands: readonly ((driverNames: readonly string[]) => RegisteredCommand)[];
   readonly checks: readonly ((driverNames: readonly string[]) => RunnableRepoCheck)[];
-  readonly features: readonly RegisteredFeature[];
-  readonly shared: readonly string[];
-  readonly ignore: readonly string[];
-  readonly gatePolicy: GatePolicy;
+  readonly features: readonly FeatureDefinition[];
+
+  // The name of each removed builder call the registry made.
+  readonly removedCalls: readonly string[];
   readonly hooks: Partial<HookHandlers>;
   readonly secrets: readonly string[];
 }
@@ -101,32 +100,28 @@ function makeBuilder<Ds extends AnyDrivers>(parts: Parts): WringerBuilder<Ds> {
       }),
     check: (check) =>
       makeBuilder({ ...parts, checks: [...parts.checks, (names) => buildRepoCheck(check, names)] }),
-    feature: (...features) =>
-      makeBuilder({
-        ...parts,
-        features: [...parts.features, ...features.map((feature) => toRegisteredFeature(feature))],
-      }),
-    shared: (...globs) => makeBuilder({ ...parts, shared: [...parts.shared, ...globs] }),
+    feature: (...features) => makeBuilder({ ...parts, features: [...parts.features, ...features] }),
+    shared: () => makeBuilder({ ...parts, removedCalls: [...parts.removedCalls, '.shared()'] }),
     secret: (...envNames) => makeBuilder({ ...parts, secrets: [...parts.secrets, ...envNames] }),
-    ignore: (...globs) => makeBuilder({ ...parts, ignore: [...parts.ignore, ...globs] }),
-    gate: (policy) => makeBuilder({ ...parts, gatePolicy: policy }),
+    ignore: () => makeBuilder({ ...parts, removedCalls: [...parts.removedCalls, '.ignore()'] }),
+    gate: () => makeBuilder({ ...parts, removedCalls: [...parts.removedCalls, '.gate()'] }),
     hook: (name, handler) => makeBuilder({ ...parts, hooks: { ...parts.hooks, [name]: handler } }),
     build: () => buildWringer(parts),
-  };
-}
-
-function toRegisteredFeature(feature: FeatureDefinition): RegisteredFeature {
-  return {
-    ...feature,
-    entries: feature.entries ?? [],
-    extra: feature.extra ?? [],
-    paths: feature.paths ?? [],
   };
 }
 
 export const defaultStateDir = '.wringer';
 
 function buildWringer(parts: Parts): Wringer {
+  const removed = collectRemovedUses(parts);
+
+  if (removed.length > 0) {
+    throw new WringerError('usage', {
+      message: `The registry uses ${removed.join(', ')}, which this version of wringer removed with the gate, fingerprints and journeys.`,
+      hint: 'Remove each one, and rewrite the feature files, as `guide create` says. `wringer-gunshi guide create` prints it without a registry.',
+    });
+  }
+
   if (parts.targets.length === 0) {
     throw new WringerError('usage', { message: 'A wringer CLI needs at least one target.' });
   }
@@ -134,7 +129,7 @@ function buildWringer(parts: Parts): Wringer {
   if (parts.options.name.length === 0 || parts.options.name.length > maxNameLength) {
     throw new WringerError('usage', {
       message: `The registry name \`${parts.options.name}\` must hold 1 to ${maxNameLength} characters.`,
-      hint: 'Give the registry a name the data comment can hold.',
+      hint: 'Shorten the name.',
     });
   }
 
@@ -165,34 +160,6 @@ function buildWringer(parts: Parts): Wringer {
     throw new WringerError('usage', {
       message: `The target \`${badReadyTimeout[0]}\` sets a \`readyTimeoutMs\` outside 1 to ${maxReadyTimeoutMs} whole ms.`,
       hint: 'Set `readyTimeoutMs` to a whole number of ms in that range, or leave it unset for 120 000 ms.',
-    });
-  }
-
-  const negated = [
-    ...parts.ignore.map((glob) => ['ignore', glob] as const),
-    ...parts.shared.map((glob) => ['shared', glob] as const),
-    ...parts.features.flatMap((feature) => [
-      ...feature.paths.map((glob) => [`feature \`${feature.name}\` paths`, glob] as const),
-      ...feature.entries.map((glob) => [`feature \`${feature.name}\` entries`, glob] as const),
-      ...feature.extra.map((glob) => [`feature \`${feature.name}\` extra`, glob] as const),
-    ]),
-  ].find(([, glob]) => glob.startsWith('!'));
-
-  if (negated !== undefined) {
-    throw new WringerError('usage', {
-      message: `The ${negated[0]} glob \`${negated[1]}\` starts with \`!\`, which matches every path outside it.`,
-      hint: 'Remove the glob, or narrow the glob it meant to exclude from.',
-    });
-  }
-
-  const unowned = parts.features.find(
-    (feature) => feature.entries.length === 0 && feature.paths.length === 0,
-  );
-
-  if (unowned !== undefined) {
-    throw new WringerError('usage', {
-      message: `The feature \`${unowned.name}\` has no \`entries\` and no \`paths\`, so it owns no file.`,
-      hint: 'Give the feature `entries`, the files its import walk starts from.',
     });
   }
 
@@ -229,19 +196,6 @@ function buildWringer(parts: Parts): Wringer {
 
   const checks = parts.checks.map((buildEntry) => buildEntry(driverNames));
 
-  // The doctor names its own check of a target's `revision` this way, so a repo check of that name
-  // would share a result name with it.
-  const revisionTarget = parts.targets.find(
-    ([, target]) => target.mode === 'attach' && target.revision !== undefined,
-  );
-
-  if (revisionTarget !== undefined && checks.some((check) => check.name === 'revision')) {
-    throw new WringerError('usage', {
-      message: `A repo check is named \`revision\`, which the doctor uses for the revision of target \`${revisionTarget[0]}\`.`,
-      hint: 'Rename the repo check.',
-    });
-  }
-
   const ownCommands = [
     ...driverCommands,
     ...parts.commands.map((buildEntry) => buildEntry(driverNames)),
@@ -262,7 +216,6 @@ function buildWringer(parts: Parts): Wringer {
     ...buildVerdictCommands(),
     buildDoctorCommand(),
     buildExecCommand(),
-    buildJudgeCommand(),
     ...ownCommands,
   ];
 
@@ -277,12 +230,23 @@ function buildWringer(parts: Parts): Wringer {
     ),
     checks: Object.freeze(checks),
     features: Object.freeze([...parts.features]),
-    shared: Object.freeze([...parts.shared]),
-    ignore: Object.freeze([...parts.ignore]),
-    gate: Object.freeze({ ...parts.gatePolicy }),
     hooks: Object.freeze({ ...parts.hooks }),
     secrets: Object.freeze([...parts.secrets]),
   });
+}
+
+const removedFeatureFields = ['entries', 'extra', 'paths', 'commands'];
+
+// Each removed builder call the registry made, and each removed field a feature still holds, such
+// as "the `paths` of feature `checkout`".
+function collectRemovedUses(parts: Parts): readonly string[] {
+  const fields = parts.features.flatMap((feature) =>
+    removedFeatureFields
+      .filter((field) => Object.hasOwn(feature, field))
+      .map((field) => `the \`${field}\` of feature \`${feature.name}\``),
+  );
+
+  return [...new Set(parts.removedCalls.map((call) => `\`${call}\``)), ...fields];
 }
 
 function buildUniqueMap<Value>(

@@ -15,8 +15,10 @@ The core runs the app, keeps each run and the evidence of each command, and repo
 
    ```bash
    bun verify action place-order
-   bun verify judge 'The evidence file under .wringer/ holds the request that placed the order.'
    ```
+
+   Open the file in the `evidence` of the command. Expect: it holds the request that placed the
+   order.
 
 3. Count the orders:
 

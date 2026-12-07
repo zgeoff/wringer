@@ -6,8 +6,9 @@ export function buildMockRunView(overrides: Partial<RunView> = {}): RunView {
     runID: 'mf3k2a-7q1z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'f1',
-    scopesRead: null,
+    tree: null,
+    revision: null,
+    outdated: false,
     status: 'running',
     startedAt: '2026-11-04T10:00:00.000Z',
     endedAt: null,
@@ -17,9 +18,6 @@ export function buildMockRunView(overrides: Partial<RunView> = {}): RunView {
     supervisor: null,
     doctor: 'passed',
     doctorResults: [],
-    revisionRead: null,
-    drivesAfterDoctor: [],
-    journeyRunsAfterDoctor: [],
     ...overrides,
   };
 }

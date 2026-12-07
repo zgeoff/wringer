@@ -25,16 +25,6 @@ function setupTest() {
   };
 }
 
-test('it claims every file of the repo with a feature, a shared glob or an ignore glob', async () => {
-  const ctx = setupTest();
-
-  const failures = await ctx.readLintFailures();
-
-  expect(
-    failures.filter((failure) => ['paths', 'unclaimed'].includes(failure.check)),
-  ).toStrictEqual([]);
-});
-
 test('it passes lint over wringer verify skill, its feature files and its feature table', async () => {
   const ctx = setupTest();
 

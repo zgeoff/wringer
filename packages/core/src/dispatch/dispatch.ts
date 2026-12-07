@@ -1,12 +1,11 @@
 import { join } from 'node:path';
 import { match } from 'ts-pattern';
-import { readHeadSHA } from '../change-facts/read-head-sha.ts';
 import { findExpectDataRefusal } from '../data-check/find-expect-data-refusal.ts';
 import { pickDataCheckOutcome } from '../data-check/pick-data-check-outcome.ts';
 import { buildEnvelope } from '../envelope/build-envelope.ts';
 import { capData } from '../envelope/cap-data.ts';
 import { envelopeVersion } from '../envelope/envelope-version.ts';
-import type { Envelope, Evidence } from '../envelope/envelope.ts';
+import type { Envelope, Evidence, Warning } from '../envelope/envelope.ts';
 import { pickEnvelopeContext } from '../envelope/pick-envelope-context.ts';
 import { pickEnvelopePayload } from '../envelope/pick-envelope-payload.ts';
 import { pickEnvelopeRun } from '../envelope/pick-envelope-run.ts';
@@ -16,11 +15,11 @@ import { settleDispatchAnswer } from '../envelope/settle-dispatch-answer.ts';
 import { settleEnvelope } from '../envelope/settle-envelope.ts';
 import { writeEnvelopeLog } from '../envelope/write-envelope-log.ts';
 import type { ExitCode } from '../error-codes.ts';
+import { readHeadSHA } from '../git/read-head-sha.ts';
 import type { Access } from '../host/host.ts';
 import { defaultRefusalHint } from '../host/make-fence.ts';
 import { pickAccessRefusal } from '../host/pick-access-refusal.ts';
 import { raceDeadline } from '../race-deadline.ts';
-import { isFeatureCommand } from '../registry/is-feature-command.ts';
 import { createScrubbingState } from '../secrets/create-scrubbing-state.ts';
 import { createSecretSet } from '../secrets/create-secret-set.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
@@ -43,21 +42,16 @@ import type {
   Session,
   Wringer,
 } from '../types.ts';
-import { pickLogRefusal } from '../verdict/pick-log-refusal.ts';
 import { WringerError } from '../wringer-error.ts';
 import { getDrive } from './get-drive.ts';
-import { isDriveCounted } from './is-drive-counted.ts';
-import { isNoDriveCall } from './is-no-drive-call.ts';
+import { isDrivingCommand } from './is-driving-command.ts';
 import { keepCancelledCall } from './keep-cancelled-call.ts';
 import { openDrive, unassignedFeature } from './open-drive.ts';
 import { openRunlessDrive } from './open-runless-drive.ts';
-import { pickCommandNeeds } from './pick-command-needs.ts';
 import { pickCommandPlan } from './pick-command-plan.ts';
-import type { DriveReason } from './pick-command-plan.ts';
 import { pickCommandTimeoutMs } from './pick-command-timeout-ms.ts';
+import { pickDoctorWarning } from './pick-doctor-warning.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
-import { pickJourneyTag } from './pick-journey-tag.ts';
-import { probeFingerprintChanged } from './probe-fingerprint-changed.ts';
 import { readBoundRun } from './read-bound-run.ts';
 import { readCommandContext } from './read-command-context.ts';
 import type { CommandContext } from './read-command-context.ts';
@@ -85,7 +79,12 @@ interface CommandOutcome {
 // deadline still reports the evidence it kept and the run and feature it drove.
 interface DriveTrace {
   readonly evidence: (readonly Evidence[])[];
-  drive: DriveReason;
+
+  // Each warning the command gave, which a failed command still reports.
+  readonly warnings: Warning[];
+
+  // True for a command that drives: its envelope counts towards a verdict's commands.
+  drives: boolean;
   keepsStart: boolean;
   boundRun: RunID | null;
   readonly late: Promise<void>[];
@@ -125,7 +124,8 @@ export async function dispatch(
 
   const trace: DriveTrace = {
     evidence: [],
-    drive: 'none',
+    warnings: [],
+    drives: false,
     keepsStart: false,
     boundRun: null,
     late: [],
@@ -232,6 +232,7 @@ export async function dispatch(
     driveEvidence: trace.evidence.flat(),
     payload,
     capped,
+    warnings: trace.warnings,
   });
 
   const envelope = scrubEnvelope(buildEnvelope(input), secrets);
@@ -253,12 +254,9 @@ export async function dispatch(
     run === undefined
       ? null
       : await writeEnvelopeLog(state, run, envelope, {
-          drive: (pointers) =>
-            isDriveCounted(trace.drive, before, { pointers, sessionFeature: session.feature }),
+          drive: trace.drives,
           failure: input.error,
           now,
-          refuse: pickLogRefusal(envelope, before?.run, rawArgs),
-          journey: pickJourneyTag(session.env),
         });
 
   const answer = settleDispatchAnswer(input, logFailure);
@@ -297,28 +295,14 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     throw expectDataRefusal;
   }
 
-  const needs = pickCommandNeeds({
-    isBuiltin: request.command.kind === 'builtin',
-    needsRun: info.needsRun,
-    needsDoctor: info.needsDoctor,
-    mode: context.target.mode,
-    doctor: context.run?.doctor,
-  });
-
-  const fingerprintChanged = needs.readsFingerprint
-    ? await probeFingerprintChanged(request.wringer, request.session, request.context.run)
-    : false;
+  const isBuiltin = request.command.kind === 'builtin';
 
   const plan = pickCommandPlan({
-    needsRun: needs.needsRun,
-    needsDoctor: needs.needsDoctor,
+    needsRun: info.needsRun ?? !isBuiltin,
     isRepoCommand: request.command.kind === 'repo',
-    isFeatureCommand: isFeatureCommand(request.wringer.features, context.feature, info.path),
-    countsAsDrive: info.countsAsDrive !== false && !isNoDriveCall(request.session.env),
     run: context.run,
     targetName: context.targetName,
     mode: context.target.mode,
-    fingerprintChanged,
     deadlinePassed: request.deadline.aborted,
   });
 
@@ -349,10 +333,20 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
     request.trace.evidence.push(drive.evidence);
   }
 
-  request.trace.drive = plan.drive;
+  request.trace.drives = isDrivingCommand(request.command);
 
-  // A command the feature names reports the run and feature it started under, as a drive does.
-  request.trace.keepsStart = plan.driveKind === 'run' || plan.drive === 'feature-command';
+  // A command that drives without a run of its own, such as `guide`, reports the run and feature
+  // it started under, as a drive does.
+  request.trace.keepsStart = plan.driveKind === 'run' || request.trace.drives;
+
+  const doctorWarning =
+    (info.needsDoctor ?? !isBuiltin) && context.run !== undefined
+      ? pickDoctorWarning(context.run.doctor, context.targetName)
+      : null;
+
+  if (doctorWarning !== null) {
+    request.trace.warnings.push(doctorWarning);
+  }
 
   // A secret a driver collected reaches the run's secrets file before the command ends, on a failure
   // too, so a write that failed fails the command.
@@ -548,9 +542,9 @@ function buildBuiltinContext(request: CommandRequest, hint: string): BuiltinCont
     wait: request.session.wait ?? ((delayMs) => Bun.sleep(delayMs)),
     secrets: request.secrets,
     emit: makeEmit(request),
-    openDrive: (access, deadline) => {
+    openDrive: (access, deadline, run) => {
       const drive = openRunDrive(request, {
-        run: getRunningRun(request.context.run),
+        run: run ?? getRunningRun(request.context.run),
         access,
         hint,
         deadline,
@@ -565,6 +559,9 @@ function buildBuiltinContext(request: CommandRequest, hint: string): BuiltinCont
     },
     keepLate: (work) => {
       request.trace.late.push(work);
+    },
+    warn: (warning) => {
+      request.trace.warnings.push(warning);
     },
   };
 }

@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { runGit } from '../change-facts/run-git.ts';
+import { runGit } from '../git/run-git.ts';
 
 // Commits a cart feature, a checkout feature, a shared package.json and a README to the repo's
 // current branch. The repo must already have a git author set.

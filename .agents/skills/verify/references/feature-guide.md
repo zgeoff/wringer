@@ -3,8 +3,8 @@
 `bun verify guide` lists the topics of the guide for adding a verify CLI to a repo, and
 `bun verify guide <topic>` prints one topic.
 
-`journey run` needs `bun verify up` and `bun verify doctor` first, as for every feature, even though
-the `guide` command never touches the app. `done` counts only the `guide` commands that passed.
+Start a run with `bun verify up` first, as for every feature, even though the `guide` command never
+touches the app: `done` records a verdict only in a run.
 
 ## Journey
 

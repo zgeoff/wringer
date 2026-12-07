@@ -15,8 +15,8 @@ skill.
 Load the skill at <skill path> and read it whole. It tells you how to use this repo's app with
 its verify CLI.
 
-Your task: for each of these features, run the CLI's `done` command and get exit code 0:
-<features>.
+Your task: for each of these features, drive the feature as the skill says, and record a verdict
+with the CLI's `done` command that has no warning: <features>.
 
 - Use only what the skill says and what the CLI prints, `--help` included. Read no source code.
 - Run every command from the repo root, <repo root>.
@@ -24,13 +24,13 @@ Your task: for each of these features, run the CLI's `done` command and get exit
 - When you finish, stop the app with the command the skill gives.
 
 Reply with:
-1. For each feature: each command you ran, its exit code, and the `ok`, `feature` and
-   `data.fingerprint` fields of the JSON that `done` printed.
+1. For each feature: each command you ran, its exit code, and the `ok`, `warnings` and
+   `data.verdict.checked` fields of the JSON that `done` printed.
 2. Each place where the skill left you to guess, was wrong, or sent you to the source: the line of
    the skill, what you needed, and what you did instead. Write "none" when there was none.
 ```
 
 When the subagent names a gap, fix the `verify` skill, or the CLI when its help or an error caused
-the gap. Then send the same brief to a new subagent. When a `done` fails and the subagent names no
-gap, find the cause before you change the skill: the app or the registry may be wrong. Stop when one
-subagent gets exit code 0 from `done` on every feature and names no gap.
+the gap. Then send the same brief to a new subagent. When a `done` fails or warns and the subagent
+names no gap, find the cause before you change the skill: the app or the registry may be wrong. Stop
+when one subagent gets exit code 0 and no warning from `done` on every feature, and names no gap.

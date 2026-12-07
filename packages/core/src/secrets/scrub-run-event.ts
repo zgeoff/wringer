@@ -40,7 +40,6 @@ export function scrubRunEvent(event: RunEvent, secrets: SecretSet): RunEvent {
       { type: 'launch-ready' },
       { type: 'service-ready' },
       { type: 'run-ready' },
-      { type: 'scopes-read' },
       { type: 'revision-read' },
       { type: 'run-ended' },
       (unchanged) => unchanged,

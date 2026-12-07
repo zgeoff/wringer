@@ -48,6 +48,7 @@ test('it returns the exit code and the envelope the CLI printed', async () => {
     data: null,
     evidence: [],
     cursors: {},
+    warnings: [],
     truncatedPath: null,
     error: null,
   });
@@ -74,6 +75,7 @@ test('it stops the process group a run left behind in the cleanup it registers',
     data: null,
     evidence: [],
     cursors: {},
+    warnings: [],
     truncatedPath: null,
     error: null,
   });
@@ -118,6 +120,7 @@ test('it reads the envelope of a CLI that writes more to stderr than a pipe hold
     data: null,
     evidence: [],
     cursors: {},
+    warnings: [],
     truncatedPath: null,
     error: null,
   });
