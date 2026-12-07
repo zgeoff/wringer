@@ -41,7 +41,7 @@ as a check, a place and a problem. It exits with code 1 and `check-failed` on an
 | `template`      | a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or `metadata.wringer-command`, or another template hash               |
 
 A feature file is shaped as a [map](./terms.md#map) when it has one `#` title equal to the feature's
-name, a paragraph as the first block under it, and exactly the sections `Sub-features`,
+name, text between the title and the first section, and exactly the sections `Sub-features`,
 `How a user reaches it`, `How to drive it` and `Gotchas`, in that order.
 
 The `command` check reads two kinds of code block:
@@ -57,8 +57,9 @@ The `command` check reads two kinds of code block:
   each line that calls the CLI. It reads the words up to the first shell operator, so `status | cat`
   passes as `status`.
 
-`lint` reads a code block inside a block quote or a list item as it reads any other. A block that
-never closes ends where its quote or its list item ends.
+Start the fence of a `wringer` block in a feature file at the first column of its line: a block
+inside a list or a block quote fails the `feature-file` check. `lint` reads each line of a block
+inside a block quote with its `>` marker, so it checks no command of a `bash` block there.
 
 `lint` passes with a warning of check `script`, which names a place where a feature file reads like
 a test: a `wringer` block of more than 8 lines, a line with `--expect-data`, or a numbered list.

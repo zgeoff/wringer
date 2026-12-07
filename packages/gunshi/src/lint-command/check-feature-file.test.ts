@@ -164,40 +164,6 @@ test('it reads a heading inside a code block as text of the block', () => {
 });
 
 test.each([
-  ['a bullet list', ['- A cook brews a pot of tea.']],
-  ['a numbered list', ['1. A cook brews a pot of tea.']],
-  ['a block quote', ['> A cook brews a pot of tea.']],
-  ['a code block before the paragraph', ['```text', 'tea', '```', '', 'A cook brews a pot.']],
-  ['a line after four spaces', ['    A cook brews a pot of tea.']],
-  ['a line after a tab', ['\tA cook brews a pot of tea.']],
-  ['a table', ['| Cook | Pot |', '| ---- | --- |']],
-  ['a table with no pipe at its edges', ['Cook | Pot', '--- | ---']],
-  ['a comment', ['<!-- A cook brews a pot of tea. -->']],
-  ['a block of HTML', ['<div>A cook brews a pot of tea.</div>']],
-  ['a heading with no text', ['###']],
-  ['a link definition alone', ['[tea]: https://example.com/tea']],
-])('it reports %s in place of the opening paragraph', (_case, opening) => {
-  const text = [
-    '# brew',
-    '',
-    ...opening,
-    '',
-    '## Sub-features',
-    '## How a user reaches it',
-    '## How to drive it',
-    '## Gotchas',
-  ].join('\n');
-
-  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
-    {
-      line: 1,
-      problem:
-        'The file has no opening paragraph. Say in a paragraph under the title what the feature does for a user.',
-    },
-  ]);
-});
-
-test.each([
   ['two spaces', '  ## Notes'],
   ['three spaces', '   ## Notes'],
 ])('it reports an extra section whose heading stands after %s', (_case, heading) => {
@@ -240,14 +206,8 @@ test('it reports a second title that stands after two spaces', () => {
 });
 
 test.each([
-  ['a line that starts with a pipe', ['| A cook brews a pot of tea.']],
-  ['a line that starts with an escaped pipe', [String.raw`\| A cook brews a pot of tea.`]],
-  ['a line that starts with a tag inside its text', ['<b>A cook</b> brews a pot of tea.']],
-  ['a line that starts with a link in angle brackets', ['<https://example.com/tea> says how.']],
-  ['a line that starts with a # and no space', ['#tea is what a cook brews.']],
-  ['a line that starts with a - and no space', ['-5 degrees suits no tea.']],
-  ['a paragraph after a link definition', ['[tea]: https://example.com/tea', '', 'A cook brews.']],
   ['a paragraph of two lines', ['A cook brews', 'a pot of tea.']],
+  ['a paragraph over a line of dashes and pipes', ['A cook brews', '---|---']],
 ])('it takes %s as the opening paragraph', (_case, opening) => {
   const text = [
     '# brew',
@@ -263,26 +223,11 @@ test.each([
   expect(checkFeatureFile(text, 'brew')).toStrictEqual([]);
 });
 
-test('it reports text over a line of = as a second title, and no opening paragraph', () => {
-  const text = [
-    '# brew',
-    '',
-    'A cook brews a pot of tea.',
-    '===',
-    '',
-    '## Sub-features',
-    '## How a user reaches it',
-    '## How to drive it',
-    '## Gotchas',
-  ].join('\n');
-
-  expect(checkFeatureFile(text, 'brew')).toStrictEqual([
-    { line: 3, problem: expect.stringContaining('The file has a second `#` title') },
-    { line: 1, problem: expect.stringContaining('The file has no opening paragraph.') },
-  ]);
-});
-
-test('it reports text over a line of - as an extra section', () => {
+test.each([
+  ['spaces', ['  ```wringer', '  bun verify up', '  ```']],
+  ['a list marker', ['- ```wringer', '  bun verify up', '  ```']],
+  ['a block quote marker', ['> ```wringer', '> bun verify up', '> ```']],
+])('it reports a wringer block whose fence stands after %s', (_case, block) => {
   const text = [
     '# brew',
     '',
@@ -291,32 +236,16 @@ test('it reports text over a line of - as an extra section', () => {
     '## Sub-features',
     '## How a user reaches it',
     '## How to drive it',
-    '## Gotchas',
     '',
-    'Notes',
-    '-----',
+    ...block,
+    '',
+    '## Gotchas',
   ].join('\n');
 
   expect(checkFeatureFile(text, 'brew')).toStrictEqual([
     {
-      line: 10,
-      problem: expect.stringContaining('A feature file has no `## Notes` section here.'),
+      line: 9,
+      problem: expect.stringContaining('Start its fence at the first column of the line'),
     },
   ]);
-});
-
-test('it takes the name over a line of = as the title', () => {
-  const text = [
-    'brew',
-    '====',
-    '',
-    'A cook brews a pot of tea.',
-    '',
-    '## Sub-features',
-    '## How a user reaches it',
-    '## How to drive it',
-    '## Gotchas',
-  ].join('\n');
-
-  expect(checkFeatureFile(text, 'brew')).toStrictEqual([]);
 });

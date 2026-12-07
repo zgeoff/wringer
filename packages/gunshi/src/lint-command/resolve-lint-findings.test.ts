@@ -303,7 +303,7 @@ test('it passes a wringer line with a dollar sign that ends a double-quoted valu
   expect(result).toStrictEqual({ failures: [], warnings: [] });
 });
 
-test('it checks the code blocks inside a block quote: a wringer line, and a bash block of a feature file', async () => {
+test('it fails a wringer block and a bash block inside a block quote of a feature file', async () => {
   const currentSkill =
     '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
 
@@ -338,45 +338,17 @@ test('it checks the code blocks inside a block quote: a wringer line, and a bash
       {
         check: 'command',
         where: 'skill/references/feature-greeting.md:24',
-        problem: expect.stringMatching(/^`bun verify action wave`: .*wave/u),
+        problem: expect.stringContaining('`> bun verify action wave`: The line holds a redirect.'),
       },
       {
         check: 'feature-file',
         where: 'skill/references/feature-greeting.md:27',
         problem: expect.stringContaining('A feature file holds no `bash` block.'),
       },
-    ],
-    warnings: [],
-  });
-});
-
-test('it checks a bash line of SKILL.md inside a block quote', async () => {
-  const skill = [
-    '---',
-    'metadata:',
-    '  wringer-template: sha256:0a1b2c3d4e5f',
-    '  wringer-command: bun verify',
-    '---',
-    '',
-    '> ```bash',
-    '> bun verify action wave',
-    '> ```',
-  ].join('\n');
-
-  const wringer = createDemoWringer();
-
-  const result = await resolveLintFindings({
-    wringer,
-    ...buildLintFixture(wringer, skill),
-    templateHash: 'sha256:0a1b2c3d4e5f',
-  });
-
-  expect(result).toStrictEqual({
-    failures: [
       {
-        check: 'command',
-        where: 'skill/SKILL.md:8',
-        problem: expect.stringMatching(/^`bun verify action wave`: .*wave/u),
+        check: 'feature-file',
+        where: 'skill/references/feature-greeting.md:23',
+        problem: expect.stringContaining('Start its fence at the first column of the line'),
       },
     ],
     warnings: [],
