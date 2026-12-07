@@ -262,24 +262,26 @@ function quoteShellWord(path: string): string {
   return /^[\w./@+-]+$/u.test(path) ? path : `'${path.replaceAll("'", String.raw`'\''`)}'`;
 }
 
-// The index as its title, headings and list items, in order. A formatter wraps a long item, so a
-// line after an item that starts no item and no heading goes on that item. Headings and items run
-// together on one line make one block, as Markdown reads them.
+// The index as its title, headings and list items, in order, each with its indent. A formatter
+// wraps a long item, so a line after an item that starts no item and no heading goes on that item.
+// Headings and items run together on one line make one block, as Markdown reads them.
 function collectIndexBlocks(text: string): readonly string[] {
   const blocks: string[] = [];
   let isItemOpen = false;
 
   for (const line of text.split(/\r?\n/u)) {
+    const indent = /^\s*/u.exec(line)?.[0] ?? '';
     const trimmed = line.trim().replaceAll(/\s+/gu, ' ');
     const startsBlock = /^(?:- |#)/u.test(trimmed);
+    const isContinuation: boolean = trimmed !== '' && isItemOpen && !startsBlock;
 
-    if (trimmed !== '' && isItemOpen && !startsBlock) {
+    if (isContinuation) {
       blocks.push(`${blocks.pop() ?? ''} ${trimmed}`);
     } else if (trimmed !== '') {
-      blocks.push(trimmed);
+      blocks.push(`${indent}${trimmed}`);
     }
 
-    isItemOpen = trimmed !== '' && (trimmed.startsWith('- ') || (isItemOpen && !startsBlock));
+    isItemOpen = isContinuation || trimmed.startsWith('- ');
   }
 
   return blocks;

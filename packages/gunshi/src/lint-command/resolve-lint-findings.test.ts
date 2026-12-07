@@ -530,7 +530,14 @@ test('it fails a features file that an edit changed, and a missing one', async (
   ]);
 });
 
-test('it fails a features file whose headings and items stand on one line', async () => {
+test.each([
+  ['headings and items stand on one line', (text: string) => text.replaceAll(/\s*\n\s*/gu, ' ')],
+  [
+    'lines stand four spaces in, as a code block',
+    (text: string) => text.replaceAll(/^(?=\S)/gmu, '    '),
+  ],
+  ['items stand two spaces in', (text: string) => text.replaceAll(/^- /gmu, '  - ')],
+])('it fails a features file whose %s', async (_case, edit) => {
   const currentSkill =
     '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
 
@@ -542,7 +549,7 @@ test('it fails a features file whose headings and items stand on one line', asyn
     ...fixture,
     skillFiles: fixture.skillFiles.map((file) =>
       file.path === 'skill/references/features.md'
-        ? { path: file.path, text: file.text.replaceAll(/\s*\n\s*/gu, ' ') }
+        ? { path: file.path, text: edit(file.text) }
         : file,
     ),
     templateHash: 'sha256:0a1b2c3d4e5f',

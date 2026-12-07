@@ -19,6 +19,8 @@ the command passed. The line holds:
 - `error.code` and `error.message` on failure, or `data` on success, each cut at 200 characters;
 - `truncatedPath`, when the data was too large;
 - `evidence=<count>`;
-- `warning.<code>` and its message, once for each warning.
+- `warning.<code>` and its message, cut at 200 characters, once for each warning;
+- `warning.<check>` with its place and its problem, whole, once for each warning in the
+  `data.warnings` of `lint`.
 
 `--brief` leaves out `error.hint`. Run the command again without `--brief` to read the hint.

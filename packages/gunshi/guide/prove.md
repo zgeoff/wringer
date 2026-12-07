@@ -25,8 +25,9 @@ of the PR that adds them.
       change. Follow that topic until one subagent finds the feature in the index, drives what the
       change touches, records a verdict with its claim, and names no gap in the skill or the map.
    3. Expect: its reply, with exit code 0 from `done`, text in `data.verdict.checked` that names
-      what the change touches, and "none" for the gaps. Put in the PR the feature, the exit code,
-      `ok`, `data.verdict.checked` and `warnings`.
+      what the change touches, and no gap but a place where a map differs from the app only because
+      of the change. Put in the PR the feature, the exit code, `ok`, `data.verdict.checked` and
+      `warnings`.
    4. Undo the change to the app, and keep each fix you made to the skill or a map: a fix describes
       the app without the change. Check that `bun verify status` shows no run. The verdict stays in
       `.wringer/`, for the report of step 5.

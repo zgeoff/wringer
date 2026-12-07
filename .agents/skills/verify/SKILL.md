@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:6c3edef0f22b'
+  wringer-template: 'sha256:72846e167ee1'
   wringer-command: bun verify
 ---
 
@@ -112,7 +112,7 @@ Each command prints one JSON envelope as its last line, or text with `--human`. 
 command saw that may make its result mean less, such as a doctor that has not passed. A warning
 never changes `ok` or the exit code.
 
-Add `--brief` to print one short line instead. It cuts each field at 200 characters and leaves out
+Add `--brief` for one short line: each field but a `lint` warning cut at 200 characters, without
 `error.hint`.
 
 - `check-failed`, exit code 1: read `error.message` and the files in the envelope's `evidence`, then

@@ -42,7 +42,8 @@ bun verify status --get endpoints.web
 
 ## Gotchas
 
-- `--brief` cuts each field at 200 characters and leaves out `error.hint`.
+- `--brief` cuts each field at 200 characters and leaves out `error.hint`. It prints each warning in
+  the `data.warnings` of `lint` whole.
 - Write a negative number with `=`, as in `--timeout-ms=-1`, or the CLI reads it as a flag.
 - `lint` parses each command of this skill with the same parser. After a change to parsing, run
   `bun verify lint` as well.

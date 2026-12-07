@@ -155,9 +155,9 @@ scripts. `build()` fails on a registry written for it, and names what to change.
    Leave out its last step, which runs `lint`: the older feature files fail it until step 6 here.
 6. Rewrite each feature file as a map. Run `bun verify up`, then `bun verify doctor`, as step 9 of
    [Steps](#steps) says. Then do its steps 10, 11 and 13: survey the app afresh, decide its features
-   and areas, and write each map. The older files and the repo's tests are notes, and no check moves
-   to a map by rule. List in the PR description each older check that guards something real and has
-   no test.
+   and areas, and write each map. Leave out step 12: step 5 here copied the template. The older
+   files and the repo's tests are notes, and no check moves to a map by rule. List in the PR
+   description each older check that guards something real and has no test.
 7. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill folder that step 5 moved,
    and its line in `.git/info/exclude`.
 
