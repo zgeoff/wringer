@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.6.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.5.0...@wringer/gunshi@0.6.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* `gate`, `journey run`, `judge`, fingerprints, pins, the `doctor-required` error and the `paths`, `unclaimed` and `journey` lint checks are removed. A feature keeps only `name` and `summary`: `build()` throws on `entries`, `extra`, `paths`, `commands`, `.shared()`, `.ignore()` and `.gate()`. `done` needs `--checked` or `--not-reached`, and no longer takes `--base`. `runVerify` no longer takes `registry`. Run `wringer-gunshi guide create` for the upgrade steps.
+
+### Features
+
+* make a verdict the agent's claim and remove the gate ([#357](https://github.com/zgeoff/wringer/issues/357)) ([7162294](https://github.com/zgeoff/wringer/commit/71622942c77b197cfaa8845d89ecd9618ddd19a5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.6.0
+    * @wringer/http bumped to 0.1.15
+  * peerDependencies
+    * @wringer/core bumped to 0.6.0
+
 ## [0.5.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.4...@wringer/gunshi@0.5.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
