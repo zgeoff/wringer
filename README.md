@@ -108,7 +108,8 @@ your agent's words, the warnings and the commands it ran:
   app with its own verify CLI that wringer tests itself against.
 - `packages/gunshi/guide/` holds the guide that adds a verify CLI to a repo.
 - `docs/` holds the terms, the architecture, the decisions and the runbooks.
-- `scripts/` holds the scripts that the git hooks, CI and the release run.
+- `scripts/` holds the scripts that the git hooks, CI and the release run, and the script that
+  measures a command's overhead.
 
 ## Documentation
 

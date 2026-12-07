@@ -35,6 +35,9 @@ flowchart LR
    evidence to the repo's file host when the target sets `evidence: 'upload'`.
    [PR report](./pr-report.md) covers it.
 
+wringer has no command for a run-through of every feature. An agent that does one reads the same
+maps and runs the same commands.
+
 ## Processes
 
 Each CLI command runs as its own short process. A run also has one supervisor process: `up` or
@@ -43,6 +46,37 @@ as the app on the agent's machine, and on it the supervisor owns the app and eve
 background service, such as the browser. An attach target is one that `attach` reaches without
 starting it, such as a deployed preview, and on it the supervisor owns only the driver services. The
 supervisor writes the run's events to the run log.
+
+## What a command costs
+
+A command's overhead is the wall time of its process less the time its driver spent on the app. The
+process pays it on every command: Bun starts, the registry and its drivers load, and the command
+reads the run's state and the head commit. `--help` pays the start and the load, and nothing else.
+This is the overhead of the shop example's commands on a machine held to 2 CPUs, against a repo of
+13,000 tracked files, with Bun 1.4.3:
+
+| Command            | Overhead, median (ms) | Overhead, p95 (ms) | Against the limit |
+| ------------------ | --------------------: | -----------------: | ----------------- |
+| `--help`           |                    86 |                 94 | -                 |
+| `orders count`     |                   107 |                111 | under             |
+| `http request`     |                   103 |                112 | under             |
+| `browser snapshot` |                   105 |                117 | under             |
+| `done`             |                   161 |                173 | -                 |
+
+The limit applies to the commands that drive the app. `done` and `--help` have no row against it.
+
+To measure it again, run `taskset -c 0,1 bun run measure:overhead`. On a machine that runs other
+work, the 95th percentile of a command passes the limit in some runs, and the median stays under it.
+
+A design for commands that the run's supervisor serves, which would take the start and the load off
+each command, follows only when the overhead of a command that drives the app is over 150
+milliseconds, the limit in the table's last column.
+
+A driver whose service needs a module that is slow to load, such as Playwright or the MCP SDK, loads
+that module when the service starts, because only the supervisor starts a service. Loaded with the
+driver, Playwright more than doubles the overhead of every command, whichever driver the command
+uses. A test of the browser driver and one of the MCP driver each fail when a process that imports
+the driver loads the module.
 
 ## State
 

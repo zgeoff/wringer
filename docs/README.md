@@ -3,7 +3,7 @@
 ## Architecture
 
 - [How a change is verified](./architecture/how-a-change-is-verified.md): the path of a change, the
-  processes, the state folder, and where each subsystem's doc is.
+  processes, what a command costs, the state folder, and where each subsystem's doc is.
 - [Verdicts and warnings](./architecture/verdicts.md): what a verdict records, what each warning
   means, and what a run records to raise one.
 - [PR report](./architecture/pr-report.md): how `publish` writes the report into the PR description,
@@ -22,12 +22,6 @@
 - [0004: wringer helps agents check their own work](./decisions/0004-wringer-helps-agents-check-their-own-work.md):
   why a verdict is the agent's claim, a guard is a warning, and the gate, fingerprints and journeys
   go.
-
-## Design
-
-- [wringer rework](./design/wringer-rework/README.md): the design of the rework. The parts that make
-  a verdict the agent's claim, remove the gate and make a feature file a map are built. The
-  measurement of a command's overhead is not.
 
 ## Runbooks and reference
 

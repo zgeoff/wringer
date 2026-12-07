@@ -65,11 +65,15 @@ or both. It refuses with `usage` when both texts are missing or the feature is u
 
 The verdict holds:
 
-- the feature, the target and the run;
+- the feature, the run, the time of `done`, and the target with whether its evidence uploads or
+  stays local;
 - `checked` and `notReached`, the agent's words, scrubbed of the run's secrets;
 - the commit and the branch of the worktree, and whether the worktree had uncommitted changes;
+- `deployedRevision`, the commit that the `revision` function of an attach target returned at
+  `done`, or null when the target has none or the call failed;
 - `covers`, the first and last line of the run log that the verdict covers. It starts after the
   feature's last `done` on the run, so a second verdict covers only what the agent ran since;
+- the evidence of the commands in those lines;
 - the warnings.
 
 The report builds the feature's command table from the envelopes in those lines that drove the app
@@ -77,6 +81,11 @@ and whose feature is the verdict's, or is unset. A failed command stays in the t
 
 ## Old state
 
-wringer skips a verdict file of an older shape when it reads the verdicts. A run that an older
-version of wringer started is only stopped: `down` or `detach` ends it, and every other command on
-that target refuses with `not-running` and a hint that names the two commands to run.
+wringer skips a verdict file of an older shape when it reads the verdicts, so an upgrade never
+breaks a repo. A run that an older version of wringer started is only stopped: `down` or `detach`
+ends it, and every other command on that target refuses with `not-running` and a hint that names the
+two commands to run.
+
+`build()` throws on a registry that still makes a builder call, or sets a feature field, that went
+with the gate, so a stale registry fails at once. Its hint names the `create` guide topic, which
+says how to rewrite the feature files.

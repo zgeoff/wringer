@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { once } from 'node:events';
-import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHostUploader } from '../evidence/create-host-uploader.ts';
 import { writeNewFile } from '../file-system/write-new-file.ts';
@@ -53,6 +53,12 @@ async function setupTest() {
       readFile(join(stateDir, 'runs', runID, 'secrets.ndjson'), 'utf8'),
     statSecretsFile: (runID: string) => stat(join(stateDir, 'runs', runID, 'secrets.ndjson')),
     root: shop.repo.root,
+
+    // A file where the payload folder goes makes the folder impossible to create.
+    blockPayloadFolder: async () => {
+      await mkdir(stateDir, { recursive: true });
+      await writeFile(join(stateDir, 'payloads'), 'not a folder\n');
+    },
     runWithEnv: (
       env: Readonly<Record<string, string>>,
       target: string | undefined,
@@ -157,7 +163,7 @@ async function setupTest() {
     runWithChecks: (
       path: readonly string[],
       args: unknown,
-      checks: Partial<Pick<Session, 'expectData' | 'get' | 'env'>>,
+      checks: Partial<Pick<Session, 'expectData' | 'get' | 'env' | 'keepsDataWhole'>>,
     ) => shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', ...checks }),
     runAsFeature: (feature: string, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', feature }),
@@ -919,6 +925,45 @@ test('it returns data over the cap whole beside the envelope, without the declar
     isOverCap: text.length > 32 * 1024,
     held: text.includes('planted-shop-token'),
   }).toStrictEqual({ data: null, isOverCap: true, held: false });
+});
+
+test('it answers with data over the cap in the envelope and writes no payload file for a caller that keeps the data whole', async () => {
+  const ctx = await setupTest();
+
+  await ctx.blockPayloadFolder();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless-flood'],
+    { text: 'pears' },
+    { keepsDataWhole: true },
+  );
+
+  expect({
+    ok: result.envelope.ok,
+    truncatedPath: result.envelope.truncatedPath,
+    data: result.envelope.data,
+    evidence: result.envelope.evidence,
+  }).toStrictEqual({
+    ok: true,
+    truncatedPath: undefined,
+    data: { text: `${'x'.repeat(40 * 1024)}pears` },
+    evidence: [],
+  });
+});
+
+test("it leaves the data out of the run's log for a caller that keeps the data whole", async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.runWithChecks(['action', 'flood'], {}, { keepsDataWhole: true });
+  const events = await ctx.state.readRunEvents(result.envelope.instance ?? '');
+
+  expect(events.at(-1)).toMatchObject({
+    type: 'envelope',
+    envelope: { command: 'action.flood', ok: true, data: null },
+  });
 });
 
 test('it writes an over-cap payload file without the declared secret', async () => {

@@ -215,16 +215,20 @@ export async function dispatch(
     failure: scrubFailure(picked.failure, secrets),
   };
 
-  const capped = await capData(payload.data, {
-    root: session.root,
-    directory:
-      run === undefined
-        ? join(stateDir, 'payloads')
-        : join(buildRunPaths(stateDir, run.runID).features, feature ?? unassignedFeature),
-    now,
-    files: session.repoHost,
-    secrets,
-  });
+  const keepsDataWhole = session.keepsDataWhole === true;
+
+  const capped = keepsDataWhole
+    ? { data: payload.data, evidence: [], truncatedPath: null, failure: null }
+    : await capData(payload.data, {
+        root: session.root,
+        directory:
+          run === undefined
+            ? join(stateDir, 'payloads')
+            : join(buildRunPaths(stateDir, run.runID).features, feature ?? unassignedFeature),
+        now,
+        files: session.repoHost,
+        secrets,
+      });
 
   const input = settleEnvelope({
     command: path.join('.'),
@@ -253,11 +257,12 @@ export async function dispatch(
         });
 
   const late = waitForLate([commandLate, ...trace.late]);
+  const logged = keepsDataWhole ? { ...envelope, data: null } : envelope;
 
   const logFailure =
     run === undefined
       ? null
-      : await writeEnvelopeLog(state, run, envelope, {
+      : await writeEnvelopeLog(state, run, logged, {
           drive: trace.drives,
           failure: input.error,
           now,
