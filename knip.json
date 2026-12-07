@@ -7,7 +7,8 @@
   "ignoreDependencies": ["@stylistic/eslint-plugin", "@zgeoff/agent-hooks", "@zgeoff/diet"],
   // the test script names its roots, so knip reads no package's tests from it
   "workspaces": {
-    ".": { "entry": ["scripts/**/*.test.ts"] },
+    // the overhead measurement starts the timed CLI as a process, so no module imports it
+    ".": { "entry": ["scripts/**/*.test.ts", "scripts/overhead/verify-shop-timed.ts"] },
     "packages/*": { "entry": ["src/**/*.test.ts"] },
     // the root `test:docker` script runs the image build before the docker tests
     "packages/db": { "entry": ["src/**/*.test.ts", "src/test-utils/create-test-images.ts"] },
