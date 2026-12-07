@@ -1,3 +1,4 @@
+import { getMedian } from './get-median.ts';
 import { pickPercentile } from './pick-percentile.ts';
 
 // One run of a command: the whole time of its process, and the part its driver spent on the app.
@@ -28,20 +29,15 @@ const header = [
 // never the difference of two percentiles.
 export function renderOverheadTable(commands: readonly TimedCommand[]): string {
   const rows = commands.map((timed) => {
-    const overheads = timed.runs.map((run) => run.wallMs - run.driverMs);
+    const overhead = pickRoundedTimes(timed.runs.map((run) => run.wallMs - run.driverMs));
 
-    const columns = [
-      timed.runs.map((run) => run.wallMs),
-      timed.runs.map((run) => run.driverMs),
-      overheads,
-    ];
+    const cells = [
+      pickRoundedTimes(timed.runs.map((run) => run.wallMs)),
+      pickRoundedTimes(timed.runs.map((run) => run.driverMs)),
+      overhead,
+    ].flatMap((times) => [`${String(times.medianMs)} ms`, `${String(times.p95Ms)} ms`]);
 
-    const cells = columns.flatMap((samples) => [
-      formatMs(pickPercentile(samples, 50)),
-      formatMs(pickPercentile(samples, 95)),
-    ]);
-
-    const against = timed.drives ? pickLimitResult(overheads) : '-';
+    const against = timed.drives ? pickLimitResult(overhead) : '-';
 
     return `| \`${timed.command}\` | ${cells.join(' | ')} | ${against} |`;
   });
@@ -49,14 +45,23 @@ export function renderOverheadTable(commands: readonly TimedCommand[]): string {
   return [...header, ...rows].join('\n');
 }
 
-function formatMs(valueMs: number): string {
-  return `${String(Math.round(valueMs))} ms`;
+interface RoundedTimes {
+  readonly medianMs: number;
+  readonly p95Ms: number;
 }
 
-function pickLimitResult(overheads: readonly number[]): string {
-  if (pickPercentile(overheads, 50) > overheadLimitMs) {
+function pickRoundedTimes(samples: readonly number[]): RoundedTimes {
+  return {
+    medianMs: Math.round(getMedian(samples)),
+    p95Ms: Math.round(pickPercentile(samples, 95)),
+  };
+}
+
+// The result comes from the rounded times the row prints, so the two never disagree.
+function pickLimitResult(overhead: RoundedTimes): string {
+  if (overhead.medianMs > overheadLimitMs) {
     return 'over';
   }
 
-  return pickPercentile(overheads, 95) > overheadLimitMs ? 'over at p95' : 'under';
+  return overhead.p95Ms > overheadLimitMs ? 'over at p95' : 'under';
 }

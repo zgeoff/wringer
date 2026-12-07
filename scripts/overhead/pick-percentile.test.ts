@@ -11,7 +11,7 @@ test.each([
   expect(pickPercentile([40, 10, 50, 30, 20], row.percent)).toBe(row.expected);
 });
 
-test('it picks the tenth of twenty samples as the median', () => {
+test('it picks the tenth of twenty samples as percentile 50', () => {
   const samples = Array.from({ length: 20 }, (_, index) => 20 - index);
 
   expect(pickPercentile(samples, 50)).toBe(10);
