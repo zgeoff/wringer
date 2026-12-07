@@ -117,7 +117,7 @@ no link in the report, when the file:
 - changed since the evidence writer hashed it;
 - is a screenshot or a video from a target without `evidence: 'upload'`.
 
-`publish` uploads only the evidence of journeys whose target sets `evidence: 'upload'`, so text
+`publish` uploads only the evidence of verdicts whose target sets `evidence: 'upload'`, so text
 evidence from any other target stays local too. The guard checks screenshots and videos for that
 case again, because wringer can't scrub them.
 

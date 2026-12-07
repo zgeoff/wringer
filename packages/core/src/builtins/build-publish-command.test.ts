@@ -425,7 +425,7 @@ test('#publish with --dry-run needs no upload variable', async () => {
   expect(result.envelope.ok).toBe(true);
 });
 
-test('#publish with --no-upload keeps every journey local and uploads nothing', async () => {
+test('#publish with --no-upload keeps every verdict local and uploads nothing', async () => {
   const ctx = await setupTest();
 
   await ctx.verifyCheckout(['photo']);
