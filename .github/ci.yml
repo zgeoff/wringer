@@ -5,6 +5,7 @@ scripts:
   - format:check
   - lint:full
   - typecheck
+  - verify:lint
   - test
 slow-tests:
   test-browser: always

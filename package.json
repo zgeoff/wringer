@@ -38,7 +38,7 @@
   "scripts": {
     "audit": "bun audit --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-g3hv-75wg-m249",
     "build": "bun run --filter '*' build",
-    "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run test && bun run test:browser && bun run test:docker",
+    "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run verify:lint && bun run test && bun run test:browser && bun run test:docker",
     "deadcode": "bash scripts/run-knip.sh",
     "format": "oxfmt . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --quiet .; }",
     "format:check": "oxfmt --check . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --check --quiet .; }",
@@ -50,6 +50,7 @@
     "test:docker": "bun packages/db/src/test-utils/create-test-images.ts && bun test --timeout 15000 .docker.test.ts",
     "typecheck": "tsrs --fast --noEmit && bun run --filter '*' typecheck",
     "verify": "bun packages/shop-example/src/verify-wringer.ts",
+    "verify:lint": "bun packages/shop-example/src/verify-wringer.ts lint --brief",
     "verify:shop": "bun packages/shop-example/src/verify-shop.ts",
     "test:related": "bun scripts/run-related-tests.ts",
     "check:docs": "chex prose length links readmes skill"
