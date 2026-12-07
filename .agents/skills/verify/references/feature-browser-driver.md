@@ -24,8 +24,10 @@ The browser driver opens the shop page in a real browser and reads it as an acce
    bun verify browser click --role button --name 'Place order'
    bun verify browser snapshot --until-text placed
    bun verify browser screenshot
-   bun verify judge 'The page shows the heading "Order <id> placed", with an order ID in place of <id>.'
    ```
+
+   Open the screenshot in the `evidence` of the last command. Expect: the page shows the heading
+   "Order <id> placed", with an order ID in place of <id>.
 
 ## End state
 

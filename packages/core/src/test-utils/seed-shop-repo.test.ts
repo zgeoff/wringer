@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTempDir } from '@zgeoff/testing/fs';
-import { runGit } from '../change-facts/run-git.ts';
+import { runGit } from '../git/run-git.ts';
 import { seedShopRepo } from './seed-shop-repo.ts';
 
 async function setupTest() {

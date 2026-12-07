@@ -19,6 +19,23 @@ export const envelopeErrorSchema = z.strictObject({
   hint: z.string().nullable(),
 });
 
+export const warningCodes = [
+  'no-doctor',
+  'doctor-failed',
+  'stale-app',
+  'revision-differs',
+  'nothing-driven',
+] as const;
+
+// A warning never changes `ok` or the exit code. `hint` names the command that puts it right.
+export const warningSchema = z.strictObject({
+  code: z.enum(warningCodes),
+  message: z.string(),
+  hint: z.string(),
+});
+
+export type Warning = z.infer<typeof warningSchema>;
+
 export const envelopeSchema = z
   .strictObject({
     wringer: z.literal(envelopeVersion),
@@ -39,6 +56,7 @@ export const envelopeSchema = z
     truncated: z.literal(true).optional(),
     truncatedPath: z.string().optional(),
     error: envelopeErrorSchema.nullable(),
+    warnings: z.array(warningSchema),
   })
   .refine((envelope) => envelope.ok === (envelope.error === null), {
     message: 'an envelope has an error exactly when it is not ok',

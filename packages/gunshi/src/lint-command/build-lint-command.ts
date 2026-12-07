@@ -1,6 +1,5 @@
-import { realpath } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
-import { WringerError, buildBuiltinCommand, resolveFeatures } from '@wringer/core';
+import { join } from 'node:path';
+import { WringerError, buildBuiltinCommand } from '@wringer/core';
 import type { BuiltinContext, RegisteredCommand } from '@wringer/core';
 import { z } from 'zod';
 import { lintFailureSchema, resolveLintFailures } from '../resolve-lint-failures.ts';
@@ -13,34 +12,26 @@ type LintArgs = z.infer<typeof lintArgsSchema>;
 
 const lintDataSchema = z.strictObject({
   skill: z.string(),
-  commands: z.number().int().nonnegative(),
   failures: z.array(lintFailureSchema),
 });
 
 type LintData = z.infer<typeof lintDataSchema>;
 
 // `lint` needs no run, so CI can call it on a fresh checkout.
-export function buildLintCommand(
-  skillFolder: string,
-  registryFile: string | null,
-): RegisteredCommand {
+export function buildLintCommand(skillFolder: string): RegisteredCommand {
   return buildBuiltinCommand<LintArgs, LintData>({
     path: ['lint'],
-    summary: 'Check the feature paths and the verify skill against the CLI, with no running app',
+    summary: 'Check the registry and the verify skill against each other, with no running app',
     args: lintArgsSchema,
     data: lintDataSchema,
     effect: 'read',
     needsRun: false,
     needsDoctor: false,
-    run: (_args, ctx) => runLint(ctx, skillFolder, registryFile),
+    run: (_args, ctx) => runLint(ctx, skillFolder),
   });
 }
 
-async function runLint(
-  ctx: BuiltinContext,
-  skillFolder: string,
-  registryFile: string | null,
-): Promise<LintData> {
+async function runLint(ctx: BuiltinContext, skillFolder: string): Promise<LintData> {
   const root = ctx.session.root;
 
   const [listed, deleted] = await Promise.all([
@@ -66,19 +57,14 @@ async function runLint(
 
   const skillPath = `${lintFiles.skillFolder}/SKILL.md`;
 
-  const resolved = await resolveFeatures(ctx.session.repoHost, ctx.wringer, root);
-
-  const result = await resolveLintFailures({
-    wringer: resolved.wringer,
-    declared: ctx.wringer,
-    files: lintFiles.files,
+  const failures = resolveLintFailures({
+    wringer: ctx.wringer,
     skillPath,
-    registryFile: await resolveRegistryFile(root, registryFile),
     skillFiles,
     templateHash: await readTemplateHash(),
   });
 
-  const data = { skill: skillPath, commands: result.commands, failures: [...result.failures] };
+  const data = { skill: skillPath, failures: [...failures] };
   const error = buildLintError(data);
 
   if (error !== null) {
@@ -86,23 +72,6 @@ async function runLint(
   }
 
   return data;
-}
-
-// The registry file as a path from the repo root, or null when it is unknown or outside the repo.
-// Both sides go through `realpath`, so a symlinked checkout still compares equal.
-async function resolveRegistryFile(root: string, file: string | null): Promise<string | null> {
-  if (file === null) {
-    return null;
-  }
-
-  const [realRoot, realFile] = await Promise.all([
-    realpath(root).catch(() => root),
-    realpath(resolve(root, file)).catch(() => resolve(root, file)),
-  ]);
-
-  const path = relative(realRoot, realFile).split('\\').join('/');
-
-  return path === '..' || path.startsWith('../') || isAbsolute(path) ? null : path;
 }
 
 function buildLintError(data: LintData): WringerError | null {
@@ -114,7 +83,7 @@ function buildLintError(data: LintData): WringerError | null {
 
   return new WringerError('check-failed', {
     message: `${data.failures.length} lint failure(s). ${listedFailures.join(' ')}`,
-    hint: 'Fix each failure in the feature map or the verify skill, then run `lint` again.',
+    hint: 'Fix each failure in the registry or the verify skill, then run `lint` again.',
     data,
   });
 }

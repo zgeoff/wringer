@@ -85,28 +85,7 @@ async function setupTest() {
   };
 }
 
-test("it logs the usage envelope of a journey call that fails to parse to the journey target's run", async () => {
-  const ctx = await setupTest();
-
-  await ctx.run(['attach', '--target', 'prod']);
-
-  await ctx.run(['label', 'top', 'jar', '--not-a-flag'], ctx.root, {
-    WRINGER_JOURNEY: 'journey-7c1e',
-    WRINGER_JOURNEY_LINE: '4',
-    WRINGER_TARGET: 'prod',
-  });
-
-  const events = await ctx.readTargetEvents('prod');
-
-  expect(events.at(-1)).toMatchObject({
-    type: 'envelope',
-    drive: false,
-    envelope: { ok: false, error: { code: 'usage' } },
-    journey: { id: 'journey-7c1e', line: 4 },
-  });
-});
-
-test('it logs nothing for a call that fails to parse outside a journey', async () => {
+test('it logs nothing to the run for a call that fails to parse', async () => {
   const ctx = await setupTest();
 
   await ctx.run(['attach', '--target', 'prod']);
@@ -364,7 +343,10 @@ test.each([
 
 test('it answers a missing required argument with a usage envelope from the schema', async () => {
   const ctx = await setupTest();
-  const result = await ctx.run(['gate', '--base', 'main']);
+
+  await ctx.run(['attach', '--target', 'prod']);
+
+  const result = await ctx.run(['label', 'top', '--target', 'prod']);
 
   const envelope = ctx.parseEnvelope(result.stdout);
 
@@ -375,7 +357,7 @@ test('it answers a missing required argument with a usage envelope from the sche
   }).toStrictEqual({
     exitCode: 2,
     code: 'usage',
-    message: expect.stringContaining('bodyFile'),
+    message: expect.stringContaining('item'),
   });
 });
 

@@ -3,23 +3,23 @@
 - Give each feature a file, `references/feature-<name>.md`, with two sections:
   - `## Journey`, whose first `bash` block starts with `bun verify:shop use --feature <name>`;
   - `## End state`, the state of the app that shows the feature works.
-- Write the journey as numbered steps, each with a `bash` block that `bun verify:shop journey run`
-  runs as one bash script, so make each check fail its command:
+- Write the journey as numbered steps, each with a `bash` block that an agent runs by hand. Make
+  each check fail its command:
   - Put a check flag on the command that returns the value, such as `--expect-data '{"orders":2}'`
     or a `browser snapshot --until-text`. `--help` lists each command's flags.
   - Keep a value for a later command in a variable set from `--get`, such as
     `ID=$(bun verify:shop action place-order --get id)`, and write `"$ID"` where the later command
     takes it.
   - Test a value no flag checks with bash, such as `[ "$COUNT" -gt 0 ]`.
-  - After each screenshot to look at, add `bun verify:shop judge '<what to look for>'`.
+  - After each screenshot, say in the step's prose what the agent looks for in it.
   - Leave out `up`, `down`, `attach`, `detach`, `done`, `publish`, `use --target` and `--target`:
-    you run them by hand around `journey run`. Leave out `set +e` and `|| true`, which hide a
-    failure.
-  - Make each `bash` block run alone in one shell, with the variables it uses set in it, so a reader
-    can run one step by hand.
+    the agent runs them around the journey, as "Check a change" in `SKILL.md` says. Leave out
+    `set +e` and `|| true`, which hide a failure.
+  - Use a variable in any block after the one that sets it: the agent runs the blocks in order, and
+    runs them as one command when its shell keeps no variables between commands.
 - Edit only these parts of `SKILL.md`. An upgrade of the template replaces every line of `SKILL.md`
   outside them.
-  - the frontmatter's `name` and `description`, and the `#` title;
+  - the frontmatter's `name`, `description` and `metadata.wringer-command`, and the `#` title;
   - the lines between `<!-- repo: <block> -->` and the next `<!-- /repo -->`.
 - After you change the registry, write `references/features.md` with
   `bun verify:shop features --markdown --get markdown > <skill folder>/references/features.md`. The

@@ -90,8 +90,9 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 - Bun is pinned in `.bun-version`. `bun run format` fixes formatting, and `bun run check` runs the
   audit, the static checks, the unit tests and the browser and Docker tests.
 - CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:
-  `deadcode format:check lint:full typecheck test`. The `main` workflow runs `test:browser` and
-  `test:docker` on each merge. A change to either list changes `bun run check` in the same commit.
+  `deadcode format:check lint:full typecheck verify:lint test`. The `main` workflow runs
+  `test:browser` and `test:docker` on each merge. A change to either list changes `bun run check` in
+  the same commit.
 - `bun run typecheck` runs `tsrs --fast` over the root and each package. A package's `build` script
   emits its declarations with `tsrs`.
 - `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with

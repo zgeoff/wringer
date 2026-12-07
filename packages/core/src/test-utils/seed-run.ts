@@ -6,6 +6,5 @@ export async function seedRun(state: StatePort, runID: string): Promise<void> {
     at: '2026-11-04T10:00:00.000Z',
     target: 'box',
     mode: 'attach',
-    fingerprint: 'empty',
   });
 }

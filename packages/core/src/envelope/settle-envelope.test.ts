@@ -10,6 +10,7 @@ test('it builds the envelope input from the payload and what the cap left', () =
     feature: 'checkout',
     sha: 'a1b2c3d',
     durationMs: 12,
+    warnings: [],
     driveEvidence: [{ kind: 'note', path: '.wringer/runs/a/note.txt', sha256: 'f'.repeat(64) }],
     payload: { data: { notes: 2 }, failure: null, cursors: { app: 120 } },
     capped: { data: { notes: 2 }, evidence: [], truncatedPath: null, failure: null },
@@ -27,6 +28,7 @@ test('it builds the envelope input from the payload and what the cap left', () =
     cursors: { app: 120 },
     truncatedPath: null,
     error: null,
+    warnings: [],
   });
 });
 
@@ -52,6 +54,7 @@ test.each([
     feature: null,
     sha: null,
     durationMs: 1,
+    warnings: [],
     driveEvidence: [],
     payload: {
       data: null,

@@ -15,5 +15,6 @@ export function buildFailureEnvelope(command: string, error: WringerError): Enve
     cursors: {},
     truncatedPath: null,
     error,
+    warnings: [],
   });
 }

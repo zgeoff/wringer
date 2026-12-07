@@ -1,21 +1,33 @@
 # PR report
 
 This doc uses the words the [terms](../reference/terms.md) page defines: registry, target, command,
-feature, journey, run, verdict, evidence, report and gate.
+feature, run, verdict, warning, evidence and report.
 
 `bun verify publish` writes a PR's report into the PR description and uploads the report's evidence.
-The report holds these parts:
+The report holds one folded block for each feature that has a verdict on the branch, and the block
+shows the feature's latest verdict. The blocks follow the order of the registry's features, with a
+feature the registry no longer lists after them. A branch with no verdict has no report, and
+`publish` fails with `check-failed`.
 
-- one line for each changed feature. A verified feature's line opens to its journey table, with one
-  row per command and its evidence: a link for each uploaded file, or the name and size of each file
-  that stayed local. A stale feature's line opens to its journey table too, and marks the feature as
-  verified at an earlier state. A feature that fails the gate gets a line that says how to fix it.
-- one line for the unchanged features: it lists the first 2 and a count when there are more than 3;
-- the data comment, which `bun verify gate` reads in CI. [Verdicts and the gate](./verdicts.md)
-  covers it.
+Each block holds these parts:
 
-`publish` is the only command that writes to the PR or uploads a file. An agent runs
-`bun verify report` to see where it stands, and `report` never changes anything.
+- a summary line: a tick or a warning sign, the feature, the commit the verdict was recorded at, how
+  many commands ran and how long they took, and the target;
+- the agent's words in a quote block: what it checked, and what it could not reach;
+- each warning that `done` stored;
+- the command table, with one row per command and its evidence: a link for each uploaded file, or
+  the name and size of each file that stayed local.
+
+The summary line carries a tick only when the verdict has `checked` text and no warning. It says how
+far the verdict's commit is behind the head: a count of commits, or "before a rebase" when the head
+no longer holds that commit. It adds "with uncommitted changes" when the worktree had them at
+`done`.
+
+`report` and `publish` pick the verdicts by the name of the current branch, so a verdict recorded on
+another branch never shows. On a detached head they pick the verdicts recorded on a detached head.
+When a feature has several verdicts on the branch, they pick the latest. `publish` is the only
+command that writes to the PR or uploads a file. An agent runs `bun verify report --human` to read
+the report, and `report` never changes anything.
 
 ```mermaid
 flowchart LR
@@ -40,7 +52,8 @@ report to the end of the description. It deletes no byte of the author's text in
 `publish` skips a marker or a heading inside a fenced code block, because that is the author's text.
 It fails, and writes nothing, when the description holds two reports or a marker without its
 partner, because then it can't tell which report is its own. The report takes the description's line
-ending. When the description already holds the same report, `publish` leaves it untouched.
+ending. When the description already holds the same report, `publish` leaves it untouched. `publish`
+replaces everything between the markers, a data comment of an older report included.
 
 GitHub's API updates a PR description with no version check, so `publish` guards against another
 writer with reads:
@@ -62,19 +75,19 @@ a valid token on a 401, and never puts the token or a response body into an erro
 
 The planner fits the report into its budget: `maxDescriptionChars`, the length that GitHub allows,
 less the author's text and a margin of `marginChars`. `resolveSpanBudget` in `@wringer/core` holds
-both. `gate` needs every claim in the data comment, so the planner never cuts it, and cuts only the
-tables. Step data is the data a command returned, which the journey table shows as JSON. The planner
+both. The planner never cuts a summary line, the agent's words or a warning, and cuts only the
+tables. Step data is the data a command returned, which the command table shows as JSON. The planner
 measures every table, row and cell once, then makes these cuts in this order, one item at a time,
 until the report fits its budget:
 
 1. It drops the step data of every row at once, shows a dash in each Data cell, and adds a note
-   above the feature lines that says so. It skips this cut when no row has step data, or when the
-   note is longer than the data it saves.
-2. It cuts each journey table of `collapseFromRows` rows or more to its first and last
+   above the blocks that says so. It skips this cut when no row has step data, or when the note is
+   longer than the data it saves.
+2. It cuts each command table of `collapseFromRows` rows or more to its first and last
    `keptEdgeRows` rows.
 3. It cuts each Evidence cell of `shortenFromFiles` files or more to `keptFiles` files, and keeps
    images before other files.
-4. It replaces each feature's journey table with a line that marks the journey as left out.
+4. It replaces each verdict's command table with a line that says the table is left out.
 
 `reportCutLimits` in `@wringer/core` holds the four limits. The order is the same for every budget,
 so a smaller budget only adds cuts.
@@ -87,8 +100,8 @@ second budget is smaller, its extra cuts can drop a file that already uploaded, 
 on the host with no link in the report.
 
 The renderer builds the report from the planned parts, so the report it writes is never longer than
-the plan. When the feature lines, the data comment and the one-line journeys still don't fit,
-`publish` fails, and gives the length the report needs and the length the description has room for.
+the plan. When the summary lines, the agent's words and the warnings still don't fit, `publish`
+fails, and gives the length the report needs and the length the description has room for.
 `bun verify report --human` prints the whole report, with no cut, to the terminal, and never fails
 on size.
 
@@ -102,13 +115,20 @@ renderer writes each `<`, `>` and backtick in the JSON as a JSON escape, so the 
 code block, its cell or the report. It replaces the value of each key whose name looks like a
 credential, such as `token`, `secret` or `cookie`, with `"[redacted]"`.
 
-A journey's evidence uploads when all of these hold:
+The agent's words are text from outside the report, so the renderer scrubs them, and writes each
+character that HTML or Markdown reads as markup, `@` and `#` included, as an HTML entity. It keeps
+the line breaks and the blank lines of a claim, and starts each line with the quote mark, so the
+claim stays one quote block. A claim that holds a report marker, a tag, a mention or a list
+therefore shows as plain text, and can't close the block or the report. A warning's text goes on one
+line.
+
+A verdict's evidence uploads when all of these hold:
 
 - the agent didn't pass `--no-upload` to `publish`;
 - the verdict's target set `evidence: 'upload'` when `done` recorded the verdict;
 - the target still sets `evidence: 'upload'` in the registry when `publish` runs.
 
-The renderer shows step data only for a journey whose evidence uploads. For a journey whose evidence
+The renderer shows step data only for a verdict whose evidence uploads. For a verdict whose evidence
 stays local, it lists each file's name and size, and adds one note with the reason the files stayed
 local.
 

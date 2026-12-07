@@ -3,7 +3,7 @@ import { briefFieldLimit, renderBriefEnvelope } from './render-brief-envelope.ts
 
 test('it prints one line with the data and the evidence count for a success', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -15,6 +15,7 @@ test('it prints one line with the data and the evidence count for a success', ()
     evidence: [{ kind: 'log', path: '.wringer/a.log', sha256: 'a'.repeat(64) }],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual('action.export ok=true data={"count":3} evidence=1\n');
@@ -22,7 +23,7 @@ test('it prints one line with the data and the evidence count for a success', ()
 
 test('it prints the error code and message, with no data, for a failure', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: false,
     command: 'action.refund',
     target: 'prod',
@@ -38,6 +39,7 @@ test('it prints the error code and message, with no data, for a failure', () => 
       message: 'The refund is a write.\nIt needs a writable target.',
       hint: 'Refund on staging.',
     },
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
@@ -47,7 +49,7 @@ test('it prints the error code and message, with no data, for a failure', () => 
 
 test('it cuts long data at the limit and adds a marker', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -59,6 +61,7 @@ test('it cuts long data at the limit and adds a marker', () => {
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
@@ -68,7 +71,7 @@ test('it cuts long data at the limit and adds a marker', () => {
 
 test('it names the payload file of data the envelope already truncated', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -84,6 +87,7 @@ test('it names the payload file of data the envelope already truncated', () => {
     truncated: true,
     truncatedPath: '.wringer/runs/mf3k2a-7q1z/payload.json',
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
@@ -93,7 +97,7 @@ test('it names the payload file of data the envelope already truncated', () => {
 
 test('it keeps the spacing inside data and never splits an emoji at the cut', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -105,6 +109,7 @@ test('it keeps the spacing inside data and never splits an emoji at the cut', ()
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
@@ -114,7 +119,7 @@ test('it keeps the spacing inside data and never splits an emoji at the cut', ()
 
 test('it keeps one line and clips a long error message and a newline in a name', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: false,
     command: 'first\nsecond',
     target: null,
@@ -126,6 +131,7 @@ test('it keeps one line and clips a long error message and a newline in a name',
     evidence: [],
     cursors: {},
     error: { code: 'usage', message: `bad ${'y'.repeat(400)}`, hint: null },
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
@@ -135,7 +141,7 @@ test('it keeps one line and clips a long error message and a newline in a name',
 
 test('it keeps a joined emoji whole at the cut and escapes a line separator', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -147,9 +153,38 @@ test('it keeps a joined emoji whole at the cut and escapes a line separator', ()
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
     `action.export ok=true data={"note":"x\\u2028${'y'.repeat(180)}👩‍💻${'z'.repeat(3)}…[truncated] evidence=0\n`,
+  );
+});
+
+test('it adds each warning with its code and message after the evidence count', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: true,
+    command: 'orders.count',
+    target: 'local',
+    instance: 'mf3k2a-7q1z',
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: { orders: 2 },
+    evidence: [],
+    cursors: {},
+    error: null,
+    warnings: [
+      {
+        code: 'no-doctor',
+        message: 'The doctor has not passed in this run.',
+        hint: 'Run `doctor --target local`.',
+      },
+    ],
+  });
+
+  expect(text).toStrictEqual(
+    'orders.count ok=true data={"orders":2} evidence=0 warning.no-doctor=The doctor has not passed in this run.\n',
   );
 });

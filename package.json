@@ -27,12 +27,9 @@
       "fast-check": "4.11.0",
       "gunshi": "0.37.3",
       "msw": "3.0.4",
-      "oxc-parser": "0.160.0",
-      "oxc-resolver": "11.24.2",
       "playwright-core": "1.65.0",
       "tiny-invariant": "1.3.3",
       "ts-pattern": "5.9.2",
-      "unbash": "6.0.5",
       "xstate": "5.33.3",
       "zod": "4.6.7"
     }
@@ -41,7 +38,7 @@
   "scripts": {
     "audit": "bun audit --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-g3hv-75wg-m249",
     "build": "bun run --filter '*' build",
-    "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run test && bun run test:browser && bun run test:docker",
+    "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run verify:lint && bun run test && bun run test:browser && bun run test:docker",
     "deadcode": "bash scripts/run-knip.sh",
     "format": "oxfmt . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --quiet .; }",
     "format:check": "oxfmt --check . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --check --quiet .; }",
@@ -53,17 +50,16 @@
     "test:docker": "bun packages/db/src/test-utils/create-test-images.ts && bun test --timeout 15000 .docker.test.ts",
     "typecheck": "tsrs --fast --noEmit && bun run --filter '*' typecheck",
     "verify": "bun packages/shop-example/src/verify-wringer.ts",
+    "verify:lint": "bun packages/shop-example/src/verify-wringer.ts lint --brief",
     "verify:shop": "bun packages/shop-example/src/verify-shop.ts",
     "test:related": "bun scripts/run-related-tests.ts",
-    "check:docs": "chex prose length links readmes skill",
-    "ci:verify-pr": "bun scripts/verify-pr/check-verify-pr.ts"
+    "check:docs": "chex prose length links readmes skill"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@stylistic/eslint-plugin": "5.10.0",
     "@tsconfig/strictest": "2.0.8",
     "@types/bun": "1.4.3",
-    "@wringer/core": "workspace:*",
     "@zgeoff/agent-hooks": "0.3.11",
     "@zgeoff/bun-test-extended": "0.2.4",
     "@zgeoff/chex": "0.8.8",

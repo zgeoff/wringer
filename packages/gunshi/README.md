@@ -33,7 +33,7 @@ Run it:
 ```bash
 bun verify.ts up
 bun verify.ts doctor
-bun verify.ts journey run checkout  # once the verify skill has the feature's file
+bun verify.ts done --checked 'The cart took a payment.'
 bun verify.ts lint
 ```
 
@@ -46,13 +46,11 @@ bunx --package @wringer/gunshi wringer-gunshi guide
 ## Features
 
 - **[A guide that ships with it](../../docs/reference/verify-cli.md#guide):** `guide` walks an agent
-  through adding a verify CLI, a feature map and a verify skill.
+  through adding a verify CLI, a registry and a verify skill.
 - **[lint](../../docs/reference/verify-cli.md#lint):** checks the features and the verify skill with
   no running app, so CI can run it.
 - **[Output for agents and people](../../docs/reference/verify-cli.md#behaviour):** JSON for an
   agent, text in a terminal, and `--brief` for one line.
-- **[Journeys](../../docs/architecture/journeys.md):** `journey run <feature>` runs a feature's
-  journey as one bash script.
 - **No daemon:** the script starts itself again as the run's supervisor.
 
 ## Documentation

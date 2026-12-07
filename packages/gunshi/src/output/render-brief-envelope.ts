@@ -22,6 +22,10 @@ export function renderBriefEnvelope(envelope: Envelope): string {
 
   parts.push(`evidence=${envelope.evidence.length}`);
 
+  for (const warning of envelope.warnings) {
+    parts.push(`warning.${warning.code}=${clip(foldWhitespace(warning.message))}`);
+  }
+
   return `${parts.join(' ')}\n`;
 }
 

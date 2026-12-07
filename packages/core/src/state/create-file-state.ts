@@ -15,6 +15,7 @@ import type { StatePaths } from './build-state-paths.ts';
 import type { StateFileSystem } from './create-node-state-file-system.ts';
 import { getLockValue } from './get-lock-value.ts';
 import { parseRunLog } from './parse-run-log.ts';
+import type { RunLog } from './parse-run-log.ts';
 import { lateFailureEventSchema, runEventSchema, runIDSchema } from './run-event.ts';
 import type { LateFailureEvent, RunEvent, RunID } from './run-event.ts';
 
@@ -28,8 +29,6 @@ export const pointersSchema = z.strictObject({
 
 export type Pointers = z.infer<typeof pointersSchema>;
 
-export type RunViewRefusal = (run: RunView | undefined) => WringerError | null;
-
 export interface StatePort {
   readonly paths: StatePaths;
   readonly readPointers: () => Promise<Pointers>;
@@ -41,15 +40,11 @@ export interface StatePort {
   readonly withPointersLock: <T>(work: (pointers: Pointers) => Promise<T>) => Promise<T>;
   readonly appendEvent: (runID: RunID, event: RunEvent) => Promise<void>;
 
-  // Rejects with the refusal, and writes nothing, when `refuse` returns one for the run as its log
-  // stands under the run's lock.
-  readonly appendEventUnless: (
-    runID: RunID,
-    event: RunEvent,
-    refuse: RunViewRefusal,
-  ) => Promise<void>;
   readonly appendLateFailure: (event: LateFailureEvent) => Promise<void>;
   readonly readRunEvents: (runID: RunID) => Promise<readonly RunEvent[]>;
+
+  // The run's events with the line each one sits on in the log.
+  readonly readRunLog: (runID: RunID) => Promise<RunLog>;
   readonly readRun: (runID: RunID) => Promise<RunView | undefined>;
   readonly listRuns: () => Promise<readonly RunID[]>;
   readonly writeManifest: (runID: RunID) => Promise<void>;
@@ -109,23 +104,29 @@ export function createFileState(options: FileStateOptions): StatePort {
     return pointersSchema.parse(parsed);
   };
 
-  const readRunEvents = async (runID: RunID): Promise<readonly RunEvent[]> => {
+  const readRunLog = async (runID: RunID): Promise<RunLog> => {
     const text = await fs.readText(buildRunPaths(options.stateDir, runID).log);
 
     return parseRunLog(text ?? '');
   };
 
-  const readRun = async (runID: RunID): Promise<RunView | undefined> => {
-    const events = await readRunEvents(runID);
+  const readRunEvents = async (runID: RunID): Promise<readonly RunEvent[]> => {
+    const log = await readRunLog(runID);
 
-    return buildRunView({ runID, events });
+    return log.entries.map((entry) => entry.event);
   };
 
-  const appendCheckedEvent = async (
-    runID: RunID,
-    event: RunEvent,
-    refuse: RunViewRefusal | null,
-  ): Promise<void> => {
+  const readRun = async (runID: RunID): Promise<RunView | undefined> => {
+    const log = await readRunLog(runID);
+
+    return buildRunView({
+      runID,
+      events: log.entries.map((entry) => entry.event),
+      outdated: log.outdated,
+    });
+  };
+
+  const appendEvent = async (runID: RunID, event: RunEvent): Promise<void> => {
     const parsed = runEventSchema.parse(event);
     const line = `${JSON.stringify(parsed)}\n`;
     const lineBytes = Buffer.byteLength(line);
@@ -147,7 +148,6 @@ export function createFileState(options: FileStateOptions): StatePort {
       lockTimeoutMs: options.lockTimeoutMs,
       line,
       event: parsed,
-      refuse: refuse === null ? null : (events) => refuse(buildRunView({ runID, events })),
     });
   };
 
@@ -171,8 +171,7 @@ export function createFileState(options: FileStateOptions): StatePort {
 
         return work(pointers);
       }),
-    appendEvent: (runID, event) => appendCheckedEvent(runID, event, null),
-    appendEventUnless: (runID, event, refuse) => appendCheckedEvent(runID, event, refuse),
+    appendEvent,
     appendLateFailure: (event) =>
       withLock('late-failures.lock', async () => {
         const parsed = lateFailureEventSchema.parse(event);
@@ -180,6 +179,7 @@ export function createFileState(options: FileStateOptions): StatePort {
         await fs.appendText(paths.lateFailures, `${JSON.stringify(parsed)}\n`);
       }),
     readRunEvents,
+    readRunLog,
     readRun,
     listRuns: async () => {
       const names = await fs.listNames(paths.runs);

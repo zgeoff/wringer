@@ -1,6 +1,6 @@
 # Features
 
-Read a feature's file before you run its journey.
+Read a feature's file before you drive the feature.
 
 Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.
 

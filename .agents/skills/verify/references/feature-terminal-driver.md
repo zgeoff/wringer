@@ -32,8 +32,10 @@ numbers the sessions of a run, stopped ones included, so without a restart a sec
    bun verify terminal wait --text 'Refreshes: 1'
    SCREEN=$(bun verify terminal screen --get text)
    [[ "$SCREEN" == *"$ID  mug"* && "$SCREEN" == *'Refreshes: 1'* ]]
-   bun verify judge 'The screen.txt file shows the order row and "Refreshes: 1".'
    ```
+
+   Open the `screen.txt` file in the `evidence` of the `terminal screen` command. Expect: it shows
+   the order row and `Refreshes: 1`.
 
 4. Stop the screen. 143 is the exit code of a program that the driver ended:
 

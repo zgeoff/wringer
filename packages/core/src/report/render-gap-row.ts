@@ -1,4 +1,4 @@
-// The row that stands where a collapsed table leaves out steps.
+// The row that stands where a collapsed table leaves out commands.
 export function renderGapRow(hidden: number, columns: number): string {
-  return `<tr><td colspan="${columns}">${hidden} more steps not shown</td></tr>`;
+  return `<tr><td colspan="${columns}">${hidden} more commands not shown</td></tr>`;
 }

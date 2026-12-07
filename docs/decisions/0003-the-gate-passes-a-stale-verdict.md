@@ -1,7 +1,7 @@
 # 0003: The gate passes a stale verdict
 
 - Date: 2026-12-03
-- Status: decided
+- Status: superseded by [0004](./0004-wringer-helps-agents-check-their-own-work.md)
 
 This record uses the words the [terms](../reference/terms.md) page defines: feature, journey,
 verdict, fingerprint, report and gate.

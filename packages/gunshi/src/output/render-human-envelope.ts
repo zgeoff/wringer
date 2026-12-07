@@ -1,12 +1,17 @@
 import type { Envelope } from '@wringer/core';
 import { z } from 'zod';
 
+// A person reads the same envelope as an agent, as text: the error and its hint, or the data, then
+// each warning. A command whose data carries Markdown, such as `report`, prints that Markdown as
+// its data.
+export function renderHumanEnvelope(envelope: Envelope): string {
+  return `${renderBody(envelope)}${renderWarnings(envelope)}`;
+}
+
 const markdownDataSchema = z.looseObject({ markdown: z.string() });
 const topicDataSchema = z.looseObject({ topic: z.string(), text: z.string() });
 
-// A person reads the same envelope as an agent, as text: the error and its hint, or the data. A
-// command whose data carries Markdown, such as `report`, prints only that Markdown.
-export function renderHumanEnvelope(envelope: Envelope): string {
+function renderBody(envelope: Envelope): string {
   if (envelope.error !== null) {
     const hint = envelope.error.hint === null ? '' : `\nhint: ${envelope.error.hint}`;
 
@@ -33,4 +38,11 @@ export function renderHumanEnvelope(envelope: Envelope): string {
   const data = envelope.data === null ? '' : `\n${JSON.stringify(envelope.data, null, 2)}`;
 
   return `${envelope.command} passed${data}${truncated}\n`;
+}
+
+// Each warning on its own line, after the command's own output.
+function renderWarnings(envelope: Envelope): string {
+  return envelope.warnings
+    .map((warning) => `warning (${warning.code}): ${warning.message}\nhint: ${warning.hint}\n`)
+    .join('');
 }

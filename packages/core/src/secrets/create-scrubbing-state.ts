@@ -22,11 +22,6 @@ export function createScrubbingState(
 
       return state.appendEvent(runID, scrubRunEvent(event, secrets));
     },
-    appendEventUnless: async (runID, event, refuse) => {
-      await options.beforeAppend?.(runID);
-
-      return state.appendEventUnless(runID, scrubRunEvent(event, secrets), refuse);
-    },
     appendLateFailure: (event) => {
       const scrubbed = {
         ...event,

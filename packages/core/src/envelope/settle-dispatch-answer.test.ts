@@ -16,6 +16,7 @@ test('it answers a command that succeeded and was logged with its data and exit 
       cursors: {},
       truncatedPath: null,
       error: null,
+      warnings: [],
     },
     null,
   );
@@ -41,6 +42,7 @@ test('it answers a command that failed and was logged with its own failure', () 
       cursors: {},
       truncatedPath: null,
       error: new WringerError('timeout', { message: 'notes add ran past its deadline.' }),
+      warnings: [],
     },
     null,
   );
@@ -68,6 +70,7 @@ test.each([
       cursors: {},
       truncatedPath: '.wringer/runs/mf3k2a-7q1z/payload.json',
       error: row.error,
+      warnings: [],
     },
     new WringerError('environment', { message: 'The run log is full.' }),
   );

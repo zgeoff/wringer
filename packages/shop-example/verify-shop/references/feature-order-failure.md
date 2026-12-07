@@ -23,8 +23,10 @@ starts the app on a new, empty database.
    bun verify:shop browser click --role button --name 'Place order'
    bun verify:shop browser snapshot --until-text 'The order failed'
    bun verify:shop browser screenshot
-   bun verify:shop judge 'The page heading starts with "The order failed".'
    ```
+
+   Open the screenshot in the `evidence` of the last command. Expect: the page heading starts with
+   "The order failed".
 
 ## End state
 

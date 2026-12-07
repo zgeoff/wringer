@@ -5,48 +5,45 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 test('it refuses a command that needs a run on a target with none', () => {
   const plan = pickCommandPlan({
     needsRun: true,
-    needsDoctor: true,
     isRepoCommand: false,
-    isFeatureCommand: false,
-    countsAsDrive: true,
     run: undefined,
     targetName: 'local',
     mode: 'launch',
-    fingerprintChanged: false,
     deadlinePassed: false,
   });
 
-  expect(plan).toMatchObject({ kind: 'refuse', failure: { code: 'not-running' } });
-});
-
-test('it refuses a run whose tree changed since its doctor pass', () => {
-  const plan = pickCommandPlan({
-    needsRun: true,
-    needsDoctor: true,
-    isRepoCommand: false,
-    isFeatureCommand: false,
-    countsAsDrive: true,
-    run: buildMockRunView({ doctor: 'passed' }),
-    targetName: 'local',
-    mode: 'launch',
-    fingerprintChanged: true,
-    deadlinePassed: false,
+  expect(plan).toMatchObject({
+    kind: 'refuse',
+    failure: { code: 'not-running', hint: 'Run `up --target local` first.' },
   });
-
-  expect(plan).toMatchObject({ kind: 'refuse', failure: { code: 'doctor-required' } });
 });
+
+test.each([
+  ['launch', 'Run `down --target local`, then `up --target local`.'],
+  ['attach', 'Run `detach --target local`, then `attach --target local`.'],
+] as const)(
+  'it refuses a command that needs a run on a %s run that an older version started',
+  (mode, hint) => {
+    const plan = pickCommandPlan({
+      needsRun: true,
+      isRepoCommand: false,
+      run: buildMockRunView({ outdated: true, mode }),
+      targetName: 'local',
+      mode,
+      deadlinePassed: false,
+    });
+
+    expect(plan).toMatchObject({ kind: 'refuse', failure: { code: 'not-running', hint } });
+  },
+);
 
 test('it refuses with a timeout a command whose deadline passed before its body', () => {
   const plan = pickCommandPlan({
     needsRun: false,
-    needsDoctor: false,
     isRepoCommand: true,
-    isFeatureCommand: false,
-    countsAsDrive: true,
     run: undefined,
     targetName: 'local',
     mode: 'launch',
-    fingerprintChanged: false,
     deadlinePassed: true,
   });
 
@@ -55,71 +52,35 @@ test('it refuses with a timeout a command whose deadline passed before its body'
 
 test.each([
   {
-    command: 'a command that needs the doctor, on a running run',
-    facts: {
-      needsRun: true,
-      needsDoctor: true,
-      isRepoCommand: false,
-      isFeatureCommand: false,
-      countsAsDrive: true,
-      run: buildMockRunView({ doctor: 'passed' }),
-    },
-    plan: { kind: 'run', driveKind: 'run', drive: 'app' },
+    command: 'a command that needs a run, on a running run whose doctor never ran',
+    facts: { needsRun: true, isRepoCommand: false, run: buildMockRunView({ doctor: 'none' }) },
+    plan: { kind: 'run', driveKind: 'run' },
+  },
+  {
+    command: 'a command that needs a run, on a running run whose doctor failed',
+    facts: { needsRun: true, isRepoCommand: false, run: buildMockRunView({ doctor: 'failed' }) },
+    plan: { kind: 'run', driveKind: 'run' },
   },
   {
     command: 'a repo command with no run',
-    facts: {
-      needsRun: false,
-      needsDoctor: false,
-      isRepoCommand: true,
-      isFeatureCommand: false,
-      countsAsDrive: true,
-      run: undefined,
-    },
-    plan: { kind: 'run', driveKind: 'runless', drive: 'none' },
+    facts: { needsRun: false, isRepoCommand: true, run: undefined },
+    plan: { kind: 'run', driveKind: 'runless' },
+  },
+  {
+    command: 'a repo command on a run that an older version started',
+    facts: { needsRun: false, isRepoCommand: true, run: buildMockRunView({ outdated: true }) },
+    plan: { kind: 'run', driveKind: 'runless' },
   },
   {
     command: 'a built-in that needs no run',
-    facts: {
-      needsRun: false,
-      needsDoctor: false,
-      isRepoCommand: false,
-      isFeatureCommand: false,
-      countsAsDrive: true,
-      run: undefined,
-    },
-    plan: { kind: 'run', driveKind: 'none', drive: 'none' },
-  },
-  {
-    command: 'a built-in that needs no run and the current feature names',
-    facts: {
-      needsRun: false,
-      needsDoctor: false,
-      isRepoCommand: false,
-      isFeatureCommand: true,
-      countsAsDrive: true,
-      run: undefined,
-    },
-    plan: { kind: 'run', driveKind: 'none', drive: 'feature-command' },
-  },
-  {
-    command: 'a built-in that needs the doctor and never counts as a drive',
-    facts: {
-      needsRun: true,
-      needsDoctor: true,
-      isRepoCommand: false,
-      isFeatureCommand: true,
-      countsAsDrive: false,
-      run: buildMockRunView({ doctor: 'passed' }),
-    },
-    plan: { kind: 'run', driveKind: 'run', drive: 'none' },
+    facts: { needsRun: false, isRepoCommand: false, run: undefined },
+    plan: { kind: 'run', driveKind: 'none' },
   },
 ] as const)('it plans a $plan.driveKind drive for $command', (row) => {
   const plan = pickCommandPlan({
     ...row.facts,
     targetName: 'local',
     mode: 'launch',
-    fingerprintChanged: false,
     deadlinePassed: false,
   });
 

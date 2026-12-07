@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { readDefaultBase } from '../change-facts/read-default-base.ts';
 import { collectUploadItems } from '../evidence/collect-upload-items.ts';
 import type { EvidenceUploader } from '../evidence/evidence-uploader.ts';
 import type { UploadRefusal } from '../evidence/pick-upload-refusal.ts';
@@ -22,12 +21,10 @@ import { renderReport } from '../report/render-report.ts';
 import { readRunSecrets } from '../secrets/read-run-secrets.ts';
 import { runIDSchema } from '../state/run-event.ts';
 import type { BuiltinCommandSpec, BuiltinContext, RegisteredCommand } from '../types.ts';
-import { maxBaseLength } from '../verdict/report-schema.ts';
 import { WringerError } from '../wringer-error.ts';
 import { readCurrentReport } from './read-current-report.ts';
 
 const publishArgsSchema = z.strictObject({
-  base: z.string().min(1).max(maxBaseLength).optional(),
   pr: z.number().int().positive().optional(),
   dryRun: z.boolean().default(false),
   upload: z.boolean().default(true),
@@ -82,13 +79,23 @@ const localEvidenceWarning =
 async function runPublish(args: PublishArgs, ctx: BuiltinContext): Promise<PublishData> {
   const setup = readUploadSetup(args, ctx);
 
+  const report = await readCurrentReport(ctx);
+
+  if (report.verdicts.length === 0) {
+    throw new WringerError('check-failed', {
+      message:
+        report.branch === null
+          ? 'No verdict is recorded on this detached HEAD, so there is no report to publish.'
+          : `No verdict is recorded on the branch ${report.branch}, so there is no report to publish.`,
+      hint: 'Drive what your change touches, run `done --checked "<what you checked>"`, then run `publish` again.',
+    });
+  }
+
   const found = await readPullRequest(args, ctx);
-  const base = await readBase(args, found, ctx);
-  const report = await readCurrentReport(ctx, base);
 
   await readVerdictSecrets(
     ctx,
-    report.features.flatMap((feature) => feature.verdict?.run ?? []),
+    report.verdicts.map((entry) => entry.verdict.run),
   );
 
   const linkHosts = setup.uploader !== undefined && !args.dryRun ? setup.uploader.linkHosts : [];
@@ -180,7 +187,7 @@ interface UploadSetup {
   // The uploader when this publish sends files, else undefined.
   readonly uploader: EvidenceUploader | undefined;
 
-  // Whether a journey on an uploading target may upload.
+  // Whether a section on an uploading target may upload.
   readonly isAllowed: boolean;
 
   // Whether any target of the registry uploads its evidence.
@@ -218,8 +225,8 @@ function readUploadSetup(args: PublishArgs, ctx: BuiltinContext): UploadSetup {
   return { uploader, isAllowed: true, hasUploadTarget: true };
 }
 
-// A dry run of a branch with no open PR gets null: the report is built against the default base,
-// with an empty description. Every other failure to find the PR stands.
+// A dry run of a branch with no open PR gets null: the report is planned against an empty
+// description. Every other failure to find the PR stands.
 async function readPullRequest(
   args: PublishArgs,
   ctx: BuiltinContext,
@@ -263,39 +270,6 @@ async function readBranch(ctx: BuiltinContext): Promise<string> {
   });
 }
 
-// The base is the PR's own, as `origin/<base>` when the clone has that branch, else `<base>`.
-async function readBase(
-  args: PublishArgs,
-  pr: PullRequestView | null,
-  ctx: BuiltinContext,
-): Promise<string> {
-  if (args.base !== undefined) {
-    return args.base;
-  }
-
-  if (pr === null) {
-    return readDefaultBase(ctx.session.repoHost, ctx.session.root);
-  }
-
-  if (pr.baseBranch.length === 0 || pr.baseBranch.length > maxBaseLength - 'origin/'.length) {
-    throw new WringerError('environment', {
-      message: 'The pull request names a base branch that is empty or too long.',
-      hint: 'Pass `--base <ref>`.',
-    });
-  }
-
-  try {
-    await ctx.session.repoHost.runGit({
-      cwd: ctx.session.root,
-      args: ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${pr.baseBranch}`],
-    });
-
-    return `origin/${pr.baseBranch}`;
-  } catch {
-    return pr.baseBranch;
-  }
-}
-
 async function readVerdictSecrets(ctx: BuiltinContext, runs: readonly string[]): Promise<void> {
   for (const run of new Set(runs)) {
     const runID = runIDSchema.safeParse(run);
@@ -306,14 +280,14 @@ async function readVerdictSecrets(ctx: BuiltinContext, runs: readonly string[]):
   }
 }
 
-// A file that holds a known secret means the scrubber missed it, and step data may hold it too.
+// A file that holds a known secret means the scrubber missed it, and command data may hold it too.
 function failOnSecretFile(document: ReportDocument): void {
-  for (const journey of document.journeys.values()) {
-    const leaking = journey.steps
-      .flatMap((step) => step.files)
+  for (const section of document.sections.values()) {
+    const leaking = section.commands
+      .flatMap((command) => command.files)
       .find((file) => file.refusal === 'secret-found');
 
-    if (journey.evidence === 'upload' && leaking !== undefined) {
+    if (section.evidence === 'upload' && leaking !== undefined) {
       throw new WringerError('internal', {
         message: `The file ${leaking.evidence.path} holds a known secret, so nothing was uploaded or written.`,
         hint: 'The scrubber missed it. Remove the run folder, and report the bug.',
@@ -397,7 +371,7 @@ function planAgainst(request: PlanRequest, ctx: BuiltinContext): PlannedSpan {
   if (!result.ok) {
     throw new WringerError('check-failed', {
       message: `The report needs ${formatCount(result.minimumChars)} characters, and the PR description has room for ${formatCount(budgetChars)} of GitHub's ${formatCount(maxDescriptionChars)}.`,
-      hint: 'Shorten the description outside the report, or verify fewer features in this PR.',
+      hint: 'Shorten the description outside the report, or record shorter claims.',
     });
   }
 

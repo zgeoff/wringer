@@ -41,8 +41,7 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart', entries: ['src/checkout/index.ts'] })
-  .ignore('docs/**', '**/*.md', '**/*.test.ts')
+  .feature({ name: 'checkout', summary: 'Pay for the cart' })
   .secret('STRIPE_KEY')
   .build();
 ```
@@ -63,26 +62,23 @@ Read a command's envelope, the last line it prints in JSON mode, from another pr
 ```ts
 import { envelopeSchema } from '@wringer/core';
 
-const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 1, ok, data, error, ... }
+const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok, data, error, warnings, ... }
 ```
 
 ## Features
 
-- **[Verdicts that stick](../../docs/architecture/verdicts.md#change-facts):** `done` records a
-  verdict at the feature's [fingerprint](../../docs/reference/terms.md#fingerprint), so an edit to
-  files outside the feature leaves it standing.
-- **[A gate](../../docs/reference/terms.md#gate):** `gate` fails a pull request whose changed
-  feature has no verdict, and `report` names each changed path that no feature, shared glob or
-  ignore glob covers, renames aside.
-- **[Precise features](../../docs/architecture/verdicts.md#a-features-files):** `entries` follow
-  imports, `extra` adds globs, and `.ignore()` and `.shared()` say what counts as a change.
+- **[Verdicts](../../docs/architecture/verdicts.md):** `done` records what the agent says it
+  checked, with the commit and the commands it ran.
+- **[Warnings](../../docs/architecture/verdicts.md#warnings):** a command that drives a stale app,
+  or runs before the doctor passed, still runs and says so.
+- **[A report](../../docs/architecture/pr-report.md):** `publish` writes each feature's latest
+  verdict into the pull request, with its evidence.
 - **[Read-only targets](../../docs/reference/core.md#read-only-targets):** every driver refuses a
   write there with `read-only`, unless the target grants it.
 - **[No leaked secrets](../../docs/reference/core.md#secrets):** `.secret()` scrubs each value from
   text evidence, the envelope and the run log.
-- **[Built-in commands](../../docs/reference/check-flags.md#judge):** `up`, `doctor`, `done`,
-  `report`, `gate` and `judge`. `up` starts one supervisor process that owns the app and every
-  driver.
+- **[Built-in commands](../../docs/reference/terms.md#command):** `up`, `doctor`, `done`, `report`
+  and `publish`. `up` starts one supervisor process that owns the app and every driver.
 - **[Local or remote](../../docs/reference/core.md#hosts):** `local()` and `ssh()` hosts, each able
   to follow a long-running command line by line.
 - **[Typed errors](../../docs/reference/error-codes.md):** every failure carries an error code with

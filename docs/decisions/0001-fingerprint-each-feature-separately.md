@@ -1,7 +1,7 @@
 # 0001: Fingerprint each feature separately
 
 - Date: 2026-11-21
-- Status: decided
+- Status: superseded by [0004](./0004-wringer-helps-agents-check-their-own-work.md)
 
 This record uses the words the [terms](../reference/terms.md) page defines: registry, feature,
 journey, verdict, fingerprint, report, gate, shared glob and ignore list.

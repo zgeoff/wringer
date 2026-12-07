@@ -18,8 +18,10 @@ A shopper places an order from the shop page at `/`, by pressing Place order.
    bun verify:shop browser click --role button --name 'Place order'
    bun verify:shop browser snapshot --until-text placed
    bun verify:shop browser screenshot
-   bun verify:shop judge 'The page heading reads "Order <id> placed", with an order ID in place of <id>.'
    ```
+
+   Open the screenshot in the `evidence` of the last command. Expect: the page heading reads "Order
+   <id> placed", with an order ID in place of <id>.
 
 3. Count the orders again:
 

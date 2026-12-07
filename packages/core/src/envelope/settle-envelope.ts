@@ -1,6 +1,6 @@
 import type { EnvelopeInput } from './build-envelope.ts';
 import type { CappedData } from './cap-data.ts';
-import type { Evidence } from './envelope.ts';
+import type { Evidence, Warning } from './envelope.ts';
 import type { EnvelopePayload } from './pick-envelope-payload.ts';
 
 export interface EnvelopeFacts {
@@ -13,6 +13,7 @@ export interface EnvelopeFacts {
   readonly driveEvidence: readonly Evidence[];
   readonly payload: EnvelopePayload;
   readonly capped: CappedData;
+  readonly warnings: readonly Warning[];
 }
 
 // The envelope's data is what the cap left; a payload that failed to cap fails the envelope unless
@@ -30,5 +31,6 @@ export function settleEnvelope(facts: EnvelopeFacts): EnvelopeInput {
     cursors: facts.payload.cursors,
     truncatedPath: facts.capped.truncatedPath,
     error: facts.payload.failure ?? facts.capped.failure,
+    warnings: facts.warnings,
   };
 }
