@@ -69,8 +69,8 @@ export const runEventSchema = z.discriminatedUnion('type', [
     type: z.literal('envelope'),
     at,
 
-    // True for a command that drives: a driver command, a repo command, `guide`, `lint` or
-    // `features`.
+    // True for a command that drives: a driver command, a repo command, a built-in that needs a run
+    // and its doctor, `guide`, `lint` or `features`.
     drive: z.boolean(),
     envelope: envelopeSchema,
   }),

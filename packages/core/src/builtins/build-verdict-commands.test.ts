@@ -301,6 +301,27 @@ test('#done warns with nothing-driven when no command drove the feature since it
   ]);
 });
 
+test('#done counts exec as a drive, with no nothing-driven warning and its row in the report', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run(['up']);
+  await ctx.run(['doctor']);
+  await ctx.run(['exec'], { argv: ['echo', 'paid'] }, 'checkout');
+
+  const result = await ctx.run(['done'], { feature: 'checkout', checked: 'Printed the receipt.' });
+  const report = await ctx.run(['report']);
+
+  expect({
+    warnings: result.envelope.warnings,
+    table: ctx
+      .readReport(report.envelope.data)
+      .markdown.match(/<td><code>[^<]*<\/code><\/td><td>[^,]*/gu),
+  }).toStrictEqual({
+    warnings: [],
+    table: ['<td><code>exec</code></td><td>ok'],
+  });
+});
+
 test('#done warns with stale-app once a file changed after the app started, and the hint names up --restart', async () => {
   const ctx = await setupTest();
 
