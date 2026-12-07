@@ -63,8 +63,9 @@ template changes the hash, so after a release that edits the template, `lint` fa
 that uses wringer until its skill is upgraded.
 
 The shop's verify skill sits in `packages/shop-example/verify-shop/`. It's the worked example of the
-template, and `verify-shop.test.ts` runs the shop's `lint` over it. Agents in this repo load only
-wringer's own verify skill.
+template, and `verify-shop.test.ts` runs the shop's `lint` over it. In this repo, an agent loads
+wringer's own verify skill to check a change to a package, and the shop's skill only to check a
+change to the shop example.
 
 ## CI
 

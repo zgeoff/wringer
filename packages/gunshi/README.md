@@ -51,7 +51,8 @@ bunx --package @wringer/gunshi wringer-gunshi guide
   the verify skill with no running app, so CI can run it.
 - **[Output for agents and people](../../docs/reference/verify-cli.md#behaviour):** JSON for an
   agent, text in a terminal, and `--brief` for one line.
-- **No daemon:** the script starts itself again as the run's supervisor.
+- **No daemon to install:** the script starts itself again as the run's supervisor, and `down` or
+  `detach` stops it.
 
 ## Documentation
 

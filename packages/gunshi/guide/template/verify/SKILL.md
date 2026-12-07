@@ -5,7 +5,7 @@ description:
   what you checked. Load it before you check a change in the running app, drive a feature, or put
   the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:72846e167ee1'
+  wringer-template: 'sha256:4f475737891c'
   wringer-command: bun verify
 ---
 
@@ -40,8 +40,8 @@ back the PR link and each feature you could not check.
 
 ## Check a change
 
-A feature file is a map of one feature. It gives no steps to run in order: you decide what your
-change needs checked, and drive that.
+A feature file is a map of one feature, with no steps to run in order. Decide what your change needs
+checked, and drive that.
 
 1. In [Features](references/features.md), find each feature your change touches and each feature
    your task names. Read the file of each one.
@@ -143,7 +143,8 @@ command runs on the registry's first target.
 Run `bun verify --help` for the list, with each command marked `[read]` or `[write]`, and
 `bun verify <command> --help` for a command's flags. A group, such as `action`, lists its commands
 with `bun verify <group> --help`. A read-only target refuses each `[write]` command except
-`publish`. `up` and `down` are `[read]`, but start and stop the app.
+`publish`. `use`, `done` and `report` are `[read]`, so they run on a read-only target. `up` and
+`down` are `[read]` too, but start and stop the app.
 
 - Write a negative number with `=`, as in `--offset=-5`.
 - Pass an object as JSON text, as in `--filter '{"shelf":"top"}'`.

@@ -31,8 +31,9 @@ flowchart LR
 5. The agent runs `done` with what it checked, which records the feature's verdict with the commit
    and the commands. [Verdicts and warnings](./verdicts.md) covers what a verdict holds and what
    `done` warns about.
-6. The agent runs `publish`, which writes the report into the PR description and uploads the
-   evidence to the repo's file host. [PR report](./pr-report.md) covers it.
+6. The agent runs `publish`, which writes the report into the PR description. It also uploads the
+   evidence to the repo's file host when the target sets `evidence: 'upload'`.
+   [PR report](./pr-report.md) covers it.
 
 ## Processes
 
@@ -55,7 +56,7 @@ wringer keeps everything a run writes in the repo's `.wringer/` folder:
 
 wringer leaves `.wringer/` out of the tree it records when the app starts, so the evidence that a
 run writes never raises a `stale-app` warning. Only the report in the PR description and the
-evidence on the file host leave the machine.
+evidence that `publish` uploads to a file host leave the machine.
 
 ## Secrets
 
