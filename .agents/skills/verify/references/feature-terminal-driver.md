@@ -22,18 +22,20 @@ and reads its screen.
 ## How to drive it
 
 ```wringer
-bun verify action place-order
 bun verify terminal start tui
 bun verify terminal wait --text 'Shop orders'
+bun verify action place-order
 bun verify terminal press r
-bun verify terminal wait --text 'Refreshes: 1'
+bun verify terminal wait --text mug
 bun verify terminal screen
 bun verify terminal stop
 bun verify terminal list
 ```
 
-- `action place-order` gives the screen a row to show. Each row holds the order's ID, two spaces,
-  and `mug`.
+- `action place-order` returns the order's `id`. The screen shows the order only after `press r`, in
+  a row that holds the ID, two spaces, and `mug`.
+- When the run held an order before this one, `mug` shows before the refresh. Wait for the new row
+  then, with its ID in `--text`, as in `--text '2  mug'`.
 - Open the `screen.txt` file in the `evidence` of `terminal screen` to see what the driver kept.
 
 ## Gotchas

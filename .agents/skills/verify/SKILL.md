@@ -14,7 +14,7 @@ metadata:
 Use `bun verify` to start the shop example app, drive what your change touches through the real CLI,
 and record a verdict that says what you checked. Put the report in the PR as
 [Publish](references/publish.md) says, and hand back the PR link and each feature you could not
-check. When a blocker stops you before `publish`, hand back the blocker.
+check, or the blocker that stopped you before `publish`.
 
 ## Key rules
 
@@ -74,9 +74,9 @@ change needs checked, and drive that.
    run `bun verify down`, so the app holds no memory while the push's git hook runs.
 9. Push the branch, and open a PR for it when none is open: without one, `publish` fails and writes
    nothing.
-10. Publish the report as [Publish](references/publish.md) says: `publish` needs the upload token,
-    read in a subshell. Expect: `ok: true`. After a later commit or rebase, publish again, so the
-    report says how far each verdict's commit is behind the head.
+10. Publish the report as [Publish](references/publish.md) says. Expect: `ok: true`. After a later
+    commit or rebase, publish again, so the report says how far each verdict's commit is behind the
+    head.
 
 ## What counts as proof
 
