@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.7.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.6.0...@wringer/gunshi@0.7.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+- a feature needs an `area`, and a feature file must be a map with the four sections. `features`
+  returns each feature's `area`, and the index is a list under area headings, no longer a table. Run
+  `wringer-gunshi guide create` for the upgrade steps.
+
+### Features
+
+- describe each feature as a map and check it with lint
+  ([#360](https://github.com/zgeoff/wringer/issues/360))
+  ([81ad5a2](https://github.com/zgeoff/wringer/commit/81ad5a2f10552374a30656328a86c64b97dda892))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.0
+    - @wringer/http bumped to 0.1.16
+  - peerDependencies
+    - @wringer/core bumped to 0.7.0
+
 ## [0.6.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.5.0...@wringer/gunshi@0.6.0) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES
