@@ -47,9 +47,12 @@ were. `doctor` and `done` read the tree again, and warn with `stale-app` when th
 dirty submodule fails `up` with `environment`, because git cannot stage its content.
 
 On an attach target that declares `revision`, a function in the registry that returns the commit the
-deployment runs, `attach` calls it and records the commit. `doctor` and `done` call it again, and
-warn with `revision-differs` when it changed, when it differs from the head of the worktree, or when
-the call fails.
+deployment runs, `attach` calls it once the run is ready, and records the commit in a
+`revision-read` event of the run's log. The call goes through the run's driver clients, which exist
+only from then on, so the `run-started` event holds no revision. When the call fails, `attach` warns
+with `revision-differs` and the run holds no revision. `doctor` and `done` call it again, and warn
+with `revision-differs` when it changed, when it differs from the head of the worktree, or when the
+call fails.
 
 A command that drives the app reads no file of the worktree and no git index, so a warning never
 slows a drive. Each such command reads only the run's state to pick `no-doctor` or `doctor-failed`.
