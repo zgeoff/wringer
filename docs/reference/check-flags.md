@@ -2,7 +2,7 @@
 
 When a verify command you run needs to check a value, put a flag on the command so that it fails
 when the check fails, or test a value that `--get` prints with bash. Keep such a check out of a
-feature file: `lint` warns of `--expect-data` there, and a check that must be exact goes in a test.
+feature file: `lint` warns on `--expect-data` there, and a check that must be exact goes in a test.
 The [error codes](./error-codes.md) page gives the exit code of each error, and the
 [terms](./terms.md) page defines run, doctor and evidence.
 

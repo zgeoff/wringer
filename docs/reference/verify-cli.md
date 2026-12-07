@@ -1,10 +1,11 @@
 # The verify CLI
 
 Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or `bun verify.ts action <name>`
-for an action the registry declares. The CLI lists the built-in commands, such as `up`, `doctor` and
-`lint`, beside the commands that the registry declares and that its drivers add. A registry can't
-declare a command named `lint`: `runVerify` throws `Two commands share the name`, as `build()` does
-on any duplicate name.
+for an action the registry declares. Where this page writes `bun verify`, it means the `verify`
+script that a repo usually gives that file. The CLI lists the built-in commands, such as `up`,
+`doctor` and `lint`, beside the commands that the registry declares and that its drivers add. A
+registry can't declare a command named `lint`: `runVerify` throws `Two commands share the name`, as
+`build()` does on any duplicate name.
 
 `skill` is the path, from the repo root, of the folder that holds the repo's verify skill: the
 Markdown that tells the repo's agents how to use each feature. `lint` reads that folder. The path
