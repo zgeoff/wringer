@@ -44,7 +44,7 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart', area: 'Cart' })
+  .feature({ name: 'place-order', summary: 'Place an order from the shop page', area: 'Ordering' })
   .build();
 ```
 
@@ -55,6 +55,7 @@ commands that drive it. Your agent reads the map, and drives what its change tou
 
 ```bash
 bun verify use --feature place-order
+bun verify orders count
 bun verify browser goto /
 bun verify browser click --role button --name 'Place order'
 bun verify browser snapshot --until-text placed
@@ -68,7 +69,7 @@ Each feature's latest verdict gets a folded block under `## Verification` in the
 your agent's words, the warnings and the commands it ran:
 
 ```text
-✅ place-order · checked at 3f9c2a1 · 4 commands · 2 s · local
+✅ place-order · checked at 3f9c2a1 · 5 commands · 2 s · local
 ```
 
 ## Features
@@ -80,7 +81,7 @@ your agent's words, the warnings and the commands it ran:
 - **[Maps, never scripts](./docs/reference/terms.md#map):** a feature file says how to drive a
   feature, and a check that must be exact stays in your tests.
 - **[Warnings, never refusals](./docs/architecture/verdicts.md#warnings):** a command still runs
-  when the app is stale or the doctor has not passed, and says so.
+  when the doctor has not passed, and `doctor` and `done` say when the app is stale.
 - **[Secrets stay out](./docs/architecture/redaction.md):** wringer scrubs secrets from the
   evidence, the output and the logs before anything uploads.
 - **[Hands off production](./docs/reference/terms.md#target):** a read-only target refuses every

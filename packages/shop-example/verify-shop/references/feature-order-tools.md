@@ -13,7 +13,7 @@ An MCP client lists the orders and places an order through the two tools of the 
 ## How a user reaches it
 
 - Connect an MCP client to the server named `shop`, and call a tool. Neither tool takes arguments.
-  `bun verify:shop up` starts the server with the app.
+  The CLI starts the server on the first `mcp` command of a run, and stops it when the run ends.
 
 ## How to drive it
 
@@ -32,4 +32,6 @@ bun verify:shop orders count
 ## Gotchas
 
 - A tool that fails still returns `ok: true`. Read `isError` in the data of each `mcp call`.
-- Only `local` starts the server, so drive this feature on `local`.
+- `bun verify:shop up` starts no MCP server, so the first `mcp` command of a run waits for the
+  server to start.
+- Only `local` names the server, so drive this feature on `local`.

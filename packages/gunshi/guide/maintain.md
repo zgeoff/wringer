@@ -53,33 +53,39 @@ Upgrade the repo's `verify` skill when `lint` fails with check `template`. The c
 skill's `metadata.wringer-template` holds a version number, or a hash other than the hash of the
 installed template.
 
-1. Run `bun verify guide template`. It names the folder of the template that the installed
+1. Run `bun verify --help`. Expect: the list of commands. When it stops with an error that names the
+   registry, such as a feature with no `area`, the registry is from an older version, and no
+   `bun verify` command runs until you fix it. Do steps 1 to 4 of the `create` topic's "Upgrade a
+   registry from an older version", then run `bun verify --help` again.
+   `bunx wringer-gunshi guide create` prints that topic while the registry cannot load.
+2. Run `bun verify guide template`. It names the folder of the template that the installed
    `@wringer/gunshi` ships.
-2. Move the repo's `verify` skill folder to a folder outside `.claude/skills/`, so it doesn't load
+3. Move the repo's `verify` skill folder to a folder outside `.claude/skills/`, so it doesn't load
    as a second skill. The skill folder is the path that the `skill` option of `runVerify` in
    `verify.ts` names, such as `.claude/skills/verify/`. List the new folder in `.git/info/exclude`,
    so git ignores it without a change to `.gitignore`.
-3. Copy the template's `verify/` folder to the skill folder path, which no longer exists after
-   step 2. `cp -R` into a folder that exists nests the copy inside it.
-4. Delete the new skill's `references/feature-add-item.md` and `references/features.md`, the
+4. Copy the template's `verify/` folder to the skill folder path, which no longer exists after
+   step 3. `cp -R` into a folder that exists nests the copy inside it.
+5. Delete the new skill's `references/feature-add-item.md` and `references/features.md`, the
    template's examples. The example feature fails `lint` unless the repo has a feature of that name.
    From the old skill's `references/`, copy each file that the new skill's `references/` lacks, such
    as each `feature-*.md` file and `features.md`. Keep the template's copy of each file that both
    folders hold. When the old file is the repo's own, not a copy of an older template's file, give
    it a new name, copy it, and fix each link to it.
-5. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
+6. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
    `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. When the new
    template renames or adds a block, fill it from the old skill's matching content.
-6. In the lockfile's git history, find the `@wringer/gunshi` version from before the bump. Read the
+7. In the lockfile's git history, find the `@wringer/gunshi` version from before the bump. Read the
    release notes of each later version on <https://github.com/zgeoff/wringer/releases>. Apply what
    they ask of the `<!-- repo -->` blocks, `verify.ts` and the registry.
-7. Write the repo's index of features, `references/features.md`, from the registry, after the
-   registry edits of step 6:
+8. Write the repo's index of features, `references/features.md`, from the registry, after the
+   registry edits of steps 1 and 7:
    `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. A skill
    from an older template keeps this list in `SKILL.md`, between `wringer:features` markers. Leave
    that list behind: the new `SKILL.md` has no place for it.
-8. Run `bun verify lint`. Expect: `ok: true`. When it fails, fix each failure in `data.failures`,
+9. Run `bun verify lint`. Expect: `ok: true`. When it fails, fix each failure in `data.failures`,
    with the old skill beside you, and run it again. When it fails a feature file with check
-   `feature-file` for its sections, the file is from a version whose feature files were scripts:
-   rewrite it as a map, as the `create` topic's "Upgrade a registry from an older version" says.
-   Once `lint` passes, delete the old skill and its line in `.git/info/exclude`.
+   `feature-file` for its sections, the file is from a version whose feature files were scripts.
+   Rewrite each such file as a map: do step 6 of the `create` topic's "Upgrade a registry from an
+   older version", and no other step of that list. Once `lint` passes, delete the old skill and its
+   line in `.git/info/exclude`.

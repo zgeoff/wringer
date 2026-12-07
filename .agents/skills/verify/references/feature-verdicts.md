@@ -27,21 +27,22 @@ The core records an agent's verdict on a feature with `done`, lists the branch's
 ```wringer
 bun verify use --feature verdicts
 bun verify action place-order
-bun verify done --checked 'Placed one order, and done recorded it under verdicts.'
+bun verify done --checked '<what you checked, and what you saw>'
 bun verify report
 bun verify report --human
 ```
 
 - `action place-order` gives `done` a command to count, and an evidence file for the report to list.
-- The `done` line above records a real verdict for this feature. Run `done` again with your own
-  words when you finish.
+- Run `done` once for the verdict, after your last drive command, with your own words in place of
+  the placeholder. It records a real verdict for this feature.
 - Publish as [Publish](publish.md) says. To check `publish` without a pull request, run its tests in
   `packages/core`.
 
 ## Gotchas
 
-- A later `done` on a feature replaces its verdict in the report. The last one you run is the one a
-  reviewer reads.
+- A later `done` on a feature replaces its verdict in the report, and covers only the commands since
+  the one before it. A second `done` with no drive command between the two warns with
+  `nothing-driven`, and lists no command.
 - The report shows a warning sign on a verdict with a warning, or with no `--checked` text.
 - `publish` fails with `check-failed` when the branch has no verdict, and writes nothing without an
   open pull request.

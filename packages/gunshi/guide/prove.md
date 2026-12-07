@@ -17,16 +17,19 @@ of the PR that adds them.
 1. Run `bun verify up`, then `bun verify doctor`. Expect: the doctor's last JSON line has `ok: true`
    and `data.passed: true`. Then run `bun verify down`.
 2. Prove that a fresh agent can check a change with the skill alone:
-   1. Make a small change to the repo's app that a user can see, such as the text of a button. Leave
-      it in the working tree, with no commit.
+   1. Make a small change to the repo's app that a user can see, such as one more word in a message
+      that a page shows. Keep each name that a command in a map finds an element by, such as a
+      button's name, and each text that a command waits for, so the map's commands still run. Leave
+      the change in the working tree, with no commit.
    2. Send the brief of `guide fresh-subagent-brief` to a new subagent, with the skill and that
       change. Follow that topic until one subagent finds the feature in the index, drives what the
       change touches, records a verdict with its claim, and names no gap in the skill or the map.
    3. Expect: its reply, with exit code 0 from `done`, text in `data.verdict.checked` that names
       what the change touches, and "none" for the gaps. Put in the PR the feature, the exit code,
       `ok`, `data.verdict.checked` and `warnings`.
-   4. Undo the change to the app, and check that `bun verify status` shows no run. The verdict stays
-      in `.wringer/`, for the report of step 5.
+   4. Undo the change to the app, and keep each fix you made to the skill or a map: a fix describes
+      the app without the change. Check that `bun verify status` shows no run. The verdict stays in
+      `.wringer/`, for the report of step 5.
 3. Check that the CLI warns when the app runs older code than the worktree holds:
    1. Run `bun verify up`, then `bun verify doctor`. Expect: `data.passed: true`, and an empty
       `warnings`.

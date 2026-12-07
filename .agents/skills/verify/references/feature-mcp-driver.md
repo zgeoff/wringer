@@ -15,9 +15,9 @@ result as evidence.
 
 ## How a user reaches it
 
-- An agent runs `bun verify mcp <command>` in a run. `bun verify up` starts the shop's MCP server,
-  `shop`, with the app. It has two tools, and neither takes arguments: `list_orders` and
-  `place_order`.
+- An agent runs `bun verify mcp <command>` in a run. The `local` target names one MCP server,
+  `shop`. The driver starts it on the first `mcp` command of the run, and stops it when the run
+  ends. The server has two tools, and neither takes arguments: `list_orders` and `place_order`.
 
 ## How to drive it
 
@@ -36,5 +36,7 @@ bun verify orders count
 - A tool that fails still returns `ok: true`. Read `isError` in the data of each `mcp call`.
 - The target lists `list_orders` as a read and `place_order` as a write. `mcp tools` shows that in
   `inReadTools`.
-- Only `local` starts the server. The `demo` target has no config for the driver, and refuses its
+- `bun verify up` starts no MCP server, so the first `mcp` command of a run waits for the server to
+  start.
+- Only `local` names the server. The `demo` target has no config for the driver, and refuses its
   commands.

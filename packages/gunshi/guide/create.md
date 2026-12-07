@@ -145,18 +145,21 @@ scripts. `build()` fails on a registry written for it, and names what to change.
 
 1. In the registry, remove each `.shared()`, `.ignore()` and `.gate()` call, and the `entries`,
    `extra`, `paths` and `commands` of each feature. Keep each feature's `name` and `summary`, and
-   give it an `area`, as step 11 says.
+   give it an `area`, as step 11 of [Steps](#steps) says.
 2. In `verify.ts`, remove the `registry` option of `runVerify`.
 3. In CI, remove each step that runs `bun verify gate`, and the required check of that name in the
    branch's rules. Keep the `bun verify lint` step.
 4. Stop each run the older version started: `bun verify down`, or `bun verify detach` on an attach
    target. Every other command refuses with `not-running` until you do.
-5. Upgrade the `verify` skill, as the `maintain` topic's "Upgrade the template" says.
-6. Rewrite each feature file as a map. Do steps 10, 11 and 13: survey the app afresh, decide its
-   features and areas, and write each map. The older files and the repo's tests are notes, and no
-   check moves to a map by rule. List in the PR description each older check that guards something
-   real and has no test.
-7. Run `bun verify lint`. Expect: `ok: true`.
+5. Upgrade the `verify` skill: do steps 2 to 8 of the `maintain` topic's "Upgrade the template".
+   Leave out its last step, which runs `lint`: the older feature files fail it until step 6 here.
+6. Rewrite each feature file as a map. Run `bun verify up`, then `bun verify doctor`, as step 9 of
+   [Steps](#steps) says. Then do its steps 10, 11 and 13: survey the app afresh, decide its features
+   and areas, and write each map. The older files and the repo's tests are notes, and no check moves
+   to a map by rule. List in the PR description each older check that guards something real and has
+   no test.
+7. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill folder that step 5 moved,
+   and its line in `.git/info/exclude`.
 
 An agent now records a verdict with `bun verify done --checked '<what it checked>'`, where it ran
 `journey run` and a bare `done` before. A verdict that the older version recorded no longer shows in

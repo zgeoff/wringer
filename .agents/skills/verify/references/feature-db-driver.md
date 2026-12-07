@@ -31,8 +31,10 @@ bun verify db query "insert into orders (item) values ('mug')" --write
 
 ## Gotchas
 
-- Each `bun verify up` and `bun verify up --restart` starts the app on a new, empty database.
-- A row you insert with `--write` shows in the shop's page, API, screen and tools like any other
-  order. Say so in `done` when you leave one behind.
+- A new run starts the app on a new, empty database. `bun verify up` in a run keeps that run and its
+  rows, and `bun verify up --restart` starts a new run.
+- A row you insert with `--write` is an order like any other: the shop's API, terminal screen and
+  MCP tools list it, and `orders count` counts it. The shop page lists no orders. Name in `done`
+  each row you leave behind.
 - The shop example uses SQLite. Name a change to the Postgres path in `--not-reached`, and run its
   tests with `bun run test:docker`.

@@ -14,7 +14,8 @@ The core, `@wringer/core`, starts and stops the app of a target, keeps the state
 - pointers: `use --target` and `use --feature` save the target and the feature for later commands,
   and `status` shows them with the run, the doctor state and the evidence folder.
 - warnings: a command that drives the app warns with `no-doctor` or `doctor-failed` until the doctor
-  passes, and with `stale-app` after an edit to the worktree. The command still runs.
+  passes. `doctor` and `done` warn with `stale-app` after an edit to the worktree. Each command
+  still runs.
 - refusals: a command that needs a run fails with `not-running` when there is none, and a write on a
   read-only target fails with `read-only`.
 

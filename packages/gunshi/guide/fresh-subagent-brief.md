@@ -39,7 +39,9 @@ Reply with:
 ```
 
 The proof passes when the subagent found the feature in the index, drove what the change touches,
-recorded a verdict with its claim, and named no gap in the skill or the map.
+recorded a verdict with its claim, and named no gap in the skill or the map. A place where a map
+differs from the app only because of your change is no gap: you undo the change after the proof, so
+leave the map as it is there.
 
 Read its commands against the rules the skill gives for a check:
 
@@ -55,7 +57,8 @@ Read its commands against the rules the skill gives for a check:
   that can.
 
 When the subagent broke one of them and named no gap, the skill let it: treat that as a gap in the
-skill. When the subagent names a gap in a map, fix the map as the skill's rules for a map say:
+skill. When the subagent names a gap in a map, fix the map to describe the app without your change,
+as the skill's rules for a map say:
 
 - When a map disagrees with the app, fix the map in the same pull request.
 - When a change adds or changes behaviour, update the map in the same pull request.
