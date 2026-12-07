@@ -199,6 +199,30 @@ test.each([
   }).toStrictEqual({ code: 'usage', message: row.message });
 });
 
+test('#done stores the line breaks and the blank lines of the claim, and report reads them back', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run(['up']);
+
+  const result = await ctx.run(['done'], {
+    feature: 'checkout',
+    checked:
+      'Paid for a cart of two items.\nThe receipt showed 12.\n\nThe stock count fell by two.',
+  });
+
+  const report = await ctx.run(['report']);
+
+  expect({
+    stored: ctx.readVerdict(result.envelope.data).checked,
+    read: ctx
+      .readReport(report.envelope.data)
+      .report.verdicts.map((entry) => entry.verdict.checked),
+  }).toStrictEqual({
+    stored: 'Paid for a cart of two items.\nThe receipt showed 12.\n\nThe stock count fell by two.',
+    read: ['Paid for a cart of two items.\nThe receipt showed 12.\n\nThe stock count fell by two.'],
+  });
+});
+
 test('#done accepts a text of 1,000 characters', async () => {
   const ctx = await setupTest();
 

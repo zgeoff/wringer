@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { writeLateFailure } from '../dispatch/write-late-failure.ts';
+import type { Warning } from '../envelope/envelope.ts';
 import { readHeadFacts } from '../git/read-head-facts.ts';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
+import type { RunView } from '../state/build-run-view.ts';
 import { checkResultSchema } from '../state/run-event.ts';
 import type { CheckResult } from '../state/run-event.ts';
 import { toWringerError } from '../to-wringer-error.ts';
@@ -40,17 +42,13 @@ export function buildDoctorCommand(): RegisteredCommand {
       const outcome = pickDoctorOutcome(results, ctx.now().toISOString());
       const run = ctx.run;
       const runID = run?.runID ?? '';
+      const warnings = run === undefined ? [] : await readWarnings(ctx, run);
 
       await ctx.state.appendEvent(runID, outcome.event);
       await ctx.state.writeManifest(runID);
 
-      if (run !== undefined) {
-        const head = await readHeadFacts(ctx.session.repoHost, ctx.session.root);
-        const app = await readAppWarnings(ctx, run, head.commit);
-
-        for (const warning of app.warnings) {
-          ctx.warn(warning);
-        }
+      for (const warning of warnings) {
+        ctx.warn(warning);
       }
 
       if (outcome.failure !== null) {
@@ -185,4 +183,13 @@ async function runCheck(ctx: BuiltinContext, check: PlannedCheck): Promise<Check
   } finally {
     deadline.removeEventListener('abort', onAbort);
   }
+}
+
+// A read of git that fails rejects before the doctor records its result, so the run log never says
+// the doctor passed when it answered with an error.
+async function readWarnings(ctx: BuiltinContext, run: RunView): Promise<readonly Warning[]> {
+  const head = await readHeadFacts(ctx.session.repoHost, ctx.session.root);
+  const app = await readAppWarnings(ctx, run, head.commit);
+
+  return app.warnings;
 }

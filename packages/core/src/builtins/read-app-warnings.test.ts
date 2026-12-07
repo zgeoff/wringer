@@ -86,6 +86,21 @@ test('#doctor gives no warning while the worktree is as the app started from it'
   expect(result.envelope.warnings).toStrictEqual([]);
 });
 
+test('#doctor fails with environment, and records no result, when git cannot read the worktree', async () => {
+  const ctx = await setupTest();
+  const up = await ctx.run('local', ['up']);
+
+  await writeFile(join(ctx.root, '.git', 'index'), 'not an index');
+
+  const result = await ctx.run('local', ['doctor']);
+  const view = await ctx.state.readRun(up.envelope.instance ?? '');
+
+  expect({ code: result.envelope.error?.code, doctor: view?.doctor }).toStrictEqual({
+    code: 'environment',
+    doctor: 'none',
+  });
+});
+
 test('#attach stores the commit the deployment runs as the revision of the run', async () => {
   const ctx = await setupTest();
   const head = await ctx.readHead();

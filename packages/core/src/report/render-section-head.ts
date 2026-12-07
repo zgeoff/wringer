@@ -11,17 +11,15 @@ export function renderSectionHead(section: VerdictSection, secrets: SecretSet): 
   const verdict = section.entry.verdict;
 
   const claim = [
-    ...(verdict.checked === null
-      ? []
-      : [`> **Checked.** ${escapeClaimText(verdict.checked, secrets)}`]),
+    ...(verdict.checked === null ? [] : [renderQuote('Checked.', verdict.checked, secrets)]),
     ...(verdict.notReached === null
       ? []
-      : [`> **Not reached.** ${escapeClaimText(verdict.notReached, secrets)}`]),
+      : [renderQuote('Not reached.', verdict.notReached, secrets)]),
   ].join('\n>\n');
 
   const warnings = verdict.warnings.map(
     (warning) =>
-      `**Warning:** ${escapeClaimText(warning.message, secrets)} ${escapeClaimText(warning.hint, secrets)}`,
+      `**Warning:** ${renderLine(warning.message, secrets)} ${renderLine(warning.hint, secrets)}`,
   );
 
   const note = pickNote(section, secrets);
@@ -34,6 +32,20 @@ export function renderSectionHead(section: VerdictSection, secrets: SecretSet): 
   ];
 
   return `${blocks.join('\n\n')}\n\n`;
+}
+
+// The agent's text with every line in the quote block, so a line break or a blank line in it never
+// ends the block.
+function renderQuote(label: string, text: string, secrets: SecretSet): string {
+  return `**${label}** ${escapeClaimText(text, secrets)}`
+    .split('\n')
+    .map((line) => (line === '' ? '>' : `> ${line}`))
+    .join('\n');
+}
+
+// A warning sits outside the quote block, where a line break would end its paragraph.
+function renderLine(text: string, secrets: SecretSet): string {
+  return escapeClaimText(text, secrets).replaceAll(/\n+/gu, ' ');
 }
 
 // Why the verdict's evidence stays on the machine that recorded it.

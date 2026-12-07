@@ -114,13 +114,14 @@ renderer writes each `<`, `>` and backtick in the JSON as a JSON escape, so the 
 code block, its cell or the report. It replaces the value of each key whose name looks like a
 credential, such as `token`, `secret` or `cookie`, with `"[redacted]"`.
 
-The agent's words are text from outside the report, so the renderer scrubs them, puts each text on
-one line, and writes each character that HTML or Markdown reads as markup, `@` and `#` included, as
-an HTML entity. A claim that holds a report marker, a tag or a mention therefore shows as plain
-text, and can't close the block or the report.
+The agent's words are text from outside the report, so the renderer scrubs them, and writes each
+character that HTML or Markdown reads as markup, `@` and `#` included, as an HTML entity. It keeps
+the line breaks and the blank lines of a claim, and starts each line with the quote mark, so the
+claim stays one quote block. A claim that holds a report marker, a tag, a mention or a list
+therefore shows as plain text, and can't close the block or the report. A warning's text goes on one
+line.
 
-A verdict's evidence uploads when all of these hold: A verdict's evidence uploads when all of these
-hold:
+A verdict's evidence uploads when all of these hold:
 
 - the agent didn't pass `--no-upload` to `publish`;
 - the verdict's target set `evidence: 'upload'` when `done` recorded the verdict;

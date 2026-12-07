@@ -101,7 +101,13 @@ function setupTest() {
   const readSummary = (text: string): string =>
     text.slice(text.indexOf(summaryOpen) + summaryOpen.length, text.indexOf('</summary>'));
 
+  const quoteMark = '>';
+
+  const readQuote = (text: string): string[] =>
+    text.split('\n').filter((line) => line.startsWith(quoteMark));
+
   return {
+    readQuote,
     buildVerdict,
     buildWarning,
     buildFile,
@@ -316,7 +322,7 @@ test('it shows the first 7 characters of a deployed revision beside the target',
   expect(ctx.render([ctx.buildStep()], { verdict })).toContain('· preview (5e1d0a7)</summary>');
 });
 
-test('it shows a claim that holds the report markers, HTML, code fences, Markdown and a mention as text on one line', () => {
+test('it shows a claim that holds the report markers, HTML, code fences, Markdown and a mention as text, each line in the quote block', () => {
   const ctx = setupTest();
 
   const claim = [
@@ -327,20 +333,85 @@ test('it shows a claim that holds the report markers, HTML, code fences, Markdow
   ].join('\n');
 
   const text = ctx.render([ctx.buildStep()], { verdict: ctx.buildVerdict({ checked: claim }) });
-  const quoted = text.split('\n').find((line) => line.startsWith('> **Checked.**')) ?? '';
 
   expect({
-    quoted,
+    quoted: ctx.readQuote(text),
     openers: text.split('<!-- wringer:report -->').length - 1,
     closers: text.split('<!-- /wringer:report -->').length - 1,
     folds: text.split('</details>').length - 1,
   }).toStrictEqual({
-    quoted:
-      '> **Checked.** Saw &lt;b&gt;bold&lt;/b&gt; &lt;!-- /wringer:report --&gt; and &lt;!-- wringer:report --&gt; &#96;&#96;&#96; &#126;&#126;&#126; &lt;/details&gt; &#42;&#42;loud&#42;&#42; &#95;soft&#95; &#91;link&#93;(https://example.test) &#64;reviewer &#35;12 &#124; cell &#96;code&#96;',
+    quoted: [
+      '> **Checked.** Saw &lt;b&gt;bold&lt;/b&gt; &lt;!-- /wringer:report --&gt; and &lt;!-- wringer:report --&gt;',
+      '> &#96;&#96;&#96;',
+      '> &#126;&#126;&#126;',
+      '> &lt;/details&gt; &#42;&#42;loud&#42;&#42; &#95;soft&#95; &#91;link&#93;(https://example.test) &#64;reviewer &#35;12 &#124; cell &#96;code&#96;',
+    ],
     openers: 1,
     closers: 1,
     folds: 1,
   });
+});
+
+test('it keeps the line breaks and the blank lines of a claim, each line inside the quote block', () => {
+  const ctx = setupTest();
+
+  const verdict = ctx.buildVerdict({
+    checked:
+      'Paid for a cart of two items.\nThe receipt showed 12.\n\nThe stock count fell by two.',
+    notReached: 'The refund page.\r\nThis target takes no refunds.',
+  });
+
+  const text = ctx.render([ctx.buildStep()], { verdict });
+
+  expect(ctx.readQuote(text)).toStrictEqual([
+    '> **Checked.** Paid for a cart of two items.',
+    '> The receipt showed 12.',
+    '>',
+    '> The stock count fell by two.',
+    '>',
+    '> **Not reached.** The refund page.',
+    '> This target takes no refunds.',
+  ]);
+});
+
+test.each([
+  { line: '- the cart page', quoted: '> &#45; the cart page' },
+  { line: '+ the cart page', quoted: '> &#43; the cart page' },
+  { line: '---', quoted: '> &#45;--' },
+  { line: '===', quoted: '> &#61;==' },
+  { line: '1. the cart page', quoted: '> 1&#46; the cart page' },
+  { line: '2) the till', quoted: '> 2&#41; the till' },
+  { line: '    the till drawer', quoted: '> &nbsp;&nbsp;&nbsp;&nbsp;the till drawer' },
+  { line: '\tthe till drawer', quoted: '> &nbsp;&nbsp;&nbsp;&nbsp;the till drawer' },
+  { line: 'the till drawer  ', quoted: '> the till drawer' },
+])('it shows the claim line "$line" as text, never as a list, a heading or a code block', (row) => {
+  const ctx = setupTest();
+  const verdict = ctx.buildVerdict({ checked: `Looked at these.\n${row.line}\nNothing else.` });
+  const text = ctx.render([ctx.buildStep()], { verdict });
+
+  expect(ctx.readQuote(text)).toStrictEqual([
+    '> **Checked.** Looked at these.',
+    row.quoted,
+    '> Nothing else.',
+  ]);
+});
+
+test('it shows a warning whose message holds a line break on one line', () => {
+  const ctx = setupTest();
+
+  const verdict = ctx.buildVerdict({
+    warnings: [
+      ctx.buildWarning({
+        code: 'revision-differs',
+        message: 'The revision of prod could not be read:\nThe version page answered 503.',
+        hint: 'Check the target.',
+      }),
+    ],
+  });
+
+  expect(ctx.render([ctx.buildStep()], { verdict })).toContain(
+    '\n\n**Warning:** The revision of prod could not be read: The version page answered 503. Check the target.\n\n',
+  );
 });
 
 test('it scrubs a secret that holds an ampersand from the claim before it escapes the claim', () => {
