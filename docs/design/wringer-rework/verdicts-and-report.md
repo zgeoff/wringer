@@ -184,9 +184,8 @@ of the table names its command without arguments, because the run log holds no m
 - The report says how far the verdict's commit is behind the head. When the commit is no ancestor of
   the head, it says "before a rebase". When `dirty` is true, it says "with uncommitted changes".
 - The claim and the warnings are never cut to fit GitHub's size limit. The size planner cuts the
-  command table first, and the report notes each cut, as today. When the claims, the warnings and
-  each block's summary line don't fit, `publish` fails with `check-failed`, and its message gives
-  the size and the limit.
+  command table first, and the report notes each cut, as today. When the claims and warnings alone
+  pass the limit, `publish` fails, as it does today when nothing more can be cut.
 - `publish` refuses with `check-failed` when the branch has no verdict. That refusal is new. With no
   open pull request it behaves as today.
 - The `doctor-required` error code is removed. A verdict of the old shape is skipped when read, with
@@ -249,9 +248,11 @@ of the table names its command without arguments, because the run log holds no m
   feature. It reaches a reviewer, who sees a verdict whose command table is short or empty, with
   `nothing-driven` when nothing else ran. The agent runs `use --feature`, drives again and records
   the verdict again.
-- **A branch name used a second time also shows the verdicts of its first use.** It reaches a
-  reviewer, who sees a verdict at a commit that isn't among the pull request's commits, and marked
-  "before a rebase" when the first use never merged. The agent records the verdict again.
+- **A branch name used a second time also shows the verdicts of its first use.** It needs a checkout
+  that outlives both branches, because verdicts live in the repo's state folder. It reaches a
+  reviewer, who sees a verdict whose commit isn't among the pull request's commits: the summary line
+  gives its distance from the head, or "before a rebase" when the first use never merged. The agent
+  records the verdict again.
 - **An agent drives an app that runs code from before its last edit.** It reaches the agent, which
   sees `stale-app` at `doctor` or `done`, and a reviewer, who sees the warning in the report. The
   agent restarts the app and checks again.
@@ -266,7 +267,6 @@ of the table names its command without arguments, because the run log holds no m
 
 - The flag names of `done`, and the wording of each warning.
 - The report's wording, and how its markdown and HTML fit GitHub's renderer.
-- How a row names evidence that isn't uploaded.
 - Whether `dirty` comes from the tree check or from its own git read.
 - Whether the release lands as one pull request or several, and in what order.
 
