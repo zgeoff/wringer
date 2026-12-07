@@ -35,7 +35,7 @@ bun verify terminal list
 - `action place-order` returns the order's `id`. The screen shows the order only after `press r`, in
   a row that holds the ID, two spaces, and `mug`.
 - When the run held an order before this one, `mug` shows before the refresh. Wait for the new row
-  then, with its ID in `--text`, as in `--text '2  mug'`.
+  then, with `--text '<id>  mug'`.
 - Open the `screen.txt` file in the `evidence` of `terminal screen` to see what the driver kept.
 
 ## Gotchas
