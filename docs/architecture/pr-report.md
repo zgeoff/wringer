@@ -29,8 +29,8 @@ another branch never shows. They pick by name because a branch keeps its name th
 a commit's ancestry breaks there. On a detached head they pick the verdicts recorded on a detached
 head. When a feature has several verdicts on the branch, they pick the latest. `publish` is the only
 command that writes to the PR or uploads a file. An agent runs `bun verify report --human` to read
-the report. `report` never changes a verdict, and with `--human` it prints the report whole and
-writes no payload file, whatever the report's size.
+the report. `report` never changes a verdict. With `--human` it prints the report whole and writes
+no payload file, whatever the report's size, so the agent reads it to the end.
 
 ```mermaid
 flowchart LR

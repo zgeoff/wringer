@@ -63,6 +63,8 @@ This is the overhead of the shop example's commands on a machine held to 2 CPUs,
 | `browser snapshot` |                   105 |                117 | under             |
 | `done`             |                   161 |                173 | -                 |
 
+The limit applies to the commands that drive the app. `done` and `--help` have no row against it.
+
 To measure it again, run `taskset -c 0,1 bun run measure:overhead`. On a machine that runs other
 work, the 95th percentile of a command passes the limit in some runs, and the median stays under it.
 
