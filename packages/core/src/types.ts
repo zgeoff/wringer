@@ -572,6 +572,10 @@ export interface Session {
   // no value at the `get` path.
   readonly expectData?: ExpectedData | undefined;
   readonly get?: DataPath | undefined;
+
+  // True when the caller prints the command's data whole as text. The cap then moves nothing to a
+  // file, and the run's log holds the envelope without its data.
+  readonly keepsDataWhole?: boolean | undefined;
   readonly output: OutputPort;
   readonly supervisor: SupervisorPort;
 

@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   createNodePullRequestHost,
@@ -82,6 +83,10 @@ async function setupTest() {
       return state.readRunEvents(runIDSchema.parse(pointers.currentRun[target]));
     },
     parseEnvelope: (text: string) => envelopeSchema.parse(JSON.parse(text)),
+
+    // A file where the payload folder goes makes the folder impossible to create.
+    blockPayloadFolder: () =>
+      writeFile(join(repo.root, wringer.stateDir, 'payloads'), 'not a folder\n'),
   };
 }
 
@@ -653,4 +658,30 @@ test.each([
     exitCode: result.exitCode,
     quoted: `${result.stdout}${result.stderr}`.includes(row.value),
   }).toStrictEqual({ exitCode: 2, quoted: false });
+});
+
+test('it prints a report over the data cap whole with --human when no payload file can be written', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run(['attach', '--target', 'prod']);
+  await ctx.run(['use', '--target', 'prod']);
+  await ctx.run(['use', '--feature', 'greeting']);
+
+  for (let greeted = 0; greeted < 400; greeted += 1) {
+    await ctx.run(['action', 'greet', '--name', 'Ines']);
+  }
+
+  await ctx.run(['done', '--checked', 'The desk greeted Ines.']);
+  await ctx.run(['detach']);
+  await ctx.blockPayloadFolder();
+
+  const result = await ctx.run(['report', '--human']);
+
+  expect(result).toStrictEqual({
+    exitCode: 0,
+    stdout: expect.stringMatching(
+      /^<!-- wringer:report -->[\s\S]*<td>400<\/td>[\s\S]*<!-- \/wringer:report -->\n$/u,
+    ),
+    stderr: '',
+  });
 });

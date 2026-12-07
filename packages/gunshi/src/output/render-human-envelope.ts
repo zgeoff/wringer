@@ -4,30 +4,28 @@ import { collectDataWarnings } from './collect-data-warnings.ts';
 
 // A person reads the same envelope as an agent, as text: the error and its hint, or the data, then
 // each warning. A command whose data carries Markdown, such as `report`, prints that Markdown as
-// its data, whole at any size. `data` is the command's data before the cap.
+// its data. `data` is the command's data before the cap.
 export function renderHumanEnvelope(envelope: Envelope, data: unknown = envelope.data): string {
-  return `${renderBody(envelope, data)}${renderWarnings(envelope, data)}`;
+  return `${renderBody(envelope)}${renderWarnings(envelope, data)}`;
 }
 
 const markdownDataSchema = z.looseObject({ markdown: z.string() });
 const topicDataSchema = z.looseObject({ topic: z.string(), text: z.string() });
 
-function renderBody(envelope: Envelope, uncapped: unknown): string {
+function renderBody(envelope: Envelope): string {
   if (envelope.error !== null) {
     const hint = envelope.error.hint === null ? '' : `\nhint: ${envelope.error.hint}`;
 
     return `${envelope.command} failed (${envelope.error.code}): ${envelope.error.message}${hint}\n`;
   }
 
-  // Past the cap the envelope holds no data, and the text to print is in the data before the cap.
-  const text = envelope.truncatedPath === undefined ? envelope.data : uncapped;
-  const markdown = markdownDataSchema.safeParse(text);
+  const markdown = markdownDataSchema.safeParse(envelope.data);
 
   if (markdown.success) {
     return `${markdown.data.markdown}\n`;
   }
 
-  const topic = topicDataSchema.safeParse(text);
+  const topic = topicDataSchema.safeParse(envelope.data);
 
   if (topic.success) {
     return topic.data.text;

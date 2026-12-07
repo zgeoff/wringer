@@ -16,6 +16,7 @@ import { pickDispatchPlan } from './invocation/pick-dispatch-plan.ts';
 import { resolveInvocation } from './invocation/resolve-invocation.ts';
 import { scrubParsedInvocation } from './invocation/scrub-parsed-invocation.ts';
 import { formatDataValue } from './output/format-data-value.ts';
+import { isWholeReport } from './output/is-whole-report.ts';
 import { pickOutputMode } from './output/pick-output-mode.ts';
 import type { OutputMode } from './output/pick-output-mode.ts';
 import { renderEnvelope } from './output/render-envelope.ts';
@@ -125,6 +126,7 @@ async function dispatchInvocation(
     timeoutMs: invocation.globals.timeoutMs,
     get: invocation.globals.get,
     expectData: invocation.globals.expectData,
+    keepsDataWhole: isWholeReport(invocation.path, mode),
     output: {
       writeLine: (line) => {
         writeEnvelope(renderEvent(line, mode));

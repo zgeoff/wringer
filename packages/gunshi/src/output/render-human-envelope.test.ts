@@ -43,56 +43,6 @@ test('it prints only the Markdown of data that carries it', () => {
   expect(text).toBe('## Verification\n\n- checkout: verified\n');
 });
 
-test('it prints the Markdown whole when the cap moved the data to a file', () => {
-  const text = renderHumanEnvelope(
-    {
-      wringer: 2,
-      ok: true,
-      command: 'report',
-      target: 'local',
-      instance: null,
-      feature: null,
-      sha: null,
-      durationMs: 9,
-      data: null,
-      evidence: [],
-      cursors: {},
-      truncated: true,
-      truncatedPath: '.wringer/payloads/payload.json',
-      error: null,
-      warnings: [],
-    },
-    { report: {}, markdown: '## Verification\n\n- checkout: checked' },
-  );
-
-  expect(text).toBe('## Verification\n\n- checkout: checked\n');
-});
-
-test('it prints the text of a guide topic whole when the cap moved the data to a file', () => {
-  const text = renderHumanEnvelope(
-    {
-      wringer: 2,
-      ok: true,
-      command: 'guide',
-      target: null,
-      instance: null,
-      feature: null,
-      sha: null,
-      durationMs: 9,
-      data: null,
-      evidence: [],
-      cursors: {},
-      truncated: true,
-      truncatedPath: '.wringer/payloads/payload.json',
-      error: null,
-      warnings: [],
-    },
-    { topic: 'create', text: '# Create a verify CLI\n' },
-  );
-
-  expect(text).toBe('# Create a verify CLI\n');
-});
-
 test('it names the payload file of truncated data', () => {
   const text = renderHumanEnvelope({
     wringer: 2,
