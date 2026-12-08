@@ -24,26 +24,9 @@ reviewer reads it there.
 ## Fix a map
 
 A feature's map is its file, `references/feature-<name>.md` in the `verify` skill. Fix it in the PR
-that finds it wrong, or that changes its feature:
-
-- When a map disagrees with the app, fix the map in the same pull request.
-- When a change adds or changes behaviour, update the map in the same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source.
-- Split a file when one of its sections needs its own preconditions.
-
-Then run `bun verify lint`, and follow the `verify` skill's "Check a change" for that feature. The
-check keeps the skill's rules:
-
-- Drive the path a user takes. Use a query command to read state before and after that path, and
-  never to make the change the user would make.
-- Run `use --feature` before you drive a feature, so that its commands and evidence count towards
-  its verdict.
-- Run `doctor` before you drive, and act on its warnings.
-- Cover each way in, and each of the success, cancel, error, empty and reload paths that the change
-  can affect.
-- Check an effect beyond the page, such as a stored row, a log line or a response.
-- When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
-  that can.
+that finds it wrong, or that changes its feature, as the skill's "Keep the map true" says. Then run
+`bun verify lint`, and check the feature as the skill's "Check a change" and "What counts as proof"
+say.
 
 Run `bun verify publish` to replace the report in the PR description.
 
@@ -74,7 +57,9 @@ installed template.
    it a new name, copy it, and fix each link to it.
 6. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
    `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. When the new
-   template renames or adds a block, fill it from the old skill's matching content.
+   template renames or adds a block, fill it from the old skill's matching content. For the
+   `conventions` block, take each fact that holds for every feature from the maps' Gotchas, such as
+   how to sign in or a fake clock, write it in the block once, and delete it from each map.
 7. In the lockfile's git history, find the `@wringer/gunshi` version from before the bump. Read the
    release notes of each later version on <https://github.com/zgeoff/wringer/releases>. Apply what
    they ask of the `<!-- repo -->` blocks, `verify.ts` and the registry.

@@ -32,4 +32,3 @@ bun verify:shop stream read app --from 0
   log once more before you call it a failure.
 - `stream read` keeps no evidence. Quote the line you read in `--checked` of `done`.
 - The log's first line is the app's ready line, a JSON object, and no order line.
-- The `demo` target has no stream driver, so drive this feature on `local`.

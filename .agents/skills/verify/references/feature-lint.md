@@ -43,5 +43,3 @@ bun verify features --markdown --get markdown
 - `lint` reads the files of the working tree, tracked or not, so an edit you have not committed
   counts.
 - A failed `lint` exits with code 1 and `check-failed`. A warning leaves the exit code at 0.
-- `done` records a verdict only in a run, so start one for the verdict even though `lint` needs
-  none.

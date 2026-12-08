@@ -129,7 +129,8 @@ jobs:
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # Sends each package version that npm lacks, from the tarballs that this run packed. A failed
-  # publish fails the run, and the next passed push run tries again. The shared workflow publishes
+  # publish fails the run, and only a rerun of this run publishes it: the shared workflow publishes
+  # a version only from the run whose commit holds its release tag. The shared workflow publishes
   # through npm's trusted publishing (OIDC), so no npm token exists anywhere in this repository;
   # the trusted publishers name this file and the release environment. queue: max keeps every
   # waiting run; the default replaces a waiting run, which would skip its publish.

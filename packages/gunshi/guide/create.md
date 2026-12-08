@@ -84,6 +84,9 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
       refusal.
     - `commands`: what `--help` can't say about the actions and repo commands, such as the order to
       run them in. A copy of `--help` goes stale.
+    - `conventions`: how to drive this app, and the baseline every check starts from, such as how to
+      sign in, the fixtures that exist, and harness facts like a fake clock. Each fact that holds
+      for every feature goes here once, and stays out of the maps.
     - `registry`: the path of the registry file.
 13. Delete `references/feature-add-item.md`, and write one `references/feature-<name>.md` per
     feature, as [Write a map](#write-a-map) says. Then run
@@ -118,25 +121,9 @@ such as a seeded order's ID. When an older feature file checks such a value, or 
 and it guards something real that no test covers, list it in the PR description, for the repo's
 tests.
 
-Write each map so that an agent can keep the skill's rules for a check with it:
-
-- Drive the path a user takes. Use a query command to read state before and after that path, and
-  never to make the change the user would make.
-- Run `use --feature` before you drive a feature, so that its commands and evidence count towards
-  its verdict.
-- Run `doctor` before you drive, and act on its warnings.
-- Cover each way in, and each of the success, cancel, error, empty and reload paths that the change
-  can affect.
-- Check an effect beyond the page, such as a stored row, a log line or a response.
-- When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
-  that can.
-
-The skill gives these rules for the maps themselves. Keep them as you write:
-
-- When a map disagrees with the app, fix the map in the same pull request.
-- When a change adds or changes behaviour, update the map in the same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source.
-- Split a file when one of its sections needs its own preconditions.
+Write each map so that an agent can keep the skill's "What counts as proof" with it, and keep the
+skill's "Keep the map true" as you write. Put a fact that holds for every feature in the skill's
+`conventions` block, never in a map's Gotchas.
 
 ## Upgrade a registry from an older version
 
@@ -158,9 +145,10 @@ scripts. `build()` fails on a registry written for it, and names what to change.
    launch target, such as `local`: after `detach`, the attach target stays selected, and `up`
    refuses it. Then run `bun verify up`, then `bun verify doctor`, as step 9 of [Steps](#steps)
    says. Then do its steps 10, 11 and 13: survey the app afresh, decide its features and areas, and
-   write each map. Leave out step 12: step 5 here copied the template. The older files and the
-   repo's tests are notes, and no check moves to a map by rule. List in the PR description each
-   older check that guards something real and has no test.
+   write each map. Leave out step 12: step 5 here copied the template. Move each fact that the old
+   maps repeat in their Gotchas, such as how to sign in or a fake clock, into the skill's
+   `conventions` block. The older files and the repo's tests are notes, and no check moves to a map
+   by rule. List in the PR description each older check that guards something real and has no test.
 7. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill folder that step 5 moved,
    and its line in `.git/info/exclude`.
 

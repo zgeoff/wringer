@@ -32,6 +32,4 @@ bun verify:shop orders count
 
 ## Gotchas
 
-- A new run starts the app on an empty database, so its list is empty until you place an order. `up`
-  in a run keeps that run and its orders, and `up --restart` starts a new run.
-- The shop sells one item: the `item` of every order is `mug`.
+None.

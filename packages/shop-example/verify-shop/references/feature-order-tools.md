@@ -34,4 +34,3 @@ bun verify:shop orders count
 - A tool that fails still returns `ok: true`. Read `isError` in the data of each `mcp call`.
 - `bun verify:shop up` starts no MCP server, so the first `mcp` command of a run waits for the
   server to start.
-- Only `local` names the server, so drive this feature on `local`.

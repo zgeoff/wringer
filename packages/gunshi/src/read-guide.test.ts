@@ -59,7 +59,7 @@ test('it packs the guide and no test file', async () => {
   }).toStrictEqual({ guide: true, tests: [] });
 });
 
-test('it ships a skill template with six rules of proof and four rules for a map', async () => {
+test('it ships a skill template with seven rules of proof and five rules for a map', async () => {
   const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
 
   const proof = skill.split('\n## What counts as proof\n')[1]?.split('\n## ')[0] ?? '';
@@ -68,10 +68,13 @@ test('it ships a skill template with six rules of proof and four rules for a map
   expect({ proof: collectListItems(proof), map: collectListItems(map) }).toStrictEqual({
     proof: [
       expect.stringMatching(/^Drive the path a user takes\./u),
-      expect.stringMatching(/^Run `use --feature` before you drive a feature,/u),
       expect.stringMatching(/^Run `doctor` before you drive,/u),
       expect.stringMatching(/^Cover each way in,/u),
       expect.stringMatching(/^Check an effect beyond the page,/u),
+      expect.stringMatching(/^Show the trigger and the end state together:/u),
+      expect.stringMatching(
+        /^Count a stub or a fake only when it stands where the real outside system/u,
+      ),
       expect.stringMatching(/^When a path can't be reached,/u),
     ],
     map: [
@@ -79,23 +82,29 @@ test('it ships a skill template with six rules of proof and four rules for a map
       expect.stringMatching(/^When a change adds or changes behaviour,/u),
       expect.stringMatching(/^Keep a map at the level of behaviour,/u),
       expect.stringMatching(/^Split a file when one of its sections/u),
+      expect.stringMatching(/^Write a fact that holds for every feature in/u),
     ],
   });
 });
 
+// The skill owns the rules of proof, so each topic that needs them names the skill's section, and
+// keeps no copy that could drift from it.
 test.each(['create', 'maintain', 'fresh-subagent-brief'])(
-  'it gives each rule of proof and each rule for a map of the skill template in the same words in the %s topic',
+  "it points the %s topic at the skill template's rules of proof, and copies none of them",
   async (name) => {
     const guide = await readGuide();
     const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
 
     const rules = collectListItems(
-      skill.split('\n## What counts as proof\n')[1]?.split('\n## Read the envelope\n')[0] ?? '',
+      skill.split('\n## What counts as proof\n')[1]?.split('\n## ')[0] ?? '',
     );
 
-    const topic = guide.topics.find((candidate) => candidate.name === name);
+    const text = guide.topics.find((candidate) => candidate.name === name)?.text ?? '';
 
-    expect(collectListItems(topic?.text ?? '')).toIncludeAllMembers(rules);
+    expect({
+      points: text.replaceAll(/\s+/gu, ' ').includes('"What counts as proof"'),
+      copies: collectListItems(text).filter((item) => rules.includes(item)),
+    }).toStrictEqual({ points: true, copies: [] });
   },
 );
 

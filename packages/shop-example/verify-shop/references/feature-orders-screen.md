@@ -40,4 +40,3 @@ bun verify:shop terminal list
   one runs, name one with `--session`.
 - A redraw can land a moment after `terminal press` returns. Use `terminal wait` for the text you
   expect before you read the screen.
-- Only `local` names the program, so drive this feature on `local`.

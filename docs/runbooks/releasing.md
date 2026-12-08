@@ -117,10 +117,10 @@ scope:
 
 ## Republish a release that failed to publish
 
-A release can tag and then fail in its publish job, such as on an npm outage. The publish job skips
-a version that `npm view` reports, so each passed push run publishes every package version that npm
-lacks. `npm view` can answer 404 for several minutes after a package's first publish, so wait that
-long after a publish before you republish.
+A release can tag and then fail in its publish job, such as on an npm outage. The publish job
+publishes a version only in the run whose commit holds that version's release tag, and skips a
+version that `npm view` reports. `npm view` can answer 404 for several minutes after a package's
+first publish, so wait that long after a publish before you republish.
 
 1. Rerun the failed jobs of the run:
 
@@ -128,7 +128,8 @@ long after a publish before you republish.
    gh run rerun <run id> --repo zgeoff/wringer --failed
    ```
 
-   Without a rerun, the next push run to pass publishes the package.
+   A later push run never publishes it: only a rerun of the run whose commit holds the release tag
+   does.
 
 2. Watch the run:
 

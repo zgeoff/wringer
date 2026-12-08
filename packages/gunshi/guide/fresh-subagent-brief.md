@@ -18,8 +18,8 @@ repo's app with its verify CLI.
 
 Someone changed the app: <change>. The change is in the working tree, and is not committed.
 
-Your task: check that change as the skill's "Check a change" says, up to and including the
-`report` step. Find the feature in the skill's index, read its map, drive what the change
+Your task: check that change as the skill's "Check a change" says, up to and including
+`report` in its last step. Find the feature in the skill's index, read its map, drive what the change
 touches, and record a verdict with the CLI's `done` command. Then stop the app with the command
 the skill gives. Do not push, and do not publish.
 
@@ -43,22 +43,10 @@ recorded a verdict with its claim, and named no gap in the skill or the map. A p
 differs from the app only because of your change is no gap: you undo the change after the proof, so
 leave the map as it is there.
 
-Read its commands against the rules the skill gives for a check:
-
-- Drive the path a user takes. Use a query command to read state before and after that path, and
-  never to make the change the user would make.
-- Run `use --feature` before you drive a feature, so that its commands and evidence count towards
-  its verdict.
-- Run `doctor` before you drive, and act on its warnings.
-- Cover each way in, and each of the success, cancel, error, empty and reload paths that the change
-  can affect.
-- Check an effect beyond the page, such as a stored row, a log line or a response.
-- When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
-  that can.
-
-When the subagent broke one of them and named no gap, the skill let it: treat that as a gap in the
-skill. When the subagent names a gap in a map, fix the map to describe the app without your change,
-as the skill's rules for a map say:
+Read its commands against the skill's "What counts as proof". When the subagent broke one of its
+rules and named no gap, the skill let it: treat that as a gap in the skill. When the subagent names
+a gap in a map, fix the map to describe the app without your change, as the skill's rules for a map
+say:
 
 - When a map disagrees with the app, fix the map in the same pull request.
 - When a change adds or changes behaviour, update the map in the same pull request.
