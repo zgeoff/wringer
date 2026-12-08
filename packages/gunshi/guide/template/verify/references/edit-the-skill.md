@@ -35,8 +35,8 @@
   `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. The file
   is the repo's own, and an upgrade keeps it. When `bun verify lint` fails with check
   `feature-table`, run the command again.
-- Leave `references/exit-codes.md`, `references/envelope.md` and this file unchanged. The template
-  ships them, and an upgrade replaces them.
+- Leave `references/exit-codes.md`, `references/envelope.md`, `references/when-it-goes-wrong.md` and
+  this file unchanged. The template ships them, and an upgrade replaces them.
 - Leave `metadata.wringer-template` in the `SKILL.md` frontmatter as it is. `bun verify lint`
   compares it with the hash of the installed template. When `lint` fails with check `template`, run
   `bun verify guide maintain`, and follow its steps to upgrade the template.

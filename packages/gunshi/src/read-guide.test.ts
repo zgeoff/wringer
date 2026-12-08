@@ -59,7 +59,7 @@ test('it packs the guide and no test file', async () => {
   }).toStrictEqual({ guide: true, tests: [] });
 });
 
-test('it ships a skill template with eight rules of proof and five rules for a map', async () => {
+test('it ships a skill template with eight rules of proof and six rules for a map', async () => {
   const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
 
   const proof = skill.split('\n## What counts as proof\n')[1]?.split('\n## ')[0] ?? '';
@@ -69,12 +69,12 @@ test('it ships a skill template with eight rules of proof and five rules for a m
     proof: [
       expect.stringMatching(/^Drive the path a user takes\./u),
       expect.stringMatching(/^Run `use --feature` before you drive a feature,/u),
-      expect.stringMatching(/^Run `doctor` before you drive,/u),
+      expect.stringMatching(/^Run `doctor` before you drive:/u),
       expect.stringMatching(/^Cover each way in,/u),
       expect.stringMatching(/^Check an effect beyond the page,/u),
-      expect.stringMatching(/^Show the trigger and the end state together:/u),
+      expect.stringMatching(/^Show the trigger and the end state together,/u),
       expect.stringMatching(
-        /^Count a stub or a fake only when it stands where the real outside system/u,
+        /^Count a stub or a fake only where the real outside system would stand,/u,
       ),
       expect.stringMatching(/^When a path can't be reached,/u),
     ],
@@ -84,6 +84,7 @@ test('it ships a skill template with eight rules of proof and five rules for a m
       expect.stringMatching(/^Keep a map at the level of behaviour,/u),
       expect.stringMatching(/^Split a file when one of its sections/u),
       expect.stringMatching(/^Write a fact that holds for every feature in/u),
+      expect.stringMatching(/^Leave out a value only a fixture gives,/u),
     ],
   });
 });
