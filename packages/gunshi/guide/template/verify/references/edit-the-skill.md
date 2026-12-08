@@ -11,8 +11,8 @@
   - `## How to drive it`: the commands that drive the feature, in `wringer` code blocks, and what
     each one is for.
   - `## Gotchas`: what misleads an agent that drives this feature, such as state an earlier check
-    leaves. Write a fact that holds for every feature, such as how to sign in or a fake clock, in
-    the `conventions` block of `SKILL.md` once.
+    leaves. Write a fact that holds for every feature, such as how to sign in or a fake clock, once,
+    in the `conventions` block of `SKILL.md`.
 - Write each line of a `wringer` block as one whole command, as an agent types it, or as a `#`
   comment. `bun verify lint` runs each line through the CLI's parser and the command's arguments,
   and fails a line with a pipe, a variable, a substitution or a placeholder such as `<id>`. Put a

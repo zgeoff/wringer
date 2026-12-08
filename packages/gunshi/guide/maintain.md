@@ -23,10 +23,10 @@ reviewer reads it there.
 
 ## Fix a map
 
-A feature's map is its file, `references/feature-<name>.md` in the `verify` skill. Fix it in the PR
-that finds it wrong, or that changes its feature, as the skill's "Keep the map true" says. Then run
-`bun verify lint`, and check the feature as the skill's "Check a change" and "What counts as proof"
-say.
+A feature's map is its file, `references/feature-<name>.md` in the `verify` skill. When you find a
+map wrong, or change its feature, fix the map in the same PR, as the skill's "Keep the map true"
+says. Then run `bun verify lint`, and check the feature as the skill's "Check a change" and "What
+counts as proof" say.
 
 Run `bun verify publish` to replace the report in the PR description.
 

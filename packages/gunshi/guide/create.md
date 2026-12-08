@@ -86,8 +86,8 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
     - `commands`: what `--help` can't say about the actions and repo commands, such as the order to
       run them in. A copy of `--help` goes stale.
     - `conventions`: how to drive this app, and the baseline every check starts from, such as how to
-      sign in, the fixtures that exist, and harness facts like a fake clock. Each fact that holds
-      for every feature goes here once, and stays out of the maps.
+      sign in, the fixtures that exist, and harness facts like a fake clock. Write each fact that
+      holds for every feature here once, and keep it out of the maps.
     - `registry`: the path of the registry file.
 13. Delete `references/feature-add-item.md`, and write one `references/feature-<name>.md` per
     feature, as [Write a map](#write-a-map) says. Then run
@@ -118,12 +118,12 @@ line through the CLI's parser, and fails a line with a pipe, a variable or a sub
 A map may say in order how a user reaches something, and what the user then sees. Never write a run
 of commands with a result to check after each one: that run is a test. Leave out each value that
 only a fixture gives, as the skill's "Keep the map true" says. When an older feature file checks
-such a value, or runs such a script, and it guards something real that no test covers, list it in
-the PR description, for the repo's tests.
+such a value, or holds such a run, and it guards something real that no test covers, list it in the
+PR description, for the repo's tests.
 
-Write each map so that an agent can keep the skill's "What counts as proof" with it, and keep the
-skill's "Keep the map true" as you write. Put a fact that holds for every feature in the skill's
-`conventions` block, never in a map's Gotchas.
+Write each map so that an agent who drives it can keep the rules in the skill's "What counts as
+proof". Keep the skill's "Keep the map true" as you write. Put a fact that holds for every feature
+in the skill's `conventions` block, never in a map's Gotchas.
 
 ## Upgrade a registry from an older version
 

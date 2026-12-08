@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:8a3cd38a469b'
+  wringer-template: 'sha256:c6b0f087bcbc'
   wringer-command: bun verify
 ---
 
@@ -66,7 +66,7 @@ checked, and drive that.
    holds `warnings`, such as `stale-app` after an edit to a package, do what each `hint` says, drive
    the feature again, and run `done` again: a warning you leave shows in the report.
 5. Run `bun verify report --human`. Expect: a tick for each feature from step 1. Stop the run with
-   `bun verify down`, so the app holds no memory during the push's git hook. Push the branch, open
+   `bun verify down`, so the app frees its memory before the push's git hook. Push the branch, open
    its PR when none is open, and publish the report as [Publish](references/publish.md) says.
    Expect: `ok: true`, and the report in the PR's description. After a later commit, publish again.
 
@@ -84,15 +84,15 @@ agent that runs a command of the CLI, and the page is that command's own output.
 - Show the trigger and the end state together: say in `--checked` what you did and what you then
   saw, and keep the evidence of both.
 - Count a stub or a fake only when it stands where the real outside system would, such as a fake
-  payment API that the app calls over HTTP. It counts for nothing when it skips the app's own code,
-  its storage, or the path under test.
+  payment API that the app calls over HTTP. Count none that skips the app's own code, its storage,
+  or the path under test.
 - When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
   that can.
 
 ## Drive this app
 
-Keep these conventions and this baseline in every check. They hold for every feature, so a map
-leaves them out.
+Keep these conventions and this baseline in every check. They hold for every feature, so leave them
+out of each map.
 
 <!-- repo: conventions -->
 
@@ -113,9 +113,9 @@ leaves them out.
 - Write a fact that holds for every feature in [Drive this app](#drive-this-app), never in a map.
 
 Write in a map what a user can see, such as "the heading reads 'Order <id> placed'". Leave out a
-value that only a fixture gives, such as a seeded record's ID or a row count after a known script. A
-verdict is your claim, and nothing checks a map's values, so a map that asserts them is a test that
-nobody runs. Move such a check to the package's tests.
+value that only a fixture gives, such as a seeded record's ID or a row count after a known script.
+Nothing checks a map's values, so a map that asserts them is a test that nobody runs. Move such a
+check to the package's tests.
 
 ## Read the envelope
 

@@ -43,10 +43,10 @@ recorded a verdict with its claim, and named no gap in the skill or the map. A p
 differs from the app only because of your change is no gap: you undo the change after the proof, so
 leave the map as it is there.
 
-Read its commands against the skill's "What counts as proof". When the subagent broke one of its
-rules and named no gap, the skill let it: treat that as a gap in the skill. When the subagent names
-a gap in a map, fix the map to describe the app without your change, as the skill's "Keep the map
-true" says.
+Read its commands against the skill's "What counts as proof". When the subagent broke one of those
+rules and named no gap, treat that as a gap in the skill, because the skill let it. When the
+subagent names a gap in a map, fix the map to describe the app without your change, as the skill's
+"Keep the map true" says.
 
 After a fix to the `verify` skill, a map, or the CLI when its help or an error caused the gap, send
 the same brief to a new subagent. When `done` fails or warns and the subagent names no gap, find the

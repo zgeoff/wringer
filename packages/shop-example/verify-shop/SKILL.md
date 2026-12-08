@@ -5,15 +5,15 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:8a3cd38a469b'
+  wringer-template: 'sha256:c6b0f087bcbc'
   wringer-command: bun verify:shop
 ---
 
 # Verify the shop example
 
 Use `bun verify:shop` to start the app, drive what your change touches the way a user would, and
-record a verdict that says what you checked. Put the report in the PR with
-`bun verify:shop publish`, and hand back the PR link and each feature you could not check.
+record a verdict of what you checked. Put the report in the PR with `bun verify:shop publish`, and
+hand back the PR link and each feature you could not check.
 
 ## Key rules
 
@@ -56,8 +56,8 @@ checked, and drive that.
      `bun verify:shop doctor`, and drive the feature again.
    - When the map is wrong, or your change means to change what it describes, fix the map as
      [Keep the map true](#keep-the-map-true) says, and run `bun verify:shop lint`.
-   - When you can't check a path, such as a write a read-only target refuses, or a bug your change
-     didn't cause, go on, and name it in the next step.
+   - When you can't check a path, such as a write that a read-only target refuses, or one blocked by
+     a bug your change didn't cause, go on, and name it in the next step.
 4. Record each feature's verdict with
    `bun verify:shop done --checked '<what you did, and what you then saw>'`. Add
    `--not-reached '<what you could not check, and why>'` when there is any, or pass it alone when
@@ -66,7 +66,7 @@ checked, and drive that.
    app, do what each `hint` says, drive the feature again, and run `done` again: a warning you leave
    shows in the report.
 5. Run `bun verify:shop report --human`. Expect: a tick for each feature from step 1. Stop the run
-   with `bun verify:shop down` or `bun verify:shop detach`, so the app holds no memory during the
+   with `bun verify:shop down` or `bun verify:shop detach`, so the app frees its memory before the
    push's git hook. Push the branch, open its PR when none is open, and run
    `bun verify:shop publish`. Expect: `ok: true`, and the report in the PR's description. After a
    later commit, run `publish` again.
@@ -84,15 +84,15 @@ Keep these rules in every check. A verdict is your claim that you kept them.
 - Show the trigger and the end state together: say in `--checked` what you did and what you then
   saw, and keep the evidence of both.
 - Count a stub or a fake only when it stands where the real outside system would, such as a fake
-  payment API that the app calls over HTTP. It counts for nothing when it skips the app's own code,
-  its storage, or the path under test.
+  payment API that the app calls over HTTP. Count none that skips the app's own code, its storage,
+  or the path under test.
 - When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
   that can.
 
 ## Drive this app
 
-Keep these conventions and this baseline in every check. They hold for every feature, so a map
-leaves them out.
+Keep these conventions and this baseline in every check. They hold for every feature, so leave them
+out of each map.
 
 <!-- repo: conventions -->
 
@@ -114,9 +114,9 @@ leaves them out.
 - Write a fact that holds for every feature in [Drive this app](#drive-this-app), never in a map.
 
 Write in a map what a user can see, such as "the heading reads 'Order <id> placed'". Leave out a
-value that only a fixture gives, such as a seeded record's ID or a row count after a known script. A
-verdict is your claim, and nothing checks a map's values, so a map that asserts them is a test that
-nobody runs. Move such a check to the repo's tests.
+value that only a fixture gives, such as a seeded record's ID or a row count after a known script.
+Nothing checks a map's values, so a map that asserts them is a test that nobody runs. Move such a
+check to the repo's tests.
 
 ## Targets
 
