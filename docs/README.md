@@ -26,7 +26,8 @@
 ## Runbooks and reference
 
 - [Releasing](./runbooks/releasing.md): the one-time release setup, the first publish of a new
-  package, merging a release pull request, and the recoveries a failed release needs.
+  package, merging a release pull request that the release job left open, and the recoveries a
+  failed release needs.
 - [Check flags](./reference/check-flags.md): `--get`, `--expect-data`, the waits that fail a
   command, and `browser reset`.
 - [The verify CLI](./reference/verify-cli.md): the guide, what `lint` checks in the skill and its
