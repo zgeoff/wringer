@@ -13,7 +13,8 @@
   goes in the package's tests. `lint` warns with check `script` where a map reads like one: a
   `wringer` block of more than 8 lines, a line with `--expect-data`, or a numbered list.
 - When your change adds a feature, add it to the registry with a name, a summary and an area, and
-  write its file.
+  write its file. After you change the skill, a feature file or the registry, run `bun verify lint`,
+  fix each failure, and read each warning.
 - After you change the registry, write `references/features.md` with
   `bun verify features --markdown --get markdown > .agents/skills/verify/references/features.md`.
 - When `lint` fails with check `template`, run `bun verify guide maintain`, and follow its steps to

@@ -119,7 +119,7 @@ scope:
 ## Republish a release that failed to publish
 
 A release can tag and then fail in its publish job, such as on an npm outage. The publish job
-publishes a version only in the run whose commit holds that version's release tag, and skips a
+publishes a version only in a run whose commit holds a release tag for that version, and skips a
 version that `npm view` reports. `npm view` can answer 404 for several minutes after a package's
 first publish, so wait that long after a publish before you republish.
 

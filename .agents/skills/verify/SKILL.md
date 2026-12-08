@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:c6b0f087bcbc'
+  wringer-template: 'sha256:6d07cd3fdaa3'
   wringer-command: bun verify
 ---
 
@@ -47,10 +47,10 @@ checked, and drive that.
    of each one.
 2. Run `bun verify use --target local`, then `bun verify up`. Then run `bun verify doctor`. Expect:
    `data.passed: true`. When a check fails, fix its cause, and run `doctor` again.
-3. For each feature, run `bun verify use --feature <feature>`, so what you run next counts towards
-   its verdict. Drive each path your change can affect with the commands in the map's "How to drive
-   it", or any other command `--help` lists, from the repo root, and open each file in `evidence`.
-   Drive a feature first or last when its map says so. When a command fails, do what its
+3. Take the features one at a time. Run `bun verify use --feature <feature>`, so what you run next
+   counts towards its verdict. Drive each path your change can affect with the commands in the map's
+   "How to drive it", or any other command `--help` lists, from the repo root, and open each file in
+   `evidence`. Drive a feature first or last when its map says so. When a command fails, do what its
    `error.code` says in [Read the envelope](#read-the-envelope). Then act on what you saw:
    - When your change broke the feature, fix the package, run `bun verify up --restart` and
      `bun verify doctor`, and drive the feature again.
@@ -58,14 +58,16 @@ checked, and drive that.
      [Keep the map true](#keep-the-map-true) says, and run `bun verify lint`.
    - When you can't check a path, such as a bug your change didn't cause, go on, and name it in the
      next step.
-4. Record each feature's verdict with
-   `bun verify done --checked '<what you did, and what you then saw>'`. Add
+4. Record the feature's verdict before you go on to the next one: `done` records it for the feature
+   that `use` selected. Run `bun verify done --checked '<what you did, and what you then saw>'`. Add
    `--not-reached '<what you could not check, and why>'` when there is any, or pass it alone when
    you checked nothing. The report prints both in a public PR, so write what a reviewer needs, and
    leave out secrets, host names and paths outside the repo. Expect: `ok: true`. When the output
    holds `warnings`, such as `stale-app` after an edit to a package, do what each `hint` says, drive
-   the feature again, and run `done` again: a warning you leave shows in the report.
-5. Run `bun verify report --human`. Expect: a tick for each feature from step 1. Stop the run with
+   the feature again, and run `done` again: a warning you leave shows in the report. Then go back to
+   step 3 for the next feature.
+5. Run `bun verify report --human`. Expect: a block for each feature from step 1, with a tick, or a
+   warning sign on a verdict with a warning or with no `--checked` text. Stop the run with
    `bun verify down`, so the app frees its memory before the push's git hook. Push the branch, open
    its PR when none is open, and publish the report as [Publish](references/publish.md) says.
    Expect: `ok: true`, and the report in the PR's description. After a later commit, publish again.
@@ -96,7 +98,7 @@ out of each map.
 
 <!-- repo: conventions -->
 
-- Check each change on the shop example. Each run starts it on a new, empty database.
+- Check each change on the shop example. Each run on `local` starts it on a new, empty database.
   `bun verify up` in a run keeps that run and its rows, and `bun verify up --restart` and
   `bun verify down` empty the database.
 - `done` records a verdict only in a run. When a feature needs no app, such as `lint` or `guide`,

@@ -5,7 +5,7 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:c6b0f087bcbc'
+  wringer-template: 'sha256:6d07cd3fdaa3'
   wringer-command: bun verify:shop
 ---
 
@@ -47,10 +47,10 @@ checked, and drive that.
 2. Pick the target your task names, or the first launch target in [Targets](#targets), and run the
    commands in its row. Then run `bun verify:shop doctor`. Expect: `data.passed: true`. When a check
    fails, fix its cause, and run `doctor` again.
-3. For each feature, run `bun verify:shop use --feature <feature>`, so what you run next counts
-   towards its verdict. Drive each path your change can affect with the commands in the map's "How
-   to drive it", or any other command `--help` lists, and open each file in `evidence`. Drive a
-   feature last when [Targets](#targets) or its map says so. When a command fails, do what
+3. Take the features one at a time. Run `bun verify:shop use --feature <feature>`, so what you run
+   next counts towards its verdict. Drive each path your change can affect with the commands in the
+   map's "How to drive it", or any other command `--help` lists, and open each file in `evidence`.
+   Drive a feature last when [Targets](#targets) or its map says so. When a command fails, do what
    [Exit codes](references/exit-codes.md) says. Then act on what you saw:
    - When your change broke the feature, fix the app's code, run `bun verify:shop up --restart` and
      `bun verify:shop doctor`, and drive the feature again.
@@ -58,18 +58,20 @@ checked, and drive that.
      [Keep the map true](#keep-the-map-true) says, and run `bun verify:shop lint`.
    - When you can't check a path, such as a write that a read-only target refuses, or one blocked by
      a bug your change didn't cause, go on, and name it in the next step.
-4. Record each feature's verdict with
+4. Record the feature's verdict before you go on to the next one: `done` records it for the feature
+   that `use` selected. Run
    `bun verify:shop done --checked '<what you did, and what you then saw>'`. Add
    `--not-reached '<what you could not check, and why>'` when there is any, or pass it alone when
    you checked nothing. The report prints both, so write what a reviewer needs, and no secret.
    Expect: `ok: true`. When the output holds `warnings`, such as `stale-app` after an edit to the
    app, do what each `hint` says, drive the feature again, and run `done` again: a warning you leave
-   shows in the report.
-5. Run `bun verify:shop report --human`. Expect: a tick for each feature from step 1. Stop the run
-   with `bun verify:shop down` or `bun verify:shop detach`, so the app frees its memory before the
-   push's git hook. Push the branch, open its PR when none is open, and run
-   `bun verify:shop publish`. Expect: `ok: true`, and the report in the PR's description. After a
-   later commit, run `publish` again.
+   shows in the report. Then go back to step 3 for the next feature.
+5. Run `bun verify:shop report --human`. Expect: a block for each feature from step 1, with a tick,
+   or a warning sign on a verdict with a warning or with no `--checked` text. Stop the run with
+   `bun verify:shop down` or `bun verify:shop detach`, so the app frees its memory before the push's
+   git hook. Push the branch, open its PR when none is open, and run `bun verify:shop publish`.
+   Expect: `ok: true`, and the report in the PR's description. After a later commit, run `publish`
+   again.
 
 ## What counts as proof
 
@@ -96,8 +98,9 @@ out of each map.
 
 <!-- repo: conventions -->
 
-- Each run starts the app on an empty database. `bun verify:shop up` in a run keeps that run and its
-  orders, and `bun verify:shop up --restart` starts a new run.
+- Each run on `local` starts the app on an empty database. `bun verify:shop up` in a run keeps that
+  run and its orders, and `bun verify:shop up --restart` starts a new run. An attach target keeps
+  the orders its app already holds.
 - The shop sells one item: the `item` of every order is `mug`.
 - Only `local` has the database, stream, terminal and MCP drivers, so drive the features that use
   them on `local`.
