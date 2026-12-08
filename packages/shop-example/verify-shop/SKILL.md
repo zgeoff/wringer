@@ -5,7 +5,7 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:78ca935fac8e'
+  wringer-template: 'sha256:8a3cd38a469b'
   wringer-command: bun verify:shop
 ---
 
@@ -24,7 +24,7 @@ record a verdict that says what you checked. Put the report in the PR with
 - [Drive this app](#drive-this-app): keep this repo's conventions and baseline in every check.
 - [Keep the map true](#keep-the-map-true): fix a map in the PR that finds it wrong, and keep exact
   values out of it.
-- [Targets](#targets): check a change on a launch target.
+- [Targets](#targets): check a change on a launch target, unless your task names another.
 - [Commands](#commands): read `--help` before you guess a flag.
 
 ## References

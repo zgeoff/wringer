@@ -1,5 +1,8 @@
 # Edit the skill
 
+- When your change adds a feature, add it to the registry with a name, a summary and an area, and
+  write its file. After you change this skill, a feature file or the registry, run
+  `bun verify:shop lint`. Fix each failure it reports, and read each warning.
 - Give each feature a file, `references/feature-<name>.md`, that is a map of the feature. Write the
   title `# <name>`, a paragraph that says what the feature does for a user, then these four
   sections, in this order:
@@ -7,8 +10,9 @@
   - `## How a user reaches it`: each way in, such as a page and the button to press.
   - `## How to drive it`: the commands that drive the feature, in `wringer` code blocks, and what
     each one is for.
-  - `## Gotchas`: what misleads an agent that drives the feature, such as state an earlier check
-    leaves.
+  - `## Gotchas`: what misleads an agent that drives this feature, such as state an earlier check
+    leaves. Write a fact that holds for every feature, such as how to sign in or a fake clock, in
+    the `conventions` block of `SKILL.md` once.
 - Write each line of a `wringer` block as one whole command, as an agent types it, or as a `#`
   comment. `bun verify:shop lint` runs each line through the CLI's parser and the command's
   arguments, and fails a line with a pipe, a variable, a substitution or a placeholder such as

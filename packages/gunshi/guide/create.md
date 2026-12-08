@@ -31,9 +31,10 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
    its config for a target.
 
 2. Add `.wringer/` to `.gitignore`. The CLI keeps each run's state and evidence there.
-3. Copy `verify.ts` and `create-verify-registry.ts` from the template (`bun verify guide template`
-   names its folder) into `scripts/verify/`. Add `"verify": "bun scripts/verify/verify.ts"` to the
-   `scripts` of `package.json`. Expect: `bun verify --help` lists the template's commands.
+3. Copy `verify.ts` and `create-verify-registry.ts` from the template
+   (`bunx wringer-gunshi guide template` names its folder) into `scripts/verify/`. Add
+   `"verify": "bun scripts/verify/verify.ts"` to the `scripts` of `package.json`. Expect:
+   `bun verify --help` lists the template's commands.
 4. In `create-verify-registry.ts`, write the `local` target with `mode: 'launch'` and
    `access: 'read-write'`. Its `launch` function returns:
    - `command`: the command a developer runs to start the app;
@@ -115,11 +116,10 @@ line through the CLI's parser, and fails a line with a pipe, a variable or a sub
 `bash` block in a feature file. Run each command yourself before you write it down.
 
 A map may say in order how a user reaches something, and what the user then sees. Never write a run
-of commands with a result to check after each one: that run is a test. Write what a user can see,
-such as "the heading reads 'Order <id> placed'", and leave out each value that only a fixture gives,
-such as a seeded order's ID. When an older feature file checks such a value, or runs such a script,
-and it guards something real that no test covers, list it in the PR description, for the repo's
-tests.
+of commands with a result to check after each one: that run is a test. Leave out each value that
+only a fixture gives, as the skill's "Keep the map true" says. When an older feature file checks
+such a value, or runs such a script, and it guards something real that no test covers, list it in
+the PR description, for the repo's tests.
 
 Write each map so that an agent can keep the skill's "What counts as proof" with it, and keep the
 skill's "Keep the map true" as you write. Put a fact that holds for every feature in the skill's

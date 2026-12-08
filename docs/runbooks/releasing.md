@@ -75,7 +75,8 @@ Nothing merges a release pull request on its own, so each release waits for a ma
 3. Expect a new `main` workflow run. Once its checks and tests pass, its release job tags
    `@wringer/<folder>@<version>` for each released package, and its publish job publishes them. The
    log of the publish job ends with each package's `npm publish`. A run that a newer push replaced
-   while it waited never runs, and the next run, which holds its commit, does its work.
+   while it waited never runs. The next run publishes only a version whose release tag points at its
+   own commit, so check the registry in step 4.
 4. Check the registry:
 
    ```bash

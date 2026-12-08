@@ -45,13 +45,8 @@ leave the map as it is there.
 
 Read its commands against the skill's "What counts as proof". When the subagent broke one of its
 rules and named no gap, the skill let it: treat that as a gap in the skill. When the subagent names
-a gap in a map, fix the map to describe the app without your change, as the skill's rules for a map
-say:
-
-- When a map disagrees with the app, fix the map in the same pull request.
-- When a change adds or changes behaviour, update the map in the same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source.
-- Split a file when one of its sections needs its own preconditions.
+a gap in a map, fix the map to describe the app without your change, as the skill's "Keep the map
+true" says.
 
 After a fix to the `verify` skill, a map, or the CLI when its help or an error caused the gap, send
 the same brief to a new subagent. When `done` fails or warns and the subagent names no gap, find the
