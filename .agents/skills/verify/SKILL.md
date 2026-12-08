@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:fa414ea363ac'
+  wringer-template: 'sha256:25a7dcd3da67'
   wringer-command: bun verify
 ---
 
@@ -90,8 +90,8 @@ Keep these in every check. They hold for every feature, so leave them out of eac
 - Keep a map at the level of behaviour, and short enough to drive without reading the source.
 - Split a file when one of its sections needs its own preconditions.
 - Write a fact that holds for every feature in [Drive this app](#drive-this-app), never in a map.
-- Leave out a value only a fixture gives, such as a seeded ID: nothing checks a map, so it would be
-  a test nobody runs. Put it in the package's tests.
+- Leave out a value only a fixture gives, such as a seeded ID, and put it in the package's tests:
+  nothing checks a value in a map.
 
 ## Read the envelope
 
