@@ -59,7 +59,7 @@ test('it packs the guide and no test file', async () => {
   }).toStrictEqual({ guide: true, tests: [] });
 });
 
-test('it ships a skill template with seven rules of proof and five rules for a map', async () => {
+test('it ships a skill template with eight rules of proof and five rules for a map', async () => {
   const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
 
   const proof = skill.split('\n## What counts as proof\n')[1]?.split('\n## ')[0] ?? '';
@@ -68,6 +68,7 @@ test('it ships a skill template with seven rules of proof and five rules for a m
   expect({ proof: collectListItems(proof), map: collectListItems(map) }).toStrictEqual({
     proof: [
       expect.stringMatching(/^Drive the path a user takes\./u),
+      expect.stringMatching(/^Run `use --feature` before you drive a feature,/u),
       expect.stringMatching(/^Run `doctor` before you drive,/u),
       expect.stringMatching(/^Cover each way in,/u),
       expect.stringMatching(/^Check an effect beyond the page,/u),

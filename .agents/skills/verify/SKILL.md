@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:6d07cd3fdaa3'
+  wringer-template: 'sha256:14f4eb243447'
   wringer-command: bun verify
 ---
 
@@ -79,6 +79,8 @@ agent that runs a command of the CLI, and the page is that command's own output.
 
 - Drive the path a user takes. Use a query command to read state before and after that path, and
   never to make the change the user would make.
+- Run `use --feature` before you drive a feature, so that its commands and evidence count towards
+  its verdict.
 - Run `doctor` before you drive, and act on its warnings. A check of a stale app proves nothing.
 - Cover each way in, and each of the success, cancel, error, empty and reload paths that the change
   can affect.
