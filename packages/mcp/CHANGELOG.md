@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.16](https://github.com/zgeoff/wringer/compare/@wringer/mcp@0.1.15...@wringer/mcp@0.1.16) (2026-12-09)
+
+
+### Features
+
+* slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373)) ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.7.3
+  * peerDependencies
+    * @wringer/core bumped to 0.7.3
+
 ## [0.1.15](https://github.com/zgeoff/wringer/compare/@wringer/mcp@0.1.14...@wringer/mcp@0.1.15) (2026-12-09)
 
 ### Dependencies
