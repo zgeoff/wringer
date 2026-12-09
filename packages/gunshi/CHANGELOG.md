@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.1...@wringer/gunshi@0.7.2) (2026-12-09)
+
+
+### Features
+
+* **gunshi:** give the verify template a conventions block ([#364](https://github.com/zgeoff/wringer/issues/364)) ([7754738](https://github.com/zgeoff/wringer/commit/77547383feda8aa6f239ddf9beee526b11d0bec4))
+
 ## [0.7.1](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.0...@wringer/gunshi@0.7.1) (2026-12-07)
 
 ### Performance Improvements
