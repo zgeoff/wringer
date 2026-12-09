@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:fce071bf08fe'
+  wringer-template: 'sha256:59f6e4e13a21'
   wringer-command: bun verify
 ---
 
