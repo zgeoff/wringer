@@ -2,14 +2,13 @@
 
 ## [0.1.14](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.13...@wringer/terminal@0.1.14) (2026-12-09)
 
-
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.7.2
-  * peerDependencies
-    * @wringer/core bumped to 0.7.2
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.2
+  - peerDependencies
+    - @wringer/core bumped to 0.7.2
 
 ## [0.1.13](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.12...@wringer/terminal@0.1.13) (2026-12-07)
 
