@@ -61,9 +61,10 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
 7. Write an action with `.action` for each setup step a check needs and a user can't do quickly in
    the app, such as seeding a record. The CLI runs it as `bun verify action <name>`.
 8. Write a repo command with `.command` for a read that shows what the page doesn't, such as the
-   stored rows. Give it `effect: 'read'`: a command without one is a write, and a read-only target
-   refuses each write. Give no command a flag that takes an expected value and fails on a mismatch,
-   such as `--count`. That check is a test nobody runs: put it in the repo's tests.
+   stored rows. Give it `effect: 'read'`: the CLI treats a command without one as a write, and a
+   read-only target refuses each write. Give no command a flag that takes an expected value and
+   fails on a mismatch, such as `--count`. Such a flag is a test that nobody runs, so put its check
+   in the repo's tests.
 9. Write a doctor check with `.check` for each thing that must hold before a check of the app means
    anything, such as an API that answers. When a check holds only on some targets, list them in its
    `targets`; the doctor reports it as `skipped` on the rest. Then run
@@ -75,12 +76,12 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
     with the CLI. Then name one feature for each area of behaviour you found, such as placing an
     order. When the repo has older feature files or tests, read them as notes on what the app does,
     and port no check from them by rule. Run `bun verify down`.
-11. Write each feature with `.feature`: a `name`, a one-line `summary`, and an `area`, the part of
-    the app it belongs to, such as `Ordering`. The index groups the features by `area`, in the order
-    the registry lists them. When no command can drive a feature, still write it, and end its
-    summary with what blocks it, such as `(can't be driven: no command sends a push)`. Then run
-    `bun verify features`. Expect: each feature, with its summary, its area and the path of its
-    file.
+11. Write each feature with `.feature`, and give it a `name`, a one-line `summary` and an `area`.
+    The `area` is the part of the app the feature belongs to, such as `Ordering`. The index groups
+    the features by `area`, in the order you list them in the registry. When no command can drive a
+    feature, still write it, and end its summary with what blocks it, such as
+    `(can't be driven: no command sends a push)`. Then run `bun verify features`. Expect: each
+    feature, with its summary, its area and the path of its file.
 12. Copy `verify/` from the template to `.claude/skills/verify/`. Rewrite the frontmatter's `name`
     and `description` and the `#` title for the app. Set `metadata.wringer-command` to the command
     that runs the script, `bun verify` by default. Rewrite each `<!-- repo: <part> -->` block:
@@ -129,8 +130,8 @@ scripts. `build()` fails on a registry written for it, and names what to change.
 
 1. In the registry, remove each `.shared()`, `.ignore()` and `.gate()` call, and the `entries`,
    `extra`, `paths` and `commands` of each feature. Keep each feature's `name` and `summary`, and
-   give it an `area`, as step 11 of [Steps](#steps) says. Remove each repo command flag that takes
-   an expected value, as step 8 says, and move its check to the repo's tests.
+   give it an `area`, following step 11 of [Steps](#steps). Following step 8, remove each repo
+   command flag that takes an expected value, and move its check to the repo's tests.
 2. In `verify.ts`, remove the `registry` option of `runVerify`.
 3. In CI, remove each step that runs `bun verify gate`, and the required check of that name in the
    branch's rules. Keep the `bun verify lint` step.
