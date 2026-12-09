@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.18](https://github.com/zgeoff/wringer/compare/@wringer/db@0.1.17...@wringer/db@0.1.18) (2026-12-09)
+
+### Features
+
+- slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373))
+  ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.3
+  - peerDependencies
+    - @wringer/core bumped to 0.7.3
+
 ## [0.1.17](https://github.com/zgeoff/wringer/compare/@wringer/db@0.1.16...@wringer/db@0.1.17) (2026-12-09)
 
 ### Dependencies
