@@ -12,6 +12,13 @@ test('it nests each command under the words of its path', () => {
   });
 });
 
+// The top-level help lists only the first word of each path, so a group names its commands there.
+test('it describes a group by the commands it holds', () => {
+  const commands = buildGunshiCommands(createDemoWringer(), mock<(result: InvokeResult) => void>());
+
+  expect(commands['action']?.description).toBe('Commands: greet');
+});
+
 test('it marks a command with no declared effect as a write', () => {
   const commands = buildGunshiCommands(createDemoWringer(), mock<(result: InvokeResult) => void>());
 

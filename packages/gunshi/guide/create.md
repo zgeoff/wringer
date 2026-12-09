@@ -87,15 +87,13 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
     `.agents/skills/verify/` instead. Then pass that path as the `skill` option of `runVerify` in
     `verify.ts`, so `lint` checks that folder. Rewrite the frontmatter's `name` and `description`
     and the `#` title for the app. Set `metadata.wringer-command` to the command that runs the
-    script, `bun verify` by default. Rewrite each `<!-- repo: <part> -->` block:
-    - In `targets`, write one row per target, with the command that starts a run, and what to do on
-      a refusal.
-    - In `commands`, write what an agent can't learn from `--help` about the actions and repo
-      commands, such as the order to run them in. A copy of `--help` goes stale.
-    - In `conventions`, write how to drive this app, and the baseline every check starts from, such
-      as how to sign in, the fixtures that exist, and harness facts like a fake clock. Write each
-      fact that holds for every feature here once, and keep it out of the maps.
-    - In `registry`, write the path of the registry file.
+    script, `bun verify` by default. Rewrite the `<!-- repo: conventions -->` block with how to
+    drive this app, and the baseline every check starts from. Write each fact that holds for every
+    feature here once, and keep it out of the maps:
+    - how to start each target, which one to check a change on, and what to do on a refusal;
+    - what an agent can't learn from `--help` about the actions and repo commands, such as the order
+      to run them in. Leave out what `--help` says: a copy of it goes stale;
+    - how to sign in, the fixtures that exist, and harness facts such as a fake clock.
 13. Delete `references/feature-add-item.md`, and write one `references/feature-<name>.md` per
     feature, as [Write a map](#write-a-map) says. Then run
     `bun verify features --markdown --get markdown > <skill folder>/references/features.md` to
@@ -109,7 +107,7 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
 
 A feature file is a map of one feature. Write it for an agent who decides from it what a change
 needs checked, and drives that. Write the map from what you saw the app do in the survey, in the
-shape under the skill's "Write a map".
+shape under "Write a map" in the skill's `references/edit-the-skill.md`.
 
 Write each line of a `wringer` block as one whole command, as an agent types it. `lint` runs each
 line through the CLI's parser. It fails a line with a pipe, a variable or a substitution, and it
@@ -117,13 +115,13 @@ fails any `bash` block in a feature file. Run each command yourself before you w
 
 In a map, you may say in order how a user reaches something, and what the user then sees. Never
 write a run of commands with a result to check after each one: that run is a test. Leave out each
-exact output, following the skill's "Keep the map true". When an older feature file checks such an
-output, or holds such a run, and it guards something real that no test covers, list it in the PR
-description as a check to add to the repo's tests.
+exact output, following "Keep the map true" in that reference. When an older feature file checks
+such an output, or holds such a run, and it guards something real that no test covers, list it in
+the PR description as a check to add to the repo's tests.
 
 Write each map so that an agent who drives it can keep the rules in the skill's "What counts as
-proof". Keep the skill's "Keep the map true" as you write. Put a fact that holds for every feature
-in the skill's `conventions` block, never in a map's Gotchas.
+proof". Keep "Keep the map true" as you write. Put a fact that holds for every feature in the
+skill's `conventions` block, never in a map's Gotchas.
 
 ## Upgrade a registry from an older version
 

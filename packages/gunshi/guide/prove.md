@@ -38,8 +38,8 @@ of the PR that adds them.
    3. Run `bun verify doctor` again. Expect: `data.passed: true`, and a warning in `warnings` with
       `code` `stale-app`.
    4. Undo the edit, and run `bun verify down`.
-4. When the Targets section of the `verify` skill lists a read-only target, check that it refuses a
-   write. Skip this step when it lists none.
+4. When the `verify` skill's `conventions` block names a read-only target, check that it refuses a
+   write. Skip this step when it names none.
    1. Start the instance the target attaches to, as the skill says. Use an instance you may lose
       data on, in case the refusal is broken.
    2. Run `bun verify use --target <target>`, then `bun verify attach`, then `bun verify doctor`.

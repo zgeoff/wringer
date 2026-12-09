@@ -11,7 +11,10 @@ import { stopRun } from './stop-run.ts';
 
 // The deadline outlasts the ready wait, so a start that runs out of time stops its run first.
 const startMarginMs = 10_000;
-const startArgsSchema = z.strictObject({ restart: z.boolean().default(false) });
+
+const startArgsSchema = z.strictObject({
+  restart: z.boolean().default(false).describe('Start a new run when one is already running'),
+});
 
 type StartArgs = z.infer<typeof startArgsSchema>;
 

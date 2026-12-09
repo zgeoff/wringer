@@ -131,7 +131,7 @@ function toGunshiCommand(
 
   return {
     name: path.at(-1) ?? '',
-    description: buildDescription(node.info),
+    description: buildDescription(node),
     args,
     toKebab: true,
     ...(node.children.size === 0 ? {} : { subCommands }),
@@ -142,15 +142,17 @@ function toGunshiCommand(
 }
 
 // The help marks each command as a read or a write, so a reader of a read-only target sees which
-// commands it refuses before running one. A command that decides by its arguments may be either.
-function buildDescription(info: CommandInfo | null): string {
-  if (info === null) {
-    return '';
+// commands it refuses before running one. A command that decides by its arguments may be either. A
+// group, such as `browser`, lists its commands, so the top-level help names every command.
+function buildDescription(node: CommandNode): string {
+  if (node.info === null) {
+    return node.children.size === 0 ? '' : `Commands: ${[...node.children.keys()].join(', ')}`;
   }
 
-  const effect = info.decideEffect === undefined ? (info.effect ?? 'write') : 'read or write';
+  const effect =
+    node.info.decideEffect === undefined ? (node.info.effect ?? 'write') : 'read or write';
 
-  return `${info.summary} [${effect}]`;
+  return `${node.info.summary} [${effect}]`;
 }
 
 interface InvokeRequest {

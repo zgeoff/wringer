@@ -40,7 +40,7 @@ bun verify down
   a warning in `warnings`.
 - To see `stale-app`, add a blank line to a file under `packages/` while the app runs, run `doctor`,
   and undo the edit.
-- To drive `attach` and `detach`, start a shop and attach to `demo`, as the "Targets" section of
+- To drive `attach` and `detach`, start a shop and attach to `demo`, as "Drive this app" in
   `SKILL.md` says.
 
 ## Gotchas

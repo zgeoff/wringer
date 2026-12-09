@@ -63,8 +63,13 @@ test('it packs the guide and no test file', async () => {
 test('it ships a skill template with eight rules of proof and six rules for a map', async () => {
   const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
 
+  const editing = await readFile(
+    join(guideFolder, 'template', 'verify', 'references', 'edit-the-skill.md'),
+    'utf8',
+  );
+
   const proof = skill.split('\n## What counts as proof\n')[1]?.split('\n## ')[0] ?? '';
-  const map = skill.split('\n## Keep the map true\n')[1]?.split('\n## ')[0] ?? '';
+  const map = editing.split('\n## Keep the map true\n')[1]?.split('\n## ')[0] ?? '';
 
   expect({ proof: collectListItems(proof), map: collectListItems(map) }).toStrictEqual({
     proof: [
@@ -93,9 +98,12 @@ test('it ships a skill template with eight rules of proof and six rules for a ma
 // An agent copies the skill's map shape into each feature file, so a shape that drifts from the
 // sections lint requires would fail every map written from it.
 test('it gives the skill template a map shape with the sections lint requires', async () => {
-  const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
+  const editing = await readFile(
+    join(guideFolder, 'template', 'verify', 'references', 'edit-the-skill.md'),
+    'utf8',
+  );
 
-  const shape = skill.split('\n## Write a map\n')[1]?.split('\n```\n')[0] ?? '';
+  const shape = editing.split('\n## Write a map\n')[1]?.split('\n```\n')[0] ?? '';
 
   const headings = [...shape.matchAll(/^## (?<title>.+)$/gmu)].map(
     (found) => found.groups?.['title'],

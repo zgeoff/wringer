@@ -79,8 +79,8 @@ These locations are defaults. When you change one, change each place that refers
 - the script name `verify`: the `package.json` script and the skill's `metadata.wringer-command`,
   such as `bun verify`.
 
-In the `verify` skill's `SKILL.md`, each `<!-- repo: <part> -->` block ends at `<!-- /repo -->` and
-holds what only this repo knows. Rewrite those blocks, the frontmatter's `name`, `description` and
+In the `verify` skill's `SKILL.md`, the `<!-- repo: conventions -->` block ends at `<!-- /repo -->`
+and holds what only this repo knows. Rewrite that block, the frontmatter's `name`, `description` and
 `metadata.wringer-command`, and the `#` title. Keep every other line: an upgrade of the template
 replaces each one. Put each repo choice, such as where an agent reports a refused write, in a block
 or in the repo's code. The repo owns each `references/feature-*.md` whole, and
