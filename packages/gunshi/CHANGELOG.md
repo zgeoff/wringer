@@ -2,20 +2,19 @@
 
 ## [0.7.4](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.3...@wringer/gunshi@0.7.4) (2026-12-09)
 
-
 ### Features
 
-* slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373)) ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
-
+- slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373))
+  ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
 
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.7.3
-    * @wringer/http bumped to 0.1.19
-  * peerDependencies
-    * @wringer/core bumped to 0.7.3
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.3
+    - @wringer/http bumped to 0.1.19
+  - peerDependencies
+    - @wringer/core bumped to 0.7.3
 
 ## [0.7.3](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.2...@wringer/gunshi@0.7.3) (2026-12-09)
 

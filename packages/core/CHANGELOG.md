@@ -2,10 +2,10 @@
 
 ## [0.7.3](https://github.com/zgeoff/wringer/compare/@wringer/core@0.7.2...@wringer/core@0.7.3) (2026-12-09)
 
-
 ### Features
 
-* slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373)) ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
+- slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373))
+  ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
 
 ## [0.7.2](https://github.com/zgeoff/wringer/compare/@wringer/core@0.7.1...@wringer/core@0.7.2) (2026-12-09)
 
