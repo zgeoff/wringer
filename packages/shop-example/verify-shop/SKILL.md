@@ -5,7 +5,7 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:21e0fc681a79'
+  wringer-template: 'sha256:fcf67fb2bbba'
   wringer-command: bun verify:shop
 ---
 
@@ -21,7 +21,8 @@ feature you could not check.
 - [What counts as proof](#what-counts-as-proof): the user's path, with trigger and end state.
 - [Drive this app](#drive-this-app): this repo's conventions and baseline.
 - [Write a map](#write-a-map): four sections, and one line for each sub-feature.
-- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR; no exact outputs.
+- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR, and assert no exact
+  output.
 - [Targets](#targets): a launch target, unless your task names another.
 - [Commands](#commands): `--help` before you guess a flag.
 
@@ -118,7 +119,7 @@ Write each map in this shape, and keep it about this short:
 - Write a fact that holds for every feature in [Drive this app](#drive-this-app), never in a map.
 - Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
   count, a payload or a message's full text, and never count writes against a baseline. Nothing
-  checks a value in a map, so a map that asserts one is a test nobody runs: put that check in the
+  checks a value in a map, so a map that asserts one is a test nobody runs. Put that check in the
   repo's tests.
 
 ## Targets

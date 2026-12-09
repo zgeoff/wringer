@@ -25,8 +25,8 @@ bun verify:shop mcp call list_orders
 
 - `mcp tools` lists both tools, with `inReadTools` true for a tool the target lists as a read.
 - `mcp call` keeps each result as evidence.
-- Call `list_orders` after `place_order`, and find the new ID in it: the tool's answer alone doesn't
-  show that the order was stored.
+- Call `list_orders` after `place_order`, and find the new ID in its list: the tool's answer alone
+  doesn't show that the order was stored.
 
 ## Gotchas
 

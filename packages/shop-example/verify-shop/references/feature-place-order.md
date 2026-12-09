@@ -22,7 +22,7 @@ bun verify:shop browser snapshot --until-text placed
 bun verify:shop http request --path /api/orders
 ```
 
-- `http request` reads the stored orders: find the ID from the heading in the list. The page alone
+- `http request` reads the stored orders. Find the ID from the heading in that list: the page alone
   doesn't show that the order was stored.
 - `browser screenshot` keeps a picture of the page as evidence.
 

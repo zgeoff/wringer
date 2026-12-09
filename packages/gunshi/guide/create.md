@@ -100,19 +100,19 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
 
 ## Write a map
 
-A feature file is a map of one feature. An agent reads it, decides what its change needs checked,
-and drives that. Write the map from what you saw the app do in the survey, in the shape the skill's
-"Write a map" gives.
+A feature file is a map of one feature. Write it for an agent who decides from it what a change
+needs checked, and drives that. Write the map from what you saw the app do in the survey, in the
+shape under the skill's "Write a map".
 
 Write each line of a `wringer` block as one whole command, as an agent types it. `lint` runs each
-line through the CLI's parser, and fails a line with a pipe, a variable or a substitution, and any
-`bash` block in a feature file. Run each command yourself before you write it down.
+line through the CLI's parser. It fails a line with a pipe, a variable or a substitution, and it
+fails any `bash` block in a feature file. Run each command yourself before you write it down.
 
-A map may say in order how a user reaches something, and what the user then sees. Never write a run
-of commands with a result to check after each one: that run is a test. Leave out each exact output,
-as the skill's "Keep the map true" says. When an older feature file checks such an output, or holds
-such a run, and it guards something real that no test covers, list it in the PR description, for the
-repo's tests.
+In a map, you may say in order how a user reaches something, and what the user then sees. Never
+write a run of commands with a result to check after each one: that run is a test. Leave out each
+exact output, following the skill's "Keep the map true". When an older feature file checks such an
+output, or holds such a run, and it guards something real that no test covers, list it in the PR
+description as a check to add to the repo's tests.
 
 Write each map so that an agent who drives it can keep the rules in the skill's "What counts as
 proof". Keep the skill's "Keep the map true" as you write. Put a fact that holds for every feature
