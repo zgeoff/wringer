@@ -5,7 +5,7 @@ description:
   what you checked. Load it before you check a change in the running app, drive a feature, or put
   the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:b6d80d5080d2'
+  wringer-template: 'sha256:a18f79985aa7'
   wringer-command: bun verify
 ---
 
@@ -111,15 +111,16 @@ Write each map in this shape, and keep it about this short:
 
 - When a map disagrees with the app, or your change adds or changes behaviour, fix the map in the
   same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source.
-- Split a file when one of its sections needs its own preconditions.
+- Keep a map at the level of behaviour, and short enough to drive without reading the source. Split
+  a file when one of its sections needs its own preconditions.
+- When a feature needs another feature's setup, such as connecting an account, link that feature's
+  map instead of copying its steps.
 - Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
   payload or a message's full text. Never use a command flag that fails on a mismatch, such as
   `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
   that check in the repo's tests.
 - To show a write happened, find the item the check created, and show its state before and after the
-  trigger. Never compare a count of items with a baseline, because another check's write also
-  changes the count.
+  trigger. Never compare a count with a baseline: another check's write changes the count too.
 - Mark each path the repo's commands can't drive with what blocks it, so the next agent names that
   path in `--not-reached` and drives the closest one.
 
