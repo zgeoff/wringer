@@ -85,10 +85,10 @@ holds what only this repo knows. Rewrite those blocks, the frontmatter's `name`,
 replaces each one. Put each repo choice, such as where an agent reports a refused write, in a block
 or in the repo's code. The repo owns each `references/feature-*.md` whole, and
 `references/features.md`, the index that you write from the registry in the `create` topic. Leave
-`references/exit-codes.md`, `references/envelope.md` and `references/edit-the-skill.md` unchanged:
-an upgrade replaces them. Keep `metadata.wringer-template` as the template has it. `lint` compares
-that value with the hash of the template that the installed `@wringer/gunshi` ships. The `maintain`
-topic's upgrade copies in the new value.
+`references/exit-codes.md`, `references/envelope.md`, `references/when-it-goes-wrong.md` and
+`references/edit-the-skill.md` unchanged: an upgrade replaces them. Keep `metadata.wringer-template`
+as the template has it. `lint` compares that value with the hash of the template that the installed
+`@wringer/gunshi` ships. The `maintain` topic's upgrade copies in the new value.
 
 ## Create
 

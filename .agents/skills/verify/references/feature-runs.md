@@ -45,9 +45,8 @@ bun verify down
 
 ## Gotchas
 
-- `done` records a verdict only in a run. When you drive `down` or `up --restart`, do it before your
-  other checks. After `down`, run `up` and `doctor` again before you drive anything else.
-- `up --restart` and `down` empty the shop's database: each run gets its own.
+- When you drive `down` or `up --restart`, do it before your other checks. After `down`, run `up`
+  and `doctor` again before you drive anything else.
 - `use --target` holds for every later command in this worktree. Run `bun verify use --target local`
   after you leave `demo`.
 - A change to how a command is dispatched reaches every command. Drive one command of each kind your

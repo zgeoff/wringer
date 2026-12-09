@@ -35,4 +35,3 @@ bun verify:shop stream read app --from 0
   `bun verify:shop doctor` after the restart.
 - The reason after the colon comes from the API. Wait for "The order failed", never for a whole
   heading.
-- The `demo` target has no database driver, so drive this feature on `local`.

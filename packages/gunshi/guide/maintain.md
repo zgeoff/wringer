@@ -23,27 +23,10 @@ reviewer reads it there.
 
 ## Fix a map
 
-A feature's map is its file, `references/feature-<name>.md` in the `verify` skill. Fix it in the PR
-that finds it wrong, or that changes its feature:
-
-- When a map disagrees with the app, fix the map in the same pull request.
-- When a change adds or changes behaviour, update the map in the same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source.
-- Split a file when one of its sections needs its own preconditions.
-
-Then run `bun verify lint`, and follow the `verify` skill's "Check a change" for that feature. The
-check keeps the skill's rules:
-
-- Drive the path a user takes. Use a query command to read state before and after that path, and
-  never to make the change the user would make.
-- Run `use --feature` before you drive a feature, so that its commands and evidence count towards
-  its verdict.
-- Run `doctor` before you drive, and act on its warnings.
-- Cover each way in, and each of the success, cancel, error, empty and reload paths that the change
-  can affect.
-- Check an effect beyond the page, such as a stored row, a log line or a response.
-- When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
-  that can.
+A feature's map is its file, `references/feature-<name>.md` in the `verify` skill. When you find a
+map wrong, or change its feature, fix the map in the same PR, as the skill's "Keep the map true"
+says. Then run `bun verify lint`, and check the feature as the skill's "Check a change" and "What
+counts as proof" say.
 
 Run `bun verify publish` to replace the report in the PR description.
 
@@ -60,10 +43,11 @@ installed template.
    `bunx wringer-gunshi guide create` prints that topic while the registry cannot load.
 2. Run `bun verify guide template`. It names the folder of the template that the installed
    `@wringer/gunshi` ships.
-3. Move the repo's `verify` skill folder to a folder outside `.claude/skills/`, so it doesn't load
-   as a second skill. The skill folder is the path that the `skill` option of `runVerify` in
-   `verify.ts` names, such as `.claude/skills/verify/`. List the new folder in `.git/info/exclude`,
-   so git ignores it without a change to `.gitignore`.
+3. Find the path of the repo's `verify` skill folder in the `skill` option of `runVerify` in
+   `verify.ts`, such as `.claude/skills/verify/`. Move that folder out of each folder that agents
+   load skills from, so they don't load it as a second skill. Those folders include
+   `.claude/skills/`, and `.agents/skills/` when `.claude/skills` links there. List the folder's new
+   path in `.git/info/exclude`, so git ignores it without a change to `.gitignore`.
 4. Copy the template's `verify/` folder to the skill folder path, which no longer exists after
    step 3. `cp -R` into a folder that exists nests the copy inside it.
 5. Delete the new skill's `references/feature-add-item.md` and `references/features.md`, the
@@ -73,11 +57,19 @@ installed template.
    folders hold. When the old file is the repo's own, not a copy of an older template's file, give
    it a new name, copy it, and fix each link to it.
 6. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
-   `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. When the new
-   template renames or adds a block, fill it from the old skill's matching content.
-7. In the lockfile's git history, find the `@wringer/gunshi` version from before the bump. Read the
-   release notes of each later version on <https://github.com/zgeoff/wringer/releases>. Apply what
-   they ask of the `<!-- repo -->` blocks, `verify.ts` and the registry.
+   `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. Fill each
+   block that is new in the template, or that has a new name there, from the old skill's matching
+   content. For the `conventions` block, find each fact in the maps' Gotchas that holds for every
+   feature, such as how to sign in or a fake clock, and write it in the block once. From each map,
+   cut only those facts and each exact output, following the skill's "Keep the map true". Keep every
+   way in, every driving step and every note on a path that can't be driven: an agent drives the
+   feature from the trimmed map alone.
+7. In the lockfile's git history, find the `@wringer/gunshi` version the repo used before this
+   upgrade. Read the release notes of each later version on
+   <https://github.com/zgeoff/wringer/releases>, and make each change they list to the
+   `<!-- repo -->` blocks, `verify.ts` and the registry. Then, from each repo command, remove each
+   flag that takes an expected value and fails on a mismatch, such as `--count`, and move its check
+   to the repo's tests. Never use such a flag in a map.
 8. Write the repo's index of features, `references/features.md`, from the registry, after the
    registry edits of steps 1 and 7:
    `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. A skill

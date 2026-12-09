@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFile, readdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { runProcess } from '@wringer/core';
+import { featureFileSections } from './lint-command/check-feature-file.ts';
 import { guideFolder, readGuide } from './read-guide.ts';
 import { collectListItems } from './test-utils/collect-list-items.ts';
 
@@ -59,7 +60,7 @@ test('it packs the guide and no test file', async () => {
   }).toStrictEqual({ guide: true, tests: [] });
 });
 
-test('it ships a skill template with six rules of proof and four rules for a map', async () => {
+test('it ships a skill template with eight rules of proof and six rules for a map', async () => {
   const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
 
   const proof = skill.split('\n## What counts as proof\n')[1]?.split('\n## ')[0] ?? '';
@@ -69,33 +70,58 @@ test('it ships a skill template with six rules of proof and four rules for a map
     proof: [
       expect.stringMatching(/^Drive the path a user takes\./u),
       expect.stringMatching(/^Run `use --feature` before you drive a feature,/u),
-      expect.stringMatching(/^Run `doctor` before you drive,/u),
+      expect.stringMatching(/^Run `doctor` before you drive:/u),
       expect.stringMatching(/^Cover each way in,/u),
       expect.stringMatching(/^Check an effect beyond the page,/u),
+      expect.stringMatching(/^Show the trigger and the end state together,/u),
+      expect.stringMatching(
+        /^Count a stub or a fake only where the real outside system would stand,/u,
+      ),
       expect.stringMatching(/^When a path can't be reached,/u),
     ],
     map: [
       expect.stringMatching(/^When a map disagrees with the app,/u),
-      expect.stringMatching(/^When a change adds or changes behaviour,/u),
       expect.stringMatching(/^Keep a map at the level of behaviour,/u),
-      expect.stringMatching(/^Split a file when one of its sections/u),
+      expect.stringMatching(/^When a feature needs another feature's setup,/u),
+      expect.stringMatching(/^Name what exists and what a user sees\./u),
+      expect.stringMatching(/^To show a write happened, find the item your check created,/u),
+      expect.stringMatching(/^Mark each path the repo's commands can't drive/u),
     ],
   });
 });
 
+// An agent copies the skill's map shape into each feature file, so a shape that drifts from the
+// sections lint requires would fail every map written from it.
+test('it gives the skill template a map shape with the sections lint requires', async () => {
+  const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
+
+  const shape = skill.split('\n## Write a map\n')[1]?.split('\n```\n')[0] ?? '';
+
+  const headings = [...shape.matchAll(/^## (?<title>.+)$/gmu)].map(
+    (found) => found.groups?.['title'],
+  );
+
+  expect(headings).toStrictEqual([...featureFileSections]);
+});
+
+// The skill owns the rules of proof, so each topic that needs them names the skill's section, and
+// keeps no copy that could drift from it.
 test.each(['create', 'maintain', 'fresh-subagent-brief'])(
-  'it gives each rule of proof and each rule for a map of the skill template in the same words in the %s topic',
+  "it points the %s topic at the skill template's rules of proof, and copies none of them",
   async (name) => {
     const guide = await readGuide();
     const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
 
     const rules = collectListItems(
-      skill.split('\n## What counts as proof\n')[1]?.split('\n## Read the envelope\n')[0] ?? '',
+      skill.split('\n## What counts as proof\n')[1]?.split('\n## ')[0] ?? '',
     );
 
-    const topic = guide.topics.find((candidate) => candidate.name === name);
+    const text = guide.topics.find((candidate) => candidate.name === name)?.text ?? '';
 
-    expect(collectListItems(topic?.text ?? '')).toIncludeAllMembers(rules);
+    expect({
+      points: text.replaceAll(/\s+/gu, ' ').includes('"What counts as proof"'),
+      copies: collectListItems(text).filter((item) => rules.includes(item)),
+    }).toStrictEqual({ points: true, copies: [] });
   },
 );
 

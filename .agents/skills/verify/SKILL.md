@@ -5,105 +5,131 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:4f475737891c'
+  wringer-template: 'sha256:51d01a922b41'
   wringer-command: bun verify
 ---
 
 # Verify wringer
 
 Use `bun verify` to start the shop example app, drive what your change touches through the real CLI,
-and record a verdict that says what you checked. Put the report in the PR as
-[Publish](references/publish.md) says, and hand back the PR link and each feature you could not
-check, or the blocker that stopped you before `publish`.
+and record a verdict of what you checked. Publish the report to the PR as
+[Publish](references/publish.md) says, and hand back its link and each feature you could not check,
+or the blocker that stopped you before `publish`.
 
 ## Key rules
 
-- [Check a change](#check-a-change): find the feature in the index, read its map, drive what your
-  change touches, run `done` with what you checked, then publish.
-- [What counts as proof](#what-counts-as-proof): drive the path a user takes, and check an effect
-  beyond the page.
-- [Keep the map true](#keep-the-map-true): fix a map in the PR that finds it wrong.
+- [Check a change](#check-a-change): drive what your change touches, `done`, then publish.
+- [What counts as proof](#what-counts-as-proof): the user's path, with trigger and end state.
+- [Drive this app](#drive-this-app): this repo's conventions and baseline.
+- [Write a map](#write-a-map): four sections, and one line for each sub-feature.
+- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR, assert no exact output,
+  and follow the item you created.
 - [Read the envelope](#read-the-envelope): branch on `error.code`.
 - [Targets](#targets): check a change on `local`.
 - [Commands](#commands): `bun verify --help` lists every command.
-- [Edit the skill and the registry](#edit-the-skill-and-the-registry): write a feature file as a
-  map, and run `lint` after each edit.
 
 ## References
 
 - [Features](references/features.md): to find the feature your change touches, by area.
+- [When it goes wrong](references/when-it-goes-wrong.md): when a command fails, a feature misbehaves
+  or `done` warns, and what to write in a verdict.
 - [Publish](references/publish.md): to write the report into the PR, with the upload token.
-- [Edit the skill](references/edit-the-skill.md): before you edit this skill or a feature file.
+- [Edit the skill](references/edit-the-skill.md): before you edit this skill, a map or the registry.
 
 ## Check a change
 
-A feature file is a map of one feature, with no steps to run in order. Decide what your change needs
-checked, and drive that.
+A feature file is a map, with no steps to run in order. Decide what your change needs checked, and
+drive that. When anything goes wrong, read [When it goes wrong](references/when-it-goes-wrong.md).
 
-1. In [Features](references/features.md), find each feature your change touches, and each feature
-   your task names. A driver package has its own feature. A change to `@wringer/core` touches `runs`
-   or `verdicts`, and a change to `@wringer/gunshi` touches `cli`, `lint` or `guide`. Read the file
-   of each one.
-2. Run `bun verify use --target local`, then `bun verify up`. Expect: `ok: true`, and the app's
-   endpoints in `data.endpoints`. The run lasts until `down`.
-3. Run `bun verify doctor`. Expect: `data.passed: true`. When a check fails, fix its cause, and run
-   `doctor` again.
-4. Run `bun verify use --feature <feature>`. From the feature's map and
-   [What counts as proof](#what-counts-as-proof), list the paths your change can affect. Drive each
-   one from the repo root with the commands under the map's "How to drive it", and with any other
-   command that `--help` lists. Open each file a command lists in `evidence`.
-5. Act on what you saw:
-   - When the feature works, go on to step 6.
-   - When your change broke the feature, fix the package. Then run `bun verify up --restart` and
-     `bun verify doctor`, and drive the feature again.
-   - When the map is wrong, or your change means to change what it describes, fix the map as
-     [Keep the map true](#keep-the-map-true) says, and run `bun verify lint`.
-   - In any other case, such as a bug your change did not cause, go on to step 6, and say in
-     `--not-reached` what you could not check and why.
-6. Record the verdict. Finish each edit to the packages first: after an edit, run
-   `bun verify up --restart` and drive the feature again, or `done` warns with `stale-app`. Run
-   `bun verify done --checked '<what you checked, and what you saw>'`. Add
-   `--not-reached '<what you could not check, and why>'` when there is any, or pass it alone when
-   you checked nothing. Each text holds 1,000 characters at most. The report prints your words in a
-   public PR: leave out secrets, host names and paths outside the repo. Expect: `ok: true`. When the
-   envelope holds `warnings`, run the command in each `hint`, drive the feature again, and run
-   `done` again: a warning you leave shows in the report.
-7. Repeat steps 4 to 6 for each feature from step 1. When a map's "Gotchas" says to drive a feature
-   first or last, do so.
-8. Run `bun verify report --human`. Expect: a block with a tick for each feature from step 1. Then
-   run `bun verify down`, so the app holds no memory while the push's git hook runs.
-9. Push the branch, and open a PR for it when none is open: without one, `publish` fails and writes
-   nothing.
-10. Publish the report as [Publish](references/publish.md) says. Expect: `ok: true`. After a later
-    commit or rebase, publish again, so the report says how far each verdict's commit is behind the
-    head.
+1. In [Features](references/features.md), find each feature your change touches or your task names,
+   and read its map. A driver package has its own feature. A change to `@wringer/core` touches
+   `runs` or `verdicts`, and a change to `@wringer/gunshi` touches `cli`, `lint` or `guide`.
+2. Run `bun verify use --target local`, then `bun verify up`. Run `bun verify doctor`. Expect:
+   `data.passed: true`.
+3. Take one feature at a time. Run `bun verify use --feature <feature>`, then drive each path your
+   change can affect with the map's "How to drive it", from the repo root, and open each file in
+   `evidence`.
+4. Before the next feature, run `bun verify done --checked '<what you did, and what you then saw>'`.
+   Expect: `ok: true`, and no `warnings`.
+5. Run `bun verify report --human`. Expect: a tick for each feature. Run `bun verify down`, so the
+   app frees its memory before the push's git hook. Push, open the PR, and publish as
+   [Publish](references/publish.md) says. Expect: `ok: true`. Publish again after each later commit.
 
 ## What counts as proof
 
 Keep these rules in every check. A verdict is your claim that you kept them. Here the user is an
 agent that runs a command of the CLI, and the page is that command's own output.
 
-- Drive the path a user takes. Use a query command to read state before and after that path, and
-  never to make the change the user would make.
-- Run `use --feature` before you drive a feature, so that its commands and evidence count towards
-  its verdict.
-- Run `doctor` before you drive, and act on its warnings.
-- Cover each way in, and each of the success, cancel, error, empty and reload paths that the change
-  can affect.
+- Drive the path a user takes. Use a query command only to read the state of what you drove, before
+  and after it.
+- Run `use --feature` before you drive a feature, so its commands count towards its verdict.
+- Run `doctor` before you drive: a check of a stale app proves nothing.
+- Cover each way in, and the success, cancel, error, empty and reload paths the change can affect.
 - Check an effect beyond the page, such as a stored row, a log line or a response.
-- When a path can't be reached, name it in `done`, say what blocks it, and drive the closest path
+- Show the trigger and the end state together, in `--checked` and its evidence.
+- Count a stub or a fake only where the real outside system would stand, never in place of the app's
+  own code, storage or path under test.
+- When a path can't be reached, name it in `done` with what blocks it, and drive the closest path
   that can.
+
+## Drive this app
+
+These hold for every feature, so keep them here and out of each map.
+
+<!-- repo: conventions -->
+
+- Check each change on the shop example. Each run on `local` starts it on a new, empty database.
+  `bun verify up` in a run keeps that run and its rows, and `bun verify up --restart` and
+  `bun verify down` empty the database.
+- `done` records a verdict only in a run. When a feature needs no app, such as `lint` or `guide`,
+  start a run anyway for its verdict.
+
+<!-- /repo -->
+
+## Write a map
+
+Write each map in this shape, and keep it about this short:
+
+```markdown
+# <feature>
+
+<What the feature does for a user, in a sentence or two.>
+
+## Sub-features
+
+- <name>: <what exists, as a user sees it>
+- <name>: <what exists>. Can't be driven: <what blocks it>.
+
+## How a user reaches it
+
+- <each way in, such as a page and the button to press>
+
+## How to drive it
+
+<The commands that drive it, in a `wringer` block, and what each one is for.>
+
+## Gotchas
+
+- <what misleads an agent that drives this feature>
+```
 
 ## Keep the map true
 
-- When a map disagrees with the app, fix the map in the same pull request.
-- When a change adds or changes behaviour, update the map in the same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source.
-- Split a file when one of its sections needs its own preconditions.
-
-Write in a map what a user can see, such as "the heading reads 'Order <id> placed'". Leave out a
-value that only a fixture gives, such as a seeded record's ID or a row count after a known script,
-and move a check of it to the package's tests.
+- When a map disagrees with the app, or your change adds or changes behaviour, fix the map in the
+  same pull request.
+- Keep a map at the level of behaviour, and short enough to drive without reading the source. Split
+  a file when one of its sections needs its own preconditions.
+- When a feature needs another feature's setup, such as connecting an account, link that feature's
+  map instead of copying its steps.
+- Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
+  payload or a message's full text. Never use a command flag that fails on a mismatch, such as
+  `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
+  that check in the package's tests.
+- To show a write happened, find the item your check created, and show its state before and after
+  the trigger. Never compare a count with a baseline, because another check's write changes the
+  count too.
+- Mark each path the repo's commands can't drive with what blocks it, so the next agent names that
+  path in `--not-reached` and drives the closest one.
 
 ## Read the envelope
 
@@ -116,7 +142,7 @@ Add `--brief` for one short line: each field but a `lint` warning cut at 200 cha
 `error.hint`.
 
 - `check-failed`, exit code 1: read `error.message` and the files in the envelope's `evidence`, then
-  follow step 5 of [Check a change](#check-a-change).
+  follow [When it goes wrong](references/when-it-goes-wrong.md).
 - `usage`, exit code 2: fix the command; `--help` shows its flags.
 - `read-only`, exit code 3: leave the write undone, say in `--not-reached` what you could not check,
   and list the write in your reply.
@@ -153,8 +179,6 @@ Run `bun verify --help` for the list, and `bun verify <group> --help` for a grou
 
 <!-- /repo -->
 
-## Edit the skill and the registry
-
 <!-- repo: registry -->
 
 The registry,
@@ -163,10 +187,6 @@ declares each feature's name, summary and area. CI runs `bun verify lint`, and d
 drive each feature yourself.
 
 <!-- /repo -->
-
-Before you edit this skill or a feature file, read [Edit the skill](references/edit-the-skill.md).
-After you change this skill, a feature file or the registry, run `bun verify lint`. Fix each failure
-it reports, and read each warning.
 
 **Reply:** the PR link that `bun verify publish` returned in `data.pr.url`, or the blocker that
 stopped you before `publish`, and each feature you could not check, with the command that failed and
