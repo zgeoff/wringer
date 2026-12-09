@@ -43,11 +43,11 @@ installed template.
    `bunx wringer-gunshi guide create` prints that topic while the registry cannot load.
 2. Run `bun verify guide template`. It names the folder of the template that the installed
    `@wringer/gunshi` ships.
-3. Move the repo's `verify` skill folder out of each folder that agents load skills from, such as
-   `.claude/skills/`, and `.agents/skills/` when `.claude/skills` links there, so it doesn't load as
-   a second skill. The skill folder is the path that the `skill` option of `runVerify` in
-   `verify.ts` names, such as `.claude/skills/verify/`. List the new folder in `.git/info/exclude`,
-   so git ignores it without a change to `.gitignore`.
+3. Find the path of the repo's `verify` skill folder in the `skill` option of `runVerify` in
+   `verify.ts`, such as `.claude/skills/verify/`. Move that folder out of each folder that agents
+   load skills from, so they don't load it as a second skill. Those folders include
+   `.claude/skills/`, and `.agents/skills/` when `.claude/skills` links there. List the folder's new
+   path in `.git/info/exclude`, so git ignores it without a change to `.gitignore`.
 4. Copy the template's `verify/` folder to the skill folder path, which no longer exists after
    step 3. `cp -R` into a folder that exists nests the copy inside it.
 5. Delete the new skill's `references/feature-add-item.md` and `references/features.md`, the

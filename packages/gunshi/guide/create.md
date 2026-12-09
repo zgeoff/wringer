@@ -82,20 +82,20 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
     feature, still write it, and end its summary with what blocks it, such as
     `(can't be driven: no command sends a push)`. Then run `bun verify features`. Expect: each
     feature, with its summary, its area and the path of its file.
-12. Copy `verify/` from the template to the skill folder: `.claude/skills/verify/` by default. When
+12. Copy `verify/` from the template to the skill folder, `.claude/skills/verify/` by default. When
     the repo keeps its skills in `.agents/skills/`, and `.claude/skills` links there, copy it to
-    `.agents/skills/verify/`, and pass that path as `runVerify`'s `skill` option in `verify.ts`, so
-    `lint` checks that folder. Rewrite the frontmatter's `name` and `description` and the `#` title
-    for the app. Set `metadata.wringer-command` to the command that runs the script, `bun verify` by
-    default. Rewrite each `<!-- repo: <part> -->` block:
-    - `targets`: one row per target, with the command that starts a run, and what to do on a
-      refusal.
-    - `commands`: what `--help` can't say about the actions and repo commands, such as the order to
-      run them in. A copy of `--help` goes stale.
-    - `conventions`: how to drive this app, and the baseline every check starts from, such as how to
-      sign in, the fixtures that exist, and harness facts like a fake clock. Write each fact that
-      holds for every feature here once, and keep it out of the maps.
-    - `registry`: the path of the registry file.
+    `.agents/skills/verify/` instead. Then pass that path as the `skill` option of `runVerify` in
+    `verify.ts`, so `lint` checks that folder. Rewrite the frontmatter's `name` and `description`
+    and the `#` title for the app. Set `metadata.wringer-command` to the command that runs the
+    script, `bun verify` by default. Rewrite each `<!-- repo: <part> -->` block:
+    - In `targets`, write one row per target, with the command that starts a run, and what to do on
+      a refusal.
+    - In `commands`, write what an agent can't learn from `--help` about the actions and repo
+      commands, such as the order to run them in. A copy of `--help` goes stale.
+    - In `conventions`, write how to drive this app, and the baseline every check starts from, such
+      as how to sign in, the fixtures that exist, and harness facts like a fake clock. Write each
+      fact that holds for every feature here once, and keep it out of the maps.
+    - In `registry`, write the path of the registry file.
 13. Delete `references/feature-add-item.md`, and write one `references/feature-<name>.md` per
     feature, as [Write a map](#write-a-map) says. Then run
     `bun verify features --markdown --get markdown > <skill folder>/references/features.md` to
@@ -136,18 +136,18 @@ scripts. `build()` fails on a registry written for it, and names what to change.
    give it an `area`, following step 11 of [Steps](#steps). Following step 8, remove each repo
    command flag that takes an expected value, and move its check to the repo's tests.
 2. In `verify.ts`, remove the `registry` option of `runVerify`.
-3. In CI, delete each job or step that runs `bun verify gate`, or a script that runs it, such as
+3. In CI, delete each job or step that runs `bun verify gate`, directly or through a script such as
    `ci:verify-gate`, and delete that script. When the gate job also runs `bun verify lint`, move
-   lint into the job that runs the repo's other static checks, as the `maintain` topic's "Wire lint
-   into CI" says. The branch's rules may still require the gate job's check, such as
-   `verify / gate`, which now never reports. Leave the rules alone, and ask the repo owner, in the
-   PR description, to remove that check by its exact name.
+   lint into the job that runs the repo's other static checks, following "Wire lint into CI" in the
+   `maintain` topic. When the branch's rules require the gate job's check, such as `verify / gate`,
+   that check now never reports. Leave the rules alone, and in the PR description, ask the repo
+   owner to remove that check by its exact name.
 4. Stop each run the older version started: `bun verify down`, or `bun verify detach` on an attach
    target. Every other command refuses with `not-running` until you do.
-5. Upgrade the `verify` skill: run `bunx wringer-gunshi guide maintain`, and do steps 2 to 8 of its
-   "Upgrade the template". Its step 3 moves the old skill folder aside, and its step 4 copies the
-   template into the skill folder. Leave out its last step, which runs `lint`: the older feature
-   files fail it until step 6 here.
+5. Upgrade the `verify` skill. Run `bunx wringer-gunshi guide maintain`, and do steps 2 to 8 of that
+   topic's "Upgrade the template". In its step 3, you move the old skill folder aside, and in its
+   step 4, you copy the template into the skill folder. Leave out its last step, which runs `lint`:
+   the older feature files fail `lint` until you rewrite them in step 6 here.
 6. Rewrite each feature file as a map. Run `bun verify use --target <target>` with the name of the
    launch target, such as `local`: after `detach`, the attach target stays selected, and `up`
    refuses it. Then run `bun verify up`, then `bun verify doctor`, as step 9 of [Steps](#steps)
@@ -156,8 +156,8 @@ scripts. `build()` fails on a registry written for it, and names what to change.
    maps repeat in their Gotchas, such as how to sign in or a fake clock, into the skill's
    `conventions` block. The older files and the repo's tests are notes, and no check moves to a map
    by rule. List in the PR description each older check that guards something real and has no test.
-7. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill folder that step 5 moved
-   aside, and its line in `.git/info/exclude`.
+7. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill folder that you moved aside
+   in step 5, and its line in `.git/info/exclude`.
 
 An agent now records a verdict with `bun verify done --checked '<what it checked>'`, where it ran
 `journey run` and a bare `done` before. A verdict that the older version recorded no longer shows in

@@ -5,7 +5,7 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:a18f79985aa7'
+  wringer-template: 'sha256:51d01a922b41'
   wringer-command: bun verify:shop
 ---
 
@@ -124,8 +124,9 @@ Write each map in this shape, and keep it about this short:
   payload or a message's full text. Never use a command flag that fails on a mismatch, such as
   `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
   that check in the repo's tests.
-- To show a write happened, find the item the check created, and show its state before and after the
-  trigger. Never compare a count with a baseline: another check's write changes the count too.
+- To show a write happened, find the item your check created, and show its state before and after
+  the trigger. Never compare a count with a baseline, because another check's write changes the
+  count too.
 - Mark each path the repo's commands can't drive with what blocks it, so the next agent names that
   path in `--not-reached` and drives the closest one.
 
