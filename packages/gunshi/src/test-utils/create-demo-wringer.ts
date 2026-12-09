@@ -33,7 +33,7 @@ const moveArgsSchema = z.strictObject({ item: z.string().min(1), target: z.strin
 
 // A repo's verify CLI for the adapter's tests: targets `local` and read-only `prod`, an action with
 // every flag type, commands with positionals, union or signed arguments, a positional named after a
-// global flag, a command that never ends, a passing doctor check, and one only `local` runs.
+// global flag, a command that is also a group, a group two words deep, a command that never ends, a passing doctor check, and one only `local` runs.
 export function createDemoWringer(): Wringer {
   return createWringer({ name: 'demo' })
     .target('local', {
@@ -118,6 +118,36 @@ export function createDemoWringer(): Wringer {
       needsRun: false,
       needsDoctor: false,
       run: (args) => Promise.resolve(args),
+    })
+    .command({
+      path: ['bin'],
+      summary: 'Show a bin',
+      args: z.strictObject({}),
+      data: z.strictObject({}),
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({}),
+    })
+    .command({
+      path: ['bin', 'empty'],
+      summary: 'Empty a bin',
+      args: z.strictObject({}),
+      data: z.strictObject({}),
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({}),
+    })
+    .command({
+      path: ['warehouse', 'shelf', 'inspect'],
+      summary: 'Inspect a shelf of the warehouse',
+      args: z.strictObject({}),
+      data: z.strictObject({}),
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({}),
     })
     .command({
       path: ['wait'],

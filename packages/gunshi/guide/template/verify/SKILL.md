@@ -5,7 +5,7 @@ description:
   what you checked. Load it before you check a change in the running app, drive a feature, or put
   the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:d2227d957801'
+  wringer-template: 'sha256:30ce0ee0904c'
   wringer-command: bun verify
 ---
 
@@ -40,9 +40,10 @@ command's flags, before you guess one. When anything goes wrong, read
 
 1. In [Features](references/features.md), find each feature your change touches or your task names,
    and read its map.
-2. Start the target your task names, or the first target in [Drive this app](#drive-this-app). `up`
-   starts a launch target's app from your worktree. `attach` connects to an app that runs elsewhere,
-   which never holds your edits. Run `bun verify doctor`. Expect: `data.passed: true`.
+2. Start the target your task names, or the first launch target in
+   [Drive this app](#drive-this-app). `up` starts a launch target's app from your worktree. `attach`
+   connects to an app that runs elsewhere, which never holds your edits. Run `bun verify doctor`.
+   Expect: `data.passed: true`.
 3. Take one feature at a time. Run `bun verify use --feature <feature>`, then drive each path your
    change can affect with the map's "How to drive it", and open each file in `evidence`.
 4. Before the next feature, run

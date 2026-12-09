@@ -110,7 +110,7 @@ const targetConfigSchema = z.strictObject({
 const headerArgsSchema = z.array(z.string().regex(/^[^:]+:.*$/u)).default([]);
 
 const requestArgsSchema = z.strictObject({
-  method: methodSchema.default('GET'),
+  method: methodSchema.default('GET').describe('The HTTP method, GET by default'),
   path: z.string().startsWith('/').describe('The path to request, starting with /'),
   header: headerArgsSchema.describe(
     'A header to send, as `Name: value`. Repeat it for more headers',
