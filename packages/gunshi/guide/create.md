@@ -101,25 +101,18 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
 ## Write a map
 
 A feature file is a map of one feature. An agent reads it, decides what its change needs checked,
-and drives that. Write the map from what you saw the app do in the survey, in the template's form:
-
-- the title `# <name>`, then a paragraph that says what the feature does for a user;
-- `## Sub-features`: each part of the feature's behaviour, with what a user sees;
-- `## How a user reaches it`: each way in, such as a page and the button to press;
-- `## How to drive it`: the commands that drive the feature, in `wringer` code blocks, and what each
-  one is for;
-- `## Gotchas`: what misleads an agent that drives the feature, such as state an earlier check
-  leaves.
+and drives that. Write the map from what you saw the app do in the survey, in the shape the skill's
+"Write a map" gives.
 
 Write each line of a `wringer` block as one whole command, as an agent types it. `lint` runs each
 line through the CLI's parser, and fails a line with a pipe, a variable or a substitution, and any
 `bash` block in a feature file. Run each command yourself before you write it down.
 
 A map may say in order how a user reaches something, and what the user then sees. Never write a run
-of commands with a result to check after each one: that run is a test. Leave out each value that
-only a fixture gives, as the skill's "Keep the map true" says. When an older feature file checks
-such a value, or holds such a run, and it guards something real that no test covers, list it in the
-PR description, for the repo's tests.
+of commands with a result to check after each one: that run is a test. Leave out each exact output,
+as the skill's "Keep the map true" says. When an older feature file checks such an output, or holds
+such a run, and it guards something real that no test covers, list it in the PR description, for the
+repo's tests.
 
 Write each map so that an agent who drives it can keep the rules in the skill's "What counts as
 proof". Keep the skill's "Keep the map true" as you write. Put a fact that holds for every feature

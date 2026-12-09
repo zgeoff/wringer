@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:25a7dcd3da67'
+  wringer-template: 'sha256:21e0fc681a79'
   wringer-command: bun verify
 ---
 
@@ -21,7 +21,8 @@ or the blocker that stopped you before `publish`.
 - [Check a change](#check-a-change): drive what your change touches, `done`, then publish.
 - [What counts as proof](#what-counts-as-proof): the user's path, with trigger and end state.
 - [Drive this app](#drive-this-app): this repo's conventions and baseline.
-- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR; no exact values.
+- [Write a map](#write-a-map): four sections, and one line for each sub-feature.
+- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR; no exact outputs.
 - [Read the envelope](#read-the-envelope): branch on `error.code`.
 - [Targets](#targets): check a change on `local`.
 - [Commands](#commands): `bun verify --help` lists every command.
@@ -83,6 +84,32 @@ Keep these in every check. They hold for every feature, so leave them out of eac
 
 <!-- /repo -->
 
+## Write a map
+
+Write each map in this shape, and keep it about this short:
+
+```markdown
+# <feature>
+
+<What the feature does for a user, in a sentence or two.>
+
+## Sub-features
+
+- <name>: <what exists, as a user sees it>
+
+## How a user reaches it
+
+- <each way in, such as a page and the button to press>
+
+## How to drive it
+
+<The commands that drive it, in a `wringer` block, and what each one is for.>
+
+## Gotchas
+
+- <what misleads an agent that drives this feature>
+```
+
 ## Keep the map true
 
 - When a map disagrees with the app, fix it in the same pull request.
@@ -90,8 +117,10 @@ Keep these in every check. They hold for every feature, so leave them out of eac
 - Keep a map at the level of behaviour, and short enough to drive without reading the source.
 - Split a file when one of its sections needs its own preconditions.
 - Write a fact that holds for every feature in [Drive this app](#drive-this-app), never in a map.
-- Leave out a value only a fixture gives, such as a seeded ID, and put it in the package's tests:
-  nothing checks a value in a map.
+- Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
+  count, a payload or a message's full text, and never count writes against a baseline. Nothing
+  checks a value in a map, so a map that asserts one is a test nobody runs: put that check in the
+  package's tests.
 
 ## Read the envelope
 

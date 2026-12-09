@@ -7,7 +7,6 @@ the list the orders API returns.
 
 - place-from-page: the Place order button creates an order, and the heading reads "Order <id>
   placed".
-- order-count: each order placed adds one to the count of stored orders.
 - place-again: the button stays on the page, and each press places one more order.
 
 ## How a user reaches it
@@ -20,11 +19,11 @@ the list the orders API returns.
 bun verify:shop browser goto /
 bun verify:shop browser click --role button --name 'Place order'
 bun verify:shop browser snapshot --until-text placed
-bun verify:shop orders count
+bun verify:shop http request --path /api/orders
 ```
 
-- Read the count before and after an order with `orders count`: the page alone doesn't show that the
-  order was stored.
+- `http request` reads the stored orders: find the ID from the heading in the list. The page alone
+  doesn't show that the order was stored.
 - `browser screenshot` keeps a picture of the page as evidence.
 
 ## Gotchas

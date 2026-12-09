@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFile, readdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { runProcess } from '@wringer/core';
+import { featureFileSections } from './lint-command/check-feature-file.ts';
 import { guideFolder, readGuide } from './read-guide.ts';
 import { collectListItems } from './test-utils/collect-list-items.ts';
 
@@ -84,9 +85,23 @@ test('it ships a skill template with eight rules of proof and six rules for a ma
       expect.stringMatching(/^Keep a map at the level of behaviour,/u),
       expect.stringMatching(/^Split a file when one of its sections/u),
       expect.stringMatching(/^Write a fact that holds for every feature in/u),
-      expect.stringMatching(/^Leave out a value only a fixture gives,/u),
+      expect.stringMatching(/^Name what exists and what a user sees\./u),
     ],
   });
+});
+
+// An agent copies the skill's map shape into each feature file, so a shape that drifts from the
+// sections lint requires would fail every map written from it.
+test('it gives the skill template a map shape with the sections lint requires', async () => {
+  const skill = await readFile(join(guideFolder, 'template', 'verify', 'SKILL.md'), 'utf8');
+
+  const shape = skill.split('\n## Write a map\n')[1]?.split('\n```\n')[0] ?? '';
+
+  const headings = [...shape.matchAll(/^## (?<title>.+)$/gmu)].map(
+    (found) => found.groups?.['title'],
+  );
+
+  expect(headings).toStrictEqual([...featureFileSections]);
 });
 
 // The skill owns the rules of proof, so each topic that needs them names the skill's section, and

@@ -4,12 +4,12 @@ A client lists every placed order through the orders API. Each order has an ID a
 
 ## Sub-features
 
-- list: `GET /api/orders` answers with status 200 and a JSON list of the orders, oldest first, each
-  with an `id` and an `item`.
+- list: `GET /api/orders` answers with a JSON list of the orders, oldest first, each with an `id`
+  and an `item`.
 - empty-list: before any order is placed, the list is empty.
 - new-order: an order placed by any way in, the page, the API or the MCP tool, joins the end of the
   list.
-- unknown-path: any other path under `/api/` answers with status 404.
+- unknown-path: any other path under `/api/` answers that it was not found.
 
 ## How a user reaches it
 

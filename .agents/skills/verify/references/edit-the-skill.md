@@ -1,9 +1,8 @@
 # Edit the skill
 
-- Write a feature file as a map: the title `# <name>`, a paragraph that says what the feature does,
-  then `## Sub-features`, `## How a user reaches it`, `## How to drive it` and `## Gotchas`, in that
-  order. Write a fact that holds for every feature, such as that `done` needs a run, in the
-  `conventions` block of `SKILL.md` once, never in a map's Gotchas.
+- Write a feature file as a map, in the shape "Write a map" in `SKILL.md` gives. Write a fact that
+  holds for every feature, such as that `done` needs a run, in the `conventions` block of `SKILL.md`
+  once, never in a map's Gotchas.
 - Write each line of a `wringer` block as one whole command, or as a `#` comment. `bun verify lint`
   fails a line with a pipe, a variable, a substitution or a placeholder such as `<id>`, and any
   `bash` block in a feature file. Put a command with a placeholder in inline code.

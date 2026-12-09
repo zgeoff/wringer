@@ -6,9 +6,8 @@ The shop's terminal screen lists the placed orders, and reads them again when it
 
 - order-rows: under the title "Shop orders", the screen shows one row for each order, with its ID
   and its item.
-- refresh: `r` reads the orders again, redraws the rows, and adds one to the count after
-  "Refreshes:".
-- quit: `q` ends the program with exit code 0.
+- refresh: `r` reads the orders again, redraws the rows, and updates the line "Refreshes:".
+- quit: `q` ends the program.
 
 ## How a user reaches it
 

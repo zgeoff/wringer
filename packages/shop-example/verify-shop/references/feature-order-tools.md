@@ -4,8 +4,8 @@ An MCP client lists the orders and places an order through the two tools of the 
 
 ## Sub-features
 
-- list-tool: `list_orders` returns every order in `structuredContent.orders`, and the text "<count>
-  orders".
+- list-tool: `list_orders` returns every order in `structuredContent.orders`, and a line of text
+  that says how many there are.
 - place-tool: `place_order` places one order for a mug, and returns its ID in
   `structuredContent.id`.
 - read-tools: the target lists `list_orders` as a read, and `place_order` as a write.
@@ -19,14 +19,13 @@ An MCP client lists the orders and places an order through the two tools of the 
 
 ```wringer
 bun verify:shop mcp tools
-bun verify:shop mcp call list_orders
 bun verify:shop mcp call place_order
-bun verify:shop orders count
+bun verify:shop mcp call list_orders
 ```
 
 - `mcp tools` lists both tools, with `inReadTools` true for a tool the target lists as a read.
 - `mcp call` keeps each result as evidence.
-- Read the count before and after `place_order` with `orders count`: the tool's answer alone doesn't
+- Call `list_orders` after `place_order`, and find the new ID in it: the tool's answer alone doesn't
   show that the order was stored.
 
 ## Gotchas
