@@ -6,7 +6,8 @@ The core records an agent's verdict on a feature with `done`, lists the branch's
 ## Sub-features
 
 - claim: `done --checked` records what the agent says it checked, `--not-reached` records what it
-  could not reach, and either one is enough.
+  could not reach, and either one is enough. Each text holds up to 1,000 characters, and `done`
+  refuses a longer one with the limit in its message.
 - commands: the verdict holds the commit, and the report lists the commands that drove the app under
   the feature.
 - warnings: `done` warns with `nothing-driven` when no command drove the app, and with `stale-app`

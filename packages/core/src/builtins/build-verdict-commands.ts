@@ -19,13 +19,24 @@ import { buildPublishCommand } from './build-publish-command.ts';
 import { readAppWarnings } from './read-app-warnings.ts';
 import { readCurrentReport } from './read-current-report.ts';
 
-const claimSchema = z.string().min(1).max(maxClaimLength);
+const claimLimit = `${maxClaimLength.toLocaleString('en-US')} characters or fewer`;
+
+const claimSchema = z
+  .string()
+  .min(1)
+  .max(maxClaimLength, {
+    error: `Keep it to ${claimLimit}, and leave the detail to the evidence.`,
+  });
 
 const doneArgsSchema = z
   .strictObject({
     feature: nameSchema.optional(),
-    checked: claimSchema.optional(),
-    notReached: claimSchema.optional(),
+    checked: claimSchema
+      .optional()
+      .describe(`What you did, and what you then saw, in ${claimLimit}`),
+    notReached: claimSchema
+      .optional()
+      .describe(`What you could not check, and why, in ${claimLimit}`),
   })
   .refine((args) => args.checked !== undefined || args.notReached !== undefined, {
     message: 'Pass `--checked`, `--not-reached` or both.',

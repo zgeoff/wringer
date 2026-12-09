@@ -450,6 +450,19 @@ test('it marks each command in the help as a read or a write', async () => {
   expect(result.stdout).toContain('Greet someone [read]');
 });
 
+test("it names the length limit of done's --checked and --not-reached in the help", async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['done', '--help']);
+
+  expect(result.stdout).toMatch(
+    /--checked <checked>\s+What you did, and what you then saw, in 1,000 characters or fewer/u,
+  );
+
+  expect(result.stdout).toMatch(
+    /--not-reached <not-reached>\s+What you could not check, and why, in 1,000 characters or fewer/u,
+  );
+});
+
 test('it runs a command against the target --target names', async () => {
   const ctx = await setupTest();
   const result = await ctx.run(['status', '--target', 'prod']);
