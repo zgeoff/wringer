@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.3](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.2...@wringer/gunshi@0.7.3) (2026-12-09)
+
+### Bug Fixes
+
+- name the length limit of done's claims in its help and refusal
+  ([#371](https://github.com/zgeoff/wringer/issues/371))
+  ([651d632](https://github.com/zgeoff/wringer/commit/651d632631af70e4d670775fcf8ee62eca12f604))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.2
+    - @wringer/http bumped to 0.1.18
+  - peerDependencies
+    - @wringer/core bumped to 0.7.2
+
 ## [0.7.2](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.1...@wringer/gunshi@0.7.2) (2026-12-09)
 
 ### Features

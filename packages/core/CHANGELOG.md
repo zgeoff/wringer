@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.2](https://github.com/zgeoff/wringer/compare/@wringer/core@0.7.1...@wringer/core@0.7.2) (2026-12-09)
+
+### Bug Fixes
+
+- name the length limit of done's claims in its help and refusal
+  ([#371](https://github.com/zgeoff/wringer/issues/371))
+  ([651d632](https://github.com/zgeoff/wringer/commit/651d632631af70e4d670775fcf8ee62eca12f604))
+
 ## [0.7.1](https://github.com/zgeoff/wringer/compare/@wringer/core@0.7.0...@wringer/core@0.7.1) (2026-12-07)
 
 ### Performance Improvements
