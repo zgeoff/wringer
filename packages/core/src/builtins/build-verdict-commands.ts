@@ -30,7 +30,9 @@ const claimSchema = z
 
 const doneArgsSchema = z
   .strictObject({
-    feature: nameSchema.optional(),
+    feature: nameSchema
+      .optional()
+      .describe('The feature to record. Leave it out for the current one'),
     checked: claimSchema
       .optional()
       .describe(`What you did, and what you then saw, in ${claimLimit}`),

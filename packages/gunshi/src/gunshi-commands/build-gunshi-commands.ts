@@ -131,7 +131,7 @@ function toGunshiCommand(
 
   return {
     name: path.at(-1) ?? '',
-    description: buildDescription(node.info),
+    description: buildDescription(node),
     args,
     toKebab: true,
     ...(node.children.size === 0 ? {} : { subCommands }),
@@ -143,14 +143,38 @@ function toGunshiCommand(
 
 // The help marks each command as a read or a write, so a reader of a read-only target sees which
 // commands it refuses before running one. A command that decides by its arguments may be either.
-function buildDescription(info: CommandInfo | null): string {
-  if (info === null) {
-    return '';
+function buildDescription(node: CommandNode): string {
+  const below = collectCommandPaths(node, []);
+  const commands = below.length === 0 ? '' : `Commands: ${below.join(', ')}`;
+
+  if (node.info === null) {
+    return commands;
   }
 
-  const effect = info.decideEffect === undefined ? (info.effect ?? 'write') : 'read or write';
+  const effect =
+    node.info.decideEffect === undefined ? (node.info.effect ?? 'write') : 'read or write';
 
-  return `${info.summary} [${effect}]`;
+  const summary = `${node.info.summary} [${effect}]`;
+
+  return commands === '' ? summary : `${summary}. ${commands}`;
+}
+
+// A node with commands under it, such as `browser`, lists each one by the rest of its path, so the
+// top-level help names every command.
+function collectCommandPaths(node: CommandNode, prefix: readonly string[]): string[] {
+  const paths: string[] = [];
+
+  for (const [name, child] of node.children) {
+    const path = [...prefix, name];
+
+    if (child.info !== null) {
+      paths.push(path.join(' '));
+    }
+
+    paths.push(...collectCommandPaths(child, path));
+  }
+
+  return paths;
 }
 
 interface InvokeRequest {

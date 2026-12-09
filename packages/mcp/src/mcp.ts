@@ -13,7 +13,13 @@ import { pickMCPEffect } from './pick-mcp-effect.ts';
 import { pickServerName } from './pick-server-name.ts';
 
 const optionsSchema = z.strictObject({});
-const serverFlag = z.string().min(1).optional();
+
+const serverFlag = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('The MCP server, which you may leave out when the target names one');
+
 const toolsArgsSchema = z.strictObject({ server: serverFlag });
 
 const jsonObjectSchema = z
@@ -33,7 +39,7 @@ const jsonObjectSchema = z
 
 const callArgsSchema = z.strictObject({
   tool: z.string().min(1),
-  args: jsonObjectSchema.optional(),
+  args: jsonObjectSchema.optional().describe("The tool's arguments, as a JSON object"),
   server: serverFlag,
 });
 

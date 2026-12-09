@@ -58,12 +58,13 @@ agent reads always matches the installed version. The guide holds a template for
 skill. A repo's skill records the template it came from as a content hash in the
 `metadata.wringer-template` line of its frontmatter. When that hash differs from the installed
 template's hash, `lint` fails, gives the installed hash, and tells the agent to run
-`bun verify guide template`, which prints the path of the installed template folder. The template
-holds the rules under "What counts as proof" and "Keep the map true" once. The `create`, `maintain`
-and `fresh-subagent-brief` guide topics name those sections and copy none of their rules, so the
-rules can't drift apart, and a test fails when a topic copies one. An edit to the template changes
-the hash, so after a release that edits the template, `lint` fails in every repo that uses wringer
-until its skill is upgraded.
+`bun verify guide template`, which prints the path of the installed template folder.
+
+The template holds the rules under "What counts as proof", in `SKILL.md`, and "Keep the map true",
+in `references/edit-the-skill.md`, once. The `create`, `maintain` and `fresh-subagent-brief` guide
+topics name those sections and copy none of their rules, so the rules can't drift apart, and a test
+fails when a topic copies one. An edit to the template changes the hash, so after a release that
+edits the template, `lint` fails in every repo that uses wringer until its skill is upgraded.
 
 The shop's verify skill sits in `packages/shop-example/verify-shop/`. It's the worked example of the
 template, and `verify-shop.test.ts` runs the shop's `lint` over it. In this repo, an agent loads

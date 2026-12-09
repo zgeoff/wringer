@@ -5,7 +5,7 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:59f6e4e13a21'
+  wringer-template: 'sha256:30ce0ee0904c'
   wringer-command: bun verify:shop
 ---
 
@@ -19,30 +19,30 @@ feature you could not check.
 
 - [Check a change](#check-a-change): drive what your change touches, `done`, then publish.
 - [What counts as proof](#what-counts-as-proof): the user's path, with trigger and end state.
-- [Drive this app](#drive-this-app): this repo's conventions and baseline.
-- [Write a map](#write-a-map): four sections, and one line for each sub-feature.
-- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR, assert no exact output,
-  and follow the item you created.
-- [Targets](#targets): a launch target, unless your task names another.
-- [Commands](#commands): `--help` before you guess a flag.
+- [Drive this app](#drive-this-app): this repo's targets, conventions and baseline.
 
 ## References
 
 - [Features](references/features.md): to find the feature your change touches, by area.
+- [Edit the skill](references/edit-the-skill.md): before you write or fix a map, or edit this skill
+  or the registry.
 - [When it goes wrong](references/when-it-goes-wrong.md): when a command fails, a feature misbehaves
   or `done` warns, and what to write in a verdict.
 - [Exit codes](references/exit-codes.md): what to do for a failed command's `error.code`.
 - [The envelope](references/envelope.md): to read a command's output, or print it in one line.
-- [Edit the skill](references/edit-the-skill.md): before you edit this skill, a map or the registry.
 
 ## Check a change
 
 A feature file is a map, with no steps to run in order. Decide what your change needs checked, and
-drive that. When anything goes wrong, read [When it goes wrong](references/when-it-goes-wrong.md).
+drive that. Run `bun verify:shop --help` for the commands, and `bun verify:shop <command> --help`
+for a command's flags, before you guess one. When anything goes wrong, read
+[When it goes wrong](references/when-it-goes-wrong.md).
 
 1. In [Features](references/features.md), find each feature your change touches or your task names,
    and read its map.
-2. Start the target your task names, or the first launch target in [Targets](#targets). Run
+2. Start the target your task names, or the first launch target in
+   [Drive this app](#drive-this-app). `up` starts a launch target's app from your worktree. `attach`
+   connects to an app that runs elsewhere, which never holds your edits. Run
    `bun verify:shop doctor`. Expect: `data.passed: true`.
 3. Take one feature at a time. Run `bun verify:shop use --feature <feature>`, then drive each path
    your change can affect with the map's "How to drive it", and open each file in `evidence`.
@@ -72,109 +72,28 @@ Keep these rules in every check. A verdict is your claim that you kept them.
 
 ## Drive this app
 
-These hold for every feature, so keep them here and out of each map.
+These hold for every feature, so keep them here and out of each map. The help marks each command
+`[read]` or `[write]`, and a read-only target refuses each `[write]` command but `publish`.
 
 <!-- repo: conventions -->
 
-- Each run on `local` starts the app on an empty database. `bun verify:shop up` in a run keeps that
-  run and its orders, and `bun verify:shop up --restart` starts a new run. An attach target keeps
-  the orders its app already holds.
-- The shop sells one item: the `item` of every order is `mug`.
+- Check a change on `local`: run `bun verify:shop use --target local`, then `bun verify:shop up`.
+  Each run starts the app on an empty database. `bun verify:shop up` in a run keeps that run and its
+  orders, and `bun verify:shop up --restart` starts a new run.
+- `demo` is a read-only app that `bun verify:shop` did not start. To try it, run
+  `bun packages/shop-example/src/shop-app.ts` in the background; its first output line holds the
+  port. Then run `bun verify:shop use --target demo`, then
+  `SHOP_DEMO_URL=http://127.0.0.1:<port> bun verify:shop attach`. It keeps the orders its app
+  already holds. After `bun verify:shop detach`, stop only an app you started.
 - Only `local` has the database, stream, terminal and MCP drivers, so drive the features that use
   them on `local`.
+- Drive `order-failure` last. Its map drops the `orders` table, so every later order fails until
+  `bun verify:shop up --restart` and `bun verify:shop doctor`.
+- The shop sells one item: the `item` of every order is `mug`.
 - Wait for a word the app shows, such as "placed", and never for a whole heading that holds an ID.
-
-<!-- /repo -->
-
-## Write a map
-
-Write each map in this shape, and keep it about this short:
-
-```markdown
-# <feature>
-
-<What the feature does for a user, in a sentence or two.>
-
-## Sub-features
-
-- <name>: <what exists, as a user sees it>
-- <name>: <what exists>. Can't be driven: <what blocks it>.
-
-## How a user reaches it
-
-- <each way in, such as a page and the button to press>
-
-## How to drive it
-
-<The commands that drive it, in a `wringer` block, and what each one is for.>
-
-## Gotchas
-
-- <what misleads an agent that drives this feature>
-```
-
-## Keep the map true
-
-- When a map disagrees with the app, or your change adds or changes behaviour, fix the map in the
-  same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source. Split
-  a file when one of its sections needs its own preconditions.
-- When a feature needs another feature's setup, such as connecting an account, link that feature's
-  map instead of copying its steps.
-- Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
-  payload or a message's full text. Never use a command flag that fails on a mismatch, such as
-  `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
-  that check in the repo's tests.
-- To show a write happened, find the item your check created, and show its state before and after
-  the trigger. Never compare a count with a baseline, because another check's write changes the
-  count too.
-- Mark each path the repo's commands can't drive with what blocks it, so the next agent names that
-  path in `--not-reached` and drives the closest one.
-
-## Targets
-
-`up` starts a launch target's app from your worktree, and `down` stops it. `attach` connects to an
-app that runs elsewhere and never holds your edits, and `detach` leaves it running. `use --target`
-picks the target for later commands.
-
-<!-- repo: targets -->
-
-| Target  | Start with                                                                                               | Access     | Notes                                        |
-| ------- | -------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------- |
-| `local` | `bun verify:shop use --target local`, then `bun verify:shop up`                                          | read-write | An empty database in the run's folder.       |
-| `demo`  | `bun verify:shop use --target demo`, then `SHOP_DEMO_URL=http://127.0.0.1:<port> bun verify:shop attach` | read-only  | An app that `bun verify:shop` did not start. |
-
-To try `demo`, run `bun packages/shop-example/src/shop-app.ts` in the background; its first output
-line holds the port. After `bun verify:shop detach`, stop only an app you started.
-
-Drive `order-failure` last. Its map drops the `orders` table, so every later order fails until
-`bun verify:shop up --restart` and `bun verify:shop doctor`.
-
-<!-- /repo -->
-
-## Commands
-
-Run `bun verify:shop --help` for the commands, each marked `[read]` or `[write]`, and
-`bun verify:shop <command> --help` for a command's flags. A read-only target refuses each `[write]`
-command but `publish`.
-
-<!-- repo: commands -->
-
-- `bun verify:shop action place-order` places an order, with its `id` in `data.id`.
-- `bun verify:shop orders count` counts the orders, in `data.orders`.
-- `bun verify:shop db query '<sql>'` runs SQL on `local`'s database; add `--write` to write.
-- `bun verify:shop stream read app` returns the log lines since any `use` last ran. It keeps no
-  evidence: quote the line in `done`.
-- `bun verify:shop terminal start tui` starts the shop's terminal screen, and
-  `bun verify:shop mcp call <tool>` calls a tool of its MCP server. Only `local` has them.
-
-<!-- /repo -->
-
-<!-- repo: registry -->
-
-The registry, [`create-shop-registry.ts`](../src/create-shop-registry.ts), declares the targets,
-actions, commands, doctor checks and features. In this repo, a test runs the shop's `lint`. Before
-you edit this skill or a feature file, follow the skill steps in [AGENTS.md](../../../AGENTS.md).
+- The registry is [`create-shop-registry.ts`](../src/create-shop-registry.ts), and a test runs the
+  shop's `lint`. Before you edit this skill or a feature file, follow the skill steps in
+  [AGENTS.md](../../../AGENTS.md).
 
 <!-- /repo -->
 

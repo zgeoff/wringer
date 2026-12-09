@@ -12,6 +12,22 @@ test('it nests each command under the words of its path', () => {
   });
 });
 
+// The top-level help lists only the first word of each path, so a group names its commands there,
+// however deep, and a command that is also a group names the commands under it after its summary.
+test('it describes a group by every command under it', () => {
+  const commands = buildGunshiCommands(createDemoWringer(), mock<(result: InvokeResult) => void>());
+
+  expect({
+    action: commands['action']?.description,
+    warehouse: commands['warehouse']?.description,
+    bin: commands['bin']?.description,
+  }).toStrictEqual({
+    action: 'Commands: greet',
+    warehouse: 'Commands: shelf inspect',
+    bin: 'Show a bin [read]. Commands: empty',
+  });
+});
+
 test('it marks a command with no declared effect as a write', () => {
   const commands = buildGunshiCommands(createDemoWringer(), mock<(result: InvokeResult) => void>());
 

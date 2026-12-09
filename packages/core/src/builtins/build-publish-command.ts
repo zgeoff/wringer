@@ -25,9 +25,14 @@ import { WringerError } from '../wringer-error.ts';
 import { readCurrentReport } from './read-current-report.ts';
 
 const publishArgsSchema = z.strictObject({
-  pr: z.number().int().positive().optional(),
-  dryRun: z.boolean().default(false),
-  upload: z.boolean().default(true),
+  pr: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe("The PR to write to. Leave it out for the branch's open PR"),
+  dryRun: z.boolean().default(false).describe('Print the report, and write nothing'),
+  upload: z.boolean().default(true).describe('Upload the evidence; `--no-upload` keeps it local'),
 });
 
 type PublishArgs = z.infer<typeof publishArgsSchema>;

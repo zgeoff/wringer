@@ -26,8 +26,12 @@ const statusDataSchema = z.strictObject({
 type StatusData = z.infer<typeof statusDataSchema>;
 
 const useArgsSchema = z.strictObject({
-  feature: z.string().min(1).optional(),
-  target: z.string().min(1).optional(),
+  feature: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('The feature whose verdict later commands count towards. `features` lists them'),
+  target: z.string().min(1).optional().describe('The target that later commands run on'),
 });
 
 type UseArgs = z.infer<typeof useArgsSchema>;
@@ -47,7 +51,9 @@ const featureEntrySchema = z.strictObject({
   file: z.string(),
 });
 
-const featuresArgsSchema = z.strictObject({ markdown: z.boolean().default(false) });
+const featuresArgsSchema = z.strictObject({
+  markdown: z.boolean().default(false).describe("Add the table for the skill's features file"),
+});
 
 const featuresDataSchema = z.strictObject({
   features: z.array(featureEntrySchema),

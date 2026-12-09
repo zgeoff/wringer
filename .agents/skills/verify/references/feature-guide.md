@@ -10,9 +10,9 @@ with a template for the repo's verify skill.
   `@wringer/gunshi`.
 - template: `guide template` prints the path of the installed template folder.
 - unknown-topic: a topic the guide lacks fails with `usage`, and the hint lists the topics.
-- shared-rules: the template's `SKILL.md` holds the rules under "What counts as proof" and "Keep the
-  map true", and the topics `create`, `maintain` and `fresh-subagent-brief` name those sections
-  without a copy.
+- shared-rules: the template holds the rules under "What counts as proof", in `SKILL.md`, and "Keep
+  the map true", in `references/edit-the-skill.md`, and the topics `create`, `maintain` and
+  `fresh-subagent-brief` name those sections without a copy.
 
 ## How a user reaches it
 

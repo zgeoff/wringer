@@ -24,9 +24,9 @@ reviewer reads it there.
 ## Fix a map
 
 A feature's map is its file, `references/feature-<name>.md` in the `verify` skill. When you find a
-map wrong, or change its feature, fix the map in the same PR, as the skill's "Keep the map true"
-says. Then run `bun verify lint`, and check the feature as the skill's "Check a change" and "What
-counts as proof" say.
+map wrong, or change its feature, fix the map in the same PR, as "Keep the map true" in the skill's
+`references/edit-the-skill.md` says. Then run `bun verify lint`, and check the feature as the
+skill's "Check a change" and "What counts as proof" say.
 
 Run `bun verify publish` to replace the report in the PR description.
 
@@ -59,11 +59,15 @@ installed template.
 6. Copy the frontmatter's `name`, `description` and `metadata.wringer-command` from the old
    `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. Fill each
    block that is new in the template, or that has a new name there, from the old skill's matching
-   content. For the `conventions` block, find each fact in the maps' Gotchas that holds for every
-   feature, such as how to sign in or a fake clock, and write it in the block once. From each map,
-   cut only those facts and each exact output, following the skill's "Keep the map true". Keep every
-   way in, every driving step and every note on a path that can't be driven: an agent drives the
-   feature from the trimmed map alone.
+   content. When the old skill has a block the new template lacks, such as the `targets`, `commands`
+   and `registry` blocks of an older template, move each fact in it that
+   `bun verify <command> --help` doesn't give into `conventions`, such as how to start each target
+   and which one to check a change on, and drop the rest. For the `conventions` block, find each
+   fact in the maps' Gotchas that holds for every feature, such as how to sign in or a fake clock,
+   and write it in the block once. From each map, cut only those facts and each exact output,
+   following "Keep the map true" in `references/edit-the-skill.md`. Keep every way in, every driving
+   step and every note on a path that can't be driven: an agent drives the feature from the trimmed
+   map alone.
 7. In the lockfile's git history, find the `@wringer/gunshi` version the repo used before this
    upgrade. Read the release notes of each later version on
    <https://github.com/zgeoff/wringer/releases>, and make each change they list to the

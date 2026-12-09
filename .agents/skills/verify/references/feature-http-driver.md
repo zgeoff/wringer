@@ -36,5 +36,5 @@ bun verify orders count
 
 - `bun verify action place-order` sends the same `POST` through the driver's client. Use
   `http request` itself when your change touches the command.
-- To see the refusal on a read-only target, attach to `demo`, as the "Targets" section of `SKILL.md`
+- To see the refusal on a read-only target, attach to `demo`, as "Drive this app" in `SKILL.md`
   says. Never send a write to an app you did not start.

@@ -104,7 +104,11 @@ const targetConfigSchema = z.strictObject({
 
 const gotoArgsSchema = z.strictObject({
   path: z.string().startsWith('/'),
-  endpoint: z.string().min(1).optional(),
+  endpoint: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("The endpoint to open the path on, when not the target's own"),
 });
 
 const tabArgsSchema = z.strictObject({
