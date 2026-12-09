@@ -5,7 +5,7 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:6b3c194f05b6'
+  wringer-template: 'sha256:d2227d957801'
   wringer-command: bun verify:shop
 ---
 

@@ -62,9 +62,9 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
    the app, such as seeding a record. The CLI runs it as `bun verify action <name>`.
 8. Write a repo command with `.command` for a read that shows what the page doesn't, such as the
    stored rows. Give it `effect: 'read'`: the CLI treats a command without one as a write, and a
-   read-only target refuses each write. Give no command a flag that takes an expected value and
-   fails on a mismatch, such as `--count`. Such a flag is a test that nobody runs, so put its check
-   in the repo's tests.
+   read-only target refuses a repo command that writes. Give no command a flag that takes an
+   expected value and fails on a mismatch, such as `--count`. Such a flag is a test that nobody
+   runs, so put its check in the repo's tests.
 9. Write a doctor check with `.check` for each thing that must hold before a check of the app means
    anything, such as an API that answers. When a check holds only on some targets, list them in its
    `targets`; the doctor reports it as `skipped` on the rest. Then run

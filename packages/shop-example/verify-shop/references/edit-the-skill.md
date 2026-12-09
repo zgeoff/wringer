@@ -69,7 +69,8 @@ about this short:
   write its map. The repo's `verify` script, in `package.json`, loads the registry. After you change
   `SKILL.md`, a feature file or the registry, run `bun verify:shop lint`. Fix each failure it
   reports, and read each warning.
-- After you change the registry, write `references/features.md` with
+- After you change the registry, write `references/features.md` in the folder that holds `SKILL.md`,
+  the `<skill folder>` below, with
   `bun verify:shop features --markdown --get markdown > <skill folder>/references/features.md`. The
   file is the repo's own, and an upgrade keeps it. When `bun verify:shop lint` fails with check
   `feature-table`, run the command again.
