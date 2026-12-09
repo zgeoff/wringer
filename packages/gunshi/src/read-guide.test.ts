@@ -81,11 +81,11 @@ test('it ships a skill template with eight rules of proof and six rules for a ma
     ],
     map: [
       expect.stringMatching(/^When a map disagrees with the app,/u),
-      expect.stringMatching(/^When a change adds or changes behaviour,/u),
       expect.stringMatching(/^Keep a map at the level of behaviour,/u),
       expect.stringMatching(/^Split a file when one of its sections/u),
-      expect.stringMatching(/^Write a fact that holds for every feature in/u),
       expect.stringMatching(/^Name what exists and what a user sees\./u),
+      expect.stringMatching(/^To show a write happened, find the item the check created,/u),
+      expect.stringMatching(/^Mark each path the repo's commands can't drive/u),
     ],
   });
 });

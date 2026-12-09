@@ -59,10 +59,15 @@ installed template.
    `SKILL.md` into the new one. Copy the `#` title and each `<!-- repo -->` block too. When the new
    template renames or adds a block, fill it from the old skill's matching content. For the
    `conventions` block, take each fact that holds for every feature from the maps' Gotchas, such as
-   how to sign in or a fake clock, write it in the block once, and delete it from each map.
+   how to sign in or a fake clock, write it in the block once, and delete it from each map. From
+   each map, cut only those facts and each exact output that the skill's "Keep the map true" bans.
+   Keep every way in, every driving step and every note on a path that can't be driven: an agent
+   drives the feature from the trimmed map alone.
 7. In the lockfile's git history, find the `@wringer/gunshi` version from before the bump. Read the
    release notes of each later version on <https://github.com/zgeoff/wringer/releases>. Apply what
-   they ask of the `<!-- repo -->` blocks, `verify.ts` and the registry.
+   they ask of the `<!-- repo -->` blocks, `verify.ts` and the registry. Then remove each repo
+   command flag that takes an expected value and fails on a mismatch, such as `--count`, and move
+   its check to the repo's tests: a map never uses one.
 8. Write the repo's index of features, `references/features.md`, from the registry, after the
    registry edits of steps 1 and 7:
    `bun verify features --markdown --get markdown > <skill folder>/references/features.md`. A skill

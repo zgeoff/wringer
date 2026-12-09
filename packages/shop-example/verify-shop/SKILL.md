@@ -5,7 +5,7 @@ description:
   that says what you checked. Load it before you check a change to the shop example in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:fcf67fb2bbba'
+  wringer-template: 'sha256:2337df20c6f0'
   wringer-command: bun verify:shop
 ---
 
@@ -21,8 +21,8 @@ feature you could not check.
 - [What counts as proof](#what-counts-as-proof): the user's path, with trigger and end state.
 - [Drive this app](#drive-this-app): this repo's conventions and baseline.
 - [Write a map](#write-a-map): four sections, and one line for each sub-feature.
-- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR, and assert no exact
-  output.
+- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR, assert no exact output,
+  and follow the item you created.
 - [Targets](#targets): a launch target, unless your task names another.
 - [Commands](#commands): `--help` before you guess a flag.
 
@@ -57,7 +57,8 @@ drive that. When anything goes wrong, read [When it goes wrong](references/when-
 
 Keep these rules in every check. A verdict is your claim that you kept them.
 
-- Drive the path a user takes. Use a query command only to read state before and after it.
+- Drive the path a user takes. Use a query command only to read the state of what you drove, before
+  and after it.
 - Run `use --feature` before you drive a feature, so its commands count towards its verdict.
 - Run `doctor` before you drive: a check of a stale app proves nothing.
 - Cover each way in, and the success, cancel, error, empty and reload paths the change can affect.
@@ -70,7 +71,7 @@ Keep these rules in every check. A verdict is your claim that you kept them.
 
 ## Drive this app
 
-Keep these in every check. They hold for every feature, so leave them out of each map.
+These hold for every feature, so keep them here and out of each map.
 
 <!-- repo: conventions -->
 
@@ -96,6 +97,7 @@ Write each map in this shape, and keep it about this short:
 ## Sub-features
 
 - <name>: <what exists, as a user sees it>
+- <name>: <what exists>. Can't be driven: <what blocks it>.
 
 ## How a user reaches it
 
@@ -112,15 +114,18 @@ Write each map in this shape, and keep it about this short:
 
 ## Keep the map true
 
-- When a map disagrees with the app, fix it in the same pull request.
-- When a change adds or changes behaviour, update the map in the same pull request.
+- When a map disagrees with the app, or your change adds or changes behaviour, fix the map in the
+  same pull request.
 - Keep a map at the level of behaviour, and short enough to drive without reading the source.
 - Split a file when one of its sections needs its own preconditions.
-- Write a fact that holds for every feature in [Drive this app](#drive-this-app), never in a map.
 - Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
-  count, a payload or a message's full text, and never count writes against a baseline. Nothing
-  checks a value in a map, so a map that asserts one is a test nobody runs. Put that check in the
-  repo's tests.
+  payload or a message's full text, nor use a command flag that fails on a mismatch, such as
+  `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
+  that check in the repo's tests.
+- To show a write happened, find the item the check created, and show its state before and after the
+  trigger. Never count writes against a baseline: another check's write passes it.
+- Mark each path the repo's commands can't drive with what blocks it, so the agent names it in
+  `--not-reached` and drives the closest path.
 
 ## Targets
 

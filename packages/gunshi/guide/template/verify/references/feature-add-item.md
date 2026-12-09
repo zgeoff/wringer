@@ -15,12 +15,12 @@ list the items API returns.
 
 ```wringer
 bun verify action add-item --name Oats
-bun verify http request --path /api/items
+bun verify items list
 ```
 
 - No command loads the page. `action add-item` sends the request that the Add button sends, so it is
   the closest path to the form. Say in `--not-reached` of `done` that you did not press the button.
-- `http request` reads the list the page shows, so you can see the new item in it.
+- `items list` reads the list the page shows, so you can find the new item in it.
 
 ## Gotchas
 
