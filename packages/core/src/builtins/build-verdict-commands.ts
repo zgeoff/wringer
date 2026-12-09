@@ -21,7 +21,6 @@ import { readCurrentReport } from './read-current-report.ts';
 
 const claimLimit = `${maxClaimLength.toLocaleString('en-US')} characters or fewer`;
 
-// A refusal says how to get past it: the limit, and where the detail goes instead.
 const claimSchema = z
   .string()
   .min(1)
