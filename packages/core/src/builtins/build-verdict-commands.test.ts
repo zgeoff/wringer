@@ -174,12 +174,16 @@ test.each([
   {
     name: 'a --checked text of 1,001 characters',
     args: { feature: 'checkout', checked: 'a'.repeat(1001) },
-    message: expect.stringContaining('checked'),
+    message: expect.stringContaining(
+      'checked: Keep it to 1,000 characters or fewer, and leave the detail to the evidence.',
+    ),
   },
   {
     name: 'a --not-reached text of 1,001 characters',
     args: { feature: 'checkout', notReached: 'a'.repeat(1001) },
-    message: expect.stringContaining('notReached'),
+    message: expect.stringContaining(
+      'notReached: Keep it to 1,000 characters or fewer, and leave the detail to the evidence.',
+    ),
   },
   {
     name: 'an empty --checked text',
