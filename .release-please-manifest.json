@@ -2,7 +2,7 @@
   "packages/core": "0.7.1",
   "packages/browser": "0.3.7",
   "packages/db": "0.1.16",
-  "packages/gunshi": "0.7.1",
+  "packages/gunshi": "0.7.2",
   "packages/http": "0.1.17",
   "packages/stream": "0.1.16",
   "packages/terminal": "0.1.13",
