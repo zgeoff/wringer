@@ -142,7 +142,7 @@ export function buildStateCommands(): readonly RegisteredCommand[] {
       if (
         args.target !== undefined &&
         args.feature === undefined &&
-        args.target !== before.target &&
+        args.target !== ctx.targetName &&
         pointers.feature !== undefined
       ) {
         ctx.warn({

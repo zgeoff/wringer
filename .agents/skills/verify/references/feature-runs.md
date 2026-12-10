@@ -18,8 +18,8 @@ The core, `@wringer/core`, starts and stops the app of a target, keeps the state
 - skill edits: an edit under the verify skill's folder leaves the app's tree as it was, so `doctor`
   and `done` give no `stale-app` warning for it.
 - warnings: a command that drives the app warns with `no-doctor` or `doctor-failed` until the doctor
-  passes. `doctor` and `done` warn with `stale-app` after an edit to the worktree. Each command
-  still runs.
+  passes. `doctor` and `done` warn with `stale-app` after an edit to the worktree outside the verify
+  skill. Each command still runs.
 - refusals: a command that needs a run fails with `not-running` when there is none, and a write on a
   read-only target fails with `read-only`.
 

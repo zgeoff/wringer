@@ -565,6 +565,17 @@ test('it refuses an action on a target it does not run on, with exit code 3', as
   });
 });
 
+test('it refuses an action on a target it does not run on before it asks for a run', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run('prod', ['action', 'local-only']);
+
+  expect(result.envelope.error).toStrictEqual({
+    code: 'target-not-allowed',
+    message: '`action local-only` runs only on local.',
+    hint: 'Run `use --target <target>` with one of them, then run `action local-only` again.',
+  });
+});
+
 test('it fails a raw exec that exits non-zero with check-failed and exit code 1', async () => {
   const ctx = await setupTest();
 

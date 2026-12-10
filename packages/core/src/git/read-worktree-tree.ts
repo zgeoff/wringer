@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { EvidenceFiles } from '../types.ts';
 import { buildSubmoduleAdds } from './build-submodule-adds.ts';
 import type { GitHost } from './git-host.ts';
@@ -51,7 +51,9 @@ export async function readWorktreeTree(host: TreeHost, request: TreeRequest): Pr
 
     const excluded = request.exclude
       .map((path) => relative(root, path))
-      .filter((path) => path !== '' && !path.startsWith('..') && !isAbsolute(path));
+      .filter(
+        (path) => path !== '' && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path),
+      );
 
     // With sparse checkout on, git 2.37 and later clears the skip-worktree mark of each file on disk
     // as it reads the index, so an edit to a marked file counts and only an absent one stays out.
@@ -62,7 +64,7 @@ export async function readWorktreeTree(host: TreeHost, request: TreeRequest): Pr
     });
 
     // git refuses an exclude pathspec that names an ignored path, so an excluded path leaves the
-    // copy after the add instead.
+    // copy after the add instead, read as a literal path, so a `*` in a folder name matches only it.
     if (excluded.length > 0) {
       await host.runGit({
         cwd: root,
@@ -73,7 +75,7 @@ export async function readWorktreeTree(host: TreeHost, request: TreeRequest): Pr
           '--quiet',
           '--ignore-unmatch',
           '--',
-          ...excluded.map((path) => `:(top)${path}`),
+          ...excluded.map((path) => `:(top,literal)${path}`),
         ],
         env,
       });

@@ -52,9 +52,13 @@ export function collectScriptWarnings(
 }
 
 // A flag as the CLI reads it, after the shell takes the quotes off: `'--expect-data={}'` is the
-// flag, and the same text inside a longer quoted value is not. A `#` comment holds no flag.
+// flag, and the same text inside a longer quoted value is not. A `#` comment holds no flag, and
+// each word after `--` is a positional value.
 function hasFlag(line: string, flags: readonly string[]): boolean {
   const words = parseShellWords(line) ?? line.trim().split(/\s+/u);
+  const end = words.indexOf('--');
 
-  return words.some((word) => flags.some((flag) => word === flag || word.startsWith(`${flag}=`)));
+  return (end === -1 ? words : words.slice(0, end)).some((word) =>
+    flags.some((flag) => word === flag || word.startsWith(`${flag}=`)),
+  );
 }

@@ -6,8 +6,8 @@ import { callRunSupervisor } from './call-run-supervisor.ts';
 const pingTimeoutMs = 2000;
 
 // The run's status, with a run whose log says `running` checked against its supervisor. When
-// nothing listens on the run's socket, the run is recorded as crashed. A ping that fails in any
-// other way, such as a timeout, leaves the status as the log has it.
+// nothing listens on the run's socket, the log and the manifest record the run as crashed. A ping
+// that fails in any other way, such as a timeout, leaves the status as the log has it.
 export async function resolveRunStatus(ctx: BuiltinContext, run: RunView): Promise<RunStatus> {
   if (run.status !== 'running') {
     return run.status;
@@ -29,5 +29,10 @@ export async function resolveRunStatus(ctx: BuiltinContext, run: RunView): Promi
     reason: "the run's supervisor stopped answering",
   });
 
-  return 'crashed';
+  await ctx.state.writeManifest(run.runID);
+
+  // The log drops the crash when the run ended during the ping, so its status is read back.
+  const view = await ctx.state.readRun(run.runID);
+
+  return view?.status ?? 'crashed';
 }

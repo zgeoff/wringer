@@ -98,6 +98,20 @@ test.each([
   expect(collectScriptWarnings(text, ['--wait-ms'])).toStrictEqual([]);
 });
 
+test('it warns of --expect-data on a line whose wait flag comes after --, as a positional value', () => {
+  const text = ['```wringer', 'bun verify cup read --expect-data={} -- --wait-ms', '```'].join(
+    '\n',
+  );
+
+  expect(collectScriptWarnings(text, ['--wait-ms'])).toStrictEqual([
+    {
+      line: 2,
+      problem:
+        'The line checks a value with `--expect-data`. Say in the map what a user sees, and move a check of an exact value to a test.',
+    },
+  ]);
+});
+
 test('it returns nothing for --expect-data inside a quoted value or a comment', () => {
   const text = [
     '```wringer',

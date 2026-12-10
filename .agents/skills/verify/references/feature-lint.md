@@ -13,7 +13,7 @@ and `bun verify features` prints the registry's features and the index of them.
   prints.
 - template: `lint` fails when the skill records another template hash than the installed one.
 - script: `lint` passes with a warning when a feature file has a `wringer` block of more than 8
-  commands, a line with `--expect-data` and no wait flag such as `--wait-ms`, or a numbered list.
+  lines, a line with `--expect-data` and no wait flag such as `--wait-ms`, or a numbered list.
 - features: `features` lists each feature with its summary, its area and its file, and `--markdown`
   adds the index, grouped by area in the registry's order.
 

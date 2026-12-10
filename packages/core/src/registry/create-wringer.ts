@@ -221,6 +221,22 @@ function buildWringer(parts: Parts): Wringer {
     });
   }
 
+  const targetNames = new Set(parts.targets.map(([name]) => name));
+
+  const badTargets = ownCommands.find(
+    (command) =>
+      command.kind === 'repo' &&
+      command.targets !== undefined &&
+      (command.targets.length === 0 || command.targets.some((name) => !targetNames.has(name))),
+  );
+
+  if (badTargets !== undefined) {
+    throw new WringerError('usage', {
+      message: `The command \`${badTargets.info.path.join(' ')}\` lists \`targets\` that name no target of the registry.`,
+      hint: `List one or more of: ${[...targetNames].join(', ')}. Leave \`targets\` out to run on every target.`,
+    });
+  }
+
   const registered = [
     ...buildLifecycleCommands(),
     ...buildStateCommands(),

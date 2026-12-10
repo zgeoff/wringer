@@ -20,6 +20,7 @@ The shop's terminal screen lists the placed orders, and reads them again when it
 bun verify:shop terminal start tui
 bun verify:shop terminal wait --text 'Shop orders'
 bun verify:shop terminal press r
+bun verify:shop terminal wait --text 'Refreshes: 1'
 bun verify:shop terminal screen
 bun verify:shop terminal press q
 bun verify:shop terminal list

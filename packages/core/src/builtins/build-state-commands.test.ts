@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { buildRunPaths } from '../state/build-state-paths.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
+import type { SupervisorPort } from '../types.ts';
+import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
@@ -15,6 +17,12 @@ async function setupTest() {
     readPointers: () => shop.state.readPointers(),
     streamsOf: (runID: string) =>
       buildRunPaths(join(shop.repo.root, wringer.stateDir), runID).streams,
+    manifestOf: (runID: string) =>
+      buildRunPaths(join(shop.repo.root, wringer.stateDir), runID).manifest,
+
+    // The session with a supervisor port of the test's own, such as one whose run ends mid-call.
+    runWithSupervisor: (supervisor: SupervisorPort, path: readonly string[]) =>
+      shop.dispatch(wringer, path, {}, { ...shop.session, supervisor, target: 'local' }),
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
 
@@ -65,6 +73,16 @@ test('#use --target warns with feature-kept when the current feature stays set',
       },
     ],
   });
+});
+
+test('#use --target gives no warning when it names the target already in use', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['use'], { feature: 'checkout' });
+
+  const result = await ctx.run('local', ['use'], { target: 'local' });
+
+  expect(result.envelope.warnings).toStrictEqual([]);
 });
 
 test('#use --target gives no warning when it sets the feature too', async () => {
@@ -291,4 +309,68 @@ test('#status reports a run whose supervisor answers as running', async () => {
     services: expect.any(Array),
     cursors: expect.any(Object),
   });
+});
+
+test('#status records the crash of a run whose supervisor is gone in its manifest', async () => {
+  const ctx = await setupTest();
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+  await ctx.run('local', ['status']);
+
+  const manifest: unknown = await Bun.file(ctx.manifestOf('gone-run')).json();
+
+  expect(manifest).toMatchObject({ instance: 'gone-run', status: 'crashed' });
+});
+
+test('#status reports a run that ended while its supervisor was asked as ended', async () => {
+  const ctx = await setupTest();
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+
+  const result = await ctx.runWithSupervisor(
+    {
+      start: () => Promise.resolve(),
+      call: async () => {
+        await ctx.state.appendEvent('gone-run', {
+          type: 'run-ended',
+          at: '2026-11-04T10:05:00.000Z',
+        });
+
+        throw new WringerError('not-running', { message: 'Nothing listens on the socket.' });
+      },
+    },
+    ['status'],
+  );
+
+  expect(result.envelope.data).toMatchObject({ status: 'ended' });
 });

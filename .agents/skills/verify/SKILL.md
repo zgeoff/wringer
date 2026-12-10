@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:d2a2a2b579b5'
+  wringer-template: 'sha256:6ba3b4e2af1a'
   wringer-command: bun verify
 ---
 
@@ -104,8 +104,9 @@ command saw that may make its result mean less, such as a doctor that has not pa
 never changes `ok` or the exit code.
 
 Add `--brief` for one short line: each field but a `lint` warning cut at 200 characters, without
-`error.hint`. To read a cut value whole, run the command again with `--get` and its path, such as
-`terminal screen --get text`.
+`error.hint`. To read a cut value of a read whole, run it again with `--get` and the value's path,
+such as `terminal screen --get text`. Never run a write again to read its output: read what it wrote
+with a read command.
 
 - `check-failed`, exit code 1: read `error.message` and the files in the envelope's `evidence`, then
   follow [When it goes wrong](references/when-it-goes-wrong.md).
@@ -113,6 +114,8 @@ Add `--brief` for one short line: each field but a `lint` warning cut at 200 cha
 - `read-only`, exit code 3: leave the write undone, say in `--not-reached` what you could not check,
   and list the write in your reply.
 - `not-running`, exit code 3: run the commands in `error.hint`, then drive the feature again.
+- `target-not-allowed`, exit code 3: the command runs only on the targets in `error.message`. Move
+  to one as `error.hint` says, or drive the path on this target with another command.
 - `environment`, exit code 4: fix the problem on this machine, such as a missing browser, and retry.
 - `internal`, exit code 4: report the command and `error.message`. The CLI has a bug.
 - `timeout`, exit code 5: retry once with `--timeout-ms` set to twice the `durationMs` of the

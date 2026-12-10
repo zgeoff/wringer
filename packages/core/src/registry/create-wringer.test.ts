@@ -76,20 +76,24 @@ test('it registers the built-ins, the driver commands and each action under `act
   ]);
 });
 
-test('it registers the targets a repo command names, so it runs only on those', () => {
-  const wringer = createWringer({ name: 'shop' })
+test.each([
+  ['no target', []],
+  ['a target the registry lacks', ['staging']],
+])('it refuses a repo command whose targets name %s', (_case, targets) => {
+  const builder = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
     .command({
       path: ['tidy'],
       summary: 'Tidy the shelf',
       args: z.strictObject({}),
       data: z.strictObject({}),
-      targets: ['local'],
+      targets,
       run: () => Promise.resolve({}),
-    })
-    .build();
+    });
 
-  expect(wringer.commands.get('tidy')).toMatchObject({ kind: 'repo', targets: ['local'] });
+  expect(() => builder.build()).toThrow(
+    'The command `tidy` lists `targets` that name no target of the registry.',
+  );
 });
 
 test('it refuses a repo command whose path a built-in already holds', () => {

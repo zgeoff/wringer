@@ -5,7 +5,7 @@ description:
   what you checked. Load it before you check a change in the running app, drive a feature, or put
   the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:d2a2a2b579b5'
+  wringer-template: 'sha256:6ba3b4e2af1a'
   wringer-command: bun verify
 ---
 

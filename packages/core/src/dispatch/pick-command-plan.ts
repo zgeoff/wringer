@@ -1,3 +1,4 @@
+import { pickTargetRefusal } from '../host/pick-target-refusal.ts';
 import type { RunView } from '../state/build-run-view.ts';
 import type { Mode } from '../state/run-event.ts';
 import { WringerError } from '../wringer-error.ts';
@@ -5,6 +6,10 @@ import { pickDriveKind } from './pick-drive-kind.ts';
 import type { DriveKind } from './pick-drive-kind.ts';
 
 export interface CommandFacts {
+  readonly path: readonly string[];
+
+  // The only targets a repo command runs on, or undefined for every target.
+  readonly allowedTargets: readonly string[] | undefined;
   readonly needsRun: boolean;
   readonly isRepoCommand: boolean;
   readonly run: RunView | undefined;
@@ -17,11 +22,11 @@ export type CommandPlan =
   | { readonly kind: 'refuse'; readonly failure: WringerError }
   | { readonly kind: 'run'; readonly driveKind: DriveKind };
 
-// A command refuses only what it can't do: one that needs a run refuses without a running one. The
-// envelope answers at the deadline without waiting for the command, so a body that would start
-// after it never starts.
+// A command refuses only what it can't do: one that never runs on the target says so first, and one
+// that needs a run refuses without a running one. The envelope answers at the deadline without
+// waiting for the command, so a body that would start after it never starts.
 export function pickCommandPlan(facts: CommandFacts): CommandPlan {
-  const refusal = facts.needsRun ? pickRunRefusal(facts) : null;
+  const refusal = pickTargetRefusal(facts) ?? (facts.needsRun ? pickRunRefusal(facts) : null);
 
   if (refusal !== null) {
     return { kind: 'refuse', failure: refusal };
