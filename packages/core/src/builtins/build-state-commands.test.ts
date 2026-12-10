@@ -334,7 +334,17 @@ test('#status records the crash of a run whose supervisor is gone in its manifes
 
   const manifest: unknown = await Bun.file(ctx.manifestOf('gone-run')).json();
 
-  expect(manifest).toMatchObject({ instance: 'gone-run', status: 'crashed' });
+  expect(manifest).toStrictEqual({
+    target: 'local',
+    instance: 'gone-run',
+    mode: 'launch',
+    tree: null,
+    revision: null,
+    status: 'crashed',
+    doctor: { state: 'none', results: [] },
+    startedAt: '2026-11-04T10:00:00.000Z',
+    endedAt: null,
+  });
 });
 
 test('#status reports a run that ended while its supervisor was asked as ended', async () => {
@@ -372,5 +382,17 @@ test('#status reports a run that ended while its supervisor was asked as ended',
     ['status'],
   );
 
-  expect(result.envelope.data).toMatchObject({ status: 'ended' });
+  expect(result.envelope.data).toStrictEqual({
+    target: 'local',
+    mode: 'launch',
+    access: 'read-write',
+    instance: 'gone-run',
+    status: 'ended',
+    doctor: 'none',
+    feature: null,
+    evidence: expect.any(String),
+    endpoints: {},
+    services: [],
+    cursors: {},
+  });
 });

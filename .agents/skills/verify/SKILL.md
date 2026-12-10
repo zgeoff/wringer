@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:f2555a04e40d'
+  wringer-template: 'sha256:e167803bf7f2'
   wringer-command: bun verify
 ---
 
@@ -106,7 +106,8 @@ never changes `ok` or the exit code.
 Add `--brief` to print one short line. It cuts each field at 200 characters, except a `lint`
 warning, and leaves out `error.hint`. To read the whole of a value that `--brief` cut, run the read
 again with `--get` and the value's path, such as `terminal screen --get text`. Never run a write
-again to read its output: read what it wrote with a read command.
+again to read its output: read what it wrote with a read command. Run a write without `--brief`, so
+a failure keeps its hint.
 
 - `check-failed`, exit code 1: read `error.message` and the files in the envelope's `evidence`, then
   follow [When it goes wrong](references/when-it-goes-wrong.md).

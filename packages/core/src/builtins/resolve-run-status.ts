@@ -2,6 +2,7 @@ import type { RunStatus } from '../state/append-run-event.ts';
 import type { RunView } from '../state/build-run-view.ts';
 import type { BuiltinContext } from '../types.ts';
 import { callRunSupervisor } from './call-run-supervisor.ts';
+import { isRunCrashed } from './is-run-crashed.ts';
 
 const pingTimeoutMs = 2000;
 
@@ -19,7 +20,7 @@ export async function resolveRunStatus(ctx: BuiltinContext, run: RunView): Promi
     () => 'unknown' as const,
   );
 
-  if (reach !== 'gone') {
+  if (!isRunCrashed(run.status, reach)) {
     return run.status;
   }
 

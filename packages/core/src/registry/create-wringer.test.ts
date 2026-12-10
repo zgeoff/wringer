@@ -77,9 +77,13 @@ test('it registers the built-ins, the driver commands and each action under `act
 });
 
 test.each([
-  ['no target', []],
-  ['a target the registry lacks', ['staging']],
-])('it refuses a repo command whose targets name %s', (_case, targets) => {
+  ['no target', [], 'The command `tidy` lists no `targets`.'],
+  [
+    'a target the registry lacks',
+    ['local', 'staging'],
+    'The command `tidy` lists the target `staging` in `targets`, which the registry lacks.',
+  ],
+])('it refuses a repo command whose targets name %s', (_case, targets, message) => {
   const builder = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
     .command({
@@ -91,9 +95,7 @@ test.each([
       run: () => Promise.resolve({}),
     });
 
-  expect(() => builder.build()).toThrow(
-    'The command `tidy` lists `targets` that name no target of the registry.',
-  );
+  expect(() => builder.build()).toThrow(message);
 });
 
 test('it refuses a repo command whose path a built-in already holds', () => {

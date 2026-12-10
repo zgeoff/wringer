@@ -223,18 +223,26 @@ function buildWringer(parts: Parts): Wringer {
 
   const targetNames = new Set(parts.targets.map(([name]) => name));
 
-  const badTargets = ownCommands.find(
-    (command) =>
-      command.kind === 'repo' &&
-      command.targets !== undefined &&
-      (command.targets.length === 0 || command.targets.some((name) => !targetNames.has(name))),
-  );
+  const targetsHint = `List one or more of: ${[...targetNames].join(', ')}. Leave \`targets\` out to run on every target.`;
 
-  if (badTargets !== undefined) {
-    throw new WringerError('usage', {
-      message: `The command \`${badTargets.info.path.join(' ')}\` lists \`targets\` that name no target of the registry.`,
-      hint: `List one or more of: ${[...targetNames].join(', ')}. Leave \`targets\` out to run on every target.`,
-    });
+  for (const command of ownCommands) {
+    const listed = command.kind === 'repo' ? command.targets : undefined;
+    const unknown = listed?.find((name) => !targetNames.has(name));
+    const path = command.info.path.join(' ');
+
+    if (listed?.length === 0) {
+      throw new WringerError('usage', {
+        message: `The command \`${path}\` lists no \`targets\`.`,
+        hint: targetsHint,
+      });
+    }
+
+    if (unknown !== undefined) {
+      throw new WringerError('usage', {
+        message: `The command \`${path}\` lists the target \`${unknown}\` in \`targets\`, which the registry lacks.`,
+        hint: targetsHint,
+      });
+    }
   }
 
   const registered = [
