@@ -36,6 +36,7 @@ bun verify:shop terminal list
 - The screen reads the orders only when it starts and on `r`. An order placed since then shows after
   the next `r`.
 - The driver numbers the sessions of a run, ended ones too: `tui-1`, then `tui-2`. When more than
-  one runs, name one with `--session`.
+  one runs, name one with `--session`. Once `q` ends every session, a command without `--session`
+  reads the session started last.
 - A redraw can land a moment after `terminal press` returns. Use `terminal wait` for the text you
   expect before you read the screen.
