@@ -11,6 +11,7 @@ async function setupTest() {
   const shop = await createTestSession({ wringer });
 
   return {
+    state: shop.state,
     readPointers: () => shop.state.readPointers(),
     streamsOf: (runID: string) =>
       buildRunPaths(join(shop.repo.root, wringer.stateDir), runID).streams,
@@ -204,5 +205,90 @@ test('#features --markdown adds the features file, with each feature under its a
       '',
       '- [search](feature-search.md): Find a product',
     ].join('\n'),
+  });
+});
+
+test('#status reports a running run whose supervisor is gone as crashed', async () => {
+  const ctx = await setupTest();
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+
+  const result = await ctx.run('local', ['status']);
+
+  expect(result.envelope.data).toStrictEqual({
+    target: 'local',
+    mode: 'launch',
+    access: 'read-write',
+    instance: 'gone-run',
+    status: 'crashed',
+    doctor: 'none',
+    feature: null,
+    evidence: expect.any(String),
+    endpoints: {},
+    services: [],
+    cursors: {},
+  });
+});
+
+test('#status records the run whose supervisor is gone as crashed', async () => {
+  const ctx = await setupTest();
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+  await ctx.run('local', ['status']);
+
+  const view = await ctx.state.readRun('gone-run');
+
+  expect(view?.status).toBe('crashed');
+});
+
+test('#status reports a run whose supervisor answers as running', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+
+  const result = await ctx.run('local', ['status']);
+
+  expect(result.envelope.data).toStrictEqual({
+    target: 'local',
+    mode: 'launch',
+    access: 'read-write',
+    instance: expect.any(String),
+    status: 'running',
+    doctor: 'none',
+    feature: null,
+    evidence: expect.any(String),
+    endpoints: expect.any(Object),
+    services: expect.any(Array),
+    cursors: expect.any(Object),
   });
 });

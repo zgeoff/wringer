@@ -12,8 +12,9 @@ The core, `@wringer/core`, starts and stops the app of a target, keeps the state
   leaves the app running.
 - doctor: `doctor` runs each driver's check and each check of the registry, and returns `passed`.
 - pointers: `use --target` and `use --feature` save the target and the feature for later commands,
-  and `status` shows them with the run, the doctor state and the evidence folder. `use --target`
-  without `--feature` keeps the feature, and warns with `feature-kept` when the target changed.
+  and `status` shows them with the run, the doctor state and the evidence folder. `status` shows
+  `crashed` for a run whose supervisor no longer answers. `use --target` without `--feature` keeps
+  the feature, and warns with `feature-kept` when the target changed.
 - skill edits: an edit under the verify skill's folder leaves the app's tree as it was, so `doctor`
   and `done` give no `stale-app` warning for it.
 - warnings: a command that drives the app warns with `no-doctor` or `doctor-failed` until the doctor

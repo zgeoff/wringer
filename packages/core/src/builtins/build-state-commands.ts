@@ -8,6 +8,7 @@ import { buildRunPaths } from '../state/build-state-paths.ts';
 import type { BuiltinCommandSpec, RegisteredCommand } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { buildUsePointers } from './build-use-pointers.ts';
+import { resolveRunStatus } from './resolve-run-status.ts';
 
 const statusDataSchema = z.strictObject({
   target: z.string(),
@@ -63,7 +64,8 @@ const featuresDataSchema = z.strictObject({
 type FeaturesData = z.infer<typeof featuresDataSchema>;
 
 // `status`, `use` and `features` read and set the worktree's own state, never the target's, so they
-// run without a run and on a read-only target.
+// run without a run and on a read-only target. `status` asks a running run's supervisor whether it
+// still answers.
 export function buildStateCommands(): readonly RegisteredCommand[] {
   const status: BuiltinCommandSpec<Record<string, never>, StatusData> = {
     path: ['status'],
@@ -82,7 +84,7 @@ export function buildStateCommands(): readonly RegisteredCommand[] {
         mode: ctx.target.mode,
         access: ctx.target.access,
         instance: ctx.run?.runID ?? null,
-        status: ctx.run?.status ?? 'none',
+        status: ctx.run === undefined ? 'none' : await resolveRunStatus(ctx, ctx.run),
         doctor: ctx.run?.doctor ?? 'none',
         feature: ctx.feature,
         evidence:
