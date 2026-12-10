@@ -17,7 +17,7 @@ test('it returns nothing for a wringer block of 8 lines, a comment and a blank l
     '- Read the timer with `timer read`.',
   ].join('\n');
 
-  expect(collectScriptWarnings(text)).toStrictEqual([]);
+  expect(collectScriptWarnings(text, [])).toStrictEqual([]);
 });
 
 test('it warns of a wringer block of more than 8 lines, at the line of its fence', () => {
@@ -36,7 +36,7 @@ test('it warns of a wringer block of more than 8 lines, at the line of its fence
     '```',
   ].join('\n');
 
-  expect(collectScriptWarnings(text)).toStrictEqual([
+  expect(collectScriptWarnings(text, [])).toStrictEqual([
     {
       line: 2,
       problem:
@@ -60,7 +60,7 @@ test('it warns of a wringer block of one command and eight comment lines', () =>
     '```',
   ].join('\n');
 
-  expect(collectScriptWarnings(text)).toStrictEqual([
+  expect(collectScriptWarnings(text, [])).toStrictEqual([
     {
       line: 1,
       problem:
@@ -77,13 +77,25 @@ test.each([
 ])('it warns of a wringer line with --expect-data %s', (_case, line) => {
   const text = ['```wringer', line, '```'].join('\n');
 
-  expect(collectScriptWarnings(text)).toStrictEqual([
+  expect(collectScriptWarnings(text, [])).toStrictEqual([
     {
       line: 2,
       problem:
         'The line checks a value with `--expect-data`. Say in the map what a user sees, and move a check of an exact value to a test.',
     },
   ]);
+});
+
+test.each([
+  [
+    'with its value as the next word',
+    `bun verify cup read --wait-ms 2000 --expect-data '{"full":true}'`,
+  ],
+  ['with its value after =', 'bun verify cup read --wait-ms=2000 --expect-data={}'],
+])('it returns nothing for --expect-data on a line that waits %s', (_case, line) => {
+  const text = ['```wringer', line, '```'].join('\n');
+
+  expect(collectScriptWarnings(text, ['--wait-ms'])).toStrictEqual([]);
 });
 
 test('it returns nothing for --expect-data inside a quoted value or a comment', () => {
@@ -94,13 +106,13 @@ test('it returns nothing for --expect-data inside a quoted value or a comment', 
     '```',
   ].join('\n');
 
-  expect(collectScriptWarnings(text)).toStrictEqual([]);
+  expect(collectScriptWarnings(text, [])).toStrictEqual([]);
 });
 
 test('it warns once of a numbered list, at its first item', () => {
   const text = ['# brew', '', '1. Fill the kettle.', '2. Boil it.', '', '1) Pour.'].join('\n');
 
-  expect(collectScriptWarnings(text)).toStrictEqual([
+  expect(collectScriptWarnings(text, [])).toStrictEqual([
     {
       line: 3,
       problem:
@@ -117,5 +129,5 @@ test('it reads a numbered line and --expect-data inside a block of another langu
     '```',
   ].join('\n');
 
-  expect(collectScriptWarnings(text)).toStrictEqual([]);
+  expect(collectScriptWarnings(text, [])).toStrictEqual([]);
 });

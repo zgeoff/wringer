@@ -63,8 +63,9 @@ and so does one whose opening line starts with spaces. `lint` reads each line of
 block quote with its `>` marker, so it checks no command of a `bash` block there.
 
 `lint` passes with a warning of check `script`, which names a place where a feature file reads like
-a test: a `wringer` block of more than 8 lines, a line with `--expect-data`, or a numbered list.
-`--brief` and `--human` print each warning whole, when `lint` passes and when it fails.
+a test: a `wringer` block of more than 8 lines, a line with `--expect-data` and no wait flag such as
+`--wait-ms`, or a numbered list. `--brief` and `--human` print each warning whole, when `lint`
+passes and when it fails.
 
 The `maintain` guide topic says how to fix a map and how to upgrade the template.
 

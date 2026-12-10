@@ -396,6 +396,33 @@ test('it checks a bash line of SKILL.md up to its first shell operator, as check
   });
 });
 
+test('it gives no warning for --expect-data on a line that passes a flag the command waits with', async () => {
+  const currentSkill =
+    '---\nmetadata:\n  wringer-template: sha256:0a1b2c3d4e5f\n  wringer-command: bun verify\n---\n';
+
+  const wringer = createDemoWringer();
+  const fixture = buildLintFixture(wringer, currentSkill);
+
+  const result = await resolveLintFindings({
+    wringer,
+    ...fixture,
+    skillFiles: fixture.skillFiles.map((file) =>
+      file.path.endsWith('feature-greeting.md')
+        ? {
+            path: file.path,
+            text: file.text.replace(
+              'bun verify use --feature greeting',
+              `bun verify count --wait-ms 2000 --expect-data '{"stock":3}'`,
+            ),
+          }
+        : file,
+    ),
+    templateHash: 'sha256:0a1b2c3d4e5f',
+  });
+
+  expect(result).toStrictEqual({ failures: [], warnings: [] });
+});
+
 test.each([
   [
     'a wringer block of more than 8 lines',

@@ -22,6 +22,7 @@ The db driver, `@wringer/db`, runs one SQL statement on the app's database and r
 bun verify db query 'select id, item from orders order by id'
 bun verify db query 'select count(*) as orders from orders'
 bun verify action place-order
+bun verify db query 'select count(*) as orders from orders' --wait-ms 2000 --expect-data '{"rows":[{"orders":1}]}'
 bun verify db query "insert into orders (item) values ('mug')" --write
 ```
 

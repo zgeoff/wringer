@@ -10,9 +10,12 @@ const maxBlockLines = 8;
 const numberedItemPattern = /^\s*\d+[.)]\s+\S/u;
 
 // Where a feature file reads like a test script: a `wringer` block with more lines than a map
-// needs, a command that asserts a value with `--expect-data`, and the first item of a numbered
-// list. A blank line and a `#` comment count as lines of their block.
-export function collectScriptWarnings(text: string): readonly ScriptWarning[] {
+// needs, `--expect-data` on a line that passes none of `waitFlags`, such as `--wait-ms`, and the
+// first item of a numbered list. A blank line and a `#` comment count as lines of their block.
+export function collectScriptWarnings(
+  text: string,
+  waitFlags: readonly string[],
+): readonly ScriptWarning[] {
   const parsed = parseMarkdownBlocks(text);
   const blocks = parsed.blocks.filter((block) => block.language === 'wringer');
 
@@ -25,7 +28,7 @@ export function collectScriptWarnings(text: string): readonly ScriptWarning[] {
 
   const asserted = blocks
     .flatMap((block) => block.lines)
-    .filter((entry) => hasExpectDataFlag(entry.text))
+    .filter((entry) => hasFlag(entry.text, ['--expect-data']) && !hasFlag(entry.text, waitFlags))
     .map((entry) => ({
       line: entry.line,
       problem:
@@ -48,10 +51,10 @@ export function collectScriptWarnings(text: string): readonly ScriptWarning[] {
   return [...long, ...asserted, ...listed].toSorted((left, right) => left.line - right.line);
 }
 
-// The flag as the CLI reads it, after the shell takes the quotes off: `'--expect-data={}'` is the
+// A flag as the CLI reads it, after the shell takes the quotes off: `'--expect-data={}'` is the
 // flag, and the same text inside a longer quoted value is not. A `#` comment holds no flag.
-function hasExpectDataFlag(line: string): boolean {
+function hasFlag(line: string, flags: readonly string[]): boolean {
   const words = parseShellWords(line) ?? line.trim().split(/\s+/u);
 
-  return words.some((word) => word === '--expect-data' || word.startsWith('--expect-data='));
+  return words.some((word) => flags.some((flag) => word === flag || word.startsWith(`${flag}=`)));
 }

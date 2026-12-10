@@ -31,9 +31,9 @@ const tiltArgsSchema = z.strictObject({
 const leanArgsSchema = z.strictObject({ degrees: z.number() });
 const moveArgsSchema = z.strictObject({ item: z.string().min(1), target: z.string().min(1) });
 
-// A repo's verify CLI for the adapter's tests: targets `local` and read-only `prod`, an action with
-// every flag type, commands with positionals, union or signed arguments, a positional named after a
-// global flag, a command that is also a group, a group two words deep, a command that never ends, a passing doctor check, and one only `local` runs.
+// A repo's verify CLI for the adapter's tests: targets `local` and read-only `prod`, a command for
+// each kind of argument, flag and path the adapter parses, a command that never ends, one that waits
+// for `--expect-data`, a passing doctor check, and one only `local` runs.
 export function createDemoWringer(): Wringer {
   return createWringer({ name: 'demo' })
     .target('local', {
@@ -158,6 +158,17 @@ export function createDemoWringer(): Wringer {
       needsRun: false,
       needsDoctor: false,
       run: () => Promise.withResolvers<never>().promise,
+    })
+    .command({
+      path: ['count'],
+      summary: 'Count the stock, again until --expect-data matches when --wait-ms is given',
+      args: z.strictObject({ waitMs: z.number().int().positive().optional() }),
+      data: z.strictObject({ stock: z.number() }),
+      expectDataArgs: ['waitMs'],
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({ stock: 3 }),
     })
     .check({
       name: 'shelf',
