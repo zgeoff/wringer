@@ -137,6 +137,19 @@ export function buildStateCommands(): readonly RegisteredCommand[] {
         }),
       );
 
+      if (
+        args.target !== undefined &&
+        args.feature === undefined &&
+        args.target !== before.target &&
+        pointers.feature !== undefined
+      ) {
+        ctx.warn({
+          code: 'feature-kept',
+          message: `The current feature is still ${pointers.feature}, so later commands count towards its verdict.`,
+          hint: 'Run `use --feature <feature>` with the feature you drive next.',
+        });
+      }
+
       return { target: pointers.target ?? null, feature: pointers.feature ?? null, cursors };
     },
   };

@@ -46,6 +46,36 @@ test('#use marks the cursors of the current target run', async () => {
   });
 });
 
+test('#use --target warns with feature-kept when the current feature stays set', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['use'], { target: 'local', feature: 'checkout' });
+
+  const result = await ctx.run('local', ['use'], { target: 'archive' });
+
+  expect({ ok: result.envelope.ok, warnings: result.envelope.warnings }).toStrictEqual({
+    ok: true,
+    warnings: [
+      {
+        code: 'feature-kept',
+        message:
+          'The current feature is still checkout, so later commands count towards its verdict.',
+        hint: 'Run `use --feature <feature>` with the feature you drive next.',
+      },
+    ],
+  });
+});
+
+test('#use --target gives no warning when it sets the feature too', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['use'], { target: 'local', feature: 'checkout' });
+
+  const result = await ctx.run('local', ['use'], { target: 'archive', feature: 'checkout' });
+
+  expect(result.envelope.warnings).toStrictEqual([]);
+});
+
 test('#use --target selects a target after the registry dropped the saved one', async () => {
   const ctx = await setupTest();
 

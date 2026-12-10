@@ -5,17 +5,18 @@ import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
 import type { Wringer } from '../types.ts';
 
-async function setupTest(options: { skillFolder?: string } = {}) {
+async function setupTest() {
   const base = createShopWringer();
 
   const shop = await createTestSession({ wringer: base });
 
   const deployment: { revision: () => string } = { revision: () => 'unset' };
 
-  // The shop registry whose attach target `prod` reads its revision from what a test deploys.
+  // The shop registry whose attach target `prod` reads its revision from what a test deploys, with
+  // its verify skill in `.claude/skills/verify`.
   const wringer: Wringer = {
     ...base,
-    ...(options.skillFolder === undefined ? {} : { skillFolder: options.skillFolder }),
+    skillFolder: '.claude/skills/verify',
     targets: new Map(
       [...base.targets].map(([name, target]) => [
         name,
@@ -88,14 +89,16 @@ test('#doctor gives no warning while the worktree is as the app started from it'
 });
 
 test('#doctor gives no warning after an edit to the verify skill alone', async () => {
-  const ctx = await setupTest({ skillFolder: 'skills/verify' });
+  const ctx = await setupTest();
 
-  await mkdir(join(ctx.root, 'skills', 'verify'), { recursive: true });
-  await writeFile(join(ctx.root, 'skills', 'verify', 'map.md'), '# map\n');
+  const skill = join(ctx.root, '.claude', 'skills', 'verify');
+
+  await mkdir(skill, { recursive: true });
+  await writeFile(join(skill, 'map.md'), '# map\n');
 
   await ctx.run('local', ['up']);
 
-  await writeFile(join(ctx.root, 'skills', 'verify', 'map.md'), '# map, edited\n');
+  await writeFile(join(skill, 'map.md'), '# map, edited\n');
 
   const result = await ctx.run('local', ['doctor']);
 
@@ -103,7 +106,7 @@ test('#doctor gives no warning after an edit to the verify skill alone', async (
 });
 
 test('#doctor gives no warning after an edit to the folder a linked verify skill points at', async () => {
-  const ctx = await setupTest({ skillFolder: '.claude/skills/verify' });
+  const ctx = await setupTest();
 
   await mkdir(join(ctx.root, '.agents', 'skills', 'verify'), { recursive: true });
   await mkdir(join(ctx.root, '.claude'), { recursive: true });
@@ -120,7 +123,7 @@ test('#doctor gives no warning after an edit to the folder a linked verify skill
 });
 
 test('#doctor still warns with stale-app after an edit outside the verify skill', async () => {
-  const ctx = await setupTest({ skillFolder: 'skills/verify' });
+  const ctx = await setupTest();
 
   await ctx.run('local', ['up']);
 

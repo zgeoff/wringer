@@ -34,6 +34,7 @@ and the exit code stay as they were. Each envelope lists its warnings in `warnin
 | `stale-app`        | `doctor` and `done`, launch target | the worktree differs from the tree the app started from                             |
 | `revision-differs` | `attach`, `doctor` and `done`      | the deployment runs another commit than the worktree, or its revision can't be read |
 | `nothing-driven`   | `done`                             | no command drove the app for the feature since the feature's last `done`            |
+| `feature-kept`     | `use --target`                     | the target changed and the feature from before stays current                        |
 
 `done` stores its warnings in the verdict, and the report shows them. The report gives a verdict a
 tick only when it has `checked` text and no warning.
@@ -42,9 +43,10 @@ tick only when it has `checked` text and no warning.
 
 On a launch target, `up` records the tree of the worktree when the app starts. wringer copies the
 repo's index into a scratch folder, stages every file there that `.gitignore` does not hide, leaves
-out the state folder, and writes the tree. The repo's own index and its staged changes stay as they
-were. `doctor` and `done` read the tree again, and warn with `stale-app` when the two differ. A
-dirty submodule fails `up` with `environment`, because git cannot stage its content.
+out the state folder and the verify skill's folder, and writes the tree. The repo's own index and
+its staged changes stay as they were. `doctor` and `done` read the tree again, and warn with
+`stale-app` when the two differ. A dirty submodule fails `up` with `environment`, because git cannot
+stage its content.
 
 On an attach target that declares `revision`, a function in the registry that returns the commit the
 deployment runs, `attach` calls it once the run is ready, and records the commit in a
