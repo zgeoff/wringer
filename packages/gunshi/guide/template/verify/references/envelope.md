@@ -23,4 +23,6 @@ the command passed. The line holds:
 - `warning.<check>` with its place and its problem, whole, once for each warning in the
   `data.warnings` of `lint`.
 
-`--brief` leaves out `error.hint`. Run the command again without `--brief` to read the hint.
+A cut field ends with `…[truncated: …]`. To read the whole value, run the command again without
+`--brief`, or with `--get` and the value's path, such as `terminal screen --get text`. `--brief`
+leaves out `error.hint`. Run the command again without `--brief` to read the hint.

@@ -104,7 +104,8 @@ command saw that may make its result mean less, such as a doctor that has not pa
 never changes `ok` or the exit code.
 
 Add `--brief` for one short line: each field but a `lint` warning cut at 200 characters, without
-`error.hint`.
+`error.hint`. To read a cut value whole, run the command again with `--get` and its path, such as
+`terminal screen --get text`.
 
 - `check-failed`, exit code 1: read `error.message` and the files in the envelope's `evidence`, then
   follow [When it goes wrong](references/when-it-goes-wrong.md).

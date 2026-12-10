@@ -25,8 +25,9 @@ bun verify:shop terminal press q
 bun verify:shop terminal list
 ```
 
-- `terminal screen` prints the screen as text and keeps it as evidence. `terminal wait` returns the
-  screen too, once the text shows.
+- `terminal screen` prints the screen as text and keeps it as evidence. `--brief` cuts the screen at
+  200 characters, so read it with `terminal screen --get text`. `terminal wait` returns the screen
+  too, once the text shows.
 - `terminal list` shows whether each session still runs, and the exit code of one that ended.
   `terminal stop` ends a session you leave running.
 - Place an order with `action place-order` while the screen is open, to see what a refresh changes.
