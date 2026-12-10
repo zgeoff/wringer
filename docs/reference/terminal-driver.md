@@ -18,9 +18,9 @@ on the machine where the run lives, so use the driver with a `local()` host.
 | `terminal stop`                             | write  | `{ session, exitCode }`                          |
 | `terminal list`                             | read   | `{ sessions }`                                   |
 
-Every command except `start` and `list` takes `--session <id>`. Leave it out while one session runs.
-While no session runs, the session started last answers. Pass it while more than one runs. Sessions
-are named `<program>-<n>`, such as `tui-1`.
+Every command except `start` and `list` takes `--session <id>`. Pass it while more than one session
+runs. Leave it out while one session runs, or while none runs: then the session started last
+answers. The driver names each session `<program>-<n>`, such as `tui-1`.
 
 - Rows and columns count from 0. `col` counts characters of the line. A `match` counts the screen's
   rows, and `screen.text` joins the rows a program wrapped into one line, so a secret that wrapped

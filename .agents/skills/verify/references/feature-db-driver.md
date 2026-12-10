@@ -26,7 +26,7 @@ bun verify db query "select exists(select 1 from orders where item = 'mug') as p
 bun verify db query "insert into orders (item) values ('mug')" --write
 ```
 
-- `action place-order` adds a row through the app, to show that a later read returns it. The read
+- Run `action place-order` to add a row through the app, and see a later read return it. The read
   with `--wait-ms` runs again until the table holds a mug.
 - `bun verify orders count` is a repo command built on the driver's client. It returns the same
   count in `data.orders`.

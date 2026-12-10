@@ -45,9 +45,9 @@ Each CLI command runs as its own short process. A run also has one supervisor pr
 as the app on the agent's machine, and on it the supervisor owns the app and every driver's
 background service, such as the browser. An attach target is one that `attach` reaches without
 starting it, such as a deployed preview, and on it the supervisor owns only the driver services. The
-supervisor writes the run's events to the run log. When the log says a run is running, `status` and
-`up` ask its supervisor whether it still answers, and record the run as crashed when nothing listens
-on the run's socket.
+supervisor writes the run's events to the run log. When the run log shows a run as running, `status`
+and `up` check that its supervisor still listens on the run's socket, and record the run as crashed
+when nothing does.
 
 ## What a command costs
 
