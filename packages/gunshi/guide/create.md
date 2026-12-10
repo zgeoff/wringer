@@ -64,7 +64,8 @@ When a step's "Expect" does not hold, fix the cause and run the step again befor
    stored rows. Give it `effect: 'read'`: the CLI treats a command without one as a write, and a
    read-only target refuses a repo command that writes. Give no command a flag that takes an
    expected value and fails on a mismatch, such as `--count`. Such a flag is a test that nobody
-   runs, so put its check in the repo's tests.
+   runs, so put its check in the repo's tests. When an action or a command works only on some
+   targets, list them in its `targets`. On any other target, it fails with `target-not-allowed`.
 9. Write a doctor check with `.check` for each thing that must hold before a check of the app means
    anything, such as an API that answers. When a check holds only on some targets, list them in its
    `targets`; the doctor reports it as `skipped` on the rest. Then run

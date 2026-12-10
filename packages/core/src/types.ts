@@ -312,6 +312,9 @@ export interface CommandSpec<Args, Data, Ds extends AnyDrivers = AnyDrivers> ext
   Data
 > {
   readonly decideEffect?: ((args: Args) => Effect) | undefined;
+
+  // The only targets the command runs on. On any other, it fails with `target-not-allowed`.
+  readonly targets?: readonly string[] | undefined;
   readonly run: (args: Args, ctx: DriveContext<Ds>) => Promise<Data>;
 }
 

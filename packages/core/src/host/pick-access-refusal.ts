@@ -22,6 +22,7 @@ export function pickAccessRefusal(input: AccessInput): WringerError | null {
   if (input.allowedTargets !== undefined && !input.allowedTargets.includes(input.targetName)) {
     return new WringerError('target-not-allowed', {
       message: `${commandText} runs only on ${input.allowedTargets.join(', ')}.`,
+      hint: `Run \`use --target <target>\` with one of them, then run ${commandText} again.`,
     });
   }
 

@@ -124,7 +124,8 @@
                   "doctor-failed",
                   "stale-app",
                   "revision-differs",
-                  "nothing-driven"
+                  "nothing-driven",
+                  "feature-kept"
                 ]
               },
               "message": {

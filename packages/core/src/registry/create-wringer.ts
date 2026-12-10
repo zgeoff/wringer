@@ -91,7 +91,7 @@ function makeBuilder<Ds extends AnyDrivers>(parts: Parts): WringerBuilder<Ds> {
     command: (spec) =>
       makeBuilder({
         ...parts,
-        commands: [...parts.commands, (names) => buildRepoCommand(spec, undefined, names)],
+        commands: [...parts.commands, (names) => buildRepoCommand(spec, spec.targets, names)],
       }),
     action: (action) =>
       makeBuilder({
