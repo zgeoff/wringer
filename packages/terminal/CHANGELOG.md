@@ -2,19 +2,19 @@
 
 ## [0.1.16](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.15...@wringer/terminal@0.1.16) (2026-12-11)
 
-
 ### Bug Fixes
 
-* close the gaps agents hit while driving features ([#375](https://github.com/zgeoff/wringer/issues/375)) ([27afbe5](https://github.com/zgeoff/wringer/commit/27afbe56ec71c6a8adeee6d1168568b0c2a3d59b))
-
+- close the gaps agents hit while driving features
+  ([#375](https://github.com/zgeoff/wringer/issues/375))
+  ([27afbe5](https://github.com/zgeoff/wringer/commit/27afbe56ec71c6a8adeee6d1168568b0c2a3d59b))
 
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.7.4
-  * peerDependencies
-    * @wringer/core bumped to 0.7.4
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.4
+  - peerDependencies
+    - @wringer/core bumped to 0.7.4
 
 ## [0.1.15](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.14...@wringer/terminal@0.1.15) (2026-12-09)
 
