@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
@@ -12,9 +12,11 @@ async function setupTest() {
 
   const deployment: { revision: () => string } = { revision: () => 'unset' };
 
-  // The shop registry whose attach target `prod` reads its revision from what a test deploys.
+  // The shop registry whose attach target `prod` reads its revision from what a test deploys, with
+  // its verify skill in `.claude/skills/verify`.
   const wringer: Wringer = {
     ...base,
+    skillFolder: '.claude/skills/verify',
     targets: new Map(
       [...base.targets].map(([name, target]) => [
         name,
@@ -84,6 +86,52 @@ test('#doctor gives no warning while the worktree is as the app started from it'
   const result = await ctx.run('local', ['doctor']);
 
   expect(result.envelope.warnings).toStrictEqual([]);
+});
+
+test('#doctor gives no warning after an edit to the verify skill alone', async () => {
+  const ctx = await setupTest();
+
+  const skill = join(ctx.root, '.claude', 'skills', 'verify');
+
+  await mkdir(skill, { recursive: true });
+  await writeFile(join(skill, 'map.md'), '# map\n');
+
+  await ctx.run('local', ['up']);
+
+  await writeFile(join(skill, 'map.md'), '# map, edited\n');
+
+  const result = await ctx.run('local', ['doctor']);
+
+  expect(result.envelope.warnings).toStrictEqual([]);
+});
+
+test('#doctor gives no warning after an edit to the folder a linked verify skill points at', async () => {
+  const ctx = await setupTest();
+
+  await mkdir(join(ctx.root, '.agents', 'skills', 'verify'), { recursive: true });
+  await mkdir(join(ctx.root, '.claude'), { recursive: true });
+  await symlink('../.agents/skills', join(ctx.root, '.claude', 'skills'));
+  await writeFile(join(ctx.root, '.agents', 'skills', 'verify', 'map.md'), '# map\n');
+
+  await ctx.run('local', ['up']);
+
+  await writeFile(join(ctx.root, '.agents', 'skills', 'verify', 'map.md'), '# map, edited\n');
+
+  const result = await ctx.run('local', ['doctor']);
+
+  expect(result.envelope.warnings).toStrictEqual([]);
+});
+
+test('#doctor still warns with stale-app after an edit outside the verify skill', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+
+  await writeFile(join(ctx.root, 'pay.ts'), 'export const pay = 2;\n');
+
+  const result = await ctx.run('local', ['doctor']);
+
+  expect(result.envelope.warnings.map((warning) => warning.code)).toStrictEqual(['stale-app']);
 });
 
 test('#doctor fails with environment, and records no result, when git cannot read the worktree', async () => {

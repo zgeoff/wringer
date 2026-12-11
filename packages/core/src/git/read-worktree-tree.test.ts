@@ -81,6 +81,35 @@ test('it leaves out an excluded folder that git does not ignore, tracked files a
   expect(tree).toBe(before);
 });
 
+test('it reads a folder name with a * as itself, so an edit to a folder it would match still counts', async () => {
+  const ctx = await setupTest();
+
+  await mkdir(join(ctx.root, 'till*'));
+  await mkdir(join(ctx.root, 'tills'));
+  await writeFile(join(ctx.root, 'tills', 'till.ts'), 'export const till = 1;\n');
+
+  const tree = await ctx.readTree([join(ctx.root, 'till*')]);
+
+  await ctx.git('add', '--all');
+  await ctx.git('commit', '--quiet', '-m', 'add the tills');
+
+  const committed = await ctx.readHeadTree();
+
+  expect(tree).toBe(committed);
+});
+
+test('it leaves out an excluded folder whose name starts with two dots', async () => {
+  const ctx = await setupTest();
+  const before = await ctx.readHeadTree();
+
+  await mkdir(join(ctx.root, '..verify'));
+  await writeFile(join(ctx.root, '..verify', 'map.md'), '# map\n');
+
+  const tree = await ctx.readTree([join(ctx.root, '..verify')]);
+
+  expect(tree).toBe(before);
+});
+
 test('it leaves the index of the repo unstaged and removes its own folder', async () => {
   const ctx = await setupTest();
 

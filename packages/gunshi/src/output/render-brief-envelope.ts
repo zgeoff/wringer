@@ -42,7 +42,7 @@ function foldWhitespace(text: string): string {
 }
 
 export const briefFieldLimit = 200;
-const truncationMarker = '…[truncated]';
+const truncationMarker = '…[truncated: run a read again without --brief, or with --get <path>]';
 
 const graphemes = new Intl.Segmenter();
 

@@ -41,7 +41,8 @@ bun verify terminal list
 ## Gotchas
 
 - The driver numbers the sessions of a run, stopped ones too: `tui-1`, then `tui-2`. When more than
-  one runs, name one with `--session`.
+  one runs, name one with `--session`. When none runs, a command without `--session` reads the
+  session started last.
 - A program that the driver stops exits with code 143. A program that quits on `q` exits with
   code 0.
 - A redraw can land a moment after `terminal press` returns. Wait for the text you expect with

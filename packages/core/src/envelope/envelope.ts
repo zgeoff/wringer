@@ -25,6 +25,7 @@ export const warningCodes = [
   'stale-app',
   'revision-differs',
   'nothing-driven',
+  'feature-kept',
 ] as const;
 
 // A warning never changes `ok` or the exit code. `hint` names the command that puts it right.

@@ -4,6 +4,8 @@ import { pickCommandPlan } from './pick-command-plan.ts';
 
 test('it refuses a command that needs a run on a target with none', () => {
   const plan = pickCommandPlan({
+    path: ['notes', 'add'],
+    allowedTargets: undefined,
     needsRun: true,
     isRepoCommand: false,
     run: undefined,
@@ -25,6 +27,8 @@ test.each([
   'it refuses a command that needs a run on a %s run that an older version started',
   (mode, hint) => {
     const plan = pickCommandPlan({
+      path: ['notes', 'add'],
+      allowedTargets: undefined,
       needsRun: true,
       isRepoCommand: false,
       run: buildMockRunView({ outdated: true, mode }),
@@ -39,6 +43,8 @@ test.each([
 
 test('it refuses with a timeout a command whose deadline passed before its body', () => {
   const plan = pickCommandPlan({
+    path: ['notes', 'add'],
+    allowedTargets: undefined,
     needsRun: false,
     isRepoCommand: true,
     run: undefined,
@@ -78,6 +84,8 @@ test.each([
   },
 ] as const)('it plans a $plan.driveKind drive for $command', (row) => {
   const plan = pickCommandPlan({
+    path: ['notes', 'add'],
+    allowedTargets: undefined,
     ...row.facts,
     targetName: 'local',
     mode: 'launch',

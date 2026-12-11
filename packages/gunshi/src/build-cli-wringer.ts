@@ -18,6 +18,7 @@ export function buildCLIWringer(wringer: Wringer, skillFolder: string): Wringer 
 
   return Object.freeze({
     ...wringer,
+    skillFolder,
     commands: new Map([...wringer.commands, ...added.map((command) => toEntry(command))]),
   });
 }

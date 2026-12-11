@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { local } from '../host/local.ts';
@@ -30,10 +30,11 @@ async function setupTest() {
     })
     .build();
 
-  // The shop registry with a doctor check a test can fail, and an attach target, `prod`, whose
-  // deployment runs the commit a test sets.
+  // The shop registry with a doctor check a test can fail, an attach target, `prod`, whose
+  // deployment runs the commit a test sets, and its verify skill in `.claude/skills/verify`.
   const wringer: Wringer = {
     ...base,
+    skillFolder: '.claude/skills/verify',
     checks: checked.checks,
     targets: new Map(
       [...base.targets].map(([name, target]) => [
@@ -374,6 +375,25 @@ test('#done warns with stale-app once a file changed after the app started, and 
       },
     ],
   });
+});
+
+test('#done gives no stale-app warning after an edit to the verify skill alone', async () => {
+  const ctx = await setupTest();
+
+  const skill = join(ctx.root, '.claude', 'skills', 'verify');
+
+  await mkdir(skill, { recursive: true });
+  await writeFile(join(skill, 'map.md'), '# map\n');
+
+  await ctx.run(['up']);
+  await ctx.run(['doctor']);
+  await ctx.run(['action', 'count'], {}, 'checkout');
+
+  await writeFile(join(skill, 'map.md'), '# map, edited\n');
+
+  const result = await ctx.run(['done'], { feature: 'checkout', checked: 'Counted the notes.' });
+
+  expect(ctx.readVerdict(result.envelope.data).warnings).toStrictEqual([]);
 });
 
 test('#done gives no stale-app warning for a file that was already changed when the app started', async () => {

@@ -312,6 +312,9 @@ export interface CommandSpec<Args, Data, Ds extends AnyDrivers = AnyDrivers> ext
   Data
 > {
   readonly decideEffect?: ((args: Args) => Effect) | undefined;
+
+  // The only targets the command runs on. On any other, it fails with `target-not-allowed`.
+  readonly targets?: readonly string[] | undefined;
   readonly run: (args: Args, ctx: DriveContext<Ds>) => Promise<Data>;
 }
 
@@ -501,6 +504,10 @@ export interface Wringer {
 
   // The names of the environment variables that hold the repo's secrets.
   readonly secrets: readonly string[];
+
+  // The folder of the repo's verify skill, relative to the repo root. An edit there changes no code
+  // the app runs, so the app's tree leaves it out.
+  readonly skillFolder?: string;
 }
 
 export interface SupervisorStartRequest {

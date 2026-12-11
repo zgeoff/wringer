@@ -308,6 +308,8 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
   const isBuiltin = request.command.kind === 'builtin';
 
   const plan = pickCommandPlan({
+    path: info.path,
+    allowedTargets: request.command.kind === 'repo' ? request.command.targets : undefined,
     needsRun: info.needsRun ?? !isBuiltin,
     isRepoCommand: request.command.kind === 'repo',
     run: context.run,
@@ -326,7 +328,6 @@ async function runCommand(request: CommandRequest): Promise<CommandOutcome> {
 
   const accessRefusal = pickAccessRefusal({
     path: info.path,
-    allowedTargets: request.command.kind === 'repo' ? request.command.targets : undefined,
     targetName: context.targetName,
     access: context.target.access,
     effect: prepared.effect,

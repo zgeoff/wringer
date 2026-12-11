@@ -62,9 +62,10 @@ In a feature file, a `wringer` block inside a list or a block quote fails the `f
 and so does one whose opening line starts with spaces. `lint` reads each line of a block inside a
 block quote with its `>` marker, so it checks no command of a `bash` block there.
 
-`lint` passes with a warning of check `script`, which names a place where a feature file reads like
-a test: a `wringer` block of more than 8 lines, a line with `--expect-data`, or a numbered list.
-`--brief` and `--human` print each warning whole, when `lint` passes and when it fails.
+`lint` passes with a warning of check `script` where a feature file reads like a test: on a
+`wringer` block of more than 8 lines, on a numbered list, and on a line with `--expect-data` and no
+wait flag such as `--wait-ms`. `--brief` and `--human` print each warning whole, when `lint` passes
+and when it fails.
 
 The `maintain` guide topic says how to fix a map and how to upgrade the template.
 

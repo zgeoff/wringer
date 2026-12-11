@@ -5,7 +5,7 @@ description:
   the shop example app with `bun verify`, and records the verdict. Load it before you check a change
   to a `@wringer/*` package, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:30ce0ee0904c'
+  wringer-template: 'sha256:e167803bf7f2'
   wringer-command: bun verify
 ---
 
@@ -103,8 +103,11 @@ Each command prints one JSON envelope as its last line, or text with `--human`. 
 command saw that may make its result mean less, such as a doctor that has not passed. A warning
 never changes `ok` or the exit code.
 
-Add `--brief` for one short line: each field but a `lint` warning cut at 200 characters, without
-`error.hint`.
+Add `--brief` to print one short line. It cuts each field at 200 characters, except a `lint`
+warning, and leaves out `error.hint`. To read the whole of a value that `--brief` cut, run the read
+again with `--get` and the value's path, such as `terminal screen --get text`. Never run a write
+again to read its output: read what it wrote with a read command. Run a write without `--brief`, so
+a failure keeps its hint.
 
 - `check-failed`, exit code 1: read `error.message` and the files in the envelope's `evidence`, then
   follow [When it goes wrong](references/when-it-goes-wrong.md).
@@ -112,6 +115,9 @@ Add `--brief` for one short line: each field but a `lint` warning cut at 200 cha
 - `read-only`, exit code 3: leave the write undone, say in `--not-reached` what you could not check,
   and list the write in your reply.
 - `not-running`, exit code 3: run the commands in `error.hint`, then drive the feature again.
+- `target-not-allowed`, exit code 3: the command runs only on the targets in `error.message`. Switch
+  to one of those targets as `error.hint` says, or drive the path on this target with another
+  command.
 - `environment`, exit code 4: fix the problem on this machine, such as a missing browser, and retry.
 - `internal`, exit code 4: report the command and `error.message`. The CLI has a bug.
 - `timeout`, exit code 5: retry once with `--timeout-ms` set to twice the `durationMs` of the

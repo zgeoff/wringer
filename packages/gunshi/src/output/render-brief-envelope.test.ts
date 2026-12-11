@@ -65,7 +65,7 @@ test('it cuts long data at the limit and adds a marker', () => {
   });
 
   expect(text).toStrictEqual(
-    `action.export ok=true data={"rows":"${'x'.repeat(briefFieldLimit - 9)}…[truncated] evidence=0\n`,
+    `action.export ok=true data={"rows":"${'x'.repeat(briefFieldLimit - 9)}…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
   );
 });
 
@@ -113,7 +113,7 @@ test('it keeps the spacing inside data and never splits an emoji at the cut', ()
   });
 
   expect(text).toStrictEqual(
-    `action.export ok=true data={"label":"a  b${'x'.repeat(185)}😀…[truncated] evidence=0\n`,
+    `action.export ok=true data={"label":"a  b${'x'.repeat(185)}😀…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
   );
 });
 
@@ -135,7 +135,7 @@ test('it keeps one line and clips a long error message and a newline in a name',
   });
 
   expect(text).toStrictEqual(
-    `first second ok=false error.code=usage error.message=bad ${'y'.repeat(196)}…[truncated] evidence=0\n`,
+    `first second ok=false error.code=usage error.message=bad ${'y'.repeat(196)}…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
   );
 });
 
@@ -157,7 +157,7 @@ test('it keeps a joined emoji whole at the cut and escapes a line separator', ()
   });
 
   expect(text).toStrictEqual(
-    `action.export ok=true data={"note":"x\\u2028${'y'.repeat(180)}👩‍💻${'z'.repeat(3)}…[truncated] evidence=0\n`,
+    `action.export ok=true data={"note":"x\\u2028${'y'.repeat(180)}👩‍💻${'z'.repeat(3)}…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
   );
 });
 

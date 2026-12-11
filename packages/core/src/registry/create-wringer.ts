@@ -91,7 +91,7 @@ function makeBuilder<Ds extends AnyDrivers>(parts: Parts): WringerBuilder<Ds> {
     command: (spec) =>
       makeBuilder({
         ...parts,
-        commands: [...parts.commands, (names) => buildRepoCommand(spec, undefined, names)],
+        commands: [...parts.commands, (names) => buildRepoCommand(spec, spec.targets, names)],
       }),
     action: (action) =>
       makeBuilder({
@@ -219,6 +219,30 @@ function buildWringer(parts: Parts): Wringer {
       message: `The command \`${reserved.path}\` declares an argument \`${reserved.name}\`, which the global check flag keeps.`,
       hint: 'Rename the argument.',
     });
+  }
+
+  const targetNames = new Set(parts.targets.map(([name]) => name));
+
+  const targetsHint = `List one or more of: ${[...targetNames].join(', ')}. Leave \`targets\` out to run on every target.`;
+
+  for (const command of ownCommands) {
+    const listed = command.kind === 'repo' ? command.targets : undefined;
+    const unknown = listed?.find((name) => !targetNames.has(name));
+    const path = command.info.path.join(' ');
+
+    if (listed?.length === 0) {
+      throw new WringerError('usage', {
+        message: `The command \`${path}\` lists no \`targets\`.`,
+        hint: targetsHint,
+      });
+    }
+
+    if (unknown !== undefined) {
+      throw new WringerError('usage', {
+        message: `The command \`${path}\` lists the target \`${unknown}\` in \`targets\`, which the registry lacks.`,
+        hint: targetsHint,
+      });
+    }
   }
 
   const registered = [

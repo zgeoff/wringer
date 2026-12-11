@@ -22,10 +22,12 @@ The db driver, `@wringer/db`, runs one SQL statement on the app's database and r
 bun verify db query 'select id, item from orders order by id'
 bun verify db query 'select count(*) as orders from orders'
 bun verify action place-order
+bun verify db query "select exists(select 1 from orders where item = 'mug') as placed" --wait-ms 2000 --expect-data '{"rows":[{"placed":1}]}'
 bun verify db query "insert into orders (item) values ('mug')" --write
 ```
 
-- `action place-order` adds a row through the app, to show that a later read returns it.
+- Run `action place-order` to add a row through the app, and see a later read return it. The read
+  with `--wait-ms` runs again until the table holds a mug.
 - `bun verify orders count` is a repo command built on the driver's client. It returns the same
   count in `data.orders`.
 

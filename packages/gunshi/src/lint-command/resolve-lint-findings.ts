@@ -1,5 +1,6 @@
 import { buildFeatureFile, featuresFile, renderFeaturesFile } from '@wringer/core';
 import type { Wringer } from '@wringer/core';
+import { kebabnize } from 'gunshi/utils';
 import { z } from 'zod';
 import { checkFeatureFile, featureFileSections } from './check-feature-file.ts';
 import { collectBlockCommands } from './collect-block-commands.ts';
@@ -50,6 +51,7 @@ export async function resolveLintFindings(input: LintInput): Promise<LintFinding
   const metadata = skill === undefined ? null : parseSkillMetadata(skill.text);
   const cliWords = metadata?.ok === true ? metadata.cliWords : null;
   const featureFiles = collectPresentFeatureFiles(input);
+  const waitFlags = collectWaitFlags(input.wringer);
 
   const commandFailures =
     cliWords === null ? [] : await resolveCommandFailures(input, featureFiles, cliWords);
@@ -63,7 +65,7 @@ export async function resolveLintFindings(input: LintInput): Promise<LintFinding
       ...collectTemplateFailures(metadata, input.skillPath, input.templateHash),
     ],
     warnings: featureFiles.flatMap((entry) =>
-      collectScriptWarnings(entry.file.text).map((found): LintWarning => ({
+      collectScriptWarnings(entry.file.text, waitFlags).map((found): LintWarning => ({
         check: 'script',
         where: `${entry.file.path}:${found.line}`,
         problem: found.problem,
@@ -88,6 +90,15 @@ function collectPresentFeatureFiles(input: LintInput): readonly FeatureFile[] {
 
     return file.path.startsWith(folder) && name !== undefined ? [{ file, name }] : [];
   });
+}
+
+// The flags of the registry's commands that work only with `--expect-data`, such as `--wait-ms`.
+function collectWaitFlags(wringer: Wringer): readonly string[] {
+  const names = [...wringer.commands.values()].flatMap(
+    (command) => command.info.expectDataArgs ?? [],
+  );
+
+  return [...new Set(names.map((name) => `--${kebabnize(name)}`))];
 }
 
 // Each line of a `wringer` block, in any file of the skill, must be one whole command that the CLI

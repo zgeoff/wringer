@@ -225,6 +225,20 @@ test('it stops a session and reports its exit code', async () => {
   expect(result.envelope.data).toStrictEqual({ session: 'echo-1', exitCode: 143 });
 });
 
+test('it stops the session started last, without --session, once every session has ended', async () => {
+  const ctx = await setupTest();
+
+  await ctx.start('local');
+  await ctx.run('local', ['terminal', 'start'], { program: 'echo' });
+  await ctx.run('local', ['terminal', 'stop']);
+  await ctx.run('local', ['terminal', 'start'], { program: 'echo' });
+  await ctx.run('local', ['terminal', 'stop']);
+
+  const result = await ctx.run('local', ['terminal', 'stop']);
+
+  expect(result.envelope.data).toStrictEqual({ session: 'echo-2', exitCode: 143 });
+});
+
 test('it refuses a program the target does not name', async () => {
   const ctx = await setupTest();
 
