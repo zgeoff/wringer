@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.19](https://github.com/zgeoff/wringer/compare/@wringer/stream@0.1.18...@wringer/stream@0.1.19) (2026-12-11)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.4
+  - peerDependencies
+    - @wringer/core bumped to 0.7.4
+
 ## [0.1.18](https://github.com/zgeoff/wringer/compare/@wringer/stream@0.1.17...@wringer/stream@0.1.18) (2026-12-09)
 
 ### Features

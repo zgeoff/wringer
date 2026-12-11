@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.5](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.4...@wringer/gunshi@0.7.5) (2026-12-11)
+
+### Bug Fixes
+
+- close the gaps agents hit while driving features
+  ([#375](https://github.com/zgeoff/wringer/issues/375))
+  ([27afbe5](https://github.com/zgeoff/wringer/commit/27afbe56ec71c6a8adeee6d1168568b0c2a3d59b))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.4
+    - @wringer/http bumped to 0.1.20
+  - peerDependencies
+    - @wringer/core bumped to 0.7.4
+
 ## [0.7.4](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.3...@wringer/gunshi@0.7.4) (2026-12-09)
 
 ### Features
