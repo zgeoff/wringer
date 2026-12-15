@@ -10,6 +10,19 @@ before it. The envelope carries `wringer: 2`, so check the version before you re
 `warnings` list holds each [warning](./terms.md#warning) of the command. Core exports the envelope's
 zod schema as `envelopeSchema`, and its JSON Schema as `@wringer/core/envelope.schema.json`.
 
+The `error` of a failed command holds a `code`, a one-line `message` and a `hint`. A `usage` error
+of a command line also holds `issues`, one per problem. Each issue has a `message`, and names where
+the problem is:
+
+| Field        | Holds                                                                           |
+| ------------ | ------------------------------------------------------------------------------- |
+| `flag`       | The flag as the caller typed it, with its dashes, such as `--degrees`           |
+| `positional` | The positional's name, as the help shows it, such as `item`                     |
+| `path`       | The place inside a flag's JSON value, or in the arguments when no flag holds it |
+
+With one issue, `message` is that issue on one line, such as `--degrees: Give it a number.` With
+several, it counts them, so read `issues`.
+
 ## Actions and commands
 
 Each action and command takes `effect: 'read' | 'write'`, which defaults to `write`.

@@ -76,16 +76,28 @@ The `maintain` guide topic says how to fix a map and how to upgrade the template
 - The CLI prints text in place of JSON when stdout is a terminal and no coding agent runs it.
   `--human`, `--json` and `--brief` choose the format. `--brief` prints one line and no events.
 - An unknown flag, a flag of the wrong type or arguments that fail the command's schema end in a
-  `usage` envelope and exit code 2. So does a second use of a flag that takes one value, and a flag
-  with no value after it. Write `--label ''` to pass an empty value.
+  `usage` envelope and exit code 2. So does a second use of a flag that takes one value, a flag with
+  no value after it, a missing positional, and a value given to `--help` or `--version`.
+- A `usage` envelope lists each problem of the command line in `error.issues`, as the
+  [core page](./core.md#the-envelope) describes. `error.hint` names the `--help` command that shows
+  the arguments. With `--human`, the CLI prints each issue on a line of its own, such as
+  `--degrees: Give it a number.` With `--brief`, it prints each issue of several as `error.issue=`.
 - Write a negative value with `=`, as in `--degrees=-15`. The parser reads `--degrees -15` as two
-  short options, and the usage envelope's hint gives the joined form. Put a negative positional
-  after `--`, as in `lean -- -15`.
+  short options, and the flag's issue gives the joined form. Put a negative positional after `--`,
+  as in `lean -- -15`.
 - A flag of an object or a list of objects takes JSON text, such as `--address '{"town":"Hollin"}'`.
-- When a command's arguments are a union of objects, each branch's fields are flags.
-- Every command takes `--target`, `--feature`, `--timeout-ms` and the
-  [check flags](./check-flags.md), and may declare its own of the first three. `use --target` sets
-  the target for later commands, and `--timeout-ms` also sets the ready wait of `up` and `attach`.
+- When a command's arguments are a union or an intersection of objects, each branch's fields are
+  flags.
+- Every command takes `--target`, `--feature`, `--timeout-ms`, `--json`, `--human`, `--brief` and
+  the [check flags](./check-flags.md). A command may declare its own argument named `target`,
+  `feature`, `timeoutMs` or `json`, which takes the flag's place for that command. `use --target`
+  sets the target for later commands, and `--timeout-ms` also sets the ready wait of `up` and
+  `attach`.
+- The CLI throws when it starts if a command declares an argument named `get`, `expectData`, `human`
+  or `brief`, in any case that makes the same flag, such as `expect-data`. It throws too when a
+  command's arguments make no flags: two arguments with one flag name, a positional the arguments
+  lack, or a list positional before another. The error names the command.
+- `--help` and `--version` print text, with `--json` too.
 - `--help` marks each command `[read]` or `[write]`, so a reader sees which commands a read-only
   target refuses. A command whose arguments decide, such as `db query`, shows `[read or write]`.
 - The script starts itself again, detached, as the run's supervisor, so `up` and `attach` need no
