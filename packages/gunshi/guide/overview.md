@@ -6,12 +6,12 @@ Give the repo's agents one way to use its real app and keep the evidence of what
 these in the repo:
 
 - a verify CLI on the `@wringer/*` packages, which an agent runs as `bun verify <command>`;
-- its [registry](https://github.com/zgeoff/wringer/blob/main/docs/reference/terms.md#registry), with
+- its [registry](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#registry), with
   the targets, the commands and each feature's name, summary and area;
 - a `verify` skill, with a feature file for each feature, `references/feature-<name>.md`. The file
   is a map of the feature: what it holds, how a user reaches it, how to drive it, and what misleads.
 
-The [terms page](https://github.com/zgeoff/wringer/blob/main/docs/reference/terms.md) defines each
+The [terms page](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md) defines each
 word this guide uses: registry, target, driver, action, command, feature, map, run, doctor, verdict,
 warning, evidence and report.
 

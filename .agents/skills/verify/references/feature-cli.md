@@ -37,7 +37,7 @@ bun verify status --get endpoints.web
 - To see a `usage` failure, run `bun verify orders count --nope`. Expect exit code 2.
 - To see a check flag fail, pass `--expect-data` a count the shop can't hold, such as
   `'{"orders":-1}'`. Expect exit code 1 and `check-failed`.
-- [Check flags](../../../../docs/reference/check-flags.md) lists the check flags, and how each one
+- [Check flags](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/check-flags.md) lists the check flags, and how each one
   compares.
 
 ## Gotchas
