@@ -26,11 +26,11 @@ response to a command.
 
 ## Command results
 
-The CLI parses a command against the repo's registry. If parsing fails, it reports the error before
-dispatch and writes no run record. In JSON mode, it prints the error in an envelope. The dispatcher
-uses global flags or saved choices to select the target and feature. Without a target flag or saved
-target, it uses the first registered target. Keep each drive's evidence tied to its original target,
-run and feature even if `use` changes the selection during the drive.
+The CLI parses a command against the repo's registry. If parsing fails, the CLI reports the error
+before dispatch and writes no run record. In JSON mode, the CLI prints the error in an envelope.
+Select the target and feature with global flags or saved choices. Without a target flag or saved
+target, the dispatcher uses the first registered target. Keep each drive's evidence tied to its
+original target, run and feature even if `use` changes the selection during the drive.
 
 Wringer checks effects before admitting commands and in driver clients to enforce
 [target access](./target-access.md).
@@ -78,9 +78,9 @@ supervisor resolves any configured endpoints and owns the driver services while 
 independently. If you choose SSH for target execution, app launch and the worktree's Git and disk
 access stay local.
 
-Use `report` or `publish` to read a branch's verdicts without a run. To write the description,
-`publish` needs verdicts and an open pull request. See
-[which evidence it can upload](./publishing.md#evidence-identity).
+Use `report` or `publish` to read a branch's verdicts without a run. To write the description with
+`publish`, you need verdicts and an open pull request. See
+[which evidence you can upload](./publishing.md#evidence-identity).
 
 ## State between commands
 

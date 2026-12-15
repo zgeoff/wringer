@@ -2,8 +2,8 @@
 
 Write the verify CLI, its registry and the repo's verify skill
 
-Add the verify CLI, its registry of targets, commands and features, and the repo's `verify` skill.
-See the template's `create-verify-registry.ts` for an example registry.
+Add the verify CLI and the repo's `verify` skill. Register the targets, commands and features using
+the template's `create-verify-registry.ts` as an example.
 
 ## Steps
 

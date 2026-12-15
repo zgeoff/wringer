@@ -21,9 +21,9 @@ Run `browser click --help` for locators and `browser snapshot --help` for wait o
 ## Tabs
 
 After a click or key press, check `openedTab` and `closedTab` in the result. If a new tab stays
-open, the driver switches to it. If the active tab closes instead, the driver returns to the tab
-that opened it, if that tab is known and still open. Otherwise, the driver picks a neighboring tab.
-If no tabs remain, the driver opens a blank tab.
+open, the driver switches to it. If the active tab closes instead, the driver returns to its opener
+when that tab is known and still open. Otherwise, the driver picks a neighboring tab. If no tabs
+remain, the driver opens a blank tab.
 
 1. After a tab opens or closes, run `browser tabs` before using an index from an earlier listing.
 2. To switch to a different tab, run `browser tab <index>`.

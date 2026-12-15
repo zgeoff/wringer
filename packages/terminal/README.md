@@ -60,10 +60,10 @@ bun verify terminal stop
 
 - **[A real screen](../../docs/reference/terminal-driver.md#screen-engine):** the screen comes from
   libghostty-vt, so `screen` shows what a person would see.
-- **[Waits](../../docs/reference/terminal-driver.md#screen-engine):** `wait --text` or `--regex`
-  waits for the screen in place of a sleep.
-- **[Typed secrets](../../docs/architecture/secret-handling.md#output):** `--secret-env` registers
-  the value for scrubbing before typing it.
+- **[Waits](../../docs/reference/terminal-driver.md#screen-engine):** wait for a screen match with
+  `wait --text` or `--regex`.
+- **[Typing secrets](../../docs/architecture/secret-handling.md#output):** use `--secret-env` to
+  register a value for scrubbing before the driver types it.
 - **[Read-only targets](../../docs/reference/terminal-driver.md#read-only-targets):** a read-only
   target can watch a program, but never start one or send it keys.
 

@@ -22,9 +22,9 @@ You can publish after stopping the run. Use `--pr` to select an open pull reques
 
 ## The report block
 
-Wringer preserves the surrounding description when it replaces a marked block in place or adds one
-under `## Verification`. Keep markers outside fenced code. Escape claims so they cannot add markers
-or open a code fence.
+When you publish, Wringer replaces the marked block in place or adds one under `## Verification` and
+preserves the rest of the description. Keep markers outside fenced code. Escape claims so they
+cannot add markers or open a code fence.
 
 GitHub receives the whole description. Wringer rereads the description after uploads to pick up
 edits made during the upload. An unchanged block needs no write. Wringer fails if it cannot confirm
@@ -37,9 +37,9 @@ read-back fails.
 Budget the block against the description as written, including its headings, spacing and line
 endings. Leave a margin below GitHub's limit and check the assembled description before writing.
 
-Cut supporting detail, including command tables, to keep claims and warnings whole. Accept HTTP or
-HTTPS links only from hosts the uploader lists and measure each URL as rendered. Cap the final
-report at the upload plan's budget so edits cannot add evidence the plan skipped.
+Cut details such as command tables to keep claims and warnings whole. Accept only HTTP or HTTPS
+links from the hosts configured in the uploader. Measure each URL as it will appear in the report.
+Keep the upload plan's budget for the final report so edits cannot add evidence the plan skipped.
 
 ## Evidence identity
 
@@ -62,5 +62,5 @@ known secret in text eligible for upload, it fails the call before sending any f
 Wringer checks the entire description, including the author's text, before writing it.
 
 Reuse valid links for matching evidence only when they never expire or have at least
-[seven days left](../../packages/core/src/evidence/pick-reusable-link.ts). Record accepted links as
-soon as the uploader returns them so a retry can reuse them.
+[seven days left](../../packages/core/src/evidence/pick-reusable-link.ts). Record each accepted link
+as soon as the uploader returns it so you can reuse the link on a retry.

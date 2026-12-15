@@ -12,7 +12,7 @@ wringer never infers which features a change affects.
 
 Agents write a [verdict](../architecture/verification-records.md#verdict-coverage) in their own
 words for each feature they check. They record what they checked, what they couldn't reach, their
-evidence and the commit. Reviewers sample pull requests and judge the verdicts and evidence, and the
+evidence and the commit. Reviewers sample pull requests and judge the verdicts and evidence. The
 report compares the checked commit with the branch tip. CI has no verdict gate.
 
 wringer refuses commands only when it cannot do the requested work. For other problems, such as
@@ -26,9 +26,9 @@ decision record before adding a command refusal or increasing the cost of runnin
 
 ## Why
 
-- With the guards on, each command that drove a launched app took about 2.3 seconds on a build
-  machine, verification took about a fifth of each agent build, and agents restarted the app after
-  every edit (measured 2026-12).
+- With the guards on, agents waited about 2.3 seconds for each command that drove a launched app on
+  a build machine. They spent about a fifth of each build on verification and restarted the app
+  after every edit (measured 2026-12).
 - Reviewers learn more from a claim and its evidence than from a passing gate.
 - Tests prove behavior better than scripted journeys. Agents use maps to check the affected behavior
   by more than one path.

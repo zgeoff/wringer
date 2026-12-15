@@ -7,7 +7,8 @@
   </p>
 </div>
 
-**stream** records your app's logs for the run so your agent can read them from a cursor.
+Your agent can use **stream** to read your app's logs from a cursor. The driver records logs for the
+run.
 
 ## Install
 
@@ -55,8 +56,9 @@ const read = await ctx.drivers.stream.read({ name: 'jobs' }); // { records, curs
 
 - **[Any source](../../docs/reference/stream-driver.md#sources):** follow a command's output on the
   target's host, or a file.
-- **[Cursors](../../docs/reference/stream-driver.md#cursors):** a read starts at the supplied
-  cursor, the current run's mark from `use`, or zero, in that order.
+- **[Cursors](../../docs/reference/stream-driver.md#cursors):** pass a cursor to start a read there.
+  Without a cursor, you read from the mark that `use` set for the current run, or from zero if the
+  run has no mark.
 - **[Counted drops](../../docs/reference/stream-driver.md#sources):** when a source logs faster than
   the disk takes it, the recorder drops lines and records how many.
 

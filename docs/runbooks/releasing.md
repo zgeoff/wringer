@@ -10,9 +10,9 @@ the release.
 ## Set up GitHub releases
 
 1. Ask the owner to install the release GitHub App on the repository with write access to Contents
-   and Pull requests. Ask them to set the App's client ID as the repository variable
-   `RELEASE_APP_ID` and its private key as the secret `RELEASE_APP_PRIVATE_KEY`. Pushes from the App
-   to the release branch trigger checks.
+   and Pull requests. Have the owner store the App's client ID in the repository variable
+   `RELEASE_APP_ID` and its private key in the secret `RELEASE_APP_PRIVATE_KEY`. GitHub runs checks
+   when the App pushes to the release branch.
 2. Ask the owner to allow deployments from `main` in the `release` environment and allow auto-merge
    in the repository. Check the release job on the next push to `main`.
 
@@ -23,8 +23,8 @@ once npm accepts it. The first-publish script deletes any existing `.tgz` files 
 folder.
 
 1. Ask a maintainer who can publish to `@wringer` to sign in with `npm login` and check the package
-   name and version on an up-to-date checkout of `main`. Have them run
-   `bash scripts/first-publish.sh <folder>` from the repository root and complete any npm prompt.
+   name and version on an up-to-date checkout of `main`. Have the maintainer run
+   `bash scripts/first-publish.sh <folder>` from the repository root and answer any npm prompts.
    Expect `published @wringer/<folder>@<version>`, followed by the trusted publisher settings.
 2. If the publish result is unclear, check npm before retrying. If npm returns 404 right after a
    publish attempt, wait and check again. Continue once npm shows the version.
@@ -43,10 +43,10 @@ folder.
 
 ## When the release pull request stays open
 
-The release job tries to merge after the checks pass on the pull request's latest commit. If the
-wait for checks expires, it asks GitHub to auto-merge only if GitHub Actions has reported checks and
-the base branch ruleset requires every pending check. If the pull request stays open, the release
-job tries again on the next eligible push to `main`.
+The release job tries to merge after the checks pass on the pull request's latest commit. If the job
+times out waiting for checks, it asks GitHub to auto-merge only if GitHub Actions has reported
+checks and the base branch ruleset requires every pending check. If the pull request stays open, the
+release job tries again on the next eligible push to `main`.
 
 1. Read the release job's log. If a check failed, fix the cause on `main` and let release-please
    update the pull request.
@@ -65,8 +65,8 @@ to run these commands from the repository using a credential with workflow acces
    gh pr view <pr-number> --json mergeCommit --jq .mergeCommit.oid
    ```
 
-2. Create each missing release with that version's notes from the package changelog. Verify any
-   existing tag points at the merge commit first. Expect a release URL for each version.
+2. Verify that any existing tag points to the merge commit. Create each missing release with the
+   notes for that version from the package changelog. Expect a release URL for each version.
 
    ```bash
    gh release create '@wringer/<folder>@<version>' --target <merge-commit> \

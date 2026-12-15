@@ -45,11 +45,11 @@ bunx --package @wringer/gunshi wringer-gunshi guide overview
 
 ## Features
 
-- **[A guide that ships with it](./guide/overview.md#topics):** `guide` walks an agent through
-  adding a verify CLI, a registry and a verify skill.
-- **[lint](./guide/maintain.md#wire-lint-into-ci):** checks each feature map and each command in the
-  verify skill with no running app, so CI can run it.
-- **[Output for agents and people](#documentation):** JSON by default, `--human` for text, and
+- **[Setup guide](./guide/overview.md#topics):** agents can use `guide` to add a verify CLI, a
+  registry and a verify skill.
+- **[lint](./guide/maintain.md#wire-lint-into-ci):** run `lint` in CI without starting the app. It
+  checks each feature map and each command in the verify skill.
+- **[Output formats](#documentation):** commands print JSON by default. Use `--human` for text or
   `--brief` for one line.
 - **No daemon to install:** the script starts itself again as the run's supervisor, and `down` or
   `detach` stops it.

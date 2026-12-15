@@ -79,8 +79,8 @@ SQLite client checks the deadline, then runs the statement synchronously to comp
 The CLI prints the answer without waiting for late work. Wringer stops emitting progress once it
 settles the outcome. If work pending at the timeout later fails, wringer tries to append a scrubbed
 `late-failure` record to the run named in the answer. If the record has no run, wringer uses the
-state directory's late-failure log. Record a late failure only when it adds information to the
-answer. If dispatch fails to write the command's run log entry, it returns the write error.
+state directory's late-failure log. Record a late failure only if it adds information to the command
+result. If dispatch can't write the command's run log entry, it returns the write error.
 
 Record late cleanup failures in the run that owns the work. When a `doctor` check expires, wringer
 records any late failure from the check in the run it checked. If a start fails and stopping the

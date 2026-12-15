@@ -2,8 +2,8 @@
 
 Wringer scrubs known secrets from command output, selected run log fields and report text. The
 command and the run supervisor keep separate sets of known values and share saved secrets for a run
-through a private file. Wringer checks feature names and revisions for known secrets. For endpoints,
-it checks for URL credentials and declared secrets.
+through a private file. Wringer checks feature names and revisions for known secrets. Wringer checks
+endpoints for URL credentials and declared secrets.
 
 A declared secret is a value you name in the registry or a driver reports as secret from its
 configuration. Wringer collects secrets by convention and while a driver runs.
@@ -24,12 +24,12 @@ flowchart LR
 ```
 
 The CLI collects environment and uploader secrets when it reads command context. The supervisor
-collects them at startup. Wringer can collect an undeclared environment value by name. A command
-adds secrets from driver configuration, including URL passwords, and values a driver reports at
-runtime. It adds both before waiting for the file writes so it can scrub its own output immediately.
-Dispatch checks those writes once the action's promise settles and reports a failed write because
-later commands could miss the value. The supervisor reloads the file before appending to the run log
-so it can scrub values that commands learn after startup.
+collects them at startup. Wringer can collect an undeclared environment value by name. Add secrets
+from driver configuration, including URL passwords, and secrets the driver reports at runtime to the
+command's known values before waiting for file writes. The command can then scrub its output
+immediately. Once the action's promise settles, dispatch checks the writes and reports a failed
+write because later commands could miss the value. The supervisor reloads the file before appending
+to the run log so it can scrub values that commands learn after startup.
 
 If you supply an [`env` source](../../packages/core/src/secrets/declared-secret-source.ts) in the
 wrapper and name secrets in the registry, `up` or `attach` reads the source once per new run and
