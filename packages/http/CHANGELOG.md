@@ -2,23 +2,28 @@
 
 ## [0.2.0](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.20...@wringer/http@0.2.0) (2026-12-15)
 
-
 ### ⚠ BREAKING CHANGES
 
-* **gunshi:** a usage error now words each problem as an issue of the envelope's `error.issues`, with the flag or positional it belongs to, and its `message` is that issue or a count of them. `hint` only names the `--help` command. Text mode prints each issue on its own line. A value given to `--help` or `--version` exits 2. A command may not declare an argument named `get`, `expectData`, `human` or `brief`; the adapter refuses it when it starts, where core refused the first two when the registry was built.
+- **gunshi:** a usage error now words each problem as an issue of the envelope's `error.issues`,
+  with the flag or positional it belongs to, and its `message` is that issue or a count of them.
+  `hint` only names the `--help` command. Text mode prints each issue on its own line. A value given
+  to `--help` or `--version` exits 2. A command may not declare an argument named `get`,
+  `expectData`, `human` or `brief`; the adapter refuses it when it starts, where core refused the
+  first two when the registry was built.
 
 ### Features
 
-* **gunshi:** move to gunshi 1.0 and @zgeoff/gunshi-schema ([#385](https://github.com/zgeoff/wringer/issues/385)) ([8a4a16a](https://github.com/zgeoff/wringer/commit/8a4a16a5fc772655d9d8b98cf625d928cd81fe67))
-
+- **gunshi:** move to gunshi 1.0 and @zgeoff/gunshi-schema
+  ([#385](https://github.com/zgeoff/wringer/issues/385))
+  ([8a4a16a](https://github.com/zgeoff/wringer/commit/8a4a16a5fc772655d9d8b98cf625d928cd81fe67))
 
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.8.0
-  * peerDependencies
-    * @wringer/core bumped to 0.8.0
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.8.0
+  - peerDependencies
+    - @wringer/core bumped to 0.8.0
 
 ## [0.1.20](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.19...@wringer/http@0.1.20) (2026-12-11)
 
