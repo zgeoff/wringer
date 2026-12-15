@@ -27,7 +27,7 @@ confirm after a call times out, read [Deadlines and cancellation](./deadlines-an
 Take the target lock before reading the pointer for a lifecycle decision, or both commands can read
 stale state. Hold it through reuse, replacement or stop, including the wait for a new run to be
 ready. If the wait for the lock expires first, wringer returns `environment`. If the command
-deadline comes first, wringer returns `timeout`. Use the target name as the worktree's lock key
+deadline comes first, wringer returns `timeout`. Key the lock by target name
 so commands on different targets can proceed independently. Merge pointer changes into the latest
 state under the separate pointer lock so commands on different targets preserve each other's changes.
 
@@ -35,12 +35,12 @@ Without `--restart`, `up` and `attach` reuse a run recorded as running when its 
 preserving the run ID and its doctor result. With `--restart`, they request a stop before replacing
 that run. They also request a stop before replacing a reachable run recorded as `starting`. If a
 command needs a run, the run check returns `not-running` unless the recorded status is `running`.
-An older-format run also blocks starts and commands that need a run. You can still inspect an
-older-format run with `status` or clear it with `down` or `detach`.
+An older-format run blocks starts and commands that need a run. Inspect it with `status`, or clear
+it with `down` or `detach`.
 
 ## Run supervisor
 
-`up` and `down` manage a launch target's app as well as its driver services. `attach` and `detach`
+`up` and `down` manage a launch target's app and driver services. `attach` and `detach`
 manage the driver services around an app that wringer leaves running. Wringer returns `usage` when
 the command and target mode disagree.
 

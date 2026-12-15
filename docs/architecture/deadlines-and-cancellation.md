@@ -18,7 +18,7 @@ The run supervisor keeps driver services alive between commands. A driver sessio
 
 ## The command budget
 
-Wringer starts the timer after reading the initial command context. Use `--timeout-ms` to override the default. The CLI rejects values the timer cannot represent. Wringer sends the supervisor an absolute deadline with each service call so time spent before the call arrives still counts. Successive calls share the same budget. The driver session uses its own clock to calculate the time left and returns zero once the deadline passes. Check the abort signal separately.
+Wringer starts the timer after reading the initial command context. Use `--timeout-ms` to override the default. The CLI rejects values the timer cannot represent. Wringer sends the supervisor an absolute deadline with each service call so time spent before the call arrives still counts. Successive calls share one budget. The driver session uses its own clock to calculate the time left and returns zero once the deadline passes. Check the abort signal separately.
 
 Keep the signal and the deadline together when taking a smaller budget. A `doctor` check uses the earlier of its own deadline and the command's deadline for driver sessions and host execs. If you need a shorter wait in a driver, use a separate deadline signal, as HTTP does for headers and body. You can also finish polling early enough to return the last observation.
 
@@ -38,6 +38,6 @@ Enforce the budget on the Postgres server. The direct Postgres client counts con
 
 ## Failures after the answer
 
-The CLI prints the answer without waiting for late work. Wringer stops emitting progress once it settles the outcome. If work that was still pending at the timeout later fails, wringer tries to append a scrubbed `late-failure` record to the run named in the answer. If the record has no run, wringer uses the state directory's late-failure log. Dispatch chooses the command error after waiting for supervisor confirmation and compares the late failure with that error. Dispatch skips the record if the work succeeds, both errors are the same object, or both errors have code `timeout`. If dispatch fails to write the command's run log entry, it returns the write error.
+The CLI prints the answer without waiting for late work. Wringer stops emitting progress once it settles the outcome. If work pending at the timeout later fails, wringer tries to append a scrubbed `late-failure` record to the run named in the answer. If the record has no run, wringer uses the state directory's late-failure log. Dispatch chooses the command error after waiting for supervisor confirmation and compares the late failure with that error. Dispatch skips the record if the work succeeds, both errors are the same object, or both errors have code `timeout`. If dispatch fails to write the command's run log entry, it returns the write error.
 
 Record late cleanup failures in the run that owns the work. When a `doctor` check expires, wringer records any late failure from the check in the run it checked. If a start fails and stopping the abandoned run fails as well, wringer records the stop failure in that run. The direct Postgres client sends background cancellation diagnostics to standard error. When a reset has already replaced a context, the browser reports any failure to close that context in the supervisor's log.
