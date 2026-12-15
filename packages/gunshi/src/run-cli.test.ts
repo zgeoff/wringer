@@ -598,6 +598,22 @@ test.each([
   });
 });
 
+test('it reports a valued --help and --json in one usage error', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['--help=false', '--json']);
+
+  expect({
+    exitCode: result.exitCode,
+    issues: ctx.parseEnvelope(result.stdout).error?.issues,
+  }).toStrictEqual({
+    exitCode: 2,
+    issues: [
+      { flag: '--help', message: 'It takes no value. Write the flag alone.' },
+      { flag: '--json', message: 'JSON is already the default. Drop the flag.' },
+    ],
+  });
+});
+
 test("it hands a command's own --json flag to the command", async () => {
   const ctx = await setupTest();
 

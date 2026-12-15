@@ -25,27 +25,23 @@ export async function resolveInvocation(
 ): Promise<ParsedInvocation> {
   let invoked: InvokeResult | null = null;
   let commandPath: readonly string[] = [];
-  const valued = getValuedBuiltInFlags(argv);
-
-  if (valued.length > 0) {
-    return {
-      kind: 'failed',
-      command: pickCommandName(pickLeadingCommandPath(argv, flags.keys()), argv),
-      error: buildUsageError(
-        valued.map((flag) => ({ flag, message: 'It takes no value. Write the flag alone.' })),
-      ),
-    };
-  }
-
   const jsonFlag = findUndeclaredJSONFlag(argv, flags);
 
-  if (jsonFlag !== null) {
+  const refused = [
+    ...getValuedBuiltInFlags(argv).map((flag) => ({
+      flag,
+      message: 'It takes no value. Write the flag alone.',
+    })),
+    ...(jsonFlag === null
+      ? []
+      : [{ flag: jsonFlag, message: 'JSON is already the default. Drop the flag.' }]),
+  ];
+
+  if (refused.length > 0) {
     return {
       kind: 'failed',
       command: pickCommandName(pickLeadingCommandPath(argv, flags.keys()), argv),
-      error: buildUsageError([
-        { flag: jsonFlag, message: 'JSON is already the default. Drop the flag.' },
-      ]),
+      error: buildUsageError(refused),
     };
   }
 
