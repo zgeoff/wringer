@@ -13,8 +13,9 @@ export const evidenceSchema = z.strictObject({
 
 export type Evidence = z.infer<typeof evidenceSchema>;
 
-// Any integer: a refinement of the arguments may name an index such as -1, which the issue keeps.
-const pathKeySchema = z.union([z.string(), z.int()]);
+// Any integer, even one past the safe range: a refinement of the arguments may name an index such
+// as -1, which the issue keeps. `multipleOf(1)` stays unbounded where `int()` stops at the safe range.
+const pathKeySchema = z.union([z.string(), z.number().multipleOf(1)]);
 
 // One problem of a command line. `flag` is the flag as the caller typed it, with its dashes, and
 // `positional` the name the usage line shows. `path` is the place inside a flag's JSON value, or

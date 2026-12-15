@@ -44,13 +44,25 @@ test('it refuses an unknown topic with a usage error that lists the topics', () 
 
   expect(result).toMatchObject({
     code: 'usage',
-    message: 'The guide has no topic named nope.',
+    message: 'The guide has no topic named "nope".',
     issues: [
       {
         positional: 'topic',
-        message: 'The guide has no topic named nope. Name one of the topics.',
+        message: 'The guide has no topic named "nope". Name one of the topics.',
       },
     ],
     hint: 'Run `guide` with no topic to list the topics.',
+  });
+});
+
+test('it keeps the refusal of a topic with a newline on one line', () => {
+  const ctx = setupTest();
+  const result = pickGuideData(ctx.guide, 'bad\ntopic');
+
+  expect(result).toMatchObject({
+    message: String.raw`The guide has no topic named "bad\ntopic".`,
+    issues: [
+      { message: String.raw`The guide has no topic named "bad\ntopic". Name one of the topics.` },
+    ],
   });
 });

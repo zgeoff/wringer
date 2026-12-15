@@ -20,6 +20,9 @@ test.each([
   [['status', '--help']],
   [['status', '--helper=true']],
   [['status', '-n=5']],
+  [['status', '-h']],
+  [['status', '-hv']],
+  [['tilt', '--degrees', '-15']],
   [['label', '--', '--help=false']],
   [[]],
 ])('it gets no valued built-in flag in %p', (argv) => {

@@ -1,18 +1,27 @@
 const builtInLongFlags = new Set(['--help', '--version']);
 
-const groupedShortFlags = /^-[A-Za-z]*[hv][A-Za-z]*$/u;
+// A group of short flags that holds `h` or `v`. No command declares a short flag, so the other
+// letters of a group are not flags of the command.
+const shortGroupWithBuiltIn = /^-[^-].*$/u;
+const builtInLetter = /[hv]/u;
+const onlyBuiltInLetters = /^-[hv]+$/u;
 
-// gunshi reads `--help=false` as no call for help and runs the command, or prints the usage of a
-// group, and it reads `-hh=false` or `-hv=false` the same way. Each flag as typed, with its dashes
-// and without its value, when a word before `--` gives one of gunshi's own flags a value.
+// gunshi reads `--help=false`, `-hh=false`, `-hh-false` and `-h0=false` as no call for help, and
+// runs the command. Each such flag as typed, with its dashes, before the `--` word.
 export function getValuedBuiltInFlags(argv: readonly string[]): readonly string[] {
   const terminator = argv.indexOf('--');
   const words = terminator === -1 ? argv : argv.slice(0, terminator);
 
   return words.flatMap((word) => {
     const equals = word.indexOf('=');
-    const flag = equals === -1 ? '' : word.slice(0, equals);
+    const flag = equals === -1 ? word : word.slice(0, equals);
 
-    return builtInLongFlags.has(flag) || groupedShortFlags.test(flag) ? [flag] : [];
+    if (builtInLongFlags.has(flag)) {
+      return equals === -1 ? [] : [flag];
+    }
+
+    const group = shortGroupWithBuiltIn.test(flag) && builtInLetter.test(flag);
+
+    return group && (equals !== -1 || !onlyBuiltInLetters.test(flag)) ? [flag] : [];
   });
 }

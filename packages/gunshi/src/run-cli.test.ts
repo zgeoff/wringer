@@ -101,37 +101,40 @@ async function setupTest() {
   };
 }
 
-test('it keeps an issue with a negative path index valid against both published envelope schemas', async () => {
-  const ctx = await setupTest();
+test.each([-1, -(2 ** 53)])(
+  'it keeps an issue with the path index %p valid against both published envelope schemas',
+  async (index) => {
+    const ctx = await setupTest();
 
-  const args = z
-    .strictObject({ samples: z.array(z.number()) })
-    .refine(() => false, { path: ['samples', -1], message: 'Sample index is out of bounds' });
+    const args = z
+      .strictObject({ samples: z.array(z.number()) })
+      .refine(() => false, { path: ['samples', index], message: 'Sample index is out of bounds' });
 
-  const registry = createWringer({ name: 'shop' })
-    .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .command({
-      path: ['shelf', 'sample'],
-      summary: 'Sample the shelf',
-      args,
-      data: z.strictObject({}),
-      run: () => Promise.resolve({}),
-    })
-    .build();
+    const registry = createWringer({ name: 'shop' })
+      .target('local', { mode: 'attach', access: 'read-write', host: local() })
+      .command({
+        path: ['shelf', 'sample'],
+        summary: 'Sample the shelf',
+        args,
+        data: z.strictObject({}),
+        run: () => Promise.resolve({}),
+      })
+      .build();
 
-  await ctx.runOn(registry, ['attach', '--target', 'local']);
+    await ctx.runOn(registry, ['attach', '--target', 'local']);
 
-  const result = await ctx.runOn(registry, ['shelf', 'sample', '--samples', '1']);
+    const result = await ctx.runOn(registry, ['shelf', 'sample', '--samples', '1']);
 
-  await ctx.runOn(registry, ['detach', '--target', 'local']);
+    await ctx.runOn(registry, ['detach', '--target', 'local']);
 
-  const issues = ctx.parseEnvelope(result.stdout).error?.issues ?? [];
+    const issues = ctx.parseEnvelope(result.stdout).error?.issues ?? [];
 
-  expect({
-    paths: issues.map((issue) => issue.path),
-    published: parsePublishedEnvelope(result.stdout),
-  }).toStrictEqual({ paths: [[-1]], published: { valid: true, errors: [] } });
-});
+    expect({
+      paths: issues.map((issue) => issue.path),
+      published: parsePublishedEnvelope(result.stdout),
+    }).toStrictEqual({ paths: [[index]], published: { valid: true, errors: [] } });
+  },
+);
 
 test('it logs nothing to the run for a call that fails to parse', async () => {
   const ctx = await setupTest();
@@ -242,6 +245,8 @@ test('it names the nested command gunshi resolved in a flag error envelope', asy
 test.each([
   { argv: ['status', '-hh=false'], flags: ['-hh'] },
   { argv: ['status', '-hv=false'], flags: ['-hv'] },
+  { argv: ['status', '-hh-false'], flags: ['-hh-false'] },
+  { argv: ['status', '-h0=false'], flags: ['-h0'] },
   { argv: ['status', '--help=false', '--version=false'], flags: ['--help', '--version'] },
 ])('it refuses $argv before dispatch and reports each valued built-in flag', async (row) => {
   const ctx = await setupTest();

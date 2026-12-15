@@ -37,7 +37,7 @@ export function pickGuideData(guide: Guide, topic: string | undefined): GuideDat
   const found = guide.topics.find((candidate) => candidate.name === topic);
 
   if (found === undefined) {
-    const message = `The guide has no topic named ${topic}.`;
+    const message = `The guide has no topic named ${JSON.stringify(topic)}.`;
 
     return new WringerError('usage', {
       message,
