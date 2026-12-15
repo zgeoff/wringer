@@ -300,12 +300,40 @@ test.each([
     issues: [{ flag: '--target', message: 'Too small: expected string to have >=1 characters' }],
   },
   {
+    path: 'an empty --feature',
+    argv: ['status', '--feature', ''],
+    hint: 'Run `demo status --help` to see its arguments.',
+    issues: [{ flag: '--feature', message: 'Too small: expected string to have >=1 characters' }],
+  },
+  {
     path: 'a boolean flag given a value',
     argv: ['action', 'greet', '--name', 'Ines', '--loud=false'],
     hint: 'Run `demo action greet --help` to see its arguments.',
     issues: [
       {
         flag: '--loud',
+        message: 'It takes no value. Write `--loud` to turn it on, or `--no-loud` to turn it off.',
+      },
+    ],
+  },
+  {
+    path: 'a boolean flag given text',
+    argv: ['action', 'greet', '--name', 'Ines', '--loud=maybe'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--loud',
+        message: 'It takes no value. Write `--loud` to turn it on, or `--no-loud` to turn it off.',
+      },
+    ],
+  },
+  {
+    path: 'a negated boolean flag given a value',
+    argv: ['action', 'greet', '--name', 'Ines', '--no-loud=true'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--no-loud',
         message: 'It takes no value. Write `--loud` to turn it on, or `--no-loud` to turn it off.',
       },
     ],

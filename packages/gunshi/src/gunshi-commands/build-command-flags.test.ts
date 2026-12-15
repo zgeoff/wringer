@@ -91,6 +91,16 @@ test('it refuses a described union that holds a reserved name', () => {
   );
 });
 
+test('it refuses a discriminated union that holds a reserved name', () => {
+  const ctx = setupTest();
+  const shelf = z.strictObject({ kind: z.literal('shelf'), shelf: z.string() });
+  const check = z.strictObject({ kind: z.literal('check'), expectData: z.string() });
+
+  expect(() => ctx.buildSampleFlags(z.discriminatedUnion('kind', [shelf, check]))).toThrow(
+    'declares an argument `expectData`',
+  );
+});
+
 test('it refuses a named discriminated union that holds a reserved name', () => {
   const ctx = setupTest();
   const shelf = z.strictObject({ kind: z.literal('shelf'), shelf: z.string() });

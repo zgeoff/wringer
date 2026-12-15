@@ -77,7 +77,8 @@ The `maintain` guide topic says how to fix a map and how to upgrade the template
   `--human`, `--json` and `--brief` choose the format. `--brief` prints one line and no events.
 - An unknown flag, a flag of the wrong type or arguments that fail the command's schema end in a
   `usage` envelope and exit code 2. So does a second use of a flag that takes one value, a flag with
-  no value after it, a missing positional, and a value given to `--help` or `--version`.
+  no value after it, a missing positional, and a value given to `--help` or `--version`. Write
+  `--label ''` to pass an empty value.
 - A `usage` envelope lists each problem of the command line in `error.issues`, as the
   [core page](./core.md#the-envelope) describes. `error.hint` names the `--help` command that shows
   the arguments. With `--human`, the CLI prints each issue on a line of its own, such as
