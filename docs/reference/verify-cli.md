@@ -27,8 +27,9 @@ example files for the repo's own verify skill, which the agent writes.
 The CLI prints the guide of the installed version, so no copy in the repo goes stale.
 `bun verify guide` prints the version and the topics, and `bun verify guide create` one topic. A
 repo with no verify CLI yet runs `bunx --package @wringer/gunshi wringer-gunshi guide`. An unknown
-topic fails with `usage`, and its hint lists the topics. `guide template` prints the absolute path
-of the installed template folder, to copy from. `--human` prints a topic's text alone.
+topic fails with `usage`, and its hint says to run `guide` with no topic to list them.
+`guide template` prints the absolute path of the installed template folder, to copy from. `--human`
+prints a topic's text alone.
 
 ## lint
 
