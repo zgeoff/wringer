@@ -239,16 +239,15 @@ test('it types an action against the drivers the repo bound', () => {
 test('it refuses a launch target that carries attach-only endpoints, at compile time', () => {
   const shop = bindDrivers([notes({})] as const);
 
-  // @ts-expect-error -- a launch target takes no endpoints
-  const target = shop.defineTarget({
+  const withEndpoints = {
     mode: 'launch',
     access: 'read-write',
     host: local(),
     launch: () => ({ command: ['true'], ready: () => ({}) }),
     endpoints: () => ({}),
-  });
+  } as const;
 
-  expect(target.mode).toBe('launch');
+  expectTypeOf(withEndpoints).not.toExtend<Parameters<typeof shop.defineTarget>[0]>();
 });
 
 test('it refuses a feature name of 65 characters', () => {

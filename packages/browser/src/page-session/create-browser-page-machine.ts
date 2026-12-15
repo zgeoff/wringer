@@ -147,7 +147,6 @@ export function createBrowserPageMachine<PageHandle>() {
       running: {
         invoke: [
           {
-            // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
             src: 'runAction',
             input: (args) => ({ page: args.context.page, command: getHead(args.context) }),
             onDone: {
@@ -173,7 +172,6 @@ export function createBrowserPageMachine<PageHandle>() {
             },
           },
           {
-            // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
             src: 'watchAbort',
             input: (args) => ({ signal: getHead(args.context).signal }),
           },
@@ -186,7 +184,6 @@ export function createBrowserPageMachine<PageHandle>() {
       },
       closing: {
         invoke: {
-          // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
           src: 'closePage',
           input: (args) => ({ page: args.context.page, closePage: args.context.closePage }),
           onDone: { target: 'reopening', actions: ['abandonHead', 'dequeue'] },
@@ -210,7 +207,6 @@ export function createBrowserPageMachine<PageHandle>() {
       },
       reopening: {
         invoke: {
-          // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
           src: 'reopenPage',
           input: (args) => ({ page: args.context.page, reopen: args.context.reopen }),
           onDone: { target: 'idle', actions: assign({ page: (args) => args.event.output }) },

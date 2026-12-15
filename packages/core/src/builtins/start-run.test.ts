@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
 import { appendFile, readFile, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { DeclaredSecretSource } from '../secrets/declared-secret-source.ts';
+import { z } from 'zod';
+import type {
+  DeclaredSecretSource,
+  DeclaredSecretValues,
+} from '../secrets/declared-secret-source.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
 import { WringerError } from '../wringer-error.ts';
@@ -191,13 +195,10 @@ test('#up fails with usage for a feature name that holds a declared value', asyn
 });
 
 test('#up fails with environment for a source result that is not a record of strings', async () => {
-  const wrong: unknown = { SHOP_API_TOKEN: 12 };
+  // A source that returns the wrong shape on purpose. `z.custom` skips the check, so the type holds.
+  const wrong = z.custom<DeclaredSecretValues>().parse(JSON.parse('{"SHOP_API_TOKEN":12}'));
 
-  const ctx = await setupTest({
-    // @ts-expect-error The test hands over the wrong shape on purpose.
-    declaredSecrets: () => wrong,
-  });
-
+  const ctx = await setupTest({ declaredSecrets: () => wrong });
   const up = await ctx.run(['up']);
 
   expect({
