@@ -6,7 +6,6 @@ import {
   runSupervisorProcess,
 } from '@wringer/core';
 import type { DeclaredSecretSource, Wringer } from '@wringer/core';
-import { getAgentProfile } from 'gunshi/agent';
 import { buildCLIWringer } from './build-cli-wringer.ts';
 import { readRepoRoot } from './read-repo-root.ts';
 import { runCLI } from './run-cli.ts';
@@ -46,8 +45,6 @@ export async function runWringer(
   process.exitCode = await runCLI(wringer, {
     argv: process.argv.slice(2),
     cwd: process.cwd(),
-    isTTY: process.stdout.isTTY,
-    isAgent: getAgentProfile().isAgent,
     env: process.env,
     declaredSecrets,
     writeStdout: (text) => {

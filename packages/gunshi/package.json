@@ -1,6 +1,6 @@
 {
   "name": "@wringer/gunshi",
-  "version": "0.7.5",
+  "version": "0.8.0",
   "description": "The gunshi adapter for wringer: turns a wringer registry into a CLI",
   "homepage": "https://github.com/zgeoff/wringer/tree/main/packages/gunshi#readme",
   "bugs": "https://github.com/zgeoff/wringer/issues",
@@ -36,6 +36,7 @@
     "typecheck": "tsrs --fast --noEmit"
   },
   "dependencies": {
+    "@zgeoff/gunshi-schema": "catalog:",
     "gunshi": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:"

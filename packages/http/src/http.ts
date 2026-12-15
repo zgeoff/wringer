@@ -124,7 +124,6 @@ const requestArgsSchema = z.strictObject({
   // `--no-auth` sends the request without the session.
   auth: z.boolean().default(true).describe('Send the session; `--no-auth` sends none'),
 
-  // The CLI's global `--json` picks the output, so the command takes its JSON body as `--body`.
   body: z.unknown().optional().describe('The JSON body to send'),
 });
 

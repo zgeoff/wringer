@@ -1,6 +1,7 @@
 import type { Envelope } from '@wringer/core';
 import { z } from 'zod';
 import { collectDataWarnings } from './collect-data-warnings.ts';
+import { formatUsageIssue } from './format-usage-issue.ts';
 
 // A person reads the same envelope as an agent, as text: the error and its hint, or the data, then
 // each warning. A command whose data carries Markdown, such as `report`, prints that Markdown as
@@ -16,7 +17,15 @@ function renderBody(envelope: Envelope): string {
   if (envelope.error !== null) {
     const hint = envelope.error.hint === null ? '' : `\nhint: ${envelope.error.hint}`;
 
-    return `${envelope.command} failed (${envelope.error.code}): ${envelope.error.message}${hint}\n`;
+    // The message of a usage error only sums its issues up, so the issues print in its place.
+    const issues = envelope.error.issues ?? [];
+
+    const problem =
+      issues.length === 0
+        ? ` ${envelope.error.message}`
+        : issues.map((issue) => `\n${formatUsageIssue(issue)}`).join('');
+
+    return `${envelope.command} failed (${envelope.error.code}):${problem}${hint}\n`;
   }
 
   const markdown = markdownDataSchema.safeParse(envelope.data);

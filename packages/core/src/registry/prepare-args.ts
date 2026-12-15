@@ -15,7 +15,18 @@ export function prepareArgs<Args, Prepared>(
       issue.path.length === 0 ? issue.message : `${issue.path.join('.')}: ${issue.message}`,
     );
 
-    return { ok: false, message: `The arguments are not valid: ${problems.join('; ')}` };
+    const issues = parsed.error.issues.map((issue) => ({
+      ...(issue.path.length === 0
+        ? {}
+        : { path: issue.path.map((key) => (typeof key === 'number' ? key : String(key))) }),
+      message: issue.message,
+    }));
+
+    return {
+      ok: false,
+      message: `The arguments are not valid: ${problems.join('; ')}`,
+      issues,
+    };
   }
 
   return { ok: true, prepared: build(parsed.data) };

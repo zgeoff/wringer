@@ -210,6 +210,16 @@ test.each([
   ['a flag the command lacks', 'bun verify action greet --name Wren --shout', 'shout'],
   ['an argument its schema refuses', 'bun verify action greet', 'name'],
   [
+    'two flags the command lacks',
+    'bun verify action greet --name Wren --shout --wave',
+    '--shout: The command takes no such flag. --wave: The command takes no such flag.',
+  ],
+  [
+    'two arguments its schema refuses',
+    'bun verify ship --mode post --counter east',
+    '--address: Invalid input: expected object, received undefined Unrecognized key: "counter"',
+  ],
+  [
     'a feature the registry lacks',
     'bun verify use --feature farewell',
     'The feature map has no feature named farewell.',

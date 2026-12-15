@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import type { DataPath } from './data-check/parse-data-path.ts';
 import type { ExpectedData } from './data-check/parse-expected-data.ts';
-import type { Evidence, Warning } from './envelope/envelope.ts';
+import type { Evidence, UsageIssue, Warning } from './envelope/envelope.ts';
 import type { EvidenceUploader } from './evidence/evidence-uploader.ts';
 import type { FeatureDefinition } from './feature-definition.ts';
 import type { GitHost } from './git/git-host.ts';
@@ -9,6 +9,7 @@ import type { Access, Host } from './host/host.ts';
 import type { ProcessResult } from './host/run-process.ts';
 import type { LaunchLine } from './launch/launch-line-schema.ts';
 import type { DriverInstallContext } from './registry/define-driver.ts';
+import type { ArgIssuesDescriber } from './registry/get-prepared.ts';
 import type { PullRequestHost } from './repo-host/pull-request-host.ts';
 import type { Secret, SecretSet } from './secrets/create-secret-set.ts';
 import type { DeclaredSecretSource } from './secrets/declared-secret-source.ts';
@@ -180,7 +181,7 @@ export interface DriverCommandSpec<Args, Data, Options, TargetConfig, Client> ex
 
 export type ArgsResult<Prepared> =
   | { readonly ok: true; readonly prepared: Prepared }
-  | { readonly ok: false; readonly message: string };
+  | { readonly ok: false; readonly message: string; readonly issues?: readonly UsageIssue[] };
 
 export interface PreparedDriverCommand<Options, TargetConfig, Client> {
   readonly decideEffect: (config: TargetConfig) => Effect;
@@ -592,6 +593,9 @@ export interface Session {
   // When given, a command with a run reads the declared secrets from the run's secrets file, not
   // from `env`, and `up` reads this source once into that file.
   readonly declaredSecrets?: DeclaredSecretSource | undefined;
+
+  // Without it, each problem of arguments a schema refused keeps its path in the arguments.
+  readonly describeArgIssues?: ArgIssuesDescriber | undefined;
   readonly now?: (() => Date) | undefined;
   readonly wait?: ((delayMs: number) => Promise<void>) | undefined;
 }

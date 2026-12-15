@@ -16,9 +16,16 @@ export function parseDataPath(text: string): DataPath | WringerError {
     const index = groups?.['index'];
 
     if (key === undefined) {
+      const message = 'The `--get` value is not a path into the data.';
+
       return new WringerError('usage', {
-        message: 'The `--get` value is not a path into the data.',
-        hint: 'Join keys with dots, each with an optional index, such as `rows[0].short_id`.',
+        message,
+        issues: [
+          {
+            flag: '--get',
+            message: `${message} Join keys with dots, each with an optional index, such as \`rows[0].short_id\`.`,
+          },
+        ],
       });
     }
 

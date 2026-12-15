@@ -47,6 +47,63 @@ test('it prints the error code and message, with no data, for a failure', () => 
   );
 });
 
+test('it prints the message alone for a usage failure with one issue', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: false,
+    command: 'label',
+    target: null,
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 0,
+    data: null,
+    evidence: [],
+    cursors: {},
+    error: {
+      code: 'usage',
+      message: '--shelf: Give it a value.',
+      hint: null,
+      issues: [{ flag: '--shelf', message: 'Give it a value.' }],
+    },
+    warnings: [],
+  });
+
+  expect(text).toBe(
+    'label ok=false error.code=usage error.message=--shelf: Give it a value. evidence=0\n',
+  );
+});
+
+test('it prints each issue after the message for a usage failure with several', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: false,
+    command: 'label',
+    target: null,
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 0,
+    data: null,
+    evidence: [],
+    cursors: {},
+    error: {
+      code: 'usage',
+      message: 'The command line has 2 problems.',
+      hint: null,
+      issues: [
+        { flag: '--shelf', message: 'Give it a value.' },
+        { positional: 'item', message: 'Give it as a word.' },
+      ],
+    },
+    warnings: [],
+  });
+
+  expect(text).toBe(
+    'label ok=false error.code=usage error.message=The command line has 2 problems. error.issue=--shelf: Give it a value. error.issue=<item>: Give it as a word. evidence=0\n',
+  );
+});
+
 test('it cuts long data at the limit and adds a marker', () => {
   const text = renderBriefEnvelope({
     wringer: 2,
