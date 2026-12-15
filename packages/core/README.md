@@ -8,7 +8,7 @@
 
   <p>
     <a href="../../docs/README.md">Documentation</a> •
-    <a href="https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md">Terms</a>
+    <a href="../gunshi/guide/create.md">Setup guide</a>
   </p>
 </div>
 
@@ -25,9 +25,8 @@ It runs on [Bun](https://bun.sh) 1.3 or newer.
 
 ## Usage
 
-Build the
-[registry](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#registry), then
-hand it to a CLI adapter such as [`@wringer/gunshi`](../gunshi/README.md):
+Build the [registry](../gunshi/guide/create.md#steps), then hand it to a CLI adapter such as
+[`@wringer/gunshi`](../gunshi/README.md):
 
 ```ts
 import { createWringer, local } from '@wringer/core';
@@ -48,7 +47,7 @@ export const registry = createWringer({ name: 'shop' })
 ```
 
 Define actions and checks in their own files, typed against your
-[drivers](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#driver):
+[drivers](../../docs/architecture/overview.md#request-flow):
 
 ```ts
 import { bindDrivers } from '@wringer/core';
@@ -78,15 +77,13 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
   driver effects, including grants, before allowing operations on the target.
 - **[No leaked secrets](../../docs/architecture/secret-handling.md):** `.secret()` declares secrets
   to scrub from text evidence, the envelope and selected run log fields.
-- **[Built-in commands](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#command):**
-  `up`, `doctor`, `done`, `report` and `publish`. `up` or `attach` starts one supervisor process
-  that owns every driver's background service, and on a launch target the app too.
-- **[Local or remote](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/core.md#hosts):**
-  `local()` and `ssh()` hosts, each able to follow a long-running command line by line.
+- **[Built-in commands](../../docs/architecture/run-ownership.md#run-supervisor):** `up`, `doctor`,
+  `done`, `report` and `publish`. `up` or `attach` starts one supervisor process that owns every
+  driver's background service, and on a launch target the app too.
+- **[Local or remote](../../docs/architecture/overview.md#processes-and-hosts):** `local()` and
+  `ssh()` hosts, each able to follow a long-running command line by line.
 - **[Typed errors](./src/error-codes.ts):** each error code maps to an exit code.
 
 ## Documentation
 
-Read [the terms](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md),
-[the error codes](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/error-codes.md) and
-the [docs](../../docs/README.md).
+Read the [docs](../../docs/README.md).

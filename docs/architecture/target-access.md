@@ -54,7 +54,7 @@ check for a declared write, match the trimmed SQL exactly to an entry in `readOn
 query declared as a read, keep the database in read-only mode and check the SQL for side effects
 that the mode permits. For a PostgreSQL read, allow one statement from the caller so the read stays
 within its read-only transaction. See the
-[database driver](../reference/db-driver.md#reads-and-writes) for error codes.
+[database driver](../reference/db-driver.md#reads-and-writes) for what to check when a write fails.
 
 ## Raw execution
 

@@ -7,8 +7,7 @@
   </p>
 </div>
 
-**http** lets your agent call your app's API, keeps each exchange as evidence, and redacts the
-secrets in it.
+**http** lets your agent call your app's API and can save redacted exchanges as evidence.
 
 ## Install
 

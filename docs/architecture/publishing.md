@@ -37,9 +37,9 @@ read-back fails.
 Budget the block against the description as written, including its headings, spacing and line
 endings. Leave a margin below GitHub's limit and check the assembled description before writing.
 
-Cut supporting detail to keep claims and warnings whole. Accept HTTP or HTTPS links only from hosts
-the uploader lists and measure each URL as rendered. Cap the final report at the upload plan's
-budget so edits cannot add evidence the plan skipped.
+Cut supporting detail, including command tables, to keep claims and warnings whole. Accept HTTP or
+HTTPS links only from hosts the uploader lists and measure each URL as rendered. Cap the final
+report at the upload plan's budget so edits cannot add evidence the plan skipped.
 
 ## Evidence identity
 

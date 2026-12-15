@@ -16,6 +16,7 @@ grants apply only on configured endpoint origins. See
 
 Use a ref for a one-off action on the page you just inspected. When a repo action drives the same
 control across runs, use a stable role and name so the action does not depend on snapshot numbering.
+Run `browser click --help` for locators and `browser snapshot --help` for wait options.
 
 ## Tabs
 

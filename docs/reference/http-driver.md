@@ -7,9 +7,8 @@ state.
 
 ## Target config
 
-Send requests to any HTTP or HTTPS endpoint in the target's endpoint map. Add a named entry to the
-driver's `endpoints` config only to change how `doctor` probes that endpoint. Set or override the
-default endpoint's address with `baseURL`.
+Choose an HTTP or HTTPS endpoint from the target's endpoint map. Configure a named endpoint in the
+driver to change how `doctor` probes it.
 
 A grant without an endpoint applies to the default endpoint. If you run the same operation on a
 named endpoint, include that endpoint in the grant. The driver matches the method and URL pathname,

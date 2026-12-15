@@ -20,8 +20,7 @@ drop notice for the number of dropped lines.
 
 ## Cursors
 
-See the [stream package README](../../packages/stream/README.md#features) for the default starting
-point. Run `stream read --help` for the options to set the starting point.
+Save the cursor to continue from the end of a read. Run `stream read --help` for cursor options.
 
 ## Missing lines
 

@@ -7,8 +7,7 @@
   </p>
 </div>
 
-**stream** records your app's logs for the whole run, so your agent can read what the app logged
-since its last step.
+**stream** records your app's logs for the run so your agent can read them from a cursor.
 
 ## Install
 

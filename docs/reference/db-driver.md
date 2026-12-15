@@ -2,7 +2,8 @@
 
 Connect from the CLI or run a database client on the target's host. Choose based on where you can
 reach the database and which results you need. If a write times out, check the database before
-trying again. See the [package README](../../packages/db/README.md) for registry examples.
+trying again. See the [package README](../../packages/db/README.md) for registry examples. Run
+`db query --help` for options.
 
 ## Connections
 
@@ -20,10 +21,9 @@ most an affected row count, and only if the `psql` command tag includes one.
 
 ## Reads and writes
 
-You get exit code `2` (`usage`) for a statement error such as a unique constraint violation, even
-for a declared write. If the database refuses a declared write because the database or transaction
-is read-only, you get exit code `4` (`environment`). Wringer checks the target's
-[access policy](../architecture/target-access.md#driver-calls) before sending a write.
+Check the error before retrying. If Wringer or the database refuses a write, check the target's
+[access policy](../architecture/target-access.md#driver-calls) and whether the database accepts
+writes.
 
 ## Check whether a timed-out write committed
 
