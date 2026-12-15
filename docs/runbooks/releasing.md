@@ -9,9 +9,10 @@ the release.
 
 ## Set up GitHub releases
 
-1. Before you add any npm trusted publishers, ask the repository owner to set the release GitHub
-   App's client ID as the repository variable `RELEASE_APP_ID` and its private key as the secret
-   `RELEASE_APP_PRIVATE_KEY`. Pushes from the App to the release branch trigger checks.
+1. Ask the owner to install the release GitHub App on the repository with write access to Contents
+   and Pull requests. Ask them to set the App's client ID as the repository variable
+   `RELEASE_APP_ID` and its private key as the secret `RELEASE_APP_PRIVATE_KEY`. Pushes from the App
+   to the release branch trigger checks.
 2. Ask the owner to allow deployments from `main` in the `release` environment and allow auto-merge
    in the repository. Check the release job on the next push to `main`.
 
@@ -21,9 +22,10 @@ You can add a trusted publisher only after the package exists on npm. You cannot
 once npm accepts it. The first-publish script deletes any existing `.tgz` files in the package
 folder.
 
-1. Ask a maintainer who can publish to `@wringer` on npm to check the package name and version on an
-   up-to-date checkout of `main`. Have them run `bash scripts/first-publish.sh <folder>` from the
-   repository root and complete any npm prompt.
+1. Ask a maintainer who can publish to `@wringer` to sign in with `npm login` and check the package
+   name and version on an up-to-date checkout of `main`. Have them run
+   `bash scripts/first-publish.sh <folder>` from the repository root and complete any npm prompt.
+   Expect `published @wringer/<folder>@<version>`, followed by the trusted publisher settings.
 2. If the publish result is unclear, check npm before retrying. If npm returns 404 right after a
    publish attempt, wait and check again. Continue once npm shows the version.
 3. Once you've set up GitHub releases, ask a maintainer who can administer the package on npm to add
@@ -41,10 +43,10 @@ folder.
 
 ## When the release pull request stays open
 
-The release job tries to merge after the checks pass on the pull request's latest commit. If the job
-times out, it asks GitHub to auto-merge only if GitHub Actions has reported checks and the base
-branch ruleset requires every pending check. If the pull request stays open, the release job tries
-again on the next eligible push to `main`.
+The release job tries to merge after the checks pass on the pull request's latest commit. If the
+wait for checks expires, it asks GitHub to auto-merge only if GitHub Actions has reported checks and
+the base branch ruleset requires every pending check. If the pull request stays open, the release
+job tries again on the next eligible push to `main`.
 
 1. Read the release job's log. If a check failed, fix the cause on `main` and let release-please
    update the pull request.
@@ -53,18 +55,32 @@ again on the next eligible push to `main`.
 
 ## Recover when GitHub refuses to create a tag
 
-If the release job reports a missing Workflows permission while creating a tag, get the release pull
-request and its merge commit from the run. A later workflow change can leave the App unable to tag
-that older commit.
+If the release job reports a missing Workflows permission while creating a tag, find the release
+pull request in the job log. A tag at the wrong commit can publish the wrong tarball. Ask the owner
+to run these commands from the repository using a credential with workflow access.
 
-1. A tag at the wrong commit can publish the wrong tarball. Ask the owner to use a credential with
-   workflow access to create each missing GitHub release at the pull request's merge commit. Use the
-   tag `@wringer/<folder>@<version>` and the notes for that version from the package changelog.
-   Before using an existing tag, verify that it points at the merge commit.
-2. If the owner completes only part of the release, ask them to create the remaining GitHub
-   releases. Once all releases and tags are in place, replace `autorelease: pending` with
-   `autorelease: tagged` on the pull request so release-please stops retrying the release.
-3. For versions still missing from npm, follow [Retry an npm publish](#retry-an-npm-publish).
+1. Read the pull request's merge commit. Expect its full SHA.
+
+   ```bash
+   gh pr view <pr-number> --json mergeCommit --jq .mergeCommit.oid
+   ```
+
+2. Create each missing release with that version's notes from the package changelog. Verify any
+   existing tag points at the merge commit first. Expect a release URL for each version.
+
+   ```bash
+   gh release create '@wringer/<folder>@<version>' --target <merge-commit> \
+     --title '@wringer/<folder>@<version>' --notes-file <notes-file>
+   ```
+
+3. After all releases and tags are in place, mark the pull request tagged so release-please stops
+   retrying.
+
+   ```bash
+   gh pr edit <pr-number> --remove-label 'autorelease: pending' --add-label 'autorelease: tagged'
+   ```
+
+4. For versions still missing from npm, follow [Retry an npm publish](#retry-an-npm-publish).
 
 ## Retry an npm publish
 

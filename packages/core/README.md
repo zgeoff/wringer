@@ -74,8 +74,8 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
   still run and warn if it hasn't passed, and `doctor` and `done` warn about stale app code.
 - **[A report](../../docs/architecture/publishing.md):** `publish` writes each feature's latest
   verdict into the pull request, with its evidence.
-- **[Read-only targets](../../docs/architecture/target-access.md):** every driver refuses a write
-  there with `read-only`, unless the target grants it.
+- **[Read-only targets](../../docs/architecture/target-access.md):** wringer checks command and
+  driver effects, including grants, before allowing operations on the target.
 - **[No leaked secrets](../../docs/architecture/secret-handling.md):** `.secret()` declares secrets
   to scrub from text evidence, the envelope and selected run log fields.
 - **[Built-in commands](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#command):**
@@ -83,8 +83,7 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
   that owns every driver's background service, and on a launch target the app too.
 - **[Local or remote](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/core.md#hosts):**
   `local()` and `ssh()` hosts, each able to follow a long-running command line by line.
-- **[Typed errors](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/error-codes.md):**
-  every failure carries an error code with its own exit code.
+- **[Typed errors](./src/error-codes.ts):** each error code maps to an exit code.
 
 ## Documentation
 

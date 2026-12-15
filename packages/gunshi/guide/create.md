@@ -2,10 +2,8 @@
 
 Write the verify CLI, its registry and the repo's verify skill
 
-Add the verify CLI, its
-[registry](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#registry) and the
-repo's `verify` skill. `create-verify-registry.ts` in the template shows one target, driver, action,
-repo command, doctor check and feature, on the builder that `createWringer` returns.
+Add the verify CLI, its registry of targets, commands and features, and the repo's `verify` skill.
+See the template's `create-verify-registry.ts` for an example registry.
 
 ## Steps
 

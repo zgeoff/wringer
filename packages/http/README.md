@@ -59,8 +59,8 @@ const response = await ctx.drivers.http.request({
 
 ## Features
 
-- **[Redaction](../../docs/reference/http-driver.md#redaction):** tokens, cookies, keys and the body
-  paths you name never reach evidence or an error.
+- **[Redaction](../../docs/reference/http-driver.md#redaction):** the driver can save redacted
+  exchanges and registers request secrets it finds for error scrubbing.
 - **[Read-only targets](../../docs/reference/http-driver.md#target-config):** a read-only target
   sends only GET, HEAD and OPTIONS, plus the methods and paths it grants.
 - **[Named endpoints](../../docs/reference/http-driver.md):** send a request to another endpoint,
@@ -70,5 +70,4 @@ const response = await ctx.drivers.http.request({
 
 ## Documentation
 
-Read [the http driver](../../docs/reference/http-driver.md) for the target config and the redaction
-lists.
+Read [the HTTP driver](../../docs/reference/http-driver.md) for endpoint setup and redaction.

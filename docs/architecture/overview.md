@@ -6,6 +6,8 @@ saved in the worktree. The agent can check an app that wringer starts or an app 
 deployed. The agent records what it checked and can use those records to publish even after the run
 ends.
 
+## Request flow
+
 ```mermaid
 flowchart LR
     Agent["The agent"] -->|command| CLI["Verify CLI"]
@@ -24,11 +26,11 @@ response to a command.
 
 ## Command results
 
-The CLI parses a command against the repo's registry. If the CLI rejects a command during parsing,
-it returns an envelope before dispatch without writing a run record. The dispatcher uses global
-flags or saved choices to select the target and feature. Without a target flag or saved target, it
-uses the first registered target. Keep each drive's evidence tied to its original target, run and
-feature even if `use` changes the selection during the drive.
+The CLI parses a command against the repo's registry. If parsing fails, it reports the error before
+dispatch and writes no run record. In JSON mode, it prints the error in an envelope. The dispatcher
+uses global flags or saved choices to select the target and feature. Without a target flag or saved
+target, it uses the first registered target. Keep each drive's evidence tied to its original target,
+run and feature even if `use` changes the selection during the drive.
 
 Wringer checks effects before admitting commands and in driver clients to enforce
 [target access](./target-access.md).
@@ -76,11 +78,9 @@ supervisor resolves any configured endpoints and owns the driver services while 
 independently. If you choose SSH for target execution, app launch and the worktree's Git and disk
 access stay local.
 
-Use `report` or `publish` to read a branch's verdicts without a run. To [publish](./publishing.md),
-you need verdicts and an open pull request. The `publish` command writes the description through
-GitHub's API and uploads eligible evidence through the registry's uploader. Wringer checks the
-target policy recorded in the verdict and the policy in the current registry. Evidence from local
-verdicts stays ineligible for upload after a policy change.
+Use `report` or `publish` to read a branch's verdicts without a run. To write the description,
+`publish` needs verdicts and an open pull request. See
+[which evidence it can upload](./publishing.md#evidence-identity).
 
 ## State between commands
 

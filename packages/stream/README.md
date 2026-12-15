@@ -56,11 +56,12 @@ const read = await ctx.drivers.stream.read({ name: 'jobs' }); // { records, curs
 
 - **[Any source](../../docs/reference/stream-driver.md#sources):** follow a command's output on the
   target's host, or a file.
-- **[Cursors](../../docs/reference/stream-driver.md#cursors):** a read starts where `use` last
-  marked unless you pass a cursor.
+- **[Cursors](../../docs/reference/stream-driver.md#cursors):** a read starts at the supplied
+  cursor, the current run's mark from `use`, or zero, in that order.
 - **[Counted drops](../../docs/reference/stream-driver.md#sources):** when a source logs faster than
   the disk takes it, the recorder drops lines and records how many.
 
 ## Documentation
 
-Read [the stream driver](../../docs/reference/stream-driver.md) for each source and its limits.
+Read [the stream driver](../../docs/reference/stream-driver.md) for choosing a source and finding
+missing lines. Run `stream read --help` for options.

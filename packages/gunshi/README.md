@@ -57,7 +57,5 @@ bunx --package @wringer/gunshi wringer-gunshi guide overview
 
 ## Documentation
 
-Read [the verify CLI](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/verify-cli.md)
-for each flag and lint rule, and
-[declared secret source](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/declared-secret-source.md)
-for the `env` option.
+Run a command with `--help` for its flags. Read [Maintain](./guide/maintain.md) for lint and
+[Secret handling](../../docs/architecture/secret-handling.md#the-runs-secrets-file) for `env`.

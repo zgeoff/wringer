@@ -62,11 +62,12 @@ bun verify terminal stop
   libghostty-vt, so `screen` shows what a person would see.
 - **[Waits](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/check-flags.md#waits):**
   `wait --text` or `--regex` waits for the screen in place of a sleep.
-- **[Typed secrets](../../docs/reference/terminal-driver.md#secrets):** `--secret-env` types a
-  variable's value and redacts it from the screen and the evidence.
+- **[Typed secrets](../../docs/architecture/secret-handling.md#output):** `--secret-env` registers
+  the value for scrubbing before typing it.
 - **[Read-only targets](../../docs/reference/terminal-driver.md#read-only-targets):** a read-only
   target can watch a program, but never start one or send it keys.
 
 ## Documentation
 
-Read [the terminal driver](../../docs/reference/terminal-driver.md) for every command.
+Read [the terminal driver](../../docs/reference/terminal-driver.md) for screen output and recovery.
+Run `terminal --help` for commands.

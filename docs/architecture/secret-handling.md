@@ -2,8 +2,8 @@
 
 Wringer scrubs known secrets from command output, selected run log fields and report text. The
 command and the run supervisor keep separate sets of known values and share saved secrets for a run
-through a private file. Wringer checks endpoints, feature names and revision inputs for secrets
-before accepting them.
+through a private file. Wringer checks feature names and revisions for known secrets. For endpoints,
+it checks for URL credentials and declared secrets.
 
 A declared secret is a value you name in the registry or a driver reports as secret from its
 configuration. Wringer collects secrets by convention and while a driver runs.
@@ -23,18 +23,17 @@ flowchart LR
     Later -->|Saved driver secrets| File
 ```
 
-Commands and the supervisor collect environment secrets and any secrets the uploader reports before
-an upload. Wringer can collect an environment value by name even if you did not declare the name in
-the registry. A command adds secrets from driver configuration, including URL passwords, and values
-a driver reports at runtime. It adds both before waiting for the file writes so it can scrub its own
-output immediately. Dispatch checks those writes once the action's promise settles and reports a
-failed write because later commands could miss the value. The supervisor reloads the file before
-appending to the run log so it can scrub values that commands learn after startup.
+The CLI collects environment and uploader secrets when it reads command context. The supervisor
+collects them at startup. Wringer can collect an undeclared environment value by name. A command
+adds secrets from driver configuration, including URL passwords, and values a driver reports at
+runtime. It adds both before waiting for the file writes so it can scrub its own output immediately.
+Dispatch checks those writes once the action's promise settles and reports a failed write because
+later commands could miss the value. The supervisor reloads the file before appending to the run log
+so it can scrub values that commands learn after startup.
 
-If you supply an
-[`env` source](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/declared-secret-source.md)
-in the wrapper and name secrets in the registry, `up` or `attach` reads the source once per new run
-and saves the declared values before starting the supervisor. Keep an empty file when the source
+If you supply an [`env` source](../../packages/core/src/secrets/declared-secret-source.ts) in the
+wrapper and name secrets in the registry, `up` or `attach` reads the source once per new run and
+saves the declared values before starting the supervisor. Keep an empty file when the source
 supplies no values so readers can tell an empty result from a missing file. If the supervisor needs
 the file and cannot read it at startup, it fails with `environment`. Commands that need the file for
 a live run fail with the same error. You can use `down` when the file is missing. If the source
