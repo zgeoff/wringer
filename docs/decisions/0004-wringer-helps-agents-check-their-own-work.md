@@ -2,62 +2,40 @@
 
 - Date: 2026-12-06
 - Updated: 2026-12-07
+- Decided by: the owner
 - Status: decided
-
-This record uses the words the [terms](../reference/terms.md) page defines: command, feature,
-journey, run, verdict, evidence, report, gate and fingerprint.
 
 ## Decision
 
-The owner chose this trust model. An agent that uses wringer is checking its own work, and it
-doesn't lie on purpose. wringer helps it drive the app and shows a reviewer what it saw. wringer
-never polices the agent.
+wringer trusts agents to check their own work. Agents use feature maps to learn how features behave
+and how to drive them. They choose which features their change affects and what to check.
 
-- A verdict is the agent's claim that it checked a feature: what it checked and what it couldn't
-  reach, in its own words, with the evidence it gathered and the commit it checked. The report puts
-  that in front of a reviewer, who samples pull requests and judges how far to trust each one.
-- A command refuses only what it can't do, such as driving an app that isn't running. When a command
-  notices anything else, such as `done` finding that the app runs code from before the agent's last
-  edit, it runs and adds a warning to its answer.
-- A check that must be exact and repeatable belongs in the repo's own tests, such as an e2e test.
-  wringer runs no check on the agent's behalf to prove it did the work.
-- Each command that drives the app adds no more than a trivial local check to its real work,
-  measured in tens of milliseconds. A network call or a walk over the repo never runs on its path. A
-  command that an agent runs once or twice in a check, such as `doctor` or `done`, may cost more.
-- Launch targets and attach targets get the same treatment.
-- A feature file is a map: it describes the feature's behaviour and how to drive it. An agent reads
-  it, decides what its change touches, and drives that. wringer never works out which features a
-  change reaches.
+In a verdict, an agent records what it checked and what it couldn't reach in its own words, along
+with the evidence and the commit it checked. Reviewers sample pull requests and judge the verdicts
+and evidence in wringer's report. CI has no verdict gate.
+
+wringer refuses a command only when it cannot do the requested work, such as driving an app that
+isn't running. It warns about other problems, including stale app code, and runs the command. The
+rule applies whether wringer launches the app or attaches to it.
+
+For commands that drive the app, wringer limits its overhead to a local check that costs tens of
+milliseconds and uses neither network calls nor repository scans. Commands that agents run once or
+twice per verification can cost more. Keep exact, repeatable checks in repository tests and run them
+outside wringer.
 
 ## Why
 
-- Each guard was added to stop an agent faking a verdict, which agents don't do. Together the guards
-  made every command that drives a launched app cost about 2.3 s on a build machine, forced restarts
-  after every edit, and made verification about a fifth of each agent build's time.
-- The gate asked for a verdict on every feature that a change's paths reached, so a one-line wiring
-  edit sent an agent through journeys of features it never changed.
-- Scripted journeys turned feature files into weaker e2e tests. A test proves the behaviour better,
-  and a map lets the agent check the part its change touches, by more than one path.
-- A reviewer learns more about a change from the agent's claim and its evidence than from a passing
-  gate.
-- A tool that exists to raise trust in agents can't rest on a setting that agents get wrong by
-  default. The paths a feature lists were such a setting.
+- Enforcing verdicts slows commands and builds and forces agents to restart the app after each edit.
+  The owner trusts agents to report honestly.
+- Reviewers learn more from a claim and its evidence than from a passing gate.
+- Tests prove behavior better than scripted journeys. A map lets agents check the affected behavior
+  by more than one path.
 
 ## Rejected alternatives
 
-| Option                                                       | Why not                                                                                                              |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Enforce verdicts with refusals and a CI gate                 | Its cost falls on every command and every build, and it guards against a threat that doesn't exist                   |
-| Run every feature's journey as a script for each change      | It makes the tool a slow e2e runner, and stops the agent choosing what its change needs checked                      |
-| Keep an optional scripted journey beside each map            | The script repeats the map's commands, and invites agents to write tests in feature files again                      |
-| Keep each feature's paths as a hint of what a change reaches | A repo has to keep the paths right, which takes care that agents don't give it by default, and a wrong hint misleads |
-
-## Consequences
-
-- The gate goes. [0003](https://github.com/zgeoff/wringer/blob/761579de/docs/decisions/0003-the-gate-passes-a-stale-verdict.md) stops applying once it does.
-- Fingerprints go, with the paths each feature lists. A verdict records the commit it was checked
-  at, and the report shows that commit against the branch's head.
-  [0001](https://github.com/zgeoff/wringer/blob/761579de/docs/decisions/0001-fingerprint-each-feature-separately.md) stops applying.
-- Journeys go. A feature file keeps its commands in blocks that `lint` checks against the registry,
-  so they stay valid. [0002](https://github.com/zgeoff/wringer/blob/761579de/docs/decisions/0002-a-journey-is-a-bash-script.md) stops applying.
-- A change that adds a refusal, or a cost on a command's path, needs a new decision record.
+| Option                                          | Why not                                                                                                                                                  |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enforce verdicts through refusals and a CI gate | To prevent false claims, every command and build slows down. With a path-based gate, agents have to check unrelated features after small wiring changes. |
+| Run every scripted journey for each change      | Agents lose control over what they check and use wringer as a slow end-to-end test runner.                                                               |
+| Keep an optional script beside each map         | Scripts repeat map commands and invite agents to put tests in wringer.                                                                                   |
+| Keep feature paths as hints                     | Agents tend to leave paths inaccurate, and wrong hints mislead them.                                                                                     |
