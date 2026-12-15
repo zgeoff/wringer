@@ -84,7 +84,7 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
 - **[Local or remote](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/core.md#hosts):**
   `local()` and `ssh()` hosts, each able to follow a long-running command line by line.
 - **[Typed errors](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/error-codes.md):**
-  every failure carries an error code with its own exit code.
+  every failure carries an error code and its exit code.
 
 ## Documentation
 
