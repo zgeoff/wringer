@@ -18,7 +18,7 @@ flowchart LR
 
 Wringer uses the latest verdict for each feature in the worktree's records for the branch. A verdict
 is the agent's claim about what it checked. The agent needs a recorded verdict to publish and can
-publish even after stopping the run. Use `--pr` to select an open pull request.
+publish after stopping the run. Use `--pr` to select an open pull request.
 
 
 ## The report block
@@ -34,7 +34,7 @@ generated block.
 GitHub receives the whole description. Wringer rereads the description after uploads to pick up
 edits made during the upload. An unchanged block needs no write. Wringer fails if it cannot confirm
 the expected block when it reads the description back. The write is unconditional, so an edit
-between the last read and the write can still be lost. Leave any conflicting block in place if
+between the last read and the write can still be lost. Leave a conflicting block in place if
 read-back fails.
 
 ## Room for the report
