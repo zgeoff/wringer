@@ -1,5 +1,8 @@
 # The verify CLI
 
+Read this page to run the verify CLI, to add one to a repo, or to run `lint` in CI. A repo with no
+verify CLI starts with the [guide](#guide); `lint` then keeps the features and the skill true.
+
 Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or `bun verify.ts action <name>`
 for an action the registry declares. Where this page writes `bun verify`, it means the `verify`
 script that a repo usually gives that file. The CLI lists the built-in commands, such as `up`,

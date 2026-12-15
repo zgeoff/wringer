@@ -1,7 +1,8 @@
 # The core package
 
-`@wringer/core` builds the registry and runs every built-in command. The
-[core README](../../packages/core/README.md) shows the builder.
+`@wringer/core` builds the registry and runs every built-in command. Read this page to parse a
+command's output or to build on the package. The [core README](../../packages/core/README.md) shows
+the builder.
 
 ## The envelope
 
@@ -9,6 +10,7 @@ In JSON mode, every command writes one JSON envelope, and a streaming command wr
 before it. The envelope carries `wringer: 2`, so check the version before you read the rest. Its
 `warnings` list holds each [warning](./terms.md#warning) of the command. Core exports the envelope's
 zod schema as `envelopeSchema`, and its JSON Schema as `@wringer/core/envelope.schema.json`.
+Validate the envelope with either.
 
 The `error` of a failed command holds a `code`, a one-line `message` and a `hint`. A `usage` error
 of a command line also holds `issues`, one per problem. Each issue has a `message`, and names where
@@ -21,7 +23,8 @@ the problem is:
 | `path`       | The place inside a flag's JSON value, or in the arguments when no flag holds it |
 
 With one issue, `message` is that issue on one line, such as `--degrees: Give it a number.` With
-several, it counts them, so read `issues`.
+several, it counts them, so read `issues` in place of `message`. When `hint` names a command, run
+it.
 
 ## Actions and commands
 
