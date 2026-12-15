@@ -367,11 +367,13 @@ test.each([
 
   const envelope = ctx.parseEnvelope(result.stdout);
 
-  expect<unknown>({
+  const actual: unknown = {
     exitCode: result.exitCode,
     ok: envelope.ok,
     error: envelope.error,
-  }).toStrictEqual({
+  };
+
+  expect(actual).toStrictEqual({
     exitCode: 2,
     ok: false,
     error: {
