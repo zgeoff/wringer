@@ -74,5 +74,4 @@ bun verify mcp call atc_sessions_list --server atc
 
 ## Documentation
 
-Read [the MCP driver](../../docs/reference/mcp-driver.md) for access and retries. Run `mcp --help`
-for commands.
+Read [the MCP driver](../../docs/reference/mcp-driver.md) for each server key and command.

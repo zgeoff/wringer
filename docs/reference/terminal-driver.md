@@ -14,7 +14,7 @@ use `terminal screen`. See the
 
 To match a whole label with `terminal wait`, set the terminal width so the label fits on one row.
 `terminal wait` matches each visible row separately, even if you see the label on one line in the
-returned screen text. Run `terminal wait --help` for match options.
+returned screen text.
 
 ## Secrets
 

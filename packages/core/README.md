@@ -8,7 +8,7 @@
 
   <p>
     <a href="../../docs/README.md">Documentation</a> •
-    <a href="../gunshi/guide/create.md">Setup guide</a>
+    <a href="https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md">Terms</a>
   </p>
 </div>
 
@@ -25,8 +25,9 @@ It runs on [Bun](https://bun.sh) 1.3 or newer.
 
 ## Usage
 
-Build the [registry](../gunshi/guide/create.md#steps) and pass it to a CLI adapter such as
-[`@wringer/gunshi`](../gunshi/README.md).
+Build the
+[registry](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#registry), then
+hand it to a CLI adapter such as [`@wringer/gunshi`](../gunshi/README.md):
 
 ```ts
 import { createWringer, local } from '@wringer/core';
@@ -47,7 +48,7 @@ export const registry = createWringer({ name: 'shop' })
 ```
 
 Define actions and checks in their own files, typed against your
-[drivers](../../docs/architecture/overview.md#request-flow).
+[drivers](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#driver):
 
 ```ts
 import { bindDrivers } from '@wringer/core';
@@ -73,17 +74,20 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
   still run and warn if it hasn't passed, and `doctor` and `done` warn about stale app code.
 - **[A report](../../docs/architecture/publishing.md):** `publish` writes each feature's latest
   verdict into the pull request, with its evidence.
-- **[Read-only targets](../../docs/architecture/target-access.md):** wringer checks command and
-  driver effects, including grants, before allowing operations on the target.
+- **[Read-only targets](../../docs/architecture/target-access.md):** every driver refuses a write
+  there with `read-only`, unless the target grants it.
 - **[No leaked secrets](../../docs/architecture/secret-handling.md):** `.secret()` declares secrets
   to scrub from text evidence, the envelope and selected run log fields.
-- **[Built-in commands](../../docs/architecture/run-ownership.md#run-supervisor):** `up`, `doctor`,
-  `done`, `report` and `publish`. Run `up` or `attach` to start one supervisor process. The
-  supervisor owns every driver's background service. On a launch target, it owns the app too.
-- **[Local and SSH hosts](../../docs/architecture/overview.md#processes-and-hosts):** follow the
-  output of long-running commands line by line with `local()` or `ssh()`.
-- **[Typed errors](./src/error-codes.ts):** each error code maps to an exit code.
+- **[Built-in commands](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#command):**
+  `up`, `doctor`, `done`, `report` and `publish`. `up` or `attach` starts one supervisor process
+  that owns every driver's background service, and on a launch target the app too.
+- **[Local or remote](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/core.md#hosts):**
+  `local()` and `ssh()` hosts, each able to follow a long-running command line by line.
+- **[Typed errors](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/error-codes.md):**
+  every failure carries an error code with its own exit code.
 
 ## Documentation
 
-Read the [docs](../../docs/README.md).
+Read [the terms](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md),
+[the error codes](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/error-codes.md) and
+the [docs](../../docs/README.md).

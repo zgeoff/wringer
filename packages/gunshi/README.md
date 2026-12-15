@@ -45,16 +45,19 @@ bunx --package @wringer/gunshi wringer-gunshi guide overview
 
 ## Features
 
-- **[Setup guide](./guide/overview.md#topics):** agents can use `guide` to add a verify CLI, a
-  registry and a verify skill.
-- **[lint](./guide/maintain.md#wire-lint-into-ci):** run `lint` in CI without starting the app. It
-  checks each feature map and each command in the verify skill.
-- **[Output formats](#documentation):** commands print JSON by default. Use `--human` for text or
-  `--brief` for one line.
+- **[A guide that ships with it](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/verify-cli.md#guide):**
+  `guide` walks an agent through adding a verify CLI, a registry and a verify skill.
+- **[lint](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/verify-cli.md#lint):**
+  checks each feature map and each command in the verify skill with no running app, so CI can run
+  it.
+- **[Output for agents and people](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/verify-cli.md#behaviour):**
+  JSON by default, `--human` for text, and `--brief` for one line.
 - **No daemon to install:** the script starts itself again as the run's supervisor, and `down` or
   `detach` stops it.
 
 ## Documentation
 
-Run a command with `--help` for its flags. Read [Maintain](./guide/maintain.md) for lint and
-[Secret handling](../../docs/architecture/secret-handling.md#the-runs-secrets-file) for `env`.
+Read [the verify CLI](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/verify-cli.md)
+for each flag and lint rule, and
+[declared secret source](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/declared-secret-source.md)
+for the `env` option.

@@ -3,7 +3,7 @@
 You may discover connection problems after a run starts because Wringer connects to each server on
 first use. Calls in the same run can share an HTTP session or a `stdio` child. If a write call fails
 after the server receives it, the change can still take effect. For registry setup and sign-in, see
-the [package README](../../packages/mcp/README.md#usage). Run `mcp call --help` for options.
+the [package README](../../packages/mcp/README.md#usage).
 
 ## Commands
 

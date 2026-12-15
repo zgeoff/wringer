@@ -31,9 +31,10 @@ immediately. Once the action's promise settles, dispatch checks the writes and r
 write because later commands could miss the value. The supervisor reloads the file before appending
 to the run log so it can scrub values that commands learn after startup.
 
-If you supply an [`env` source](../../packages/core/src/secrets/declared-secret-source.ts) in the
-wrapper and name secrets in the registry, `up` or `attach` reads the source once per new run and
-saves the declared values before starting the supervisor. Keep an empty file when the source
+If you supply an
+[`env` source](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/declared-secret-source.md)
+in the wrapper and name secrets in the registry, `up` or `attach` reads the source once per new run
+and saves the declared values before starting the supervisor. Keep an empty file when the source
 supplies no values so readers can tell an empty result from a missing file. If the supervisor needs
 the file and cannot read it at startup, it fails with `environment`. Commands that need the file for
 a live run fail with the same error. You can use `down` when the file is missing. If the source

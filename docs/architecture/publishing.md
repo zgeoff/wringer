@@ -22,9 +22,13 @@ You can publish after stopping the run. Use `--pr` to select an open pull reques
 
 ## The report block
 
-When you publish, Wringer replaces the marked block in place or adds one under `## Verification` and
-preserves the rest of the description. Keep markers outside fenced code. Escape claims so they
-cannot add markers or open a code fence.
+Wringer replaces the block between `<!-- wringer:report -->` and `<!-- /wringer:report -->` in
+place, even if someone moved it out of the `Verification` section. If the description has no block,
+Wringer inserts one at the end of the first `## Verification` section. If the description has no
+such section, Wringer appends it. Ignore markers inside top-level fenced code. Refuse incomplete,
+repeated or reversed markers outside those code fences, or insertions inside an unclosed top-level
+code fence. Escape claims so the agent's words cannot add markers or open a code fence in the
+generated block.
 
 GitHub receives the whole description. Wringer rereads the description after uploads to pick up
 edits made during the upload. An unchanged block needs no write. Wringer fails if it cannot confirm
@@ -34,12 +38,18 @@ read-back fails.
 
 ## Room for the report
 
-Budget the block against the description as written, including its headings, spacing and line
-endings. Leave a margin below GitHub's limit and check the assembled description before writing.
+Budget the marked block against the whole description. Use the same placement rules when measuring
+the text outside the block and when inserting the block. Count the space for a new heading and blank
+lines. Leave a margin below GitHub's description limit. Check the assembled description because
+inserting the block with CRLF line endings can make the description larger than planned.
 
-Cut details such as command tables to keep claims and warnings whole. Accept only HTTP or HTTPS
-links from the hosts configured in the uploader. Measure each URL as it will appear in the report.
-Keep the upload plan's budget for the final report so edits cannot add evidence the plan skipped.
+Keep claims and warnings whole. Drop command data first, then fold long command tables, shorten
+evidence lists and leave out tables as needed. If the report still cannot fit, Wringer reports the
+space it needs. Accept HTTP or HTTPS links only from hosts the uploader lists. Budget for links
+using the uploader's length limit. Normalize and HTML-escape each URL before checking its length. If
+the upload check leaves a file local, Wringer plans the report again and can use the space for other
+evidence. Shrink the final plan if an edit leaves less room. If an edit frees up room, keep the
+original budget so the final plan leaves out files the upload plan skipped.
 
 ## Evidence identity
 
@@ -61,6 +71,7 @@ current target policies must allow the upload. Use `--no-upload` to keep evidenc
 known secret in text eligible for upload, it fails the call before sending any file from that check.
 Wringer checks the entire description, including the author's text, before writing it.
 
-Reuse valid links for matching evidence only when they never expire or have at least
-[seven days left](../../packages/core/src/evidence/pick-reusable-link.ts). Record each accepted link
-as soon as the uploader returns it so you can reuse the link on a retry.
+Wringer uses the uploader's first host, the hash and the normalized extension as the key for
+reusable links. Reuse a valid link only if it never expires or has enough time left. Record each
+accepted link as soon as the uploader returns it so you can reuse it on a retry if a later upload or
+description write fails.

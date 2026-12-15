@@ -7,7 +7,8 @@
   </p>
 </div>
 
-With **http**, your agent can call your app's API and save redacted exchanges as evidence.
+**http** lets your agent call your app's API, keeps each exchange as evidence, and redacts the
+secrets in it.
 
 ## Install
 
@@ -58,8 +59,8 @@ const response = await ctx.drivers.http.request({
 
 ## Features
 
-- **[Redaction](../../docs/reference/http-driver.md#redaction):** save redacted exchanges as
-  evidence. The driver registers the secrets it finds in requests so Wringer can scrub errors.
+- **[Redaction](../../docs/reference/http-driver.md#redaction):** tokens, cookies, keys and the body
+  paths you name never reach evidence or an error.
 - **[Read-only targets](../../docs/reference/http-driver.md#target-config):** a read-only target
   sends only GET, HEAD and OPTIONS, plus the methods and paths it grants.
 - **[Named endpoints](../../docs/reference/http-driver.md):** send a request to another endpoint,
@@ -69,4 +70,5 @@ const response = await ctx.drivers.http.request({
 
 ## Documentation
 
-Read [the HTTP driver](../../docs/reference/http-driver.md) for endpoint setup and redaction.
+Read [the http driver](../../docs/reference/http-driver.md) for the target config and the redaction
+lists.

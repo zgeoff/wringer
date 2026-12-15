@@ -60,14 +60,13 @@ bun verify terminal stop
 
 - **[A real screen](../../docs/reference/terminal-driver.md#screen-engine):** the screen comes from
   libghostty-vt, so `screen` shows what a person would see.
-- **[Waits](../../docs/reference/terminal-driver.md#screen-engine):** wait for a screen match with
-  `wait --text` or `--regex`.
-- **[Typing secrets](../../docs/architecture/secret-handling.md#output):** use `--secret-env` to
-  register a value for scrubbing before the driver types it.
+- **[Waits](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/check-flags.md#waits):**
+  `wait --text` or `--regex` waits for the screen in place of a sleep.
+- **[Typed secrets](../../docs/reference/terminal-driver.md#secrets):** `--secret-env` types a
+  variable's value and redacts it from the screen and the evidence.
 - **[Read-only targets](../../docs/reference/terminal-driver.md#read-only-targets):** a read-only
   target can watch a program, but never start one or send it keys.
 
 ## Documentation
 
-Read [the terminal driver](../../docs/reference/terminal-driver.md) for screen output and recovery.
-Run `terminal --help` for commands.
+Read [the terminal driver](../../docs/reference/terminal-driver.md) for every command.
