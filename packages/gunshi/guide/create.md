@@ -9,6 +9,8 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
 
 ## Steps
 
+When a step's "Expect" does not hold, fix the cause and run the step again before you go on.
+
 1. Install each driver the app needs, at an exact version, such as
    `bun add --dev --exact @wringer/http`. Expect: each one in `devDependencies`.
 
@@ -29,9 +31,10 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
    its config for a target.
 
 2. Add `.wringer/` to `.gitignore`. The CLI keeps each run's state and evidence there.
-3. Copy `verify.ts` and `create-verify-registry.ts` from the template (`bun verify guide template`
-   names its folder) into `scripts/verify/`. Add `"verify": "bun scripts/verify/verify.ts"` to the
-   `scripts` of `package.json`. Expect: `bun verify --help` lists the template's commands.
+3. Copy `verify.ts` and `create-verify-registry.ts` from the template
+   (`bunx wringer-gunshi guide template` names its folder) into `scripts/verify/`. Add
+   `"verify": "bun scripts/verify/verify.ts"` to the `scripts` of `package.json`. Expect:
+   `bun verify --help` lists the template's commands.
 4. In `create-verify-registry.ts`, write the `local` target with `mode: 'launch'` and
    `access: 'read-write'`. Its `launch` function returns:
    - `command`: the command a developer runs to start the app;
@@ -55,58 +58,107 @@ repo command, doctor check and feature, on the builder that `createWringer` retu
    `refusalHint` that tells the agent where to report a write it needed.
 6. Under each target's `drivers`, give a config for each driver the target allows. A target with no
    config for a driver refuses that driver's commands.
-7. Write an action with `.action` for each setup step a journey needs and a user can't do quickly in
+7. Write an action with `.action` for each setup step a check needs and a user can't do quickly in
    the app, such as seeding a record. The CLI runs it as `bun verify action <name>`.
-8. Write a repo command with `.command` for a read that a journey checks, such as a count. Give it
-   `effect: 'read'`: a command without one is a write, and a read-only target refuses each write.
-9. Write a doctor check with `.check` for each thing that must hold before a journey means anything,
-   such as an API that answers. When a check holds only on some targets, list them in its `targets`;
-   the doctor reports it as `skipped` on the rest. Then run `bun verify up`, then
-   `bun verify doctor`. Expect: `data.passed: true`. Run `bun verify down`.
-10. Write 3 to 5 features with `.feature`, each with `name`, `summary` and `entries`. Pick the
-    journeys users take most, from the app's routes and its README, and give each feature the files
-    or folders where its code starts, such as a route's page. wringer follows the imports from each
-    entry, so the feature owns every file the entry reaches, through workspace packages too. Write
-    each glob relative to the repo root, as `git ls-files` prints paths. Add `extra` globs for the
-    files no import reaches, such as a journey file or an asset that code loads by name. Then run
-    `bun verify features`, and read how many files each feature reaches.
-11. Map every file the repo tracks. In CI, `bun verify gate` fails a PR that changes a file that no
-    feature reaches or lists in `extra`, and that no shared glob or ignore glob matches.
-    - Call `.ignore` with the globs of the files the running app never reads, such as `docs/**`,
-      `**/*.md`, `**/*.test.ts`, `.github/**` and `.claude/**`. Never ignore a file that changes
-      behaviour: the gate skips an ignored file even when a feature owns it.
-    - Add each other file to the `extra` of each feature whose behaviour it changes.
-    - Call `.shared` with the globs of the files that change every feature, such as `package.json`
-      and the registry's own folder. Never copy one such list into each feature's `extra`: a change
-      to a copied file flags every feature that holds the copy. `lint` fails a registry file that no
-      shared glob and no feature's files cover.
-    - Read each warning that `bun verify features` prints. It names a file and line with an
-      `import()` whose path is not a literal, which wringer cannot follow. Add the files that import
-      loads to `extra`.
-
-    Expect: each file that `git ls-files` prints is in a feature's files, or matches a shared glob
-    or an ignore glob.
-
-12. Copy `verify/` from the template to `.claude/skills/verify/`. Rewrite the frontmatter's `name`
-    and `description` and the `#` title for the app. Set `metadata.wringer-command` to the command
-    that runs the script, `bun verify` by default. Rewrite each `<!-- repo: <part> -->` block:
-    - `targets`: one row per target, with the command that starts a run, and what to do on a
-      refusal.
-    - `commands`: what `--help` can't say about the actions and repo commands, such as the order to
-      run them in. A copy of `--help` goes stale.
-    - `registry`: the path of the registry file.
-
-    Then delete `references/feature-add-item.md` and write one `references/feature-<name>.md` per
-    feature, in the template's form: what it does, how a user reaches it, a `## Journey` section
-    whose first `bash` block starts with `bun verify use --feature <name>`, and a `## End state`
-    section. Write the journey as numbered steps that `bun verify journey run` runs as one bash
-    script, as the template's `references/edit-the-skill.md` says: a check flag or a bash test for
-    each value, a `--get` variable for each value a later command takes, and a `judge` line after
-    each screenshot. Last, run
-    `bun verify features --markdown --get markdown > .claude/skills/verify/references/features.md`
-    to replace the template's example `references/features.md` with the repo's features.
-
-13. Run `bun verify lint`. Expect: `ok: true`, and `data.commands`, the count of CLI calls it
-    parsed, above 0. A count of 0 means it found no journey.
-14. Run `bun verify --help`, then `bun verify <group> --help` for each group it lists, such as
+8. Write a repo command with `.command` for a read that shows what the page doesn't, such as the
+   stored rows. Give it `effect: 'read'`: the CLI treats a command without one as a write, and a
+   read-only target refuses a repo command that writes. Give no command a flag that takes an
+   expected value and fails on a mismatch, such as `--count`. Such a flag is a test that nobody
+   runs, so put its check in the repo's tests. When an action or a command works only on some
+   targets, list them in its `targets`. On any other target, the action or command fails with
+   `target-not-allowed`.
+9. Write a doctor check with `.check` for each thing that must hold before a check of the app means
+   anything, such as an API that answers. When a check holds only on some targets, list them in its
+   `targets`; the doctor reports it as `skipped` on the rest. Then run
+   `bun verify use --target local`, then `bun verify up`, then `bun verify doctor`. Expect:
+   `data.passed: true`. `use --target` selects the launch target: `up` refuses an attach target with
+   a `usage` error.
+10. Survey the app before you write a map, with the app running. List its pages, its commands, its
+    endpoints and its tools, from its routes, its entry points and its README, and use each one once
+    with the CLI. Then name one feature for each area of behaviour you found, such as placing an
+    order. When the repo has older feature files or tests, read them as notes on what the app does,
+    and port no check from them by rule. Run `bun verify down`.
+11. Write each feature with `.feature`, and give it a `name`, a one-line `summary` and an `area`.
+    The `area` is the part of the app the feature belongs to, such as `Ordering`. The index groups
+    the features by `area`, in the order you list them in the registry. When no command can drive a
+    feature, still write it, and end its summary with what blocks it, such as
+    `(can't be driven: no command sends a push)`. Then run `bun verify features`. Expect: each
+    feature, with its summary, its area and the path of its file.
+12. Copy `verify/` from the template to the skill folder, `.claude/skills/verify/` by default. When
+    the repo keeps its skills in `.agents/skills/`, and `.claude/skills` links there, copy it to
+    `.agents/skills/verify/` instead. Then pass that path as the `skill` option of `runVerify` in
+    `verify.ts`, so `lint` checks that folder. Rewrite the frontmatter's `name` and `description`
+    and the `#` title for the app. Set `metadata.wringer-command` to the command that runs the
+    script, `bun verify` by default. Rewrite the `<!-- repo: conventions -->` block with how to
+    drive this app, and the baseline every check starts from. Write each fact that holds for every
+    feature here once, and keep it out of the maps:
+    - how to start each target, which one to check a change on, and what to do on a refusal;
+    - what an agent can't learn from `--help` about the actions and repo commands, such as the order
+      to run them in. Leave out what `--help` says: a copy of it goes stale;
+    - how to sign in, the fixtures that exist, and harness facts such as a fake clock.
+13. Delete `references/feature-add-item.md`, and write one `references/feature-<name>.md` per
+    feature, as [Write a map](#write-a-map) says. Then run
+    `bun verify features --markdown --get markdown > <skill folder>/references/features.md` to
+    replace the template's example index with the repo's.
+14. Run `bun verify lint`. Expect: `ok: true` and an empty `data.failures`. A warning does not fail
+    `lint`: read each one, and keep what it names only when the map needs it.
+15. Run `bun verify --help`, then `bun verify <group> --help` for each group it lists, such as
     `action`. Expect: every action and repo command, each marked `[read]` or `[write]`.
+
+## Write a map
+
+A feature file is a map of one feature. Write it for an agent who decides from it what a change
+needs checked, and drives that. Write the map from what you saw the app do in the survey, in the
+shape under "Write a map" in the skill's `references/edit-the-skill.md`.
+
+Write each line of a `wringer` block as one whole command, as an agent types it. `lint` runs each
+line through the CLI's parser. It fails a line with a pipe, a variable or a substitution, and it
+fails any `bash` block in a feature file. Run each command yourself before you write it down.
+
+In a map, you may say in order how a user reaches something, and what the user then sees. Never
+write a run of commands with a result to check after each one: that run is a test. Leave out each
+exact output, following "Keep the map true" in that reference. When an older feature file checks
+such an output, or holds such a run, and it guards something real that no test covers, list it in
+the PR description as a check to add to the repo's tests.
+
+Write each map so that an agent who drives it can keep the rules in the skill's "What counts as
+proof". Keep "Keep the map true" as you write. Put a fact that holds for every feature in the
+skill's `conventions` block, never in a map's Gotchas.
+
+## Upgrade a registry from an older version
+
+An older version of wringer had a gate, fingerprints and `journey run`, and its feature files were
+scripts. `build()` fails on a registry written for it, and names what to change.
+`bunx wringer-gunshi guide create` prints these steps while the registry cannot load.
+
+1. In the registry, remove each `.shared()`, `.ignore()` and `.gate()` call, and the `entries`,
+   `extra`, `paths` and `commands` of each feature. Keep each feature's `name` and `summary`, and
+   give it an `area`, following step 11 of [Steps](#steps). Following step 8, remove each repo
+   command flag that takes an expected value, and move its check to the repo's tests.
+2. In `verify.ts`, remove the `registry` option of `runVerify`.
+3. In CI, delete each job or step that runs `bun verify gate`, directly or through a script such as
+   `ci:verify-gate`, and delete that script. When the gate job also runs `bun verify lint`, move
+   lint into the job that runs the repo's other static checks, following "Wire lint into CI" in the
+   `maintain` topic. When the branch's rules require the gate job's check, such as `verify / gate`,
+   that check now never reports. Leave the rules alone, and in the PR description, ask the repo
+   owner to remove that check by its exact name.
+4. Stop each run the older version started: `bun verify down`, or `bun verify detach` on an attach
+   target. Every other command refuses with `not-running` until you do.
+5. Upgrade the `verify` skill. Run `bunx wringer-gunshi guide maintain`, and do steps 2 to 8 of that
+   topic's "Upgrade the template". In its step 3, you move the old skill folder aside, and in its
+   step 4, you copy the template into the skill folder. Leave out its last step, which runs `lint`:
+   the older feature files fail `lint` until you rewrite them in step 6 here.
+6. Rewrite each feature file as a map. Run `bun verify use --target <target>` with the name of the
+   launch target, such as `local`: after `detach`, the attach target stays selected, and `up`
+   refuses it. Then run `bun verify up`, then `bun verify doctor`, as step 9 of [Steps](#steps)
+   says. Then do its steps 10, 11 and 13: survey the app afresh, decide its features and areas, and
+   write each map. Leave out step 12: step 5 here copied the template. Move each fact that the old
+   maps repeat in their Gotchas, such as how to sign in or a fake clock, into the skill's
+   `conventions` block. The older files and the repo's tests are notes, and no check moves to a map
+   by rule. List in the PR description each older check that guards something real and has no test.
+7. Run `bun verify lint`. Expect: `ok: true`. Then delete the old skill folder that you moved aside
+   in step 5, and its line in `.git/info/exclude`.
+
+An agent now records a verdict with `bun verify done --checked '<what it checked>'`, where it ran
+`journey run` and a bare `done` before. A verdict that the older version recorded no longer shows in
+the report.

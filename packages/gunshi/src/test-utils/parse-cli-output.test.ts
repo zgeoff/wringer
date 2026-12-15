@@ -13,12 +13,13 @@ test('it reads the event names before the envelope on the last line', () => {
     data: null,
     evidence: [],
     cursors: {},
+    warnings: [],
     truncatedPath: null,
     error: null,
   });
 
   const output = parseCLIOutput(
-    `{"wringer":1,"event":"check","data":{"name":"shop"}}\n${JSON.stringify(envelope)}\n`,
+    `{"wringer":2,"event":"check","data":{"name":"shop"}}\n${JSON.stringify(envelope)}\n`,
   );
 
   expect(output).toStrictEqual({ events: ['check'], envelope, errors: [] });
@@ -35,6 +36,7 @@ test('it reads an envelope with no events before it', () => {
     data: null,
     evidence: [],
     cursors: {},
+    warnings: [],
     truncatedPath: null,
     error: null,
   });
@@ -55,11 +57,12 @@ test('it names an event line that breaks the published schema', () => {
     data: null,
     evidence: [],
     cursors: {},
+    warnings: [],
     truncatedPath: null,
     error: null,
   });
 
-  const output = parseCLIOutput(`{"wringer":1,"event":"check"}\n${JSON.stringify(envelope)}\n`);
+  const output = parseCLIOutput(`{"wringer":2,"event":"check"}\n${JSON.stringify(envelope)}\n`);
 
   expect(output.errors).toStrictEqual([" must have required property 'data'"]);
 });

@@ -7,17 +7,16 @@ import type { StatePort } from '../state/create-file-state.ts';
 export async function seedOverCapDone(
   root: string,
   state: StatePort,
-  verdict: unknown,
+  data: unknown,
 ): Promise<void> {
   await mkdir(join(root, '.wringer', 'payloads'), { recursive: true });
-  await writeFile(join(root, '.wringer', 'payloads', 'done.json'), JSON.stringify(verdict));
+  await writeFile(join(root, '.wringer', 'payloads', 'done.json'), JSON.stringify(data));
 
   await state.appendEvent('mf3k2a-7q1z', {
     type: 'run-started',
     at: '2026-11-04T09:59:00.000Z',
     target: 'local',
     mode: 'launch',
-    fingerprint: 'f1',
   });
 
   await state.appendEvent('mf3k2a-7q1z', {
@@ -25,7 +24,7 @@ export async function seedOverCapDone(
     at: '2026-11-04T10:00:00.000Z',
     drive: false,
     envelope: {
-      wringer: 1,
+      wringer: 2,
       ok: true,
       command: 'done',
       target: 'local',
@@ -39,6 +38,7 @@ export async function seedOverCapDone(
       truncated: true,
       truncatedPath: '.wringer/payloads/done.json',
       error: null,
+      warnings: [],
     },
   });
 }

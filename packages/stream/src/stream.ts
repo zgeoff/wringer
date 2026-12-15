@@ -26,8 +26,13 @@ const minimumSliceBytes = 32 * 1024;
 
 export const streamReadSchema = z.strictObject({
   name: streamNameSchema,
-  from: z.number().int().nonnegative().optional(),
-  maxBytes: z.number().int().min(minimumSliceBytes).optional(),
+  from: z
+    .number()
+    .int()
+    .nonnegative()
+    .optional()
+    .describe('The cursor to read from. Leave it out to read from where `use` last marked'),
+  maxBytes: z.number().int().min(minimumSliceBytes).optional().describe('The most bytes to read'),
 });
 
 export const streamSliceSchema = z.strictObject({

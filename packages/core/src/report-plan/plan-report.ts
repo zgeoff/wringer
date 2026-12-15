@@ -1,29 +1,25 @@
 import { match } from 'ts-pattern';
-import { hasJourneySection } from '../report-document/has-journey-section.ts';
-import type { FeatureReport, Journey, ReportDocument } from '../report-document/report-document.ts';
+import type { ReportDocument, VerdictSection } from '../report-document/report-document.ts';
 import { reportMarkers } from '../report-document/report-markers.ts';
-import { collectStepData } from '../report/collect-step-data.ts';
+import { collectCommandData } from '../report/collect-command-data.ts';
 import { formatDataBlock } from '../report/format-data-block.ts';
 import { hasLinkedFile } from '../report/has-linked-file.ts';
-import { renderDataComment } from '../report/render-data-comment.ts';
+import { renderCommandRow } from '../report/render-command-row.ts';
 import { renderDataNote } from '../report/render-data-note.ts';
-import { renderJourneyRow } from '../report/render-journey-row.ts';
-import { renderOmittedSection } from '../report/render-omitted-section.ts';
-import { renderSectionFrame } from '../report/render-section-frame.ts';
-import { renderStatusLine } from '../report/render-status-line.ts';
-import { renderUnchangedLine } from '../report/render-unchanged-line.ts';
-import { renderUnmappedLine } from '../report/render-unmapped-line.ts';
+import { noVerdictLine } from '../report/render-report.ts';
+import { renderSectionHead } from '../report/render-section-head.ts';
+import { omittedTableNote, sectionClose } from '../report/render-section.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
 import { isSizedAsLink } from './is-sized-as-link.ts';
+import { measureCommandTable } from './measure-command-table.ts';
+import type { RowSize } from './measure-command-table.ts';
 import { measureEvidenceCell } from './measure-evidence-cell.ts';
-import { measureJourneyTable } from './measure-journey-table.ts';
-import type { RowSize } from './measure-journey-table.ts';
-import { pickJourneyRows } from './pick-journey-rows.ts';
+import { pickTableRows } from './pick-table-rows.ts';
 import { reportCutLimits } from './report-cut-limits.ts';
 import type { FeaturePlan, ReportPlan } from './report-plan.ts';
 
 export interface PlanOptions {
-  // The span's budget, markers and data comment included.
+  // The span's budget, markers included.
   readonly budgetChars: number;
 
   // The uploader's `maxURLLength`, or 0 when nothing uploads.
@@ -46,7 +42,7 @@ export function planReport(
 ): PlanResult {
   const sized = withSizingLinks(document, options.linkChars);
   const models = buildModels(sized, { secrets, linkChars: options.linkChars });
-  const fixedChars = measureFixedParts(document, models.length, secrets);
+  const fixedChars = measureFixedParts(models.length);
   const total = { chars: fixedChars + models.reduce((sum, model) => sum + measureModel(model), 0) };
   const counts = { droppedData: 0, collapsed: 0, shortCells: 0, omitted: 0 };
 
@@ -54,7 +50,7 @@ export function planReport(
     const saving = dropAllData(models);
 
     if (saving !== null) {
-      counts.droppedData = saving.steps;
+      counts.droppedData = saving.commands;
       total.chars -= saving.chars;
     }
   }
@@ -104,15 +100,15 @@ export function planReport(
 function withSizingLinks(document: ReportDocument, linkChars: number): ReportDocument {
   const url = `https://${document.linkHosts[0] ?? ''}/`;
 
-  const journeys = new Map(
-    [...document.journeys].map(([name, journey]) => [
+  const sections = new Map(
+    [...document.sections].map(([name, section]) => [
       name,
       {
-        ...journey,
-        steps: journey.steps.map((step) => ({
-          ...step,
-          files: step.files.map((file) =>
-            isSizedAsLink(journey, file, { linkChars, linkHosts: document.linkHosts })
+        ...section,
+        commands: section.commands.map((command) => ({
+          ...command,
+          files: command.files.map((file) =>
+            isSizedAsLink(section, file, { linkChars, linkHosts: document.linkHosts })
               ? { ...file, url }
               : { ...file, url: null },
           ),
@@ -121,7 +117,7 @@ function withSizingLinks(document: ReportDocument, linkChars: number): ReportDoc
     ]),
   );
 
-  return { ...document, journeys };
+  return { ...document, sections };
 }
 
 interface CutState {
@@ -137,9 +133,8 @@ interface FeatureModel {
   readonly rows: readonly RowSize[];
   readonly fileCounts: readonly number[];
 
-  // The section's length with no table: the frame and the closing tag.
-  readonly frameChars: number;
-  readonly omittedChars: number;
+  // The length of the section's head, which no cut touches: the summary, the claim, the warnings.
+  readonly headChars: number;
   readonly state: CutState;
 }
 
@@ -149,74 +144,47 @@ interface SizingContext {
 }
 
 function buildModels(document: ReportDocument, context: SizingContext): readonly FeatureModel[] {
-  return document.report.features.flatMap((feature, position) => {
-    const journey = document.journeys.get(feature.name);
-
-    return journey === undefined || !hasJourneySection(feature)
-      ? []
-      : [buildModel(feature, journey, position, context)];
-  });
+  return [...document.sections].map(([feature, section], position) =>
+    buildModel(feature, section, position, context),
+  );
 }
 
 function buildModel(
-  feature: FeatureReport,
-  journey: Journey,
+  feature: string,
+  section: VerdictSection,
   position: number,
   context: SizingContext,
 ): FeatureModel {
   const secrets = context.secrets;
-  const data = collectStepData(journey, secrets);
+  const data = collectCommandData(section, secrets);
 
-  const rows = journey.steps.map((step, index): RowSize => {
-    const full = measureEvidenceCell(step.files, secrets, { ...context, shortened: false });
-    const short = measureEvidenceCell(step.files, secrets, { ...context, shortened: true });
-    const cells = { number: index + 1, step, evidenceCell: '' };
+  const rows = section.commands.map((command, index): RowSize => {
+    const full = measureEvidenceCell(command.files, secrets, { ...context, shortened: false });
+    const short = measureEvidenceCell(command.files, secrets, { ...context, shortened: true });
+    const cells = { number: index + 1, command, evidenceCell: '' };
     const text = data[index] ?? null;
 
     return {
-      plain: renderJourneyRow({ ...cells, dataCell: null }, secrets).length + full,
-      withColumn: renderJourneyRow({ ...cells, dataCell: '' }, secrets).length + full,
+      plain: renderCommandRow({ ...cells, dataCell: null }, secrets).length + full,
+      withColumn: renderCommandRow({ ...cells, dataCell: '' }, secrets).length + full,
       shortSaving: full - short,
       dataChars: text === null ? null : formatDataBlock(text).length,
     };
   });
 
   return {
-    name: feature.name,
+    name: feature,
     position,
     rows,
-    fileCounts: journey.steps.map((step) => step.files.length),
-    frameChars: renderSectionFrame(feature, journey, secrets).length + 1 + '</details>'.length,
-    omittedChars: renderOmittedSection(feature, journey, secrets).length,
+    fileCounts: section.commands.map((command) => command.files.length),
+    headChars: renderSectionHead(section, secrets).length,
     state: { collapsed: false, omitted: false, droppedData: new Set(), shortCells: new Set() },
   };
 }
 
-// The parts no cut touches, and the separators between all the parts.
-function measureFixedParts(
-  document: ReportDocument,
-  sectionCount: number,
-  secrets: SecretSet,
-): number {
-  const unchanged = document.report.features.filter((feature) => feature.status === 'unchanged');
-
-  // A verified or stale feature with a journey is a section, which the models size.
-  const lines = document.report.features
-    .filter(
-      (feature) =>
-        feature.status !== 'unchanged' &&
-        !(hasJourneySection(feature) && document.journeys.has(feature.name)),
-    )
-    .map((feature) => renderStatusLine(feature, secrets));
-
-  const parts = [
-    reportMarkers.open,
-    ...lines,
-    ...renderUnchangedLine(unchanged, secrets),
-    ...renderUnmappedLine(document.report.unmapped, secrets),
-    renderDataComment(document, secrets),
-  ];
-
+// The markers, the line of a report with no verdict, and the separators between all the parts.
+function measureFixedParts(sectionCount: number): number {
+  const parts = [reportMarkers.open, ...(sectionCount === 0 ? [noVerdictLine] : [])];
   const partCount = parts.length + sectionCount;
   const separators = separatorChars * (partCount - 1);
 
@@ -227,19 +195,22 @@ function measureFixedParts(
 
 function measureModel(model: FeatureModel): number {
   if (model.state.omitted) {
-    return model.omittedChars;
+    return model.headChars + omittedTableNote.length + separatorChars + sectionClose.length;
   }
 
   return model.rows.length === 0
-    ? model.frameChars
-    : model.frameChars + 1 + measureJourneyTable(model.rows, model.state);
+    ? model.headChars + sectionClose.length
+    : model.headChars +
+        measureCommandTable(model.rows, model.state) +
+        separatorChars +
+        sectionClose.length;
 }
 
-// The first cut: drops the data of every step at once. Takes nothing, and returns null, when no
-// step has data.
+// The first cut: drops the data of every command at once. Takes nothing, and returns null, when no
+// command has data.
 function dropAllData(
   models: readonly FeatureModel[],
-): { readonly steps: number; readonly chars: number } | null {
+): { readonly commands: number; readonly chars: number } | null {
   const withData = models.filter((model) => model.rows.some((row) => row.dataChars !== null));
 
   if (withData.length === 0) {
@@ -259,7 +230,7 @@ function dropAllData(
   const after = withData.reduce((sum, model) => sum + measureModel(model), 0);
 
   return {
-    steps: withData.reduce((sum, model) => sum + model.state.droppedData.size, 0),
+    commands: withData.reduce((sum, model) => sum + model.state.droppedData.size, 0),
     chars: before - after,
   };
 }
@@ -292,14 +263,14 @@ type Candidate =
   | { readonly kind: 'omit'; readonly model: FeatureModel };
 
 // The cuts in their fixed order. Within a kind, a tie goes to the later feature, then the later
-// step. The order does not depend on the budget.
+// command. The order does not depend on the budget.
 function collectCandidates(models: readonly FeatureModel[]): readonly Candidate[] {
   const collapse = models
     .filter((model) => model.rows.length >= reportCutLimits.collapseFromRows)
     .map((model) => ({
       model,
       index: 0,
-      size: measureJourneyTable(model.rows, { ...model.state, collapsed: false }),
+      size: measureCommandTable(model.rows, { ...model.state, collapsed: false }),
     }))
     .toSorted((left, right) => right.size - left.size || compareLater(left, right));
 
@@ -327,7 +298,7 @@ interface Ranked {
   readonly index: number;
 }
 
-// Orders the later feature first, and within it the later step.
+// Orders the later feature first, and within it the later command.
 function compareLater(left: Ranked, right: Ranked): number {
   return right.model.position - left.model.position || right.index - left.index;
 }
@@ -349,7 +320,7 @@ function applyCandidate(candidate: Candidate): keyof ReportPlan['cuts'] | null {
     return 'omitted';
   }
 
-  const shown = pickJourneyRows(candidate.model.rows.length, state.collapsed).indexes;
+  const shown = pickTableRows(candidate.model.rows.length, state.collapsed).indexes;
 
   if (!shown.includes(candidate.index)) {
     return null;
@@ -360,7 +331,7 @@ function applyCandidate(candidate: Candidate): keyof ReportPlan['cuts'] | null {
   return 'shortCells';
 }
 
-// Undoes a cut that made its section longer, such as the one-line omission of an empty journey.
+// Undoes a cut that made its section longer, such as the omission of a table with no row.
 // Each candidate is the only one of its kind for its model and index, so the state it set was unset.
 function revertCandidate(candidate: Candidate): void {
   const state = candidate.model.state;

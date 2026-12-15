@@ -1,5 +1,76 @@
 # Changelog
 
+## [0.1.16](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.15...@wringer/terminal@0.1.16) (2026-12-11)
+
+### Bug Fixes
+
+- close the gaps agents hit while driving features
+  ([#375](https://github.com/zgeoff/wringer/issues/375))
+  ([27afbe5](https://github.com/zgeoff/wringer/commit/27afbe56ec71c6a8adeee6d1168568b0c2a3d59b))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.4
+  - peerDependencies
+    - @wringer/core bumped to 0.7.4
+
+## [0.1.15](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.14...@wringer/terminal@0.1.15) (2026-12-09)
+
+### Features
+
+- slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373))
+  ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.3
+  - peerDependencies
+    - @wringer/core bumped to 0.7.3
+
+## [0.1.14](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.13...@wringer/terminal@0.1.14) (2026-12-09)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.2
+  - peerDependencies
+    - @wringer/core bumped to 0.7.2
+
+## [0.1.13](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.12...@wringer/terminal@0.1.13) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.1
+  - peerDependencies
+    - @wringer/core bumped to 0.7.1
+
+## [0.1.12](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.11...@wringer/terminal@0.1.12) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.0
+  - peerDependencies
+    - @wringer/core bumped to 0.7.0
+
+## [0.1.11](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.10...@wringer/terminal@0.1.11) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.6.0
+  - peerDependencies
+    - @wringer/core bumped to 0.6.0
+
 ## [0.1.10](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.9...@wringer/terminal@0.1.10) (2026-12-03)
 
 ### Dependencies

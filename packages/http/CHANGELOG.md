@@ -1,5 +1,70 @@
 # Changelog
 
+## [0.1.20](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.19...@wringer/http@0.1.20) (2026-12-11)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.4
+  - peerDependencies
+    - @wringer/core bumped to 0.7.4
+
+## [0.1.19](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.18...@wringer/http@0.1.19) (2026-12-09)
+
+### Features
+
+- slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373))
+  ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.3
+  - peerDependencies
+    - @wringer/core bumped to 0.7.3
+
+## [0.1.18](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.17...@wringer/http@0.1.18) (2026-12-09)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.2
+  - peerDependencies
+    - @wringer/core bumped to 0.7.2
+
+## [0.1.17](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.16...@wringer/http@0.1.17) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.1
+  - peerDependencies
+    - @wringer/core bumped to 0.7.1
+
+## [0.1.16](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.15...@wringer/http@0.1.16) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.0
+  - peerDependencies
+    - @wringer/core bumped to 0.7.0
+
+## [0.1.15](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.14...@wringer/http@0.1.15) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.6.0
+  - peerDependencies
+    - @wringer/core bumped to 0.6.0
+
 ## [0.1.14](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.13...@wringer/http@0.1.14) (2026-12-03)
 
 ### Dependencies

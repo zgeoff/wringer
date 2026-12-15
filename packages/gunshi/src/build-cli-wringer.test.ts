@@ -14,6 +14,12 @@ test('it adds the `lint` and `guide` commands beside the registry commands', () 
   }).toStrictEqual({ lint: 'read', guide: 'read', up: true });
 });
 
+test('it keeps the skill folder on the registry, so the tree of the app leaves the skill out', () => {
+  const wringer = buildCLIWringer(createDemoWringer(), '.claude/skills/verify');
+
+  expect(wringer.skillFolder).toBe('.claude/skills/verify');
+});
+
 test('it refuses a registry that registers its own `lint` command', () => {
   const wringer = createWringer({ name: 'kettle' })
     .target('local', {

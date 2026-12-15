@@ -7,8 +7,9 @@ export type SessionPick =
   | { readonly kind: 'found'; readonly id: string }
   | { readonly kind: 'refused'; readonly message: string; readonly hint: string };
 
-// With no id asked for, the one running session answers. When none runs, the one session that
-// ended answers, so its last screen stays readable.
+// With no id asked for, the one running session answers. When none runs, the session started last
+// answers, so the screen of a program that quit stays readable. The sessions come in the order they
+// started.
 export function pickSession(
   sessions: readonly SessionSummary[],
   requested: string | undefined,
@@ -24,10 +25,9 @@ export function pickSession(
   }
 
   const running = sessions.filter((session) => session.running);
-  const candidates = running.length > 0 ? running : sessions;
-  const [only] = candidates;
+  const last = sessions.at(-1);
 
-  if (only === undefined) {
+  if (last === undefined) {
     return {
       kind: 'refused',
       message: 'This run has no terminal session.',
@@ -35,10 +35,16 @@ export function pickSession(
     };
   }
 
-  if (candidates.length > 1) {
+  const [only] = running;
+
+  if (only === undefined) {
+    return { kind: 'found', id: last.id };
+  }
+
+  if (running.length > 1) {
     return {
       kind: 'refused',
-      message: `More than one terminal session ${running.length > 0 ? 'runs' : 'exists'}: ${candidates.map((session) => session.id).join(', ')}.`,
+      message: `More than one terminal session runs: ${running.map((session) => session.id).join(', ')}.`,
       hint: 'Pass --session with one of them.',
     };
   }

@@ -1,7 +1,7 @@
 # 0002: A journey is a bash script
 
 - Date: 2026-12-01
-- Status: decided
+- Status: superseded by [0004](./0004-wringer-helps-agents-check-their-own-work.md)
 
 This record uses the words the [terms](../reference/terms.md) page defines: command, feature,
 journey and run.

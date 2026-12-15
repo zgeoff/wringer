@@ -7,14 +7,19 @@ import {
   structuredContentSchema,
   toolInfoSchema,
 } from './clients-service-contract.ts';
-import { startMCPClients } from './mcp-clients/start-mcp-clients.ts';
 import { mcpTargetConfigSchema } from './mcp-target-config.ts';
 import type { MCPTargetConfig } from './mcp-target-config.ts';
 import { pickMCPEffect } from './pick-mcp-effect.ts';
 import { pickServerName } from './pick-server-name.ts';
 
 const optionsSchema = z.strictObject({});
-const serverFlag = z.string().min(1).optional();
+
+const serverFlag = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('The MCP server, which you may leave out when the target names one');
+
 const toolsArgsSchema = z.strictObject({ server: serverFlag });
 
 const jsonObjectSchema = z
@@ -34,7 +39,7 @@ const jsonObjectSchema = z
 
 const callArgsSchema = z.strictObject({
   tool: z.string().min(1),
-  args: jsonObjectSchema.optional(),
+  args: jsonObjectSchema.optional().describe("The tool's arguments, as a JSON object"),
   server: serverFlag,
 });
 
@@ -72,10 +77,17 @@ export const mcp = defineDriver({
   targetConfig: mcpTargetConfigSchema,
   services: {
     clients: {
-      start: (ctx) =>
-        Promise.resolve(
-          startMCPClients({ config: ctx.config, env: process.env, root: process.cwd() }),
-        ),
+      // Only the supervisor starts the clients. The MCP SDK takes tens of milliseconds to load, so
+      // it loads here, and a command's own process never pays for it.
+      start: async (ctx) => {
+        const clients = await import('./mcp-clients/start-mcp-clients.ts');
+
+        return clients.startMCPClients({
+          config: ctx.config,
+          env: process.env,
+          root: process.cwd(),
+        });
+      },
     },
   },
   client: (session, fence): MCPClient => makeClient(session, fence),

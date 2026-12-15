@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { GitRequest } from '../change-facts/run-git.ts';
+import type { GitRequest } from '../git/run-git.ts';
 import type { ProcessRequest, ProcessResult } from '../host/run-process.ts';
 import { WringerError } from '../wringer-error.ts';
 import { parseGitHubRepo } from './parse-github-repo.ts';
@@ -56,7 +56,6 @@ export function createGitHubPullRequestHost(
 
   return {
     // The port's contract names this `findOpen`, and it reads from GitHub.
-    // oxlint-disable-next-line zgeoff/verb-contract
     findOpen: async (request) => {
       if ('number' in request) {
         const pull = await readPull(sendRequest, request.number);

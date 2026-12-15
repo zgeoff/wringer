@@ -1,15 +1,19 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   createNodePullRequestHost,
   createNodeRepoHost,
   createRepoState,
+  createWringer,
   envelopeSchema,
   exitCodeFor,
+  local,
   makeProcessSupervisorPort,
   runIDSchema,
   supervisorCommandName,
 } from '@wringer/core';
+import type { Wringer } from '@wringer/core';
 import { createTestRepo } from '@wringer/core/test-utils/create-test-repo.ts';
 import { parsePublishedEnvelope } from '@wringer/core/test-utils/parse-published-envelope.ts';
 import { readRepoRoot } from './read-repo-root.ts';
@@ -25,12 +29,13 @@ async function setupTest() {
   const supervised: (readonly string[])[] = [];
   const selfCommand = [process.execPath, join(import.meta.dir, 'test-utils', 'demo-cli.ts')];
 
-  const run = async (
+  const runOn = async (
+    registry: Wringer,
     argv: readonly string[],
     cwd = repo.root,
     env: Readonly<Record<string, string>> = {},
   ) => {
-    const exitCode = await runCLI(wringer, {
+    const exitCode = await runCLI(registry, {
       argv,
       cwd,
       isTTY: false,
@@ -44,10 +49,10 @@ async function setupTest() {
       },
       readRepoRoot,
       openRepo: (root) => ({
-        state: createRepoState(root, wringer.stateDir),
+        state: createRepoState(root, registry.stateDir),
         repoHost: createNodeRepoHost(),
         pullRequests: createNodePullRequestHost(root),
-        supervisor: makeProcessSupervisorPort({ selfCommand, root, stateDir: wringer.stateDir }),
+        supervisor: makeProcessSupervisorPort({ selfCommand, root, stateDir: registry.stateDir }),
       }),
       runSupervisor: (_wringer, supervisorArgv) => {
         supervised.push(supervisorArgv);
@@ -63,6 +68,9 @@ async function setupTest() {
     };
   };
 
+  const run = (argv: readonly string[], cwd?: string, env?: Readonly<Record<string, string>>) =>
+    runOn(wringer, argv, cwd, env);
+
   // `attach` starts a real supervisor process, which `detach` must stop before the folder goes.
   onTestFinished(async () => {
     await run(['detach', '--target', 'prod']);
@@ -76,37 +84,23 @@ async function setupTest() {
     root: repo.root,
     supervised,
     run,
+
+    // Runs the CLI of another registry in the same repo.
+    runOn,
     readTargetEvents: async (target: string) => {
       const pointers = await state.readPointers();
 
       return state.readRunEvents(runIDSchema.parse(pointers.currentRun[target]));
     },
     parseEnvelope: (text: string) => envelopeSchema.parse(JSON.parse(text)),
+
+    // A file where the payload folder goes makes the folder impossible to create.
+    blockPayloadFolder: () =>
+      writeFile(join(repo.root, wringer.stateDir, 'payloads'), 'not a folder\n'),
   };
 }
 
-test("it logs the usage envelope of a journey call that fails to parse to the journey target's run", async () => {
-  const ctx = await setupTest();
-
-  await ctx.run(['attach', '--target', 'prod']);
-
-  await ctx.run(['label', 'top', 'jar', '--not-a-flag'], ctx.root, {
-    WRINGER_JOURNEY: 'journey-7c1e',
-    WRINGER_JOURNEY_LINE: '4',
-    WRINGER_TARGET: 'prod',
-  });
-
-  const events = await ctx.readTargetEvents('prod');
-
-  expect(events.at(-1)).toMatchObject({
-    type: 'envelope',
-    drive: false,
-    envelope: { ok: false, error: { code: 'usage' } },
-    journey: { id: 'journey-7c1e', line: 4 },
-  });
-});
-
-test('it logs nothing for a call that fails to parse outside a journey', async () => {
+test('it logs nothing to the run for a call that fails to parse', async () => {
   const ctx = await setupTest();
 
   await ctx.run(['attach', '--target', 'prod']);
@@ -364,7 +358,10 @@ test.each([
 
 test('it answers a missing required argument with a usage envelope from the schema', async () => {
   const ctx = await setupTest();
-  const result = await ctx.run(['gate', '--base', 'main']);
+
+  await ctx.run(['attach', '--target', 'prod']);
+
+  const result = await ctx.run(['label', 'top', '--target', 'prod']);
 
   const envelope = ctx.parseEnvelope(result.stdout);
 
@@ -375,7 +372,7 @@ test('it answers a missing required argument with a usage envelope from the sche
   }).toStrictEqual({
     exitCode: 2,
     code: 'usage',
-    message: expect.stringContaining('bodyFile'),
+    message: expect.stringContaining('item'),
   });
 });
 
@@ -451,6 +448,19 @@ test('it marks each command in the help as a read or a write', async () => {
   const result = await ctx.run(['action', '--help']);
 
   expect(result.stdout).toContain('Greet someone [read]');
+});
+
+test("it names the length limit of done's --checked and --not-reached in the help", async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['done', '--help']);
+
+  expect(result.stdout).toMatch(
+    /--checked <checked>\s+What you did, and what you then saw, in 1,000 characters or fewer/u,
+  );
+
+  expect(result.stdout).toMatch(
+    /--not-reached <not-reached>\s+What you could not check, and why, in 1,000 characters or fewer/u,
+  );
 });
 
 test('it runs a command against the target --target names', async () => {
@@ -671,4 +681,53 @@ test.each([
     exitCode: result.exitCode,
     quoted: `${result.stdout}${result.stderr}`.includes(row.value),
   }).toStrictEqual({ exitCode: 2, quoted: false });
+});
+
+test('it prints a report over the data cap whole with --human when no payload file can be written', async () => {
+  const ctx = await setupTest();
+
+  const desks = createWringer({ name: 'desks' })
+    .target('prod', {
+      mode: 'attach',
+      access: 'read-only',
+      host: local(),
+      endpoints: () => ({ web: 'https://demo.example' }),
+    })
+    .feature(
+      ...Array.from({ length: 16 }, (_, desk) => ({
+        name: `desk-${String(desk)}`,
+        summary: `Greet a visitor at desk ${String(desk)}`,
+        area: 'Front desk',
+      })),
+    )
+    .build();
+
+  await ctx.runOn(desks, ['attach', '--target', 'prod']);
+
+  for (const feature of desks.features) {
+    await ctx.runOn(desks, [
+      'done',
+      '--target',
+      'prod',
+      '--feature',
+      feature.name,
+      '--checked',
+      'The desk greeted Ines. '.repeat(40),
+      '--not-reached',
+      'The desk was shut on Sunday. '.repeat(30),
+    ]);
+  }
+
+  await ctx.runOn(desks, ['detach', '--target', 'prod']);
+  await ctx.blockPayloadFolder();
+
+  const result = await ctx.runOn(desks, ['report', '--human']);
+
+  expect(result).toStrictEqual({
+    exitCode: 0,
+    stdout: expect.stringMatching(
+      /^<!-- wringer:report -->[\s\S]{32768,}<code>desk-15<\/code>[\s\S]*<!-- \/wringer:report -->\n$/u,
+    ),
+    stderr: '',
+  });
 });

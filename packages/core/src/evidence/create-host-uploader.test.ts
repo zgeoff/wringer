@@ -37,7 +37,7 @@ test('it sends the file, label and expires with the bearer token and reads the l
   expect({ link, uploads: ctx.host.uploads }).toStrictEqual({
     link: {
       url: `https://${ctx.host.host}/files/receipt.txt`,
-      expiresAt: '2026-12-13T00:00:00.000Z',
+      expiresAt: '2099-01-01T00:00:00.000Z',
     },
     uploads: [
       {

@@ -3,7 +3,7 @@ import { briefFieldLimit, renderBriefEnvelope } from './render-brief-envelope.ts
 
 test('it prints one line with the data and the evidence count for a success', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -15,6 +15,7 @@ test('it prints one line with the data and the evidence count for a success', ()
     evidence: [{ kind: 'log', path: '.wringer/a.log', sha256: 'a'.repeat(64) }],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual('action.export ok=true data={"count":3} evidence=1\n');
@@ -22,7 +23,7 @@ test('it prints one line with the data and the evidence count for a success', ()
 
 test('it prints the error code and message, with no data, for a failure', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: false,
     command: 'action.refund',
     target: 'prod',
@@ -38,6 +39,7 @@ test('it prints the error code and message, with no data, for a failure', () => 
       message: 'The refund is a write.\nIt needs a writable target.',
       hint: 'Refund on staging.',
     },
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
@@ -47,7 +49,7 @@ test('it prints the error code and message, with no data, for a failure', () => 
 
 test('it cuts long data at the limit and adds a marker', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -59,16 +61,17 @@ test('it cuts long data at the limit and adds a marker', () => {
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
-    `action.export ok=true data={"rows":"${'x'.repeat(briefFieldLimit - 9)}…[truncated] evidence=0\n`,
+    `action.export ok=true data={"rows":"${'x'.repeat(briefFieldLimit - 9)}…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
   );
 });
 
 test('it names the payload file of data the envelope already truncated', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -84,6 +87,7 @@ test('it names the payload file of data the envelope already truncated', () => {
     truncated: true,
     truncatedPath: '.wringer/runs/mf3k2a-7q1z/payload.json',
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
@@ -93,7 +97,7 @@ test('it names the payload file of data the envelope already truncated', () => {
 
 test('it keeps the spacing inside data and never splits an emoji at the cut', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -105,16 +109,17 @@ test('it keeps the spacing inside data and never splits an emoji at the cut', ()
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
-    `action.export ok=true data={"label":"a  b${'x'.repeat(185)}😀…[truncated] evidence=0\n`,
+    `action.export ok=true data={"label":"a  b${'x'.repeat(185)}😀…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
   );
 });
 
 test('it keeps one line and clips a long error message and a newline in a name', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: false,
     command: 'first\nsecond',
     target: null,
@@ -126,16 +131,17 @@ test('it keeps one line and clips a long error message and a newline in a name',
     evidence: [],
     cursors: {},
     error: { code: 'usage', message: `bad ${'y'.repeat(400)}`, hint: null },
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
-    `first second ok=false error.code=usage error.message=bad ${'y'.repeat(196)}…[truncated] evidence=0\n`,
+    `first second ok=false error.code=usage error.message=bad ${'y'.repeat(196)}…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
   );
 });
 
 test('it keeps a joined emoji whole at the cut and escapes a line separator', () => {
   const text = renderBriefEnvelope({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action.export',
     target: 'local',
@@ -147,9 +153,165 @@ test('it keeps a joined emoji whole at the cut and escapes a line separator', ()
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
   });
 
   expect(text).toStrictEqual(
-    `action.export ok=true data={"note":"x\\u2028${'y'.repeat(180)}👩‍💻${'z'.repeat(3)}…[truncated] evidence=0\n`,
+    `action.export ok=true data={"note":"x\\u2028${'y'.repeat(180)}👩‍💻${'z'.repeat(3)}…[truncated: run a read again without --brief, or with --get <path>] evidence=0\n`,
+  );
+});
+
+test('it adds each warning with its code and message after the evidence count', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: true,
+    command: 'orders.count',
+    target: 'local',
+    instance: 'mf3k2a-7q1z',
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: { orders: 2 },
+    evidence: [],
+    cursors: {},
+    error: null,
+    warnings: [
+      {
+        code: 'no-doctor',
+        message: 'The doctor has not passed in this run.',
+        hint: 'Run `doctor --target local`.',
+      },
+    ],
+  });
+
+  expect(text).toStrictEqual(
+    'orders.count ok=true data={"orders":2} evidence=0 warning.no-doctor=The doctor has not passed in this run.\n',
+  );
+});
+
+test('it prints each warning in the data whole when lint passes', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: true,
+    command: 'lint',
+    target: 'local',
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: {
+      skill: 'skill/SKILL.md',
+      failures: [],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: `The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+        },
+        {
+          check: 'script',
+          where: 'skill/references/feature-pour.md:30',
+          problem: `The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+        },
+      ],
+    },
+    evidence: [],
+    cursors: {},
+    error: null,
+    warnings: [],
+  });
+
+  expect({
+    lines: text.split('\n').length,
+    warnings: text.match(/warning\.script=\S+ .*?End of the (?:first|second)\./gu),
+  }).toStrictEqual({
+    lines: 2,
+    warnings: [
+      `warning.script=skill/references/feature-brew.md:12: The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+      `warning.script=skill/references/feature-pour.md:30: The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+    ],
+  });
+});
+
+test('it prints each warning in the data whole when lint fails', () => {
+  const text = renderBriefEnvelope({
+    wringer: 2,
+    ok: false,
+    command: 'lint',
+    target: 'local',
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 9,
+    data: {
+      skill: 'skill/SKILL.md',
+      failures: [
+        { check: 'command', where: 'skill/SKILL.md:9', problem: 'No command named wave.' },
+      ],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: `The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+        },
+        {
+          check: 'script',
+          where: 'skill/references/feature-pour.md:30',
+          problem: `The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+        },
+      ],
+    },
+    evidence: [],
+    cursors: {},
+    error: { code: 'check-failed', message: '1 lint failure(s).', hint: 'Fix each failure.' },
+    warnings: [],
+  });
+
+  expect({
+    lines: text.split('\n').length,
+    warnings: text.match(/warning\.script=\S+ .*?End of the (?:first|second)\./gu),
+  }).toStrictEqual({
+    lines: 2,
+    warnings: [
+      `warning.script=skill/references/feature-brew.md:12: The block is long. ${'Show how to brew in fewer lines. '.repeat(8)}End of the first.`,
+      `warning.script=skill/references/feature-pour.md:30: The file has a numbered list. ${'Keep it for the way in. '.repeat(10)}End of the second.`,
+    ],
+  });
+});
+
+test('it prints each warning of data that the cap moved to a file', () => {
+  const text = renderBriefEnvelope(
+    {
+      wringer: 2,
+      ok: true,
+      command: 'lint',
+      target: 'local',
+      instance: null,
+      feature: null,
+      sha: null,
+      durationMs: 9,
+      data: null,
+      evidence: [],
+      cursors: {},
+      truncated: true,
+      truncatedPath: '.wringer/payloads/payload.json',
+      error: null,
+      warnings: [],
+    },
+    {
+      skill: 'skill/SKILL.md',
+      failures: [],
+      warnings: [
+        {
+          check: 'script',
+          where: 'skill/references/feature-brew.md:12',
+          problem: 'The file has a numbered list.',
+        },
+      ],
+    },
+  );
+
+  expect(text).toBe(
+    'lint ok=true data=null truncatedPath=.wringer/payloads/payload.json evidence=0 warning.script=skill/references/feature-brew.md:12: The file has a numbered list.\n',
   );
 });

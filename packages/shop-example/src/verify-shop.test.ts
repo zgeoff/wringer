@@ -25,19 +25,19 @@ function setupTest() {
   };
 }
 
-test('it passes lint over the shop verify skill and its feature map', async () => {
+test('it passes lint over the shop verify skill, its feature files and its features file', async () => {
   const ctx = setupTest();
 
   const result = await ctx.runVerify('lint');
 
   expect(result).toStrictEqual({
     exitCode: 0,
-    data: { skill: 'packages/shop-example/verify-shop/SKILL.md', commands: 21, failures: [] },
+    data: { skill: 'packages/shop-example/verify-shop/SKILL.md', failures: [], warnings: [] },
     stderr: '',
   });
 });
 
-test('#features --markdown lists the shop features, the ignore list and the features file', async () => {
+test('#features --markdown lists the shop features and the features file, grouped by area', async () => {
   const ctx = setupTest();
 
   const result = await ctx.runVerify('features', '--markdown');
@@ -49,78 +49,60 @@ test('#features --markdown lists the shop features, the ignore list and the feat
         {
           name: 'place-order',
           summary: 'Place an order from the shop page',
-          entries: [],
-          extra: [],
-          paths: [
-            'packages/shop-example/src/shop-page.html',
-            'packages/shop-example/src/shop-page.ts',
-          ],
-          reached: 0,
+          area: 'Ordering',
           file: 'references/feature-place-order.md',
         },
         {
           name: 'order-failure',
           summary: 'Show on the page that an order failed',
-          entries: [],
-          extra: [],
-          paths: ['packages/shop-example/src/shop-page.ts'],
-          reached: 0,
+          area: 'Ordering',
           file: 'references/feature-order-failure.md',
         },
         {
           name: 'list-orders',
           summary: 'List the placed orders through the orders API',
-          entries: [],
-          extra: [],
-          paths: [
-            'packages/shop-example/src/shop-app.ts',
-            'packages/shop-example/src/shop-contract.ts',
-          ],
-          reached: 0,
+          area: 'Orders API',
           file: 'references/feature-list-orders.md',
         },
         {
           name: 'order-log',
           summary: 'Log one line for each order placed',
-          entries: [],
-          extra: [],
-          paths: ['packages/shop-example/src/shop-app.ts'],
-          reached: 0,
+          area: 'Order log',
           file: 'references/feature-order-log.md',
         },
-      ],
-      shared: [
-        'packages/shop-example/package.json',
-        'packages/shop-example/src/build-shop-base.ts',
-        'packages/shop-example/src/create-shop-registry.ts',
-        'packages/shop-example/src/verify-shop.ts',
-      ],
-      ignore: [
-        '**/*.md',
-        '**/*.test.ts',
-        'docs/**',
-        '.github/**',
-        '.agents/**',
-        '.claude/**',
-        '.codex/**',
-        'scripts/**',
-        '*',
-        'packages/{browser,core,db,gunshi,http,mcp,stream,terminal}/**',
-        'packages/shop-example/{tsconfig.json,e2e/**,src/create-wringer-registry.ts,src/feature-files/**,src/shop-clients/**,src/verify-wringer.ts}',
+        {
+          name: 'orders-screen',
+          summary: 'List the orders on the terminal screen, and read them again on a key press',
+          area: 'Other clients',
+          file: 'references/feature-orders-screen.md',
+        },
+        {
+          name: 'order-tools',
+          summary: 'List and place orders through the tools of the MCP server',
+          area: 'Other clients',
+          file: 'references/feature-order-tools.md',
+        },
       ],
       markdown: [
         '# Features',
         '',
-        "Read a feature's file before you run its journey.",
+        '## Ordering',
         '',
-        'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
+        '- [place-order](feature-place-order.md): Place an order from the shop page',
+        '- [order-failure](feature-order-failure.md): Show on the page that an order failed',
         '',
-        '| Feature | Summary | File |',
-        '| --- | --- | --- |',
-        '| place-order | Place an order from the shop page | [feature-place-order.md](feature-place-order.md) |',
-        '| order-failure | Show on the page that an order failed | [feature-order-failure.md](feature-order-failure.md) |',
-        '| list-orders | List the placed orders through the orders API | [feature-list-orders.md](feature-list-orders.md) |',
-        '| order-log | Log one line for each order placed | [feature-order-log.md](feature-order-log.md) |',
+        '## Orders API',
+        '',
+        '- [list-orders](feature-list-orders.md): List the placed orders through the orders API',
+        '',
+        '## Order log',
+        '',
+        '- [order-log](feature-order-log.md): Log one line for each order placed',
+        '',
+        '## Other clients',
+        '',
+        '- [orders-screen](feature-orders-screen.md): List the orders on the terminal screen, and read them again on a key press',
+        '- [order-tools](feature-order-tools.md): List and place orders through the tools of the MCP server',
       ].join('\n'),
     },
     stderr: '',

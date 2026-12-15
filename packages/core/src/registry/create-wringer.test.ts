@@ -1,5 +1,6 @@
 import { expect, expectTypeOf, test } from 'bun:test';
 import { z } from 'zod';
+import type { FeatureDefinition } from '../feature-definition.ts';
 import { local } from '../host/local.ts';
 import { notes } from '../test-utils/notes.ts';
 import { WringerError } from '../wringer-error.ts';
@@ -66,15 +67,35 @@ test('it registers the built-ins, the driver commands and each action under `act
     'features',
     'done',
     'report',
-    'gate',
     'publish',
     'doctor',
     'exec',
-    'judge',
     'notes add',
     'notes list',
     'action seed',
   ]);
+});
+
+test.each([
+  ['no target', [], 'The command `tidy` lists no `targets`.'],
+  [
+    'a target the registry lacks',
+    ['local', 'staging'],
+    'The command `tidy` lists the target `staging` in `targets`, which the registry lacks.',
+  ],
+])('it refuses a repo command whose targets name %s', (_case, targets, message) => {
+  const builder = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .command({
+      path: ['tidy'],
+      summary: 'Tidy the shelf',
+      args: z.strictObject({}),
+      data: z.strictObject({}),
+      targets,
+      run: () => Promise.resolve({}),
+    });
+
+  expect(() => builder.build()).toThrow(message);
 });
 
 test('it refuses a repo command whose path a built-in already holds', () => {
@@ -183,7 +204,7 @@ test('it refuses two drivers of one name', () => {
   expect(() => builder.build()).toThrow('Two drivers are named `notes`.');
 });
 
-test('it refuses a repo check named revision when an attach target declares revision', () => {
+test('it accepts a repo check named revision on a target that declares revision', () => {
   const builder = createWringer({ name: 'shop' })
     .target('staging', {
       mode: 'attach',
@@ -191,22 +212,6 @@ test('it refuses a repo check named revision when an attach target declares revi
       host: local(),
       revision: () => '5e1d0a7',
     })
-    .check({
-      name: 'revision',
-      timeoutMs: 1000,
-      input: z.strictObject({}),
-      data: z.strictObject({}),
-      run: () => Promise.resolve({}),
-    });
-
-  expect(() => builder.build()).toThrow(
-    expect.objectContaining({ code: 'usage', message: expect.stringContaining('`revision`') }),
-  );
-});
-
-test('it accepts a repo check named revision when no target declares revision', () => {
-  const builder = createWringer({ name: 'shop' })
-    .target('staging', { mode: 'attach', access: 'read-only', host: local() })
     .check({
       name: 'revision',
       timeoutMs: 1000,
@@ -230,24 +235,6 @@ test('it keeps the state folder in .wringer unless the repo names another', () =
     .build();
 
   expect(wringer.stateDir).toBe('.wringer');
-});
-
-test('it collects the ignore globs of each `ignore` call in order', () => {
-  const wringer = createWringer({ name: 'shop' })
-    .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .ignore('docs/**', '**/*.md')
-    .ignore('.github/**')
-    .build();
-
-  expect(wringer.ignore).toStrictEqual(['docs/**', '**/*.md', '.github/**']);
-});
-
-test('it ignores no path unless the repo lists some', () => {
-  const wringer = createWringer({ name: 'shop' })
-    .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .build();
-
-  expect(wringer.ignore).toStrictEqual([]);
 });
 
 test('it types an action against the drivers the repo bound', () => {
@@ -274,40 +261,21 @@ test('it types an action against the drivers the repo bound', () => {
 test('it refuses a launch target that carries attach-only endpoints, at compile time', () => {
   const shop = bindDrivers([notes({})] as const);
 
-  // @ts-expect-error -- a launch target takes no endpoints
-  const target = shop.defineTarget({
+  const withEndpoints = {
     mode: 'launch',
     access: 'read-write',
     host: local(),
     launch: () => ({ command: ['true'], ready: () => ({}) }),
     endpoints: () => ({}),
-  });
+  } as const;
 
-  expect(target.mode).toBe('launch');
-});
-
-test('it collects the shared globs of each `shared` call in order, and no other path', () => {
-  const wringer = createWringer({ name: 'shop' })
-    .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .shared('package.json', 'bun.lock')
-    .shared('verify/**')
-    .build();
-
-  expect(wringer.shared).toStrictEqual(['package.json', 'bun.lock', 'verify/**']);
-});
-
-test('it shares no path unless the repo lists some', () => {
-  const wringer = createWringer({ name: 'shop' })
-    .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .build();
-
-  expect(wringer.shared).toStrictEqual([]);
+  expectTypeOf(withEndpoints).not.toExtend<Parameters<typeof shop.defineTarget>[0]>();
 });
 
 test('it refuses a feature name of 65 characters', () => {
   const builder = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature({ name: 'a'.repeat(65), summary: 'Pay', paths: ['src/**'] });
+    .feature({ name: 'a'.repeat(65), summary: 'Pay', area: 'Till' });
 
   expect(() => builder.build()).toThrowWithMessage(
     WringerError,
@@ -347,7 +315,7 @@ test.each([
 test('it accepts a feature name of 64 characters', () => {
   const wringer = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature({ name: 'a'.repeat(64), summary: 'Pay', paths: ['src/**'] })
+    .feature({ name: 'a'.repeat(64), summary: 'Pay', area: 'Till' })
     .build();
 
   expect(wringer.features.map((feature) => feature.name)).toStrictEqual(['a'.repeat(64)]);
@@ -355,88 +323,85 @@ test('it accepts a feature name of 64 characters', () => {
 
 test.each([
   {
-    place: 'ignore',
-    glob: '!docs/**',
+    call: '`.shared()`',
     createRegistry: () =>
       createWringer({ name: 'shop' })
         .target('local', { mode: 'attach', access: 'read-write', host: local() })
-        .ignore('!docs/**')
+        .shared('package.json', 'bun.lock')
         .build(),
   },
   {
-    place: 'shared',
-    glob: '!verify/**',
+    call: '`.ignore()`',
     createRegistry: () =>
       createWringer({ name: 'shop' })
         .target('local', { mode: 'attach', access: 'read-write', host: local() })
-        .shared('!verify/**')
+        .ignore('docs/**')
         .build(),
   },
   {
-    place: 'feature `pay` paths',
-    glob: '!src/legacy/**',
+    call: '`.gate()`',
     createRegistry: () =>
       createWringer({ name: 'shop' })
         .target('local', { mode: 'attach', access: 'read-write', host: local() })
-        .feature({ name: 'pay', summary: 'Pay', paths: ['!src/legacy/**'] })
+        .gate({ unpinned: 'refuse' })
         .build(),
   },
-  {
-    place: 'feature `pay` entries',
-    glob: '!src/legacy/**',
-    createRegistry: () =>
-      createWringer({ name: 'shop' })
-        .target('local', { mode: 'attach', access: 'read-write', host: local() })
-        .feature({ name: 'pay', summary: 'Pay', entries: ['!src/legacy/**'] })
-        .build(),
-  },
-  {
-    place: 'feature `pay` extra',
-    glob: '!journeys/**',
-    createRegistry: () =>
-      createWringer({ name: 'shop' })
-        .target('local', { mode: 'attach', access: 'read-write', host: local() })
-        .feature({ name: 'pay', summary: 'Pay', entries: ['src/pay.ts'], extra: ['!journeys/**'] })
-        .build(),
-  },
-])('it refuses a negated glob in $place', (row) => {
-  expect(row.createRegistry).toThrowWithMessage(
-    WringerError,
-    `The ${row.place} glob \`${row.glob}\` starts with \`!\`, which matches every path outside it.`,
+])('it refuses a registry that calls the removed $call, and names `guide create`', (row) => {
+  expect(row.createRegistry).toThrow(
+    expect.objectContaining({
+      code: 'usage',
+      message: expect.stringContaining(`The registry uses ${row.call}, which`),
+      hint: expect.stringContaining('`wringer-gunshi guide create`'),
+    }),
   );
 });
 
-test('it accepts a glob with a `!` that is not its first character', () => {
+test.each(['entries', 'extra', 'paths', 'commands'])(
+  'it refuses a feature that still holds the removed field %s, and names `guide create`',
+  (field) => {
+    const feature = { name: 'pay', summary: 'Pay', area: 'Till', [field]: ['src/pay.ts'] };
+
+    const builder = createWringer({ name: 'shop' })
+      .target('local', { mode: 'attach', access: 'read-write', host: local() })
+      .feature(feature);
+
+    expect(() => builder.build()).toThrow(
+      expect.objectContaining({
+        code: 'usage',
+        message: expect.stringContaining(`the \`${field}\` of feature \`pay\``),
+        hint: expect.stringContaining('`guide create`'),
+      }),
+    );
+  },
+);
+
+test('it registers a feature with its name, summary and area', () => {
   const wringer = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .ignore('docs/a!b/**')
-    .shared('verify/**')
-    .feature({ name: 'pay', summary: 'Pay', paths: ['src/**'] })
+    .feature({ name: 'pay', summary: 'Pay', area: 'Till' })
     .build();
 
-  expect(wringer.ignore).toStrictEqual(['docs/a!b/**']);
+  expect(wringer.features).toStrictEqual([{ name: 'pay', summary: 'Pay', area: 'Till' }]);
 });
 
-test('it refuses a feature with no entries and no paths', () => {
+test.each([
+  ['with no area', { name: 'pay', summary: 'Pay' }],
+  ['with a blank area', { name: 'pay', summary: 'Pay', area: ' ' }],
+])('it refuses a feature %s, and names `guide create`', (_label, written) => {
+  // A registry in plain JavaScript, or one written for an older version, reaches `feature` unchecked.
+  const feature = z.custom<FeatureDefinition>().parse(written);
+
   const builder = createWringer({ name: 'shop' })
     .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature({ name: 'pay', summary: 'Pay', extra: ['journeys/**'] });
+    .feature(feature);
 
-  expect(() => builder.build()).toThrowWithMessage(
-    WringerError,
-    'The feature `pay` has no `entries` and no `paths`, so it owns no file.',
+  expect(() => builder.build()).toThrow(
+    expect.objectContaining({
+      code: 'usage',
+      message: expect.stringContaining('The feature `pay` has no `area`'),
+      hint: expect.stringContaining('`guide create`'),
+    }),
   );
-});
-
-test('it registers a feature with entries and extra, and empty lists for what it leaves out', () => {
-  const wringer = createWringer({ name: 'shop' })
-    .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature({ name: 'pay', summary: 'Pay', entries: ['src/pay.ts'], extra: ['journeys/**'] })
-    .build();
-
-  expect(wringer.features).toStrictEqual([
-    { name: 'pay', summary: 'Pay', entries: ['src/pay.ts'], extra: ['journeys/**'], paths: [] },
-  ]);
 });
 
 test.each([

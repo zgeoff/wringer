@@ -16,10 +16,6 @@ export interface VerifyOptions {
   // The folder of the repo's verify skill, relative to the repo root, which `lint` checks.
   readonly skill?: string | undefined;
 
-  // The registry's own file, relative to the repo root, which `lint` checks for cover by a shared
-  // glob or a feature's `paths`. It defaults to the script that runs the CLI.
-  readonly registry?: string | undefined;
-
   // Where the values of the registry's declared secrets come from, in place of the process env.
   // `up` and `attach` read it once, and the run's other commands read the run's secrets file.
   readonly env?: DeclaredSecretSource | undefined;
@@ -31,14 +27,8 @@ const defaultSkillFolder = '.claude/skills/verify';
 // supervisor, so the supervisor's command is the runtime and the script, without the user's
 // arguments.
 export async function runVerify(wringer: Wringer, options: VerifyOptions = {}): Promise<void> {
-  const [, script] = process.argv;
-
   await runWringer(
-    buildCLIWringer(
-      wringer,
-      options.skill ?? defaultSkillFolder,
-      options.registry ?? script ?? null,
-    ),
+    buildCLIWringer(wringer, options.skill ?? defaultSkillFolder),
     undefined,
     options.env,
   );

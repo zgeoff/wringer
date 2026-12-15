@@ -1,6 +1,6 @@
 import type { WringerError } from '../wringer-error.ts';
 import { envelopeVersion } from './envelope-version.ts';
-import type { Envelope, Evidence } from './envelope.ts';
+import type { Envelope, Evidence, Warning } from './envelope.ts';
 
 export interface EnvelopeInput {
   readonly command: string;
@@ -14,6 +14,7 @@ export interface EnvelopeInput {
   readonly cursors: Readonly<Record<string, number>>;
   readonly truncatedPath: string | null;
   readonly error: WringerError | null;
+  readonly warnings: readonly Warning[];
 }
 
 export function buildEnvelope(input: EnvelopeInput): Envelope {
@@ -36,5 +37,6 @@ export function buildEnvelope(input: EnvelopeInput): Envelope {
       input.error === null
         ? null
         : { code: input.error.code, message: input.error.message, hint: input.error.hint ?? null },
+    warnings: input.warnings.map((warning) => ({ ...warning })),
   };
 }

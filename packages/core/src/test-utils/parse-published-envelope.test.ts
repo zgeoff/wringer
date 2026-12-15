@@ -3,7 +3,7 @@ import { parsePublishedEnvelope } from './parse-published-envelope.ts';
 
 test('it accepts an envelope that follows the published schema', () => {
   const line = JSON.stringify({
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'browser.click',
     target: 'local',
@@ -15,6 +15,7 @@ test('it accepts an envelope that follows the published schema', () => {
     evidence: [{ kind: 'screenshot', path: 'shot.png', sha256: 'a'.repeat(64) }],
     cursors: { server: 120 },
     error: null,
+    warnings: [],
   });
 
   expect(parsePublishedEnvelope(line)).toStrictEqual({ valid: true, errors: [] });
@@ -22,7 +23,7 @@ test('it accepts an envelope that follows the published schema', () => {
 
 test('it rejects an envelope with an error code outside the closed set', () => {
   const line = JSON.stringify({
-    wringer: 1,
+    wringer: 2,
     ok: false,
     command: 'browser.click',
     target: 'local',
@@ -34,6 +35,7 @@ test('it rejects an envelope with an error code outside the closed set', () => {
     evidence: [],
     cursors: {},
     error: { code: 'teapot', message: 'No.', hint: null },
+    warnings: [],
   });
 
   expect(parsePublishedEnvelope(line)).toStrictEqual({

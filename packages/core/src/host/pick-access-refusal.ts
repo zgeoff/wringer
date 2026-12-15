@@ -4,7 +4,6 @@ import type { Access } from './host.ts';
 
 export interface AccessInput {
   readonly path: readonly string[];
-  readonly allowedTargets: readonly string[] | undefined;
   readonly targetName: string;
   readonly access: Access;
   readonly effect: Effect;
@@ -14,16 +13,9 @@ export interface AccessInput {
   readonly hint: string;
 }
 
-// A repo command may name the only targets it runs on, and a read-only target takes only reads of
-// a command that touches it.
+// A read-only target takes only reads of a command that touches it.
 export function pickAccessRefusal(input: AccessInput): WringerError | null {
   const commandText = `\`${input.path.join(' ')}\``;
-
-  if (input.allowedTargets !== undefined && !input.allowedTargets.includes(input.targetName)) {
-    return new WringerError('target-not-allowed', {
-      message: `${commandText} runs only on ${input.allowedTargets.join(', ')}.`,
-    });
-  }
 
   if (input.touchesTarget && input.access === 'read-only' && input.effect !== 'read') {
     return new WringerError('read-only', {

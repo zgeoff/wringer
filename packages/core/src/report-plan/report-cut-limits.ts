@@ -1,5 +1,5 @@
 export const reportCutLimits = {
-  // A journey table of this many rows or more collapses to its first and last rows.
+  // A section table of this many rows or more collapses to its first and last rows.
   collapseFromRows: 12,
   keptEdgeRows: 5,
 

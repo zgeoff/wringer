@@ -2,7 +2,6 @@ export { bindDrivers } from './registry/bind-drivers.ts';
 export type { BoundHelpers } from './registry/bind-drivers.ts';
 export { buildBuiltinCommand } from './registry/build-builtin-command.ts';
 export { buildEnvelope } from './envelope/build-envelope.ts';
-export { writeJourneyFailureLog } from './envelope/write-journey-failure-log.ts';
 export type { EnvelopeInput } from './envelope/build-envelope.ts';
 export { buildEnvelopeJSONSchema } from './envelope/build-envelope-json-schema.ts';
 export { buildRunView } from './state/build-run-view.ts';
@@ -57,15 +56,6 @@ export { parseExpectedData } from './data-check/parse-expected-data.ts';
 export type { ExpectedData } from './data-check/parse-expected-data.ts';
 export { dispatch } from './dispatch/dispatch.ts';
 export { defaultTimeoutMs } from './dispatch/pick-command-timeout-ms.ts';
-export { journeyRunCommand } from './state/build-run-view.ts';
-
-export {
-  journeyIDVariable,
-  journeyLineVariable,
-  journeyNoDriveVariable,
-  journeyTargetVariable,
-} from './dispatch/pick-journey-tag.ts';
-
 export type { DispatchResult } from './dispatch/dispatch.ts';
 
 export {
@@ -73,44 +63,23 @@ export {
   envelopeSchema,
   evidenceSchema,
   streamEventSchema,
+  warningCodes,
+  warningSchema,
 } from './envelope/envelope.ts';
 
-export type { Envelope, Evidence, StreamEvent } from './envelope/envelope.ts';
+export type { Envelope, Evidence, StreamEvent, Warning } from './envelope/envelope.ts';
 export type { EvidenceUploader, UploadFile, UploadedLink } from './evidence/evidence-uploader.ts';
 export { envelopeVersion } from './envelope/envelope-version.ts';
 export { defaultMessageFor, errorCodes, exitCodeFor } from './error-codes.ts';
 export type { ErrorCode, ExitCode } from './error-codes.ts';
 export type { Access, FollowRequest, Host, HostRequest } from './host/host.ts';
 export { isErrorCode } from './is-error-code.ts';
-export { isGlobMatch } from './change-facts/is-glob-match.ts';
-export { resolveFeatures } from './import-walk/resolve-features.ts';
-export type { ResolvedFeatures } from './import-walk/resolve-features.ts';
 export { launchLineSchema } from './launch/launch-line-schema.ts';
 export type { LaunchLine } from './launch/launch-line-schema.ts';
 export { local } from './host/local.ts';
 export { defaultRefusalHint } from './host/make-fence.ts';
 export { makeProcessSupervisorPort } from './supervisor/make-process-supervisor-port.ts';
 export type { ProcessSupervisorOptions } from './supervisor/make-process-supervisor-port.ts';
-export { emptyFingerprint } from './change-facts/parse-patch-id.ts';
-
-export {
-  parseReportComment,
-  renderReportComment,
-  toReportComment,
-} from './report-document/parse-report-comment.ts';
-
-export type { CommentRead } from './report-document/parse-report-comment.ts';
-export { readChangeFacts } from './change-facts/read-change-facts.ts';
-export { collectFeatureScopes } from './change-facts/collect-feature-scopes.ts';
-
-export type {
-  ChangeFacts,
-  ChangeFactsHost,
-  ChangeFactsRequest,
-  FeatureScope,
-  Fingerprint,
-} from './change-facts/read-change-facts.ts';
-
 export { readStreamLines } from './host/read-stream-lines.ts';
 export { readText } from './file-system/read-text.ts';
 
@@ -128,48 +97,27 @@ export { noCuts, reportCutsSchema } from './report-plan/report-plan.ts';
 export type { FeaturePlan, ReportCuts, ReportPlan } from './report-plan/report-plan.ts';
 
 export type {
-  Journey,
-  JourneyFile,
-  JourneyStep,
   LocalCause,
+  ReportCommand,
   ReportDocument,
+  ReportFile,
+  VerdictSection,
 } from './report-document/report-document.ts';
 
 export { reportMarkers } from './report-document/report-markers.ts';
-
-export {
-  claimSchema,
-  reportCommentSchema,
-  reportSchema,
-  verdictSchema,
-} from './verdict/report-schema.ts';
-
-export type {
-  Claim,
-  FeatureStatus,
-  Report,
-  ReportComment,
-  Verdict,
-} from './verdict/report-schema.ts';
+export { reportEntrySchema, reportSchema, verdictSchema } from './verdict/report-schema.ts';
+export type { Report, ReportEntry, Verdict } from './verdict/report-schema.ts';
+export type { GitHost } from './git/git-host.ts';
 
 export {
   checkResultSchema,
   endpointsSchema,
   modeSchema,
   runEventSchema,
-  journeyTagSchema,
   runIDSchema,
 } from './state/run-event.ts';
 
-export type {
-  CheckResult,
-  Endpoints,
-  JourneyTag,
-  Mode,
-  RunEvent,
-  RunID,
-} from './state/run-event.ts';
-
+export type { CheckResult, Endpoints, Mode, RunEvent, RunID } from './state/run-event.ts';
 export { killProcessGroup } from './host/kill-process-group.ts';
 export { runProcess } from './host/run-process.ts';
 export type { ProcessRequest, ProcessResult } from './host/run-process.ts';

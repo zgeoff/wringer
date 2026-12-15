@@ -1,4 +1,4 @@
-// The note above the feature lines when the size plan left out every step's data.
+// The note above the verdicts when the size plan left out every command's data.
 export function renderDataNote(hasLinks: boolean): string {
   const links = hasLinks ? ' The linked evidence files are complete.' : '';
 

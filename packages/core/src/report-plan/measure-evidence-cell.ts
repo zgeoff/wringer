@@ -1,4 +1,4 @@
-import type { JourneyFile } from '../report-document/report-document.ts';
+import type { ReportFile } from '../report-document/report-document.ts';
 import { escapeReportText } from '../report/escape-report-text.ts';
 import { isRasterFile } from '../report/is-raster-file.ts';
 import { renderEvidenceCell } from '../report/render-evidence-cell.ts';
@@ -14,7 +14,7 @@ export interface CellSizing {
 // The length that `renderEvidenceCell` gives, with each linked file counted at `linkChars` and no
 // link text rendered, so a secret that overlaps a stand-in link cannot change the length.
 export function measureEvidenceCell(
-  files: readonly JourneyFile[],
+  files: readonly ReportFile[],
   secrets: SecretSet,
   sizing: CellSizing,
 ): number {
@@ -27,7 +27,7 @@ export function measureEvidenceCell(
   return parts.reduce((sum, chars) => sum + chars, 0) + hiddenChars + separators;
 }
 
-function measureFile(file: JourneyFile, secrets: SecretSet, linkChars: number): number {
+function measureFile(file: ReportFile, secrets: SecretSet, linkChars: number): number {
   if (file.url === null) {
     return renderEvidenceCell([file], [], secrets, false).length;
   }

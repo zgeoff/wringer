@@ -20,6 +20,18 @@ test('#pickSession takes the only session that ended when none runs', () => {
   });
 });
 
+test('#pickSession takes the session started last when several ended and none runs', () => {
+  expect(
+    pickSession(
+      [
+        { id: 'tui-1', running: false },
+        { id: 'tui-2', running: false },
+      ],
+      undefined,
+    ),
+  ).toStrictEqual({ kind: 'found', id: 'tui-2' });
+});
+
 test('#pickSession refuses when more than one runs and none is asked for', () => {
   const pick = pickSession(
     [

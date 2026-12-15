@@ -18,7 +18,7 @@ test.each([
   ['a path with no truncated flag', { truncatedPath: '.wringer/runs/r1/payloads/1.json' }],
 ])('it rejects %s, as the runtime schema does', (_name, change) => {
   const envelope = {
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'status',
     target: 'local',
@@ -30,6 +30,7 @@ test.each([
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
     ...change,
   };
 

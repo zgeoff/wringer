@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createShopRegistry } from './create-shop-registry.ts';
 
-test('it builds the local and demo targets with the five drivers, and the shop features', () => {
+test('it builds the local and demo targets with the six drivers, and the shop features', () => {
   const registry = createShopRegistry();
 
   expect({
@@ -18,7 +18,14 @@ test('it builds the local and demo targets with the five drivers, and the shop f
       ['demo', 'attach', 'read-only'],
     ],
     drivers: ['http', 'db', 'stream', 'browser', 'terminal', 'mcp'],
-    features: ['place-order', 'order-failure', 'list-orders', 'order-log'],
+    features: [
+      'place-order',
+      'order-failure',
+      'list-orders',
+      'order-log',
+      'orders-screen',
+      'order-tools',
+    ],
   });
 });
 

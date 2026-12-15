@@ -1,10 +1,7 @@
 import { z } from 'zod';
-import { buildChangeFactsRequest } from '../change-facts/build-change-request.ts';
-import { readChangeFacts } from '../change-facts/read-change-facts.ts';
-import { readDefaultBase } from '../change-facts/read-default-base.ts';
+import { buildOutdatedRunRefusal } from '../dispatch/pick-command-plan.ts';
 import { writeLateFailure } from '../dispatch/write-late-failure.ts';
 import { findOwnValue } from '../find-own-value.ts';
-import { resolveFeatures } from '../import-walk/resolve-features.ts';
 import { collectEnvSecrets } from '../secrets/collect-env-secrets.ts';
 import type { Secret } from '../secrets/create-secret-set.ts';
 import { pickScopeRefusal } from '../secrets/pick-scope-refusal.ts';
@@ -21,6 +18,8 @@ import { callRunSupervisor, isSupervisorGone } from './call-run-supervisor.ts';
 import { pickReadyTimeoutMs } from './pick-ready-timeout-ms.ts';
 import { pickStartAction } from './pick-start-action.ts';
 import type { StartFacts } from './pick-start-action.ts';
+import { readDeployedCommit } from './read-deployed-commit.ts';
+import { readLaunchTree } from './read-launch-tree.ts';
 
 export const runDataSchema = z.strictObject({
   run: z.string(),
@@ -53,6 +52,14 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     const currentID = findOwnValue(pointers.currentRun, ctx.targetName);
     const current = currentID === undefined ? undefined : await ctx.state.readRun(currentID);
 
+    if (current?.outdated === true) {
+      throw buildOutdatedRunRefusal({
+        run: current,
+        targetName: ctx.targetName,
+        mode: ctx.target.mode,
+      });
+    }
+
     const reused = await settleCurrentRun(ctx, current, request.restart);
 
     if (reused !== null) {
@@ -76,13 +83,9 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       throw declaredRefusal;
     }
 
-    const base = await readDefaultBase(ctx.session.repoHost, ctx.session.root);
-    const resolved = await resolveFeatures(ctx.session.repoHost, ctx.wringer, ctx.session.root);
-
-    const facts = await readChangeFacts(
-      ctx.session.repoHost,
-      buildChangeFactsRequest(resolved.wringer, ctx.session.root, base),
-    );
+    // The app starts from the worktree as it stands now, so its tree is read before the start.
+    const tree =
+      ctx.target.mode === 'launch' ? await readLaunchTree(ctx, ctx.target, runID) : undefined;
 
     // The caller has its timeout already once the deadline passes, so no run starts after it.
     if (ctx.signal.aborted) {
@@ -97,13 +100,7 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       at: ctx.now().toISOString(),
       target: ctx.targetName,
       mode: ctx.target.mode,
-      fingerprint: facts.fingerprint,
-    });
-
-    await ctx.state.appendEvent(runID, {
-      type: 'scopes-read',
-      at: ctx.now().toISOString(),
-      featureFingerprints: [...facts.featureFingerprints],
+      ...(tree === undefined ? {} : { tree }),
     });
 
     await ctx.state.writePointers((latest) => ({
@@ -149,6 +146,8 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       const clockWaitMs = ctx.session.timeoutMs === undefined ? readyTimeoutMs : null;
 
       const ready = await waitForReady(ctx, runID, clockWaitMs, trackExit(ctx, runID));
+
+      await writeDeployedRevision(ctx, ready);
 
       return toRunData(ready, false);
     } catch (error) {
@@ -374,6 +373,28 @@ function trackExit(ctx: BuiltinContext, runID: string): ExitTracker {
   void watch();
 
   return { read: () => exit };
+}
+
+// An attach target's `revision` reads through the run's driver clients, so the deployed commit is
+// stored once the run is ready. A read that fails leaves the run without one, and warns.
+async function writeDeployedRevision(ctx: BuiltinContext, run: RunView): Promise<void> {
+  if (ctx.target.mode !== 'attach' || ctx.target.revision === undefined) {
+    return;
+  }
+
+  const deployed = await readDeployedCommit(ctx, ctx.target, run);
+
+  if (!deployed.ok) {
+    ctx.warn({ code: 'revision-differs', message: deployed.message, hint: deployed.hint });
+
+    return;
+  }
+
+  await ctx.state.appendEvent(run.runID, {
+    type: 'revision-read',
+    at: ctx.now().toISOString(),
+    revision: deployed.commit,
+  });
 }
 
 // A run that missed its deadline must not keep its app and services up behind the error. The stop

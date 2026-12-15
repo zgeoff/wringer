@@ -1,45 +1,28 @@
 import { expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { z } from 'zod';
-import { local } from '../host/local.ts';
-import { createWringer } from '../registry/create-wringer.ts';
 import { buildRunPaths } from '../state/build-state-paths.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
-import { seedImportWorkspace } from '../test-utils/seed-import-workspace.ts';
+import type { SupervisorPort } from '../types.ts';
+import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
 
   const shop = await createTestSession({ wringer });
 
-  const importing = createWringer({ name: 'imports' })
-    .target('local', { mode: 'attach', access: 'read-write', host: local() })
-    .feature(
-      {
-        name: 'app',
-        summary: 'The app',
-        entries: ['packages/app/src/main.ts'],
-        extra: ['packages/app/journeys/**'],
-      },
-      { name: 'docs', summary: 'The docs', paths: ['docs/**'] },
-    )
-    .build();
-
   return {
-    lines: shop.lines,
-
-    // Commits the two-package workspace and runs a command of a registry whose `app` feature starts
-    // at the app's entry file, with `feature` as the `--feature` flag.
-    runImports: async (path: readonly string[], feature?: string) => {
-      await seedImportWorkspace(shop.repo.root);
-
-      return shop.dispatch(importing, path, {}, { ...shop.session, target: 'local', feature });
-    },
+    state: shop.state,
     readPointers: () => shop.state.readPointers(),
     streamsOf: (runID: string) =>
       buildRunPaths(join(shop.repo.root, wringer.stateDir), runID).streams,
+    manifestOf: (runID: string) =>
+      buildRunPaths(join(shop.repo.root, wringer.stateDir), runID).manifest,
+
+    // The session with a supervisor port of the test's own, such as one whose run ends mid-call.
+    runWithSupervisor: (supervisor: SupervisorPort, path: readonly string[]) =>
+      shop.dispatch(wringer, path, {}, { ...shop.session, supervisor, target: 'local' }),
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
 
@@ -70,6 +53,46 @@ test('#use marks the cursors of the current target run', async () => {
     feature: 'checkout',
     cursors: { app: 27 },
   });
+});
+
+test('#use --target warns with feature-kept when the current feature stays set', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['use'], { target: 'local', feature: 'checkout' });
+
+  const result = await ctx.run('local', ['use'], { target: 'archive' });
+
+  expect({ ok: result.envelope.ok, warnings: result.envelope.warnings }).toStrictEqual({
+    ok: true,
+    warnings: [
+      {
+        code: 'feature-kept',
+        message:
+          'The current feature is still checkout, so later commands count towards its verdict.',
+        hint: 'Run `use --feature <feature>` with the feature you drive next.',
+      },
+    ],
+  });
+});
+
+test('#use --target gives no warning when it names the target already in use', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['use'], { feature: 'checkout' });
+
+  const result = await ctx.run('local', ['use'], { target: 'local' });
+
+  expect(result.envelope.warnings).toStrictEqual([]);
+});
+
+test('#use --target gives no warning when it sets the feature too', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['use'], { target: 'local', feature: 'checkout' });
+
+  const result = await ctx.run('local', ['use'], { target: 'archive', feature: 'checkout' });
+
+  expect(result.envelope.warnings).toStrictEqual([]);
 });
 
 test('#use --target selects a target after the registry dropped the saved one', async () => {
@@ -143,7 +166,7 @@ test('#use --target marks the cursors of the run of the target it selects', asyn
   expect(result.envelope.data).toStrictEqual({ target: 'prod', feature: null, cursors: {} });
 });
 
-test('#features lists each feature with its paths and file, the shared globs and the ignore list, with no run', async () => {
+test('#features lists each feature with its summary, area and file, with no run', async () => {
   const ctx = await setupTest();
   const result = await ctx.run('local', ['features']);
 
@@ -157,28 +180,20 @@ test('#features lists each feature with its paths and file, the shared globs and
       {
         name: 'checkout',
         summary: 'Pay for the cart',
-        entries: [],
-        extra: [],
-        paths: ['src/checkout/**'],
-        reached: 0,
+        area: 'Cart',
         file: 'references/feature-checkout.md',
       },
       {
         name: 'search',
         summary: 'Find a product',
-        entries: [],
-        extra: [],
-        paths: ['src/search/**'],
-        reached: 0,
+        area: 'Catalogue',
         file: 'references/feature-search.md',
       },
     ],
-    shared: ['package.json'],
-    ignore: ['**/*.md'],
   });
 });
 
-test('#features --markdown adds the features file, one row per feature in registry order', async () => {
+test('#features --markdown adds the features file, with each feature under its area in registry order', async () => {
   const ctx = await setupTest();
   const result = await ctx.run('local', ['features'], { markdown: true });
 
@@ -187,88 +202,197 @@ test('#features --markdown adds the features file, one row per feature in regist
       {
         name: 'checkout',
         summary: 'Pay for the cart',
-        entries: [],
-        extra: [],
-        paths: ['src/checkout/**'],
-        reached: 0,
+        area: 'Cart',
         file: 'references/feature-checkout.md',
       },
       {
         name: 'search',
         summary: 'Find a product',
-        entries: [],
-        extra: [],
-        paths: ['src/search/**'],
-        reached: 0,
+        area: 'Catalogue',
         file: 'references/feature-search.md',
       },
     ],
-    shared: ['package.json'],
-    ignore: ['**/*.md'],
     markdown: [
       '# Features',
       '',
-      "Read a feature's file before you run its journey.",
+      '## Cart',
       '',
-      'Write this file with `features --markdown --get markdown`. `lint` fails a hand edit.',
+      '- [checkout](feature-checkout.md): Pay for the cart',
       '',
-      '| Feature | Summary | File |',
-      '| --- | --- | --- |',
-      '| checkout | Pay for the cart | [feature-checkout.md](feature-checkout.md) |',
-      '| search | Find a product | [feature-search.md](feature-search.md) |',
+      '## Catalogue',
+      '',
+      '- [search](feature-search.md): Find a product',
     ].join('\n'),
   });
 });
 
-test('#features prints the count of files each feature reaches, and no file list', async () => {
+test('#status reports a running run whose supervisor is gone as crashed', async () => {
   const ctx = await setupTest();
-  const result = await ctx.runImports(['features']);
 
-  expect(result.envelope.data).toMatchObject({
-    features: [
-      { name: 'app', entries: ['packages/app/src/main.ts'], reached: 5 },
-      { name: 'docs', entries: [], reached: 0 },
-    ],
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+
+  const result = await ctx.run('local', ['status']);
+
+  expect(result.envelope.data).toStrictEqual({
+    target: 'local',
+    mode: 'launch',
+    access: 'read-write',
+    instance: 'gone-run',
+    status: 'crashed',
+    doctor: 'none',
+    feature: null,
+    evidence: expect.any(String),
+    endpoints: {},
+    services: [],
+    cursors: {},
   });
 });
 
-test('#features --feature lists the files the feature reaches, and only for that feature', async () => {
+test('#status records the run whose supervisor is gone as crashed', async () => {
   const ctx = await setupTest();
-  const result = await ctx.runImports(['features'], 'app');
 
-  const featureSchema = z.looseObject({ name: z.string(), files: z.array(z.string()).optional() });
-  const listed = z.looseObject({ features: z.array(featureSchema) }).parse(result.envelope.data);
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
 
-  expect(listed.features.map((feature) => [feature.name, feature.files])).toStrictEqual([
-    [
-      'app',
-      [
-        'packages/app/src/aliased.ts',
-        'packages/app/src/helper.ts',
-        'packages/app/src/main.ts',
-        'packages/lib/src/area.ts',
-        'packages/lib/src/deep.ts',
-      ],
-    ],
-    ['docs', undefined],
-  ]);
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+  await ctx.run('local', ['status']);
+
+  const view = await ctx.state.readRun('gone-run');
+
+  expect(view?.status).toBe('crashed');
 });
 
-test('#features warns with the file and line of an import() whose path is not a literal', async () => {
+test('#status reports a run whose supervisor answers as running', async () => {
   const ctx = await setupTest();
 
-  await ctx.runImports(['features']);
+  await ctx.run('local', ['up']);
 
-  const lineSchema = z.looseObject({ wringer: z.number(), event: z.string(), data: z.unknown() });
+  const result = await ctx.run('local', ['status']);
 
-  expect(ctx.lines.map((line) => lineSchema.parse(JSON.parse(line)))).toStrictEqual([
+  expect(result.envelope.data).toStrictEqual({
+    target: 'local',
+    mode: 'launch',
+    access: 'read-write',
+    instance: expect.any(String),
+    status: 'running',
+    doctor: 'none',
+    feature: null,
+    evidence: expect.any(String),
+    endpoints: expect.any(Object),
+    services: expect.any(Array),
+    cursors: expect.any(Object),
+  });
+});
+
+test('#status records the crash of a run whose supervisor is gone in its manifest', async () => {
+  const ctx = await setupTest();
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+  await ctx.run('local', ['status']);
+
+  const manifest: unknown = await Bun.file(ctx.manifestOf('gone-run')).json();
+
+  expect(manifest).toStrictEqual({
+    target: 'local',
+    instance: 'gone-run',
+    mode: 'launch',
+    tree: null,
+    revision: null,
+    status: 'crashed',
+    doctor: { state: 'none', results: [] },
+    startedAt: '2026-11-04T10:00:00.000Z',
+    endedAt: null,
+  });
+});
+
+test('#status reports a run that ended while its supervisor was asked as ended', async () => {
+  const ctx = await setupTest();
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('gone-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: 1,
+    socket: '/nonexistent/wringer.sock',
+  });
+
+  await ctx.state.appendEvent('gone-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'gone-run' } }));
+
+  const result = await ctx.runWithSupervisor(
     {
-      wringer: expect.any(Number),
-      event: 'warning',
-      data: {
-        message:
-          'packages/app/src/main.ts:6: an import() with a path that is not a literal, so the walk cannot follow it',
+      start: () => Promise.resolve(),
+      call: async () => {
+        await ctx.state.appendEvent('gone-run', {
+          type: 'run-ended',
+          at: '2026-11-04T10:05:00.000Z',
+        });
+
+        throw new WringerError('not-running', { message: 'Nothing listens on the socket.' });
       },
     },
-  ]);
+    ['status'],
+  );
+
+  expect(result.envelope.data).toStrictEqual({
+    target: 'local',
+    mode: 'launch',
+    access: 'read-write',
+    instance: 'gone-run',
+    status: 'ended',
+    doctor: 'none',
+    feature: null,
+    evidence: expect.any(String),
+    endpoints: {},
+    services: [],
+    cursors: {},
+  });
 });

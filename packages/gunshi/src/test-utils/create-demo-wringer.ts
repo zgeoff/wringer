@@ -31,14 +31,10 @@ const tiltArgsSchema = z.strictObject({
 const leanArgsSchema = z.strictObject({ degrees: z.number() });
 const moveArgsSchema = z.strictObject({ item: z.string().min(1), target: z.string().min(1) });
 
-export interface DemoOptions {
-  readonly ignore?: readonly string[] | undefined;
-}
-
-// A repo's verify CLI for the adapter's tests: targets `local` and read-only `prod`, an action with
-// every flag type, commands with positionals, union or signed arguments, a positional named after a
-// global flag, a command that never ends, a passing doctor check, and one only `local` runs.
-export function createDemoWringer(options: DemoOptions = {}): Wringer {
+// A repo's verify CLI for the adapter's tests: targets `local` and read-only `prod`, a command for
+// each kind of argument, flag and path the adapter parses, a command that never ends, one that waits
+// for `--expect-data`, a passing doctor check, and one only `local` runs.
+export function createDemoWringer(): Wringer {
   return createWringer({ name: 'demo' })
     .target('local', {
       mode: 'launch',
@@ -124,6 +120,36 @@ export function createDemoWringer(options: DemoOptions = {}): Wringer {
       run: (args) => Promise.resolve(args),
     })
     .command({
+      path: ['bin'],
+      summary: 'Show a bin',
+      args: z.strictObject({}),
+      data: z.strictObject({}),
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({}),
+    })
+    .command({
+      path: ['bin', 'empty'],
+      summary: 'Empty a bin',
+      args: z.strictObject({}),
+      data: z.strictObject({}),
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({}),
+    })
+    .command({
+      path: ['warehouse', 'shelf', 'inspect'],
+      summary: 'Inspect a shelf of the warehouse',
+      args: z.strictObject({}),
+      data: z.strictObject({}),
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({}),
+    })
+    .command({
       path: ['wait'],
       summary: 'Wait for a delivery that never comes',
       args: z.strictObject({}),
@@ -132,6 +158,17 @@ export function createDemoWringer(options: DemoOptions = {}): Wringer {
       needsRun: false,
       needsDoctor: false,
       run: () => Promise.withResolvers<never>().promise,
+    })
+    .command({
+      path: ['count'],
+      summary: 'Count the stock, again until --expect-data matches when --wait-ms is given',
+      args: z.strictObject({ waitMs: z.number().int().positive().optional() }),
+      data: z.strictObject({ stock: z.number() }),
+      expectDataArgs: ['waitMs'],
+      effect: 'read',
+      needsRun: false,
+      needsDoctor: false,
+      run: () => Promise.resolve({ stock: 3 }),
     })
     .check({
       name: 'shelf',
@@ -148,7 +185,6 @@ export function createDemoWringer(options: DemoOptions = {}): Wringer {
       timeoutMs: 1000,
       run: () => Promise.resolve({}),
     })
-    .feature({ name: 'greeting', summary: 'Greet a visitor', paths: ['src/**'] })
-    .ignore(...(options.ignore ?? []))
+    .feature({ name: 'greeting', summary: 'Greet a visitor', area: 'Front desk' })
     .build();
 }

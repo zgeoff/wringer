@@ -5,18 +5,18 @@ import type { ReportPlan } from '../report-plan/report-plan.ts';
 import type { UploadItem } from './upload-evidence.ts';
 
 // The items `publish` uploads: each file the plan shows as a link, labelled by its feature. Every
-// journey in the list uploads, so each item's target uploads.
+// section in the list uploads, so each item's target uploads.
 export function collectUploadItems(
   document: ReportDocument,
   plan: ReportPlan,
   linkChars: number,
 ): readonly UploadItem[] {
   return collectShownEntries(document, plan).flatMap((entry) => {
-    const journey = document.journeys.get(entry.feature);
+    const section = document.sections.get(entry.feature);
 
     if (
-      journey === undefined ||
-      !isSizedAsLink(journey, entry.file, { linkChars, linkHosts: document.linkHosts })
+      section === undefined ||
+      !isSizedAsLink(section, entry.file, { linkChars, linkHosts: document.linkHosts })
     ) {
       return [];
     }

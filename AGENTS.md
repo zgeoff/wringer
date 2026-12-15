@@ -3,11 +3,22 @@
 This repo is wringer, a verification framework that each repo wraps in its own CLI. It publishes the
 `@wringer/*` packages to npm.
 
+## Vision
+
+Aim every design, build and review decision at these goals:
+
+- wringer is an agent-friendly, unified CLI for structured verification, across different tools and
+  targets.
+- wringer helps an agent check its own work, and never polices the agent.
+- A command that drives the app costs tens of milliseconds, not seconds.
+- Anything that must be exact and repeatable is a test in the repo's own tests, and wringer never
+  runs it.
+
 ## Required reading
 
 The rules a task needs are not repeated here. Load the skill for the work before starting it. The
-shared skills are in your agent's own install. This repo's own skills are in `.agents/skills/`, and
-`.claude/skills` links to that folder.
+shared skills are in your agent's own install, and this repo keeps no copy of them. The one skill
+this repo owns, `verify`, is in `.agents/skills/`, and `.claude/skills` links to that folder.
 
 | Skill           | Load before                                                                        |
 | --------------- | ---------------------------------------------------------------------------------- |
@@ -19,17 +30,16 @@ shared skills are in your agent's own install. This repo's own skills are in `.a
 | `deslop`        | editing the prose of a skill you wrote or changed, before its PR                   |
 | `ci-design`     | adding, changing, or reviewing a workflow, a job, or a trigger                     |
 
-To check a change to a package, load the [`verify` skill](.agents/skills/verify/SKILL.md) and run
-the package's feature through `bun verify`. The `verify` skill belongs to this repo, so edit it
-here. repo-sync delivers each other skill in `.agents/skills/`.
+To check a change to a package, load the [`verify` skill](.agents/skills/verify/SKILL.md), read the
+map of each feature the change touches, and drive it with `bun verify`. The `verify` skill belongs
+to this repo, so edit it here.
 
 When you write or edit a skill, including a file in its `references/`, such as a feature file of the
 `verify` skill or of the `verify-shop` skill in `packages/shop-example/verify-shop/`:
 
-1. Load the `skill-writing`, `cold-read` and `deslop` skills from your agent's own install. This
-   repo keeps no copy of them.
+1. Load the `skill-writing`, `cold-read` and `deslop` skills from your agent's own install.
 2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, you fill
-   in the `## Checks` section of the PR template.
+   in the `## Checks` section of the PR template. That filled section is what you hand back.
 
 ## Operations
 
@@ -79,8 +89,9 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 - Bun is pinned in `.bun-version`. `bun run format` fixes formatting, and `bun run check` runs the
   audit, the static checks, the unit tests and the browser and Docker tests.
 - CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:
-  `deadcode format:check lint:full typecheck test`. The `main` workflow runs `test:browser` and
-  `test:docker` on each merge. A change to either list changes `bun run check` in the same commit.
+  `deadcode format:check lint:full typecheck verify:lint test`. The `main` workflow runs
+  `test:browser` and `test:docker` on each merge. A change to either list changes `bun run check` in
+  the same commit.
 - `bun run typecheck` runs `tsrs --fast` over the root and each package. A package's `build` script
   emits its declarations with `tsrs`.
 - `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with

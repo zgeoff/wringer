@@ -1,11 +1,10 @@
-import { expect, mock, onTestFinished, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { once } from 'node:events';
-import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { runGit } from '../change-facts/run-git.ts';
 import { createHostUploader } from '../evidence/create-host-uploader.ts';
-import { removeDirectory } from '../file-system/remove-directory.ts';
 import { writeNewFile } from '../file-system/write-new-file.ts';
+import { runGit } from '../git/run-git.ts';
 import { callSupervisor } from '../supervisor/call-supervisor.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
@@ -15,12 +14,6 @@ import { WringerError } from '../wringer-error.ts';
 
 async function setupTest() {
   const wringer = createShopWringer();
-  const gate = Promise.withResolvers<undefined>();
-
-  // Before the session, so gated work ends before the session's cleanup waits for it.
-  onTestFinished(() => {
-    gate.resolve(undefined);
-  });
 
   const shop = await createTestSession({
     wringer,
@@ -28,11 +21,9 @@ async function setupTest() {
   });
 
   const stateDir = join(shop.repo.root, wringer.stateDir);
-  const guardsDone = Promise.withResolvers<undefined>();
   const evidenceWrites = mock(writeNewFile);
   const supervisorCalls = mock(callSupervisor);
   const order: string[] = [];
-  const gitGates: Readonly<Record<string, Promise<unknown>>> = { 'merge-base': gate.promise };
 
   return {
     // Every file wringer keeps for an upload or a report: the run's features folders and logs, the
@@ -62,6 +53,12 @@ async function setupTest() {
       readFile(join(stateDir, 'runs', runID, 'secrets.ndjson'), 'utf8'),
     statSecretsFile: (runID: string) => stat(join(stateDir, 'runs', runID, 'secrets.ndjson')),
     root: shop.repo.root,
+
+    // A file where the payload folder goes makes the folder impossible to create.
+    blockPayloadFolder: async () => {
+      await mkdir(stateDir, { recursive: true });
+      await writeFile(join(stateDir, 'payloads'), 'not a folder\n');
+    },
     runWithEnv: (
       env: Readonly<Record<string, string>>,
       target: string | undefined,
@@ -137,42 +134,36 @@ async function setupTest() {
     runWithin: (timeoutMs: number, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', timeoutMs }),
 
-    // The guards' fingerprint read waits for the gate at its first step, `merge-base`, and its last
-    // step, removing the temporary index, settles `guardsDone`. The envelope's SHA read never waits.
-    runWithGatedGuards: (timeoutMs: number, path: readonly string[]) =>
-      shop.dispatch(
-        wringer,
-        path,
-        {},
-        {
-          ...shop.session,
-          target: 'local',
-          timeoutMs,
-          repoHost: {
-            ...shop.session.repoHost,
-            runGit: async (request) => {
-              await gitGates[request.args[0] ?? ''];
+    // Runs the command with a git that records each call's arguments, for both ways git is read.
+    runCountingGit: async (path: readonly string[], args: unknown) => {
+      const git: (readonly string[])[] = [];
 
-              return runGit(request);
-            },
-            removeDirectory: async (directory) => {
-              await removeDirectory(directory);
+      const result = await shop.dispatch(wringer, path, args, {
+        ...shop.session,
+        target: 'local',
+        repoHost: {
+          ...shop.session.repoHost,
+          runGit: (request) => {
+            git.push(request.args);
 
-              guardsDone.resolve(undefined);
-            },
+            return runGit(request);
+          },
+          runGitBytes: (request) => {
+            git.push(request.args);
+
+            return shop.session.repoHost.runGitBytes(request);
           },
         },
-      ),
-    openGate: () => {
-      gate.resolve(undefined);
+      });
+
+      return { result, git };
     },
-    guardsDone: guardsDone.promise,
     runOnPointers: (path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, shop.session),
     runWithChecks: (
       path: readonly string[],
       args: unknown,
-      checks: Partial<Pick<Session, 'expectData' | 'get' | 'env'>>,
+      checks: Partial<Pick<Session, 'expectData' | 'get' | 'env' | 'keepsDataWhole'>>,
     ) => shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', ...checks }),
     runAsFeature: (feature: string, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', feature }),
@@ -264,17 +255,40 @@ test('it refuses a drive command on a target with no running run, with exit code
   });
 });
 
-test('it refuses a drive command until the doctor passes on the run', async () => {
+test('it runs a drive command, and warns with no-doctor, on a run whose doctor never ran', async () => {
   const ctx = await setupTest();
 
   await ctx.run('local', ['up']);
 
   const result = await ctx.run('local', ['notes', 'list']);
 
-  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
-    exitCode: 3,
-    code: 'doctor-required',
+  expect({
+    exitCode: result.exitCode,
+    ok: result.envelope.ok,
+    data: result.envelope.data,
+    warnings: result.envelope.warnings,
+  }).toStrictEqual({
+    exitCode: 0,
+    ok: true,
+    data: { notes: [] },
+    warnings: [
+      {
+        code: 'no-doctor',
+        message: 'The doctor has not run on this run.',
+        hint: 'Run `doctor --target local`, and fix what it reports.',
+      },
+    ],
   });
+});
+
+test('it gives no warning to a command that needs no doctor, on a run whose doctor never ran', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+
+  const result = await ctx.run('local', ['status']);
+
+  expect(result.envelope.warnings).toStrictEqual([]);
 });
 
 test('it runs a driver command through the run supervisor once the doctor passed', async () => {
@@ -292,100 +306,25 @@ test('it runs a driver command through the run supervisor once the doctor passed
   });
 });
 
-test("it tags the logged envelope of a journey script's call with the journey and its line", async () => {
-  const ctx = await setupTest();
-
-  await ctx.run('local', ['up']);
-  await ctx.run('local', ['doctor']);
-
-  const listed = await ctx.runWithEnv(
-    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_JOURNEY_LINE: '14' },
-    'local',
-    ['notes', 'list'],
-  );
-
-  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
-
-  expect(events.at(-1)).toMatchObject({
-    type: 'envelope',
-    envelope: { command: 'notes.list' },
-    journey: { id: 'journey-7c1e', line: 14 },
-  });
-});
-
-test('it counts no drive for a call that `journey run` makes after its script', async () => {
-  const ctx = await setupTest();
-
-  await ctx.run('local', ['up']);
-  await ctx.run('local', ['doctor']);
-
-  const listed = await ctx.runWithEnv(
-    { WRINGER_JOURNEY: 'journey-7c1e-final', WRINGER_JOURNEY_NO_DRIVE: 'journey-7c1e-final' },
-    'local',
-    ['notes', 'list'],
-  );
-
-  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
-
-  expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: false });
-});
-
 test.each([
-  ['with no journey', { WRINGER_JOURNEY_NO_DRIVE: '1' }],
-  [
-    'of another journey',
-    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_JOURNEY_NO_DRIVE: 'journey-7c1e-final' },
-  ],
-])('it counts a drive for a call that inherits the no-drive mark %s', async (_case, env) => {
-  const ctx = await setupTest();
-
-  await ctx.run('local', ['up']);
-  await ctx.run('local', ['doctor']);
-
-  const listed = await ctx.runWithEnv(env, 'local', ['notes', 'list']);
-  const events = await ctx.state.readRunEvents(listed.envelope.instance ?? '');
-
-  expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: true });
-});
-
-test("it runs a journey script's call with no --target on the journey's target", async () => {
-  const ctx = await setupTest();
-
-  await ctx.run('local', ['up']);
-  await ctx.runOnPointers(['use'], { target: 'prod' });
-
-  const listed = await ctx.runWithEnv(
-    { WRINGER_JOURNEY: 'journey-7c1e', WRINGER_TARGET: 'local' },
-    undefined,
-    ['status'],
-  );
-
-  expect(listed.envelope.target).toBe('local');
-});
-
-test('it leaves the target of a call with no journey to the saved one', async () => {
-  const ctx = await setupTest();
-
-  await ctx.run('local', ['up']);
-  await ctx.runOnPointers(['use'], { target: 'prod' });
-
-  const listed = await ctx.runWithEnv({ WRINGER_TARGET: 'local' }, undefined, ['status']);
-
-  expect(listed.envelope.target).toBe('prod');
-});
-
-test('it logs the envelope of a call made by hand with no journey', async () => {
+  { name: 'a driver command', path: ['notes', 'list'], drive: true },
+  { name: 'an action', path: ['action', 'count'], drive: true },
+  { name: 'a repo command', path: ['stock'], drive: true },
+  { name: '`features`', path: ['features'], drive: true },
+  { name: '`status`', path: ['status'], drive: false },
+  { name: '`doctor`', path: ['doctor'], drive: false },
+])('it logs the envelope of $name with drive $drive', async (row) => {
   const ctx = await setupTest();
 
   await ctx.run('local', ['up']);
 
-  const status = await ctx.run('local', ['status']);
-  const events = await ctx.state.readRunEvents(status.envelope.instance ?? '');
+  const result = await ctx.run('local', row.path);
+  const events = await ctx.state.readRunEvents(result.envelope.instance ?? '');
 
-  expect(events.at(-1)).not.toHaveProperty('journey');
+  expect(events.at(-1)).toMatchObject({ type: 'envelope', drive: row.drive });
 });
 
-test('it refuses drives once the working tree changed, with the hint to restart', async () => {
+test('it runs a drive command after the working tree changed, with no warning', async () => {
   const ctx = await setupTest();
 
   await ctx.run('local', ['up']);
@@ -395,10 +334,23 @@ test('it refuses drives once the working tree changed, with the hint to restart'
 
   const result = await ctx.run('local', ['notes', 'list']);
 
-  expect(result.envelope.error).toStrictEqual({
-    code: 'doctor-required',
-    message: 'The working tree changed since this run started, so its doctor pass no longer holds.',
-    hint: 'Run `up --restart`, then `doctor`.',
+  expect({ ok: result.envelope.ok, warnings: result.envelope.warnings }).toStrictEqual({
+    ok: true,
+    warnings: [],
+  });
+});
+
+test('it reads only the HEAD commit from git for a drive command, and never the index or the worktree', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.runCountingGit(['notes', 'add'], { text: 'buy milk' });
+
+  expect({ ok: result.result.envelope.ok, git: result.git }).toStrictEqual({
+    ok: true,
+    git: [['rev-parse', '--short', 'HEAD']],
   });
 });
 
@@ -410,7 +362,7 @@ test('it streams one NDJSON event per doctor check, each in the published schema
 
   expect(ctx.lines.map((line): unknown => JSON.parse(line))).toStrictEqual([
     {
-      wringer: 1,
+      wringer: 2,
       event: 'check',
       data: {
         name: 'notes.store',
@@ -496,28 +448,6 @@ test('it writes no event that a timed-out command emits after the answer', async
   await result.late;
 
   expect(ctx.lines.slice(before)).toStrictEqual([]);
-});
-
-test('it never runs the body of a command whose deadline passed while its guards ran', async () => {
-  const ctx = await setupTest();
-
-  await ctx.run('local', ['up']);
-  await ctx.run('local', ['doctor']);
-  await ctx.runWithGatedGuards(50, ['action', 'receipt']);
-
-  ctx.openGate();
-
-  await ctx.guardsDone;
-
-  // A later command runs its whole path through the drive after the guards are done, so a receipt
-  // body that ran would have written by the time it returns.
-  await ctx.run('local', ['action', 'count']);
-
-  const receipts = await Array.fromAsync(
-    new Bun.Glob('**/*-receipt.txt').scan({ cwd: ctx.root, dot: true }),
-  );
-
-  expect(receipts).toStrictEqual([]);
 });
 
 test('it turns a plain thrown error into an internal error with exit code 4', async () => {
@@ -632,6 +562,17 @@ test('it refuses an action on a target it does not run on, with exit code 3', as
   expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
     exitCode: 3,
     code: 'target-not-allowed',
+  });
+});
+
+test('it refuses an action on a target it does not run on before it asks for a run', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run('prod', ['action', 'local-only']);
+
+  expect(result.envelope.error).toStrictEqual({
+    code: 'target-not-allowed',
+    message: '`action local-only` runs only on local.',
+    hint: 'Run `use --target <target>` with one of them, then run `action local-only` again.',
   });
 });
 
@@ -958,7 +899,7 @@ test('it keeps a declared secret out of a stream event', async () => {
   await ctx.run('local', ['action', 'echo'], { text: 'the key is planted-shop-token' });
 
   expect(ctx.lines.filter((line) => line.includes('"echoed"'))).toStrictEqual([
-    '{"wringer":1,"event":"echoed","data":{"text":"the key is [redacted:SHOP_API_TOKEN]"}}',
+    '{"wringer":2,"event":"echoed","data":{"text":"the key is [redacted:SHOP_API_TOKEN]"}}',
   ]);
 });
 
@@ -977,6 +918,62 @@ test('it keeps a declared secret out of the error an action throws', async () =>
       hint: 'Try again after [redacted:SHOP_API_TOKEN] changes.',
     },
     data: { said: '[redacted:SHOP_API_TOKEN]' },
+  });
+});
+
+test('it returns data over the cap whole beside the envelope, without the declared secret', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['action', 'echo-flood'], { text: 'planted-shop-token' });
+
+  const text = JSON.stringify(result.data);
+
+  expect({
+    data: result.envelope.data,
+    isOverCap: text.length > 32 * 1024,
+    held: text.includes('planted-shop-token'),
+  }).toStrictEqual({ data: null, isOverCap: true, held: false });
+});
+
+test('it answers with data over the cap in the envelope and writes no payload file for a caller that keeps the data whole', async () => {
+  const ctx = await setupTest();
+
+  await ctx.blockPayloadFolder();
+
+  const result = await ctx.runWithChecks(
+    ['echo-runless-flood'],
+    { text: 'pears' },
+    { keepsDataWhole: true },
+  );
+
+  expect({
+    ok: result.envelope.ok,
+    truncatedPath: result.envelope.truncatedPath,
+    data: result.envelope.data,
+    evidence: result.envelope.evidence,
+  }).toStrictEqual({
+    ok: true,
+    truncatedPath: undefined,
+    data: { text: `${'x'.repeat(40 * 1024)}pears` },
+    evidence: [],
+  });
+});
+
+test("it leaves the data out of the run's log for a caller that keeps the data whole", async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.runWithChecks(['action', 'flood'], {}, { keepsDataWhole: true });
+  const events = await ctx.state.readRunEvents(result.envelope.instance ?? '');
+
+  expect(events.at(-1)).toMatchObject({
+    type: 'envelope',
+    envelope: { command: 'action.flood', ok: true, data: null },
   });
 });
 

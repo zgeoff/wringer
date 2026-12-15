@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
-import { runGit } from '../change-facts/run-git.ts';
+import { runGit } from '../git/run-git.ts';
 
 export interface TestRepo {
   readonly root: string;

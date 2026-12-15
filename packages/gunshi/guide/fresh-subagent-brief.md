@@ -1,36 +1,53 @@
 # Fresh subagent brief
 
-The brief to send a fresh subagent that tries the verify skill
+The brief to send a fresh subagent that checks a change with the verify skill
 
-Send the brief below to a new general-purpose subagent. Never use a fork: a fork carries your
-context, and the subagent must know only what the repo's `verify` skill tells it. Fill in the three
-placeholders, and add nothing else. A fact you add about the app or the CLI hides a gap in the
-skill.
+Send the brief below to a new general-purpose subagent, after you made the small change that the
+`prove` topic asks for. Never use a fork: a fork carries your context, and the subagent must know
+only what the repo's `verify` skill tells it. Fill in the three placeholders, and add nothing else.
+A fact you add about the app, the CLI or the feature hides a gap in the skill or the map.
 
 - `<repo root>`: the absolute path of the repo.
 - `<skill path>`: the absolute path of the `SKILL.md` of the repo's `verify` skill.
-- `<features>`: every feature name that `bun verify features` lists, comma-separated.
+- `<change>`: what you changed, as a user would see it, in one sentence, and the files you changed.
+  Leave out the feature's name: the subagent finds it in the index.
 
 ```text
-Load the skill at <skill path> and read it whole. It tells you how to use this repo's app with
-its verify CLI.
+Load the skill at <skill path> and read it whole. It tells you how to check a change to this
+repo's app with its verify CLI.
 
-Your task: for each of these features, run the CLI's `done` command and get exit code 0:
-<features>.
+Someone changed the app: <change>. The change is in the working tree, and is not committed.
 
-- Use only what the skill says and what the CLI prints, `--help` included. Read no source code.
+Your task: check that change as the skill's "Check a change" says, up to and including
+`report` in its last step. Find the feature in the skill's index, read its map, drive what the change
+touches, and record a verdict with the CLI's `done` command. Then stop the app with the command
+the skill gives. Do not push, and do not publish.
+
+- Use only what the skill says and what the CLI prints, `--help` included. Read no source code
+  beyond the files the change names.
 - Run every command from the repo root, <repo root>.
-- Leave the app's code and the skill unchanged.
-- When you finish, stop the app with the command the skill gives.
+- Leave the app's code, the skill and its feature files unchanged. Report what you would fix.
 
 Reply with:
-1. For each feature: each command you ran, its exit code, and the `ok`, `feature` and
-   `data.fingerprint` fields of the JSON that `done` printed.
-2. Each place where the skill left you to guess, was wrong, or sent you to the source: the line of
-   the skill, what you needed, and what you did instead. Write "none" when there was none.
+1. Each feature you checked, and how the index led you to it.
+2. Each command you ran, with its exit code.
+3. The `ok`, `warnings`, `data.verdict.checked` and `data.verdict.notReached` fields of the JSON
+   that `done` printed.
+4. Each place where the skill or a map left you to guess, was wrong, or sent you to the source:
+   the file and line, what you needed, and what you did instead. Write "none" when there was
+   none.
 ```
 
-When the subagent names a gap, fix the `verify` skill, or the CLI when its help or an error caused
-the gap. Then send the same brief to a new subagent. When a `done` fails and the subagent names no
-gap, find the cause before you change the skill: the app or the registry may be wrong. Stop when one
-subagent gets exit code 0 from `done` on every feature and names no gap.
+The proof passes when the subagent found the feature in the index, drove what the change touches,
+recorded a verdict with its claim, and named no gap in the skill or the map. A place where a map
+differs from the app only because of your change is no gap: you undo the change after the proof, so
+leave the map as it is there.
+
+Read its commands against the skill's "What counts as proof". When the subagent broke one of those
+rules and named no gap, treat that as a gap in the skill, because the skill let it. When the
+subagent names a gap in a map, fix the map to describe the app without your change, as "Keep the map
+true" in the skill's `references/edit-the-skill.md` says.
+
+After a fix to the `verify` skill, a map, or the CLI when its help or an error caused the gap, send
+the same brief to a new subagent. When `done` fails or warns and the subagent names no gap, find the
+cause before you change the skill: the app or the registry may be wrong.

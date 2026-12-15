@@ -1,11 +1,11 @@
 # The verify CLI
 
 Run it as `bun verify.ts <command>`, for example `bun verify.ts up` or `bun verify.ts action <name>`
-for an action the registry declares. The CLI lists the built-in commands, such as `up`, `doctor` and
-`lint`, beside the commands that the registry declares and that its drivers add. A registry can't
-declare a command named `lint`: `runVerify` throws `Two commands share the name`, as `build()` does
-on any duplicate name. `journey run <feature>` runs a feature's journey as one bash script, as
-[Journeys](../architecture/journeys.md) says.
+for an action the registry declares. Where this page writes `bun verify`, it means the `verify`
+script that a repo usually gives that file. The CLI lists the built-in commands, such as `up`,
+`doctor` and `lint`, beside the commands that the registry declares and that its drivers add. A
+registry can't declare a command named `lint`: `runVerify` throws `Two commands share the name`, as
+`build()` does on any duplicate name.
 
 `skill` is the path, from the repo root, of the folder that holds the repo's verify skill: the
 Markdown that tells the repo's agents how to use each feature. `lint` reads that folder. The path
@@ -17,9 +17,9 @@ in place of the process env. [Declared secret source](./declared-secret-source.m
 
 ## Guide
 
-The package ships a guide in `guide/`. It walks an agent through adding a verify CLI, a feature map
-and a verify skill to a repo, and through the checks that prove them. Its `template/` folder holds
-the example files for the repo's own verify skill, which the agent writes.
+The package ships a guide in `guide/`. It walks an agent through adding a verify CLI, a registry and
+a verify skill to a repo, and through the checks that prove them. Its `template/` folder holds the
+example files for the repo's own verify skill, which the agent writes.
 
 The CLI prints the guide of the installed version, so no copy in the repo goes stale.
 `bun verify guide` prints the version and the topics, and `bun verify guide create` one topic. A
@@ -30,21 +30,44 @@ of the installed template folder, to copy from. `--human` prints a topic's text 
 ## lint
 
 `bun verify.ts lint` checks the features and the verify skill with no running app, so CI can run it
-on a fresh checkout. It exits with code 1 and `check-failed` on any of these:
+on a fresh checkout. It returns each failure in `data.failures` and each warning in `data.warnings`,
+as a check, a place and a problem. It exits with code 1 and `check-failed` on any failure:
 
-- a feature, `.shared()` or `.ignore()` glob that matches no file, or a file that no such glob
-  matches;
-- a missing or orphaned `references/feature-<name>.md`, or a feature file without `## Journey` and
-  `## End state` or whose first `bash` line is not `<cli> use --feature <name>`;
-- a missing `references/features.md` in the skill folder, or one that differs from
-  `features --markdown`;
-- a registry file that no `.shared()` glob and no feature's files cover;
-- a CLI call in a code block, which starts with the `metadata.wringer-command` words, that fails to
-  parse, fails the command's schema, or names a feature or target the registry lacks;
-- a journey script that fails a check [Journeys](../architecture/journeys.md#lint) lists;
-- a target that sets `evidence: 'upload'` while the registry has no upload hook;
-- a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or
-  `metadata.wringer-command`, or another template hash. The `maintain` guide topic upgrades it.
+| Check           | Fails on                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`       | a line of a `wringer` code block that is not one whole command the CLI takes, or a CLI line in another code block that the CLI would refuse   |
+| `feature-file`  | a missing or orphaned `references/feature-<name>.md`, a feature file that is not shaped as a map, or a `bash` or `sh` block in a feature file |
+| `feature-table` | a missing `references/features.md` in the skill folder, or one that differs from `features --markdown`                                        |
+| `registry`      | a target that sets `evidence: 'upload'` while the registry has no upload hook                                                                 |
+| `template`      | a missing `SKILL.md`, a frontmatter without `metadata.wringer-template` or `metadata.wringer-command`, or another template hash               |
+
+A feature file is shaped as a [map](./terms.md#map) when it has one `#` title equal to the feature's
+name, text between the title and the first section, and exactly the sections `Sub-features`,
+`How a user reaches it`, `How to drive it` and `Gotchas`, in that order.
+
+The `command` check reads two kinds of code block:
+
+- In a `wringer` block, in any file of the skill, each line is one whole command, a blank line or a
+  `#` comment. A line fails when it holds a pipe or another shell operator, a redirect, a variable,
+  a substitution or an arithmetic expansion, or when it does not start with the words of
+  `metadata.wringer-command`. A line fails too when it holds, outside quotes, a `*`, `?` or `[`, or
+  a `~` that the shell expands. `lint` then runs the line through the CLI's parser and the command's
+  argument schema, so a command or a flag that the registry lacks fails. A feature or a target that
+  the line names must be one the registry declares.
+- In any other code block of `SKILL.md` and of each reference that is no feature file, `lint` checks
+  each line that calls the CLI. It reads the words up to the first shell operator, so `status | cat`
+  passes as `status`.
+
+In a feature file, a `wringer` block inside a list or a block quote fails the `feature-file` check,
+and so does one whose opening line starts with spaces. `lint` reads each line of a block inside a
+block quote with its `>` marker, so it checks no command of a `bash` block there.
+
+`lint` passes with a warning of check `script` where a feature file reads like a test: on a
+`wringer` block of more than 8 lines, on a numbered list, and on a line with `--expect-data` and no
+wait flag such as `--wait-ms`. `--brief` and `--human` print each warning whole, when `lint` passes
+and when it fails.
+
+The `maintain` guide topic says how to fix a map and how to upgrade the template.
 
 ## Behaviour
 

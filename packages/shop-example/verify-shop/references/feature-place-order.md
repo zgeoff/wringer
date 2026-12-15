@@ -1,33 +1,34 @@
 # place-order
 
-A shopper places an order from the shop page at `/`, by pressing Place order.
+A shopper places an order from the shop page. The page shows the new order's ID, and the order joins
+the list the orders API returns.
 
-## Journey
+## Sub-features
 
-1. Count the orders:
+- place-from-page: the Place order button creates an order, and the heading reads "Order <id>
+  placed".
+- place-again: the button stays on the page, and each press places one more order.
 
-   ```bash
-   bun verify:shop use --feature place-order
-   BEFORE=$(bun verify:shop orders count --get orders)
-   ```
+## How a user reaches it
 
-2. Place an order on the page, and wait for the order's heading:
+- Open the shop page at `/`, and press the button named "Place order".
 
-   ```bash
-   bun verify:shop browser goto /
-   bun verify:shop browser click --role button --name 'Place order'
-   bun verify:shop browser snapshot --until-text placed
-   bun verify:shop browser screenshot
-   bun verify:shop judge 'The page heading reads "Order <id> placed", with an order ID in place of <id>.'
-   ```
+## How to drive it
 
-3. Count the orders again:
+```wringer
+bun verify:shop browser goto /
+bun verify:shop browser click --role button --name 'Place order'
+bun verify:shop browser snapshot --until-text placed
+bun verify:shop http request --path /api/orders
+```
 
-   ```bash
-   bun verify:shop orders count --expect-data "{\"orders\":$((BEFORE + 1))}"
-   ```
+- `http request` reads the stored orders. Find the ID from the heading in that list: the page alone
+  doesn't show that the order was stored.
+- `browser screenshot` keeps a picture of the page as evidence.
 
-## End state
+## Gotchas
 
-- The page's heading reads `Order <id> placed`, with any order ID in place of `<id>`.
-- The second `orders count` returns one more order than the first.
+- The heading holds a new order ID each time. Wait for the word "placed", never for a whole heading.
+- The page keeps no state. After `browser goto /` loads it again, the heading reads "Shop", and the
+  order stays stored.
+- `--until-text` matches case: the heading has "placed", and the button has "Place".

@@ -1,4 +1,4 @@
-import { runGit } from '../change-facts/run-git.ts';
+import { runGit } from '../git/run-git.ts';
 import { runProcess } from '../host/run-process.ts';
 import { createGitHubPullRequestHost } from './create-github-pull-request-host.ts';
 import type { PullRequestHost } from './pull-request-host.ts';

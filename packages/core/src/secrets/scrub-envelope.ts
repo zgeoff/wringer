@@ -36,6 +36,11 @@ export function scrubEnvelope(envelope: Envelope, secrets: SecretSet): Envelope 
             message: secrets.scrubText(envelope.error.message),
             hint: scrubNullable(envelope.error.hint),
           },
+    warnings: envelope.warnings.map((warning) => ({
+      ...warning,
+      message: secrets.scrubText(warning.message),
+      hint: secrets.scrubText(warning.hint),
+    })),
   };
 }
 

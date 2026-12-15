@@ -31,8 +31,13 @@ export interface DbClient {
 
 const queryArgsSchema = z.strictObject({
   sql: z.string().min(1),
-  write: z.boolean().default(false),
-  waitMs: z.number().int().positive().optional(),
+  write: z.boolean().default(false).describe('Allow a statement that writes'),
+  waitMs: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe('Run a read again until --expect-data matches, for up to this many milliseconds'),
 });
 
 // A read runs read-only in the database too, so a statement that writes without asking is refused

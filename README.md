@@ -15,8 +15,10 @@
 
 Let your agents put their work through the **wringer** before calling it done.
 
-They drive the real app through the repo's own verify CLI, keep the evidence, and post it to the
-pull request. CI fails a pull request whose changed feature has no verdict.
+They drive the real app through the repo's own verify CLI, keep the evidence, and post a report to
+the pull request. The report holds what your agent says it checked, the warnings it got and the
+commands it ran. You read it there. CI never reads a verdict, and never fails a pull request that
+has none.
 
 ## Install
 
@@ -42,44 +44,55 @@ export const registry = createWringer({ name: 'shop' })
       ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:3000' } : null),
     }),
   })
-  .feature({ name: 'checkout', summary: 'Pay for the cart', entries: ['src/checkout/index.ts'] })
+  .feature({ name: 'place-order', summary: 'Place an order from the shop page', area: 'Ordering' })
   .build();
 ```
 
-### Walk a journey
+### Drive a feature
+
+Each feature has a map in the repo's verify skill: what it holds, how a user reaches it, and the
+commands that drive it. Your agent reads the map, and drives what its change touches. In this repo,
+`bun verify:shop` is the CLI of the [shop example](./packages/shop-example), and these lines drive
+its `place-order` feature:
 
 ```bash
-bun verify use --feature place-order
-BEFORE=$(bun verify orders count --get orders)
-
-bun verify browser goto /
-bun verify browser click --role button --name 'Place order'
-bun verify judge 'The page heading reads "Order <id> placed", with an order ID in place of <id>.'
-bun verify orders count --expect-data "{\"orders\":$((BEFORE + 1))}"
+bun verify:shop up
+bun verify:shop doctor
+bun verify:shop use --feature place-order
+bun verify:shop orders count
+bun verify:shop browser goto /
+bun verify:shop browser click --role button --name 'Place order'
+bun verify:shop browser snapshot --until-text placed
+bun verify:shop orders count
+bun verify:shop done --checked 'The page placed an order, and the count grew by one.'
 ```
+
+In your repo, the CLI takes the name of the script you give it, such as `bun verify`. Here,
+`bun verify` drives wringer's own features.
 
 ### Read the report
 
-Each changed feature gets a line under `## Verification` in the pull request:
+Each feature's latest verdict gets a folded block under `## Verification` in the pull request, with
+your agent's words, the warnings and the commands it ran:
 
 ```text
-✅ checkout · 6 commands · 4 s · local
+✅ place-order · checked at 3f9c2a1 · 5 commands · 2 s · local
 ```
 
 ## Features
 
 - **[Six drivers](./docs/reference/terms.md#driver):** a browser, HTTP, a SQLite or Postgres
   database, logs, a terminal and an MCP server.
-- **[A verdict per feature](./docs/decisions/0001-fingerprint-each-feature-separately.md):** a
-  change to one feature leaves the others' verdicts standing.
-- **[Stale isn't failed](./docs/decisions/0003-the-gate-passes-a-stale-verdict.md):** the gate
-  passes a verdict from an earlier commit, and the report says so.
-- **[Journeys are bash](./docs/decisions/0002-a-journey-is-a-bash-script.md):** a journey is one
-  script that stops at the first failing command.
+- **[The agent's claim](./docs/decisions/0004-wringer-helps-agents-check-their-own-work.md):** a
+  verdict holds what the agent says it checked, beside the commands it ran.
+- **[Maps, never scripts](./docs/reference/terms.md#map):** a feature file says how to drive a
+  feature, and a check that must be exact stays in your tests.
+- **[Warnings, never refusals](./docs/architecture/verdicts.md#warnings):** a command still runs
+  when the doctor has not passed, and `doctor` and `done` say when the app is stale.
 - **[Secrets stay out](./docs/architecture/redaction.md):** wringer scrubs secrets from the
   evidence, the output and the logs before anything uploads.
 - **[Hands off production](./docs/reference/terms.md#target):** a read-only target refuses every
-  write.
+  write, except the ones you grant it.
 
 ## Packages
 
@@ -95,7 +108,8 @@ Each changed feature gets a line under `## Verification` in the pull request:
   app with its own verify CLI that wringer tests itself against.
 - `packages/gunshi/guide/` holds the guide that adds a verify CLI to a repo.
 - `docs/` holds the terms, the architecture, the decisions and the runbooks.
-- `scripts/` holds the scripts that the git hooks, CI and the release run.
+- `scripts/` holds the scripts that the git hooks, CI and the release run, and the script that
+  measures a command's overhead.
 
 ## Documentation
 

@@ -5,7 +5,7 @@ import { ordersSchema, placedOrderSchema, shopContract } from './shop-contract.t
 import type { Order, PlacedOrder } from './shop-contract.ts';
 import shopPage from './shop-page.html';
 
-// The example shop app that the journey test launches: a page whose Place order button calls the
+// The example shop app that the end-to-end test launches: a page whose Place order button calls the
 // orders API through the shop contract, that API over a SQLite file at SHOP_DB, and one log line per
 // order. It prints its ready line once it listens, as a launch target expects.
 const database = new Database(process.env['SHOP_DB'] ?? ':memory:', { create: true });

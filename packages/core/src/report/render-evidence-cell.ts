@@ -1,16 +1,16 @@
 import { basename } from 'node:path';
-import type { JourneyFile } from '../report-document/report-document.ts';
+import type { ReportFile } from '../report-document/report-document.ts';
 import { pickCellFiles } from '../report-plan/pick-cell-files.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
 import { escapeReportText } from './escape-report-text.ts';
 import { formatReportLink } from './format-report-link.ts';
 import { isRasterFile } from './is-raster-file.ts';
 
-// One step's files: a raster image on https as an image, any other uploaded file as a link named
+// One command's files: a raster image on https as an image, any other uploaded file as a link named
 // by its kind, and a file that stayed local by its name and size. A shortened cell names how many
 // files it leaves out.
 export function renderEvidenceCell(
-  files: readonly JourneyFile[],
+  files: readonly ReportFile[],
   linkHosts: readonly string[],
   secrets: SecretSet,
   shortened: boolean,
@@ -21,7 +21,7 @@ export function renderEvidenceCell(
   return (cell.hidden > 0 ? [...parts, `+${cell.hidden} more`] : parts).join('<br>');
 }
 
-function renderFile(file: JourneyFile, linkHosts: readonly string[], secrets: SecretSet): string {
+function renderFile(file: ReportFile, linkHosts: readonly string[], secrets: SecretSet): string {
   const link = file.url === null ? null : formatReportLink(file.url, linkHosts, secrets);
 
   if (link === null) {
@@ -34,7 +34,7 @@ function renderFile(file: JourneyFile, linkHosts: readonly string[], secrets: Se
     : `<a href="${link}">${escapeReportText(file.evidence.kind, secrets)}</a>`;
 }
 
-function renderLocalFile(file: JourneyFile, secrets: SecretSet): string {
+function renderLocalFile(file: ReportFile, secrets: SecretSet): string {
   const name = escapeReportText(basename(file.evidence.path), secrets);
 
   return file.bytes === null ? `${name} (missing)` : `${name} (${formatSize(file.bytes)})`;

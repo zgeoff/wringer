@@ -110,16 +110,22 @@ const targetConfigSchema = z.strictObject({
 const headerArgsSchema = z.array(z.string().regex(/^[^:]+:.*$/u)).default([]);
 
 const requestArgsSchema = z.strictObject({
-  method: methodSchema.default('GET'),
-  path: z.string().startsWith('/'),
-  header: headerArgsSchema,
-  endpoint: z.string().min(1).optional(),
+  method: methodSchema.default('GET').describe('The HTTP method, GET by default'),
+  path: z.string().startsWith('/').describe('The path to request, starting with /'),
+  header: headerArgsSchema.describe(
+    'A header to send, as `Name: value`. Repeat it for more headers',
+  ),
+  endpoint: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("The endpoint to send the request to, when not the target's own"),
 
   // `--no-auth` sends the request without the session.
-  auth: z.boolean().default(true),
+  auth: z.boolean().default(true).describe('Send the session; `--no-auth` sends none'),
 
   // The CLI's global `--json` picks the output, so the command takes its JSON body as `--body`.
-  body: z.unknown().optional(),
+  body: z.unknown().optional().describe('The JSON body to send'),
 });
 
 // Requests the target's app over HTTP. GET, HEAD and OPTIONS are reads; any other method is a write,

@@ -1,10 +1,10 @@
 import type { z } from 'zod';
-import type { ChangeFactsHost } from './change-facts/read-change-facts.ts';
 import type { DataPath } from './data-check/parse-data-path.ts';
 import type { ExpectedData } from './data-check/parse-expected-data.ts';
-import type { Evidence } from './envelope/envelope.ts';
+import type { Evidence, Warning } from './envelope/envelope.ts';
 import type { EvidenceUploader } from './evidence/evidence-uploader.ts';
-import type { RegisteredFeature } from './feature-definition.ts';
+import type { FeatureDefinition } from './feature-definition.ts';
+import type { GitHost } from './git/git-host.ts';
 import type { Access, Host } from './host/host.ts';
 import type { ProcessResult } from './host/run-process.ts';
 import type { LaunchLine } from './launch/launch-line-schema.ts';
@@ -139,6 +139,9 @@ export interface CommandShape<Args, Data> {
   readonly data: z.ZodType<Data>;
   readonly effect?: Effect | undefined;
   readonly needsRun?: boolean | undefined;
+
+  // Default true for a driver or repo command, false for a built-in. A command that needs the
+  // doctor still runs without a doctor pass, and warns.
   readonly needsDoctor?: boolean | undefined;
   readonly timeoutMs?: number | undefined;
 
@@ -148,9 +151,6 @@ export interface CommandShape<Args, Data> {
 
   // Arguments that work only with `--expect-data`, such as a wait for the data to match.
   readonly expectDataArgs?: readonly string[] | undefined;
-
-  // Default true. False keeps the command from counting as a drive, even when a feature names it.
-  readonly countsAsDrive?: boolean | undefined;
 }
 
 // A command with its argument and data types erased, as the registry and the CLI adapter see it. A
@@ -312,6 +312,9 @@ export interface CommandSpec<Args, Data, Ds extends AnyDrivers = AnyDrivers> ext
   Data
 > {
   readonly decideEffect?: ((args: Args) => Effect) | undefined;
+
+  // The only targets the command runs on. On any other, it fails with `target-not-allowed`.
+  readonly targets?: readonly string[] | undefined;
   readonly run: (args: Args, ctx: DriveContext<Ds>) => Promise<Data>;
 }
 
@@ -437,7 +440,10 @@ export interface BuiltinContext {
   // scrubs it here.
   readonly secrets: SecretSet;
   readonly emit: Emit;
-  readonly openDrive: (access: Access, deadline?: Deadline) => Drive;
+
+  // Opens the drive of the run the command started under. A command that starts a run, such as
+  // `attach`, names that run.
+  readonly openDrive: (access: Access, deadline?: Deadline, run?: RunView) => Drive;
 
   // A lifecycle command names the run it started, reused or stopped while it holds the target's
   // lock, and its envelope belongs to that run, whatever the pointers say once the lock is free.
@@ -446,6 +452,9 @@ export interface BuiltinContext {
   // Work the command gave up on before it answered, such as a check past its timeout. The caller
   // awaits it after the answer, so a failure it logs still reaches the run's log.
   readonly keepLate: (work: Promise<void>) => void;
+
+  // Adds a warning to the command's envelope, whether the command then passes or fails.
+  readonly warn: (warning: Warning) => void;
 }
 
 export interface BuiltinCommandSpec<Args, Data> extends CommandShape<Args, Data> {
@@ -482,10 +491,6 @@ export interface RunnableRepoCheck {
   readonly run: (ctx: DriveContext) => Promise<void>;
 }
 
-export interface GatePolicy {
-  readonly unpinned: 'allow' | 'refuse';
-}
-
 export interface Wringer {
   readonly name: string;
   readonly stateDir: string;
@@ -493,21 +498,16 @@ export interface Wringer {
   readonly targets: ReadonlyMap<string, TargetDefinition>;
   readonly commands: ReadonlyMap<string, RegisteredCommand>;
   readonly checks: readonly RunnableRepoCheck[];
-  readonly features: readonly RegisteredFeature[];
+  readonly features: readonly FeatureDefinition[];
 
-  // Globs of paths that change every feature's behaviour: only what `.shared()` lists.
-  readonly shared: readonly string[];
-
-  // Globs of paths with no runtime effect, such as docs: a change to one maps to no feature and
-  // leaves the fingerprint alone.
-  readonly ignore: readonly string[];
-
-  // What `gate` does with a verdict on an attach target that reports no commit.
-  readonly gate: GatePolicy;
   readonly hooks: Partial<HookHandlers>;
 
   // The names of the environment variables that hold the repo's secrets.
   readonly secrets: readonly string[];
+
+  // The folder of the repo's verify skill, relative to the repo root. An edit there changes no code
+  // the app runs, so the app's tree leaves it out.
+  readonly skillFolder?: string;
 }
 
 export interface SupervisorStartRequest {
@@ -561,7 +561,7 @@ export interface FileFacts {
 
 // Everything a command reads from or writes to the repo: its git, the files a command names, and
 // its evidence.
-export interface RepoHost extends ChangeFactsHost, EvidenceFiles {
+export interface RepoHost extends GitHost, EvidenceFiles {
   readonly readText: (path: string) => Promise<string>;
 }
 
@@ -579,6 +579,10 @@ export interface Session {
   // no value at the `get` path.
   readonly expectData?: ExpectedData | undefined;
   readonly get?: DataPath | undefined;
+
+  // True when the caller prints the command's data whole as text. The cap then moves nothing to a
+  // file, and the run's log holds the envelope without its data.
+  readonly keepsDataWhole?: boolean | undefined;
   readonly output: OutputPort;
   readonly supervisor: SupervisorPort;
 

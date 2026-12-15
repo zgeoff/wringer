@@ -11,14 +11,14 @@ export function buildLinkedDocument(
   document: ReportDocument,
   links: ReadonlyMap<string, string>,
 ): ReportDocument {
-  const journeys = new Map(
-    [...document.journeys].map(([name, journey]) => [
+  const sections = new Map(
+    [...document.sections].map(([name, section]) => [
       name,
       {
-        ...journey,
-        steps: journey.steps.map((step) => ({
-          ...step,
-          files: step.files.map((file) => ({
+        ...section,
+        commands: section.commands.map((command) => ({
+          ...command,
+          files: command.files.map((file) => ({
             ...file,
             url: links.get(buildFileKey(file.evidence)) ?? null,
           })),
@@ -27,5 +27,5 @@ export function buildLinkedDocument(
     ]),
   );
 
-  return { ...document, journeys };
+  return { ...document, sections };
 }

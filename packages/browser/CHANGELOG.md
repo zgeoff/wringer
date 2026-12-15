@@ -1,5 +1,76 @@
 # Changelog
 
+## [0.3.10](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.9...@wringer/browser@0.3.10) (2026-12-11)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.4
+  - peerDependencies
+    - @wringer/core bumped to 0.7.4
+
+## [0.3.9](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.8...@wringer/browser@0.3.9) (2026-12-09)
+
+### Features
+
+- slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373))
+  ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.3
+  - peerDependencies
+    - @wringer/core bumped to 0.7.3
+
+## [0.3.8](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.7...@wringer/browser@0.3.8) (2026-12-09)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.2
+  - peerDependencies
+    - @wringer/core bumped to 0.7.2
+
+## [0.3.7](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.6...@wringer/browser@0.3.7) (2026-12-07)
+
+### Performance Improvements
+
+- load playwright and the mcp sdk only in the supervisor
+  ([#362](https://github.com/zgeoff/wringer/issues/362))
+  ([7e77260](https://github.com/zgeoff/wringer/commit/7e77260173151e36c32fb3dc949cc9902460f58c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.1
+  - peerDependencies
+    - @wringer/core bumped to 0.7.1
+
+## [0.3.6](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.5...@wringer/browser@0.3.6) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.0
+  - peerDependencies
+    - @wringer/core bumped to 0.7.0
+
+## [0.3.5](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.4...@wringer/browser@0.3.5) (2026-12-07)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.6.0
+  - peerDependencies
+    - @wringer/core bumped to 0.6.0
+
 ## [0.3.4](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.3...@wringer/browser@0.3.4) (2026-12-03)
 
 ### Dependencies

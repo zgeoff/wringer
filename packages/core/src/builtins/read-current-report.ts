@@ -1,38 +1,53 @@
-import { readDeletedPaths } from '../import-walk/read-deleted-paths.ts';
-import { resolveFeatures } from '../import-walk/resolve-features.ts';
+import { readHeadFacts } from '../git/read-head-facts.ts';
 import type { BuiltinContext } from '../types.ts';
-import { buildReport } from '../verdict/build-report.ts';
+import { pickBranchVerdicts } from '../verdict/pick-branch-verdicts.ts';
 import { readVerdicts } from '../verdict/read-verdicts.ts';
-import type { Report } from '../verdict/report-schema.ts';
-import { readCurrentFacts } from './read-current-facts.ts';
+import type { Report, ReportEntry, Verdict } from '../verdict/report-schema.ts';
 
-// Merges every verdict of the worktree with the change facts against a base.
-export async function readCurrentReport(ctx: BuiltinContext, base: string): Promise<Report> {
-  const resolved = await resolveFeatures(ctx.session.repoHost, ctx.wringer, ctx.session.root);
+// The verdicts of the current branch, each with how far its commit is behind the worktree's HEAD.
+export async function readCurrentReport(ctx: BuiltinContext): Promise<Report> {
+  const head = await readHeadFacts(ctx.session.repoHost, ctx.session.root);
+  const all = await readVerdicts(ctx.state, ctx.session.repoHost, ctx.session.root);
 
-  const wringer = resolved.wringer;
+  const picked = pickBranchVerdicts(
+    all,
+    head.branch,
+    ctx.wringer.features.map((feature) => feature.name),
+  );
 
-  const [facts, verdicts] = await Promise.all([
-    readCurrentFacts(ctx, wringer, base),
-    readVerdicts(ctx.state, ctx.session.repoHost, ctx.session.root),
-  ]);
+  const verdicts: ReportEntry[] = [];
 
-  const deleted = await readDeletedPaths(ctx.session.repoHost, {
-    wringer,
-    root: ctx.session.root,
-    changedPaths: facts.changedPaths,
-  });
+  for (const verdict of picked) {
+    const entry = await readEntry(ctx, verdict, head.commit);
 
-  return buildReport({
-    base,
-    fingerprint: facts.fingerprint,
-    features: wringer.features,
-    featureFingerprints: facts.featureFingerprints,
-    changedPaths: facts.changedPaths,
-    renamedFrom: [...facts.renamedFrom, ...deleted],
-    shared: wringer.shared,
-    ignore: wringer.ignore,
-    verdicts,
-    policy: wringer.gate,
-  });
+    verdicts.push(entry);
+  }
+
+  return { branch: head.branch, head: head.commit, verdicts };
+}
+
+// A commit that is no ancestor of the head, or that the clone no longer holds, reads as rebased.
+async function readEntry(
+  ctx: BuiltinContext,
+  verdict: Verdict,
+  head: string,
+): Promise<ReportEntry> {
+  const repoHost = ctx.session.repoHost;
+  const root = ctx.session.root;
+
+  try {
+    await repoHost.runGit({
+      cwd: root,
+      args: ['merge-base', '--is-ancestor', '--end-of-options', verdict.commit, head],
+    });
+
+    const count = await repoHost.runGit({
+      cwd: root,
+      args: ['rev-list', '--count', '--end-of-options', `${verdict.commit}..${head}`],
+    });
+
+    return { verdict, behind: Number(count.stdout.trim()), rebased: false };
+  } catch {
+    return { verdict, behind: null, rebased: true };
+  }
 }

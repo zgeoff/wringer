@@ -49,15 +49,15 @@ export function createVerifyRegistry(): Wringer {
       },
     })
     .command({
-      path: ['items', 'count'],
-      summary: 'Count the items in the pantry',
+      path: ['items', 'list'],
+      summary: 'List the items in the pantry',
       args: z.strictObject({}),
-      data: z.strictObject({ count: z.number().int() }),
+      data: z.strictObject({ items: z.array(itemSchema) }),
       effect: 'read',
       run: async (_args, ctx) => {
         const response = await ctx.drivers.http.request({ path: '/api/items' });
 
-        return { count: z.array(itemSchema).parse(response.json).length };
+        return { items: z.array(itemSchema).parse(response.json) };
       },
     })
     .check({
@@ -76,10 +76,7 @@ export function createVerifyRegistry(): Wringer {
     .feature({
       name: 'add-item',
       summary: 'Add an item from the pantry page',
-      entries: ['src/pages/pantry/index.tsx'],
-      extra: ['verify/journeys/add-item/**'],
+      area: 'Pantry',
     })
-    .shared('scripts/verify/**')
-    .ignore('docs/**', '**/*.md', '**/*.test.ts', '.github/**', '.claude/**')
     .build();
 }

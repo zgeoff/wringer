@@ -1,27 +1,29 @@
 import { z } from 'zod';
-import { readRevision, revisionTimeoutMs } from '../dispatch/read-revision.ts';
 import { writeLateFailure } from '../dispatch/write-late-failure.ts';
+import type { Warning } from '../envelope/envelope.ts';
+import { readHeadFacts } from '../git/read-head-facts.ts';
 import { buildBuiltinCommand } from '../registry/build-builtin-command.ts';
-import { pickRevisionRefusal } from '../secrets/pick-revision-refusal.ts';
+import type { RunView } from '../state/build-run-view.ts';
 import { checkResultSchema } from '../state/run-event.ts';
 import type { CheckResult } from '../state/run-event.ts';
 import { toWringerError } from '../to-wringer-error.ts';
 import type { BuiltinContext, Drive, RegisteredCommand } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { pickDoctorOutcome } from './pick-doctor-outcome.ts';
+import { readAppWarnings } from './read-app-warnings.ts';
 
 const doctorDataSchema = z.strictObject({
   passed: z.boolean(),
   results: z.array(checkResultSchema),
 });
 
-// The doctor runs every driver check and repo check on a read-only view of the target, so a check
-// can only read. Its result lands in the log of the run it read, so a late result never passes a
-// newer run.
+// The doctor runs each check on a read-only view of the target, so a check can only read. Its
+// result lands in the log of the run it read, so a late result never passes a newer run. A warning
+// about the code the app runs never changes whether it passed.
 export function buildDoctorCommand(): RegisteredCommand {
   return buildBuiltinCommand({
     path: ['doctor'],
-    summary: 'Check the run is healthy; drive commands are refused until it passes',
+    summary: 'Check the run is healthy; a drive command warns until it passes',
     args: z.strictObject({}),
     data: doctorDataSchema,
     effect: 'read',
@@ -29,13 +31,8 @@ export function buildDoctorCommand(): RegisteredCommand {
     needsDoctor: false,
     run: async (_args, ctx) => {
       const results: CheckResult[] = [];
-      const read: { revision: string | null } = { revision: null };
 
-      const checks = collectChecks(ctx, ctx.openDrive('read-only'), (value) => {
-        read.revision = value;
-      });
-
-      for (const check of checks) {
+      for (const check of collectChecks(ctx, ctx.openDrive('read-only'))) {
         const result = await runCheck(ctx, check);
 
         results.push(result);
@@ -43,18 +40,16 @@ export function buildDoctorCommand(): RegisteredCommand {
       }
 
       const outcome = pickDoctorOutcome(results, ctx.now().toISOString());
-      const runID = ctx.run?.runID ?? '';
-
-      if (read.revision !== null && outcome.failure === null) {
-        await ctx.state.appendEvent(runID, {
-          type: 'revision-read',
-          at: outcome.event.at,
-          revision: read.revision,
-        });
-      }
+      const run = ctx.run;
+      const runID = run?.runID ?? '';
+      const warnings = run === undefined ? [] : await readWarnings(ctx, run);
 
       await ctx.state.appendEvent(runID, outcome.event);
       await ctx.state.writeManifest(runID);
+
+      for (const warning of warnings) {
+        ctx.warn(warning);
+      }
 
       if (outcome.failure !== null) {
         throw outcome.failure;
@@ -73,11 +68,7 @@ interface PlannedCheck {
 }
 
 // Each check runs in a drive of its own, whose clients and execs stop at the check's deadline.
-function collectChecks(
-  ctx: BuiltinContext,
-  drive: Drive,
-  onRevision: (revision: string) => void,
-): readonly PlannedCheck[] {
+function collectChecks(ctx: BuiltinContext, drive: Drive): readonly PlannedCheck[] {
   const driverChecks = [...drive.drivers].flatMap(([driverName, opened]) =>
     opened.checks.map((check) => ({
       name: `${driverName}.${check.name}`,
@@ -94,7 +85,7 @@ function collectChecks(
     run: (checkDrive: Drive) => check.run(checkDrive.ctx),
   }));
 
-  return [...driverChecks, ...repoChecks, ...collectRevisionChecks(ctx, onRevision)];
+  return [...driverChecks, ...repoChecks];
 }
 
 function runDriverCheck(
@@ -114,39 +105,6 @@ function runDriverCheck(
   }
 
   return check.run(ctx.feature, ctx.emit);
-}
-
-// An attach target that names its deployed commit gets one more check, on the same read-only drive.
-function collectRevisionChecks(
-  ctx: BuiltinContext,
-  onRevision: (revision: string) => void,
-): readonly PlannedCheck[] {
-  const target = ctx.target;
-
-  if (target.mode !== 'attach' || target.revision === undefined) {
-    return [];
-  }
-
-  const revision = target.revision;
-
-  return [
-    {
-      name: 'revision',
-      targets: undefined,
-      timeoutMs: revisionTimeoutMs,
-      run: async (checkDrive) => {
-        const value = await readRevision(revision, checkDrive.ctx);
-
-        const refusal = pickRevisionRefusal(value, ctx.secrets);
-
-        if (refusal !== null) {
-          throw refusal;
-        }
-
-        onRevision(value);
-      },
-    },
-  ];
 }
 
 async function runCheck(ctx: BuiltinContext, check: PlannedCheck): Promise<CheckResult> {
@@ -225,4 +183,13 @@ async function runCheck(ctx: BuiltinContext, check: PlannedCheck): Promise<Check
   } finally {
     deadline.removeEventListener('abort', onAbort);
   }
+}
+
+// A read of git that fails rejects before the doctor records its result, so the run log never says
+// the doctor passed when it answered with an error.
+async function readWarnings(ctx: BuiltinContext, run: RunView): Promise<readonly Warning[]> {
+  const head = await readHeadFacts(ctx.session.repoHost, ctx.session.root);
+  const app = await readAppWarnings(ctx, run, head.commit);
+
+  return app.warnings;
 }

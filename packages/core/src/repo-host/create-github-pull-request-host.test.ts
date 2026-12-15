@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createStubBin } from '@zgeoff/testing/bin';
 import { createTempDir } from '@zgeoff/testing/fs';
-import { runGit } from '../change-facts/run-git.ts';
+import { runGit } from '../git/run-git.ts';
 import { runProcess } from '../host/run-process.ts';
 import { buildStandInPull } from '../test-utils/build-stand-in-pull.ts';
 import { createGitHubStandIn } from '../test-utils/create-github-stand-in.ts';

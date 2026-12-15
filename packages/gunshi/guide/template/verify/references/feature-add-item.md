@@ -1,32 +1,27 @@
 # add-item
 
-Check that an item added to the pantry reaches the item list. On the `/pantry` page, a user types a
-name and presses Add, and the form sends it to the items API. The journey calls that API, as the
-form does, so it checks a change to the API. It never loads the page.
+A cook adds an item to the pantry from the pantry page. The item joins the list on the page, and the
+list the items API returns.
 
-## Journey
+## Sub-features
 
-1. Count the items:
+- add-from-page: the Add button adds the typed name to the pantry, and the page lists it.
 
-   ```bash
-   bun verify use --feature add-item
-   BEFORE=$(bun verify items count --get count)
-   ```
+## How a user reaches it
 
-2. Add an item, and check that the count grew by one:
+- Open the pantry page at `/pantry`, type a name, and press the button named "Add".
 
-   ```bash
-   bun verify action add-item --name Oats
-   bun verify items count --expect-data "{\"count\":$((BEFORE + 1))}"
-   ```
+## How to drive it
 
-3. List the items, and check that the list holds `Oats`:
+```wringer
+bun verify action add-item --name Oats
+bun verify items list
+```
 
-   ```bash
-   bun verify http request --method GET --path /api/items --get json | grep -F '"name":"Oats"'
-   ```
+- No command loads the page. `action add-item` sends the request that the Add button sends, so it is
+  the closest path to the form. Say in `--not-reached` of `done` that you did not press the button.
+- `items list` reads the list the page shows, so you can find the new item in it.
 
-## End state
+## Gotchas
 
-- The item list holds an item named `Oats`. An earlier journey may have left an `Oats` item, so this
-  check alone proves nothing: the count in step 2 proves that the journey added one.
+- An earlier check may have left an item of the same name. Add a name no earlier check used.

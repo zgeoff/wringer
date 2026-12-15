@@ -10,7 +10,7 @@ export const reportCutsSchema = z.strictObject({
 
 export type ReportCuts = z.infer<typeof reportCutsSchema>;
 
-// The cuts one feature's journey section takes. A step is named by its index in the journey.
+// The cuts one feature's section takes. A command is named by its index in the section.
 export interface FeaturePlan {
   readonly omitted: boolean;
   readonly collapsed: boolean;

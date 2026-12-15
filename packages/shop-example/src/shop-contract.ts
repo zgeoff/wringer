@@ -10,7 +10,7 @@ export const placedOrderSchema = orderSchema.pick({ id: true });
 
 export type PlacedOrder = z.infer<typeof placedOrderSchema>;
 
-// The example shop's orders API, shared by the app that serves it and the journey that calls it.
+// The example shop's orders API, shared by the app that serves it and the page that calls it.
 export const shopContract = {
   orders: {
     list: oc.route({ method: 'GET', path: '/api/orders' }).output(ordersSchema),

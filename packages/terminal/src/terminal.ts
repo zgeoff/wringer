@@ -21,7 +21,12 @@ const targetConfigSchema = z.strictObject({
   programs: z.record(z.string().regex(/^[a-z0-9][a-z0-9-]*$/u), programSchema),
 });
 
-const sessionFlag = z.string().min(1).optional();
+const sessionFlag = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('The terminal session, which you may leave out while one runs');
+
 const defaultWaitMs = 10_000;
 
 // A wait ends this long before the command's deadline, so the command reports the screen it saw.
@@ -30,11 +35,12 @@ const startArgsSchema = z.strictObject({ program: z.string().min(1) });
 
 const typeArgsSchema = z
   .strictObject({
-    text: z.string().optional(),
+    text: z.string().optional().describe('The text to type'),
     secretEnv: z
       .string()
       .regex(/^[A-Za-z_][A-Za-z0-9_]*$/u)
-      .optional(),
+      .optional()
+      .describe('Type the value of this environment variable, and keep it out of the evidence'),
     session: sessionFlag,
   })
   .refine((args) => (args.text === undefined) !== (args.secretEnv === undefined), {
@@ -48,13 +54,20 @@ const pressArgsSchema = z.strictObject({
 
 const waitArgsSchema = z
   .strictObject({
-    text: z.string().min(1).optional(),
+    text: z.string().min(1).optional().describe('Wait until the screen shows this text'),
     regex: z
       .string()
       .min(1)
       .refine((source) => isRegexSource(source), { message: 'The regex does not compile.' })
-      .optional(),
-    timeoutMs: z.number().int().positive().max(100_000).default(defaultWaitMs),
+      .optional()
+      .describe('Wait until the screen matches this regular expression'),
+    timeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .max(100_000)
+      .default(defaultWaitMs)
+      .describe('How long to wait, in milliseconds'),
     session: sessionFlag,
   })
   .refine((args) => (args.text === undefined) !== (args.regex === undefined), {

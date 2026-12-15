@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { envelopeSchema } from '../envelope/envelope.ts';
-import { fingerprintSchema } from '../verdict/report-schema.ts';
 
 export const runIDSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{2,40}$/u);
 
@@ -28,9 +27,6 @@ const at = z.iso.datetime();
 
 export const revisionSchema = z.string().regex(/^[0-9a-f]{7,64}$/u);
 
-// Entries, not a record: a record drops a feature named `__proto__`.
-const featureFingerprintsSchema = z.array(z.tuple([z.string(), fingerprintSchema]));
-
 // A command's work that failed after the envelope had already answered with a timeout.
 export const lateFailureEventSchema = z.strictObject({
   type: z.literal('late-failure'),
@@ -42,22 +38,15 @@ export const lateFailureEventSchema = z.strictObject({
 
 export type LateFailureEvent = z.infer<typeof lateFailureEventSchema>;
 
-// The journey that made a CLI call: the ID that `journey run` gives the script, and the line of the
-// feature file that ran the call, or null when the script gave none.
-export const journeyTagSchema = z.strictObject({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{2,63}$/u),
-  line: z.number().int().positive().nullable(),
-});
-
-export type JourneyTag = z.infer<typeof journeyTagSchema>;
-
 export const runEventSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('run-started'),
     at,
     target: z.string(),
     mode: modeSchema,
-    fingerprint: z.string(),
+
+    // The tree of the worktree a launch target's app started from.
+    tree: z.string().optional(),
   }),
   z.strictObject({
     type: z.literal('supervisor-ready'),
@@ -65,11 +54,8 @@ export const runEventSchema = z.discriminatedUnion('type', [
     pid: z.number().int(),
     socket: z.string(),
   }),
-  z.strictObject({
-    type: z.literal('scopes-read'),
-    at,
-    featureFingerprints: featureFingerprintsSchema,
-  }),
+
+  // The commit `attach` read from the deployment once the run was ready.
   z.strictObject({ type: z.literal('revision-read'), at, revision: revisionSchema }),
   z.strictObject({ type: z.literal('launch-ready'), at, endpoints: endpointsSchema }),
   z.strictObject({ type: z.literal('service-ready'), at, service: z.string() }),
@@ -82,11 +68,11 @@ export const runEventSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('envelope'),
     at,
+
+    // True for a command that drives: a driver command, a repo command, a built-in that needs a run
+    // and its doctor, `guide`, `lint` or `features`.
     drive: z.boolean(),
     envelope: envelopeSchema,
-
-    // Optional, so a log written before journeys still parses.
-    journey: journeyTagSchema.optional(),
   }),
   z.strictObject({ type: z.literal('internal-error'), at, command: z.string(), stack: z.string() }),
 

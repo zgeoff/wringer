@@ -1,9 +1,4 @@
-import {
-  dispatch,
-  journeyIDVariable,
-  supervisorCommandName,
-  writeJourneyFailureLog,
-} from '@wringer/core';
+import { dispatch, supervisorCommandName } from '@wringer/core';
 import type {
   DeclaredSecretSource,
   PullRequestHost,
@@ -17,12 +12,11 @@ import { parseArgs } from 'gunshi';
 import { match } from 'ts-pattern';
 import type { Invocation } from './gunshi-commands/build-gunshi-commands.ts';
 import { pickCLIOutcome } from './invocation/pick-cli-outcome.ts';
-import type { ParsedInvocation } from './invocation/pick-cli-outcome.ts';
 import { pickDispatchPlan } from './invocation/pick-dispatch-plan.ts';
 import { resolveInvocation } from './invocation/resolve-invocation.ts';
 import { scrubParsedInvocation } from './invocation/scrub-parsed-invocation.ts';
-import { buildFailureEnvelope } from './output/build-failure-envelope.ts';
 import { formatDataValue } from './output/format-data-value.ts';
+import { isWholeReport } from './output/is-whole-report.ts';
 import { pickOutputMode } from './output/pick-output-mode.ts';
 import type { OutputMode } from './output/pick-output-mode.ts';
 import { renderEnvelope } from './output/render-envelope.ts';
@@ -89,10 +83,6 @@ export async function runCLI(wringer: Wringer, ports: CLIPorts): Promise<number>
     return dispatchInvocation(wringer, ports, mode, outcome.invocation);
   }
 
-  if (parsed.kind === 'failed') {
-    await writeParseFailureLog(wringer, ports, parsed);
-  }
-
   // A failed parse under `--get` keeps stdout empty, so a shell capture of it holds no envelope.
   const getsValue = tokens.some((token) => token.kind === 'option' && token.name === 'get');
   const write = getsValue && outcome.exitCode !== 0 ? ports.writeStderr : ports.writeStdout;
@@ -136,6 +126,7 @@ async function dispatchInvocation(
     timeoutMs: invocation.globals.timeoutMs,
     get: invocation.globals.get,
     expectData: invocation.globals.expectData,
+    keepsDataWhole: isWholeReport(invocation.path, mode),
     output: {
       writeLine: (line) => {
         writeEnvelope(renderEvent(line, mode));
@@ -143,7 +134,7 @@ async function dispatchInvocation(
     },
   });
 
-  writeEnvelope(renderEnvelope(result.envelope, mode));
+  writeEnvelope(renderEnvelope(result.envelope, mode, result.data));
 
   if (result.got !== null) {
     ports.writeStdout(`${formatDataValue(result.got.value)}\n`);
@@ -159,28 +150,4 @@ function renderEvent(line: string, mode: OutputMode): string {
     .with('human', () => renderHumanEvent(line))
     .with('brief', () => '')
     .exhaustive();
-}
-
-// A journey's call that fails before dispatch still reaches the run's log, so `journey run` reads
-// why the script stopped. Outside a journey, or outside a repo, it logs nothing.
-async function writeParseFailureLog(
-  wringer: Wringer,
-  ports: CLIPorts,
-  failed: Extract<ParsedInvocation, { kind: 'failed' }>,
-): Promise<void> {
-  if (ports.env[journeyIDVariable] === undefined) {
-    return;
-  }
-
-  const root = await ports.readRepoRoot(ports.cwd);
-
-  if (typeof root !== 'string') {
-    return;
-  }
-
-  await writeJourneyFailureLog(wringer, buildFailureEnvelope(failed.command, failed.error), {
-    state: ports.openRepo(root).state,
-    env: ports.env,
-    now: new Date(),
-  });
 }

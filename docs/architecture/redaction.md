@@ -51,8 +51,9 @@ wringer doesn't defend against these:
 ## The secret set
 
 Each command builds a secret set from the secrets the registry declares, the process env and the
-driver configs. A driver adds each secret it learns at runtime, such as a session cookie, before it
-writes any evidence that holds it.
+driver configs. For where the declared values come from, read
+[Declared secret source](../reference/declared-secret-source.md). A driver adds each secret it
+learns at runtime, such as a session cookie, before it writes any evidence that holds it.
 
 The scrubber replaces each secret wherever it appears in a text, in each of these spellings:
 
@@ -117,7 +118,7 @@ no link in the report, when the file:
 - changed since the evidence writer hashed it;
 - is a screenshot or a video from a target without `evidence: 'upload'`.
 
-`publish` uploads only the evidence of journeys whose target sets `evidence: 'upload'`, so text
+`publish` uploads only the evidence of verdicts whose target sets `evidence: 'upload'`, so text
 evidence from any other target stays local too. The guard checks screenshots and videos for that
 case again, because wringer can't scrub them.
 

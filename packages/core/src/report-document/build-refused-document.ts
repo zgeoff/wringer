@@ -8,14 +8,14 @@ export function buildRefusedDocument(
   document: ReportDocument,
   refusals: ReadonlyMap<string, UploadRefusal['reason']>,
 ): ReportDocument {
-  const journeys = new Map(
-    [...document.journeys].map(([name, journey]) => [
+  const sections = new Map(
+    [...document.sections].map(([name, section]) => [
       name,
       {
-        ...journey,
-        steps: journey.steps.map((step) => ({
-          ...step,
-          files: step.files.map((file) => ({
+        ...section,
+        commands: section.commands.map((command) => ({
+          ...command,
+          files: command.files.map((file) => ({
             ...file,
             refusal: refusals.get(buildFileKey(file.evidence)) ?? file.refusal,
           })),
@@ -24,5 +24,5 @@ export function buildRefusedDocument(
     ]),
   );
 
-  return { ...document, journeys };
+  return { ...document, sections };
 }

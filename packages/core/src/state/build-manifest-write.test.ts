@@ -12,13 +12,13 @@ test('it plans no manifest for a run that has no log yet', () => {
 test('it plans the manifest of a run as indented JSON at the path it is given', () => {
   const view = buildRunView({
     runID: runIDSchema.parse('mf3k2a-7q1z'),
+    outdated: false,
     events: [
       {
         type: 'run-started',
         at: '2026-11-04T10:00:00.000Z',
         target: 'local',
         mode: 'launch',
-        fingerprint: 'f00d',
       },
     ],
   });
@@ -32,7 +32,8 @@ test('it plans the manifest of a run as indented JSON at the path it is given', 
         target: 'local',
         instance: 'mf3k2a-7q1z',
         mode: 'launch',
-        fingerprint: 'f00d',
+        tree: null,
+        revision: null,
         status: 'starting',
         doctor: { state: 'none', results: [] },
         startedAt: '2026-11-04T10:00:00.000Z',

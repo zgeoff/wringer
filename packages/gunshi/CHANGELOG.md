@@ -1,5 +1,128 @@
 # Changelog
 
+## [0.7.5](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.4...@wringer/gunshi@0.7.5) (2026-12-11)
+
+### Bug Fixes
+
+- close the gaps agents hit while driving features
+  ([#375](https://github.com/zgeoff/wringer/issues/375))
+  ([27afbe5](https://github.com/zgeoff/wringer/commit/27afbe56ec71c6a8adeee6d1168568b0c2a3d59b))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.4
+    - @wringer/http bumped to 0.1.20
+  - peerDependencies
+    - @wringer/core bumped to 0.7.4
+
+## [0.7.4](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.3...@wringer/gunshi@0.7.4) (2026-12-09)
+
+### Features
+
+- slim the verify skill to its check loop ([#373](https://github.com/zgeoff/wringer/issues/373))
+  ([a6a3057](https://github.com/zgeoff/wringer/commit/a6a30573661b87e950d4c6a37df7013fd0ba907c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.3
+    - @wringer/http bumped to 0.1.19
+  - peerDependencies
+    - @wringer/core bumped to 0.7.3
+
+## [0.7.3](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.2...@wringer/gunshi@0.7.3) (2026-12-09)
+
+### Bug Fixes
+
+- name the length limit of done's claims in its help and refusal
+  ([#371](https://github.com/zgeoff/wringer/issues/371))
+  ([651d632](https://github.com/zgeoff/wringer/commit/651d632631af70e4d670775fcf8ee62eca12f604))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.2
+    - @wringer/http bumped to 0.1.18
+  - peerDependencies
+    - @wringer/core bumped to 0.7.2
+
+## [0.7.2](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.1...@wringer/gunshi@0.7.2) (2026-12-09)
+
+### Features
+
+- **gunshi:** give the verify template a conventions block
+  ([#364](https://github.com/zgeoff/wringer/issues/364))
+  ([7754738](https://github.com/zgeoff/wringer/commit/77547383feda8aa6f239ddf9beee526b11d0bec4))
+
+## [0.7.1](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.0...@wringer/gunshi@0.7.1) (2026-12-07)
+
+### Performance Improvements
+
+- load playwright and the mcp sdk only in the supervisor
+  ([#362](https://github.com/zgeoff/wringer/issues/362))
+  ([7e77260](https://github.com/zgeoff/wringer/commit/7e77260173151e36c32fb3dc949cc9902460f58c))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.1
+    - @wringer/http bumped to 0.1.17
+  - peerDependencies
+    - @wringer/core bumped to 0.7.1
+
+## [0.7.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.6.0...@wringer/gunshi@0.7.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+- a feature needs an `area`, and a feature file must be a map with the four sections. `features`
+  returns each feature's `area`, and the index is a list under area headings, no longer a table. Run
+  `wringer-gunshi guide create` for the upgrade steps.
+
+### Features
+
+- describe each feature as a map and check it with lint
+  ([#360](https://github.com/zgeoff/wringer/issues/360))
+  ([81ad5a2](https://github.com/zgeoff/wringer/commit/81ad5a2f10552374a30656328a86c64b97dda892))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.7.0
+    - @wringer/http bumped to 0.1.16
+  - peerDependencies
+    - @wringer/core bumped to 0.7.0
+
+## [0.6.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.5.0...@wringer/gunshi@0.6.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+- `gate`, `journey run`, `judge`, fingerprints, pins, the `doctor-required` error and the `paths`,
+  `unclaimed` and `journey` lint checks are removed. A feature keeps only `name` and `summary`:
+  `build()` throws on `entries`, `extra`, `paths`, `commands`, `.shared()`, `.ignore()` and
+  `.gate()`. `done` needs `--checked` or `--not-reached`, and no longer takes `--base`. `runVerify`
+  no longer takes `registry`. Run `wringer-gunshi guide create` for the upgrade steps.
+
+### Features
+
+- make a verdict the agent's claim and remove the gate
+  ([#357](https://github.com/zgeoff/wringer/issues/357))
+  ([7162294](https://github.com/zgeoff/wringer/commit/71622942c77b197cfaa8845d89ecd9618ddd19a5))
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.6.0
+    - @wringer/http bumped to 0.1.15
+  - peerDependencies
+    - @wringer/core bumped to 0.6.0
+
 ## [0.5.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.4.4...@wringer/gunshi@0.5.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES

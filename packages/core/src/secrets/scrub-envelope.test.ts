@@ -9,7 +9,7 @@ function setupTest() {
   secrets.add({ name: 'SHOP_API_TOKEN', value: 'planted-shop-token', origin: 'declared' });
 
   const envelope: Envelope = {
-    wringer: 1,
+    wringer: 2,
     ok: true,
     command: 'action',
     target: 'local',
@@ -21,6 +21,7 @@ function setupTest() {
     evidence: [],
     cursors: {},
     error: null,
+    warnings: [],
   };
 
   return { secrets, envelope };

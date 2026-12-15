@@ -34,12 +34,12 @@ jobs:
     permissions:
       contents: read
       actions: read # reads past runs to find the base
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@4aadfaacf2e8f2b07fbf3799f18f6b3e220e5514 # main
     with:
       only: ${{ inputs.tests }}
 
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@4aadfaacf2e8f2b07fbf3799f18f6b3e220e5514 # main
 
   test-browser:
     needs: [pick-tests, checks]
@@ -106,9 +106,9 @@ jobs:
   # Runs on a push only, after every other job succeeded or was skipped, so it ships the commit
   # that the run tested. A release takes two merges: the shared release-please job opens or
   # updates the release PR after a releasable commit lands, and its sync command repairs the PR's
-  # lockfile and formatting. A maintainer merges the PR by hand, so merge stays off, and the first
-  # passed run of that merge tags the release. Its queue keeps every waiting run; the default
-  # replaces a waiting run, which would skip its release.
+  # lockfile and formatting. The job then merges the PR once its checks pass, and the first passed
+  # run of that merge tags the release. Its queue keeps every waiting run; the default replaces a
+  # waiting run, which would skip its release.
   release:
     needs: [pick-tests, checks, test-browser, test-docker, pack]
     if: >-
@@ -121,15 +121,17 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/release-please.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
+    uses: zgeoff/tools/.github/workflows/release-please.yml@4aadfaacf2e8f2b07fbf3799f18f6b3e220e5514 # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
-      merge: false
+      # every package is below 1.0, where a breaking change is a minor bump, so no release waits
+      # for a person to batch breaking changes
+      merge: true
     secrets:
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # Sends each package version that npm lacks, from the tarballs that this run packed. A failed
-  # publish fails the run, and the next passed push run tries again. The shared workflow publishes
+  # publish fails the run, and a rerun of its failed jobs tries again. The shared workflow publishes
   # through npm's trusted publishing (OIDC), so no npm token exists anywhere in this repository;
   # the trusted publishers name this file and the release environment. queue: max keeps every
   # waiting run; the default replaces a waiting run, which would skip its publish.
@@ -145,7 +147,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: zgeoff/tools/.github/workflows/npm-publish.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@4aadfaacf2e8f2b07fbf3799f18f6b3e220e5514 # main
     with:
       artifact: npm-tarballs
       packed: ${{ needs.pack.outputs.packed }}
