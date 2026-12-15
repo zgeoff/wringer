@@ -1,7 +1,7 @@
 # The MCP driver
 
-You can start a run before you discover a connection problem because Wringer connects to each server
-on first use. Calls in the same run can share an HTTP session or a `stdio` child. If a write call
+You may discover connection problems after a run starts because Wringer connects to each server on
+first use. Calls in the same run can share an HTTP session or a `stdio` child. If a write call
 fails after the server receives it, the change can still take effect. For registry setup and
 sign-in, see the [package README](../../packages/mcp/README.md#usage).
 
@@ -23,8 +23,8 @@ session. If you need to reclaim resources tied to that session, check for them o
 
 ## Read-only targets
 
-When you add a tool to `readTools`, you allow every argument the tool accepts. Keep `readTools`
-limited to tools that only read, regardless of which arguments you usually pass. See
+Use `readTools` only for tools that are read-only for every argument they accept. When you add a
+tool, you allow every argument it accepts, regardless of which ones you usually pass. See
 [target access](../architecture/target-access.md#driver-calls).
 
 ## Secrets
