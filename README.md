@@ -87,10 +87,10 @@ your agent's words, the warnings and the commands it ran:
   verdict holds what the agent says it checked, beside the commands it ran.
 - **[Maps, never scripts](./docs/reference/terms.md#map):** a feature file says how to drive a
   feature, and a check that must be exact stays in your tests.
-- **[Warnings, never refusals](./docs/architecture/verdicts.md#warnings):** a command still runs
-  when the doctor has not passed, and `doctor` and `done` say when the app is stale.
-- **[Secrets stay out](./docs/architecture/redaction.md):** wringer scrubs secrets from the
-  evidence, the output and the logs before anything uploads.
+- **[Warnings](./docs/architecture/overview.md#command-results):** a command still runs when the
+  doctor has yet to pass, and `doctor` and `done` warn when the app is stale.
+- **[Secret handling](./docs/architecture/secret-handling.md):** wringer scrubs secrets from evidence,
+  output and logs before any upload.
 - **[Hands off production](./docs/reference/terms.md#target):** a read-only target refuses every
   write, except the ones you grant it.
 

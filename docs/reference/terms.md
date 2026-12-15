@@ -82,7 +82,6 @@ agent's claim. wringer never judges it, and nothing in CI reads it.
 A note on an envelope that a result may mean less than it looks, such as an app that runs code from
 before the last edit. A warning has a code, a message and a hint, and never changes whether the
 command passed. `done` stores its warnings in the verdict.
-[Verdicts and warnings](../architecture/verdicts.md#warnings) lists the codes.
 
 ## Evidence
 

@@ -67,11 +67,11 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
 
 ## Features
 
-- **[Verdicts](../../docs/architecture/verdicts.md):** `done` records what the agent says it
+- **[Verdicts](../../docs/architecture/verification-records.md):** `done` records what the agent says it
   checked, with the commit and the commands it ran.
-- **[Warnings](../../docs/architecture/verdicts.md#warnings):** a command that drives a stale app,
-  or runs before the doctor passed, still runs and says so.
-- **[A report](../../docs/architecture/pr-report.md):** `publish` writes each feature's latest
+- **[Warnings](../../docs/architecture/overview.md#command-results):** a command that drives the app
+  before the doctor passes still runs and warns the agent.
+- **[A report](../../docs/architecture/publishing.md):** `publish` writes each feature's latest
   verdict into the pull request, with its evidence.
 - **[Read-only targets](../../docs/reference/core.md#read-only-targets):** every driver refuses a
   write there with `read-only`, unless the target grants it.

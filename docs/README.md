@@ -2,14 +2,13 @@
 
 ## Architecture
 
-- [How a change is verified](./architecture/how-a-change-is-verified.md): the path of a change, the
-  processes, what a command costs, the state folder, and where each subsystem's doc is.
-- [Verdicts and warnings](./architecture/verdicts.md): what a verdict records, what each warning
-  means, and what a run records to raise one.
-- [PR report](./architecture/pr-report.md): how `publish` writes the report into the PR description,
-  fits it to GitHub's limit, and uploads its evidence.
-- [Redaction](./architecture/redaction.md): how secrets stay out of everything a run publishes.
-- [Self-verify](./architecture/self-verify.md): how wringer verifies its own changes.
+- [The path from CLI invocation to result, and what wringer stores](./architecture/overview.md)
+- [How wringer starts, stops and recovers a run](./architecture/run-ownership.md)
+- [Where wringer checks what a target allows](./architecture/target-access.md)
+- [Deadlines, cancellation and late failures](./architecture/deadlines-and-cancellation.md)
+- [How wringer logs commands and ties them to a verdict](./architecture/verification-records.md)
+- [How wringer shares secrets, scrubs output and protects values that must stay intact](./architecture/secret-handling.md)
+- [How wringer fits a report into a pull request and checks evidence before upload](./architecture/publishing.md)
 
 ## Decisions
 
