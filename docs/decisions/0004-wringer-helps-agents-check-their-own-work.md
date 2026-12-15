@@ -54,10 +54,10 @@ never polices the agent.
 
 ## Consequences
 
-- The gate goes. [0003](./0003-the-gate-passes-a-stale-verdict.md) stops applying once it does.
+- The gate goes. [0003](https://github.com/zgeoff/wringer/blob/761579de/docs/decisions/0003-the-gate-passes-a-stale-verdict.md) stops applying once it does.
 - Fingerprints go, with the paths each feature lists. A verdict records the commit it was checked
   at, and the report shows that commit against the branch's head.
-  [0001](./0001-fingerprint-each-feature-separately.md) stops applying.
+  [0001](https://github.com/zgeoff/wringer/blob/761579de/docs/decisions/0001-fingerprint-each-feature-separately.md) stops applying.
 - Journeys go. A feature file keeps its commands in blocks that `lint` checks against the registry,
-  so they stay valid. [0002](./0002-a-journey-is-a-bash-script.md) stops applying.
+  so they stay valid. [0002](https://github.com/zgeoff/wringer/blob/761579de/docs/decisions/0002-a-journey-is-a-bash-script.md) stops applying.
 - A change that adds a refusal, or a cost on a command's path, needs a new decision record.

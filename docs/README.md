@@ -12,9 +12,6 @@
 
 ## Decisions
 
-- [0001. Fingerprint each feature separately](./decisions/0001-fingerprint-each-feature-separately.md) (superseded by 0004).
-- [0002. A journey is a bash script](./decisions/0002-a-journey-is-a-bash-script.md) (superseded by 0004).
-- [0003. The gate passes a stale verdict](./decisions/0003-the-gate-passes-a-stale-verdict.md) (superseded by 0004).
 - [0004. Why wringer leaves verdicts to the agent](./decisions/0004-wringer-helps-agents-check-their-own-work.md)
 
 ## Runbooks and reference
