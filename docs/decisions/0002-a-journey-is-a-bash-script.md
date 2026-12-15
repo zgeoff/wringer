@@ -11,9 +11,9 @@ Describe each feature's behavior and how to drive it in a feature map. Agents ch
 
 ## Why
 
-Agents can check affected behavior by more than one path. They get stronger evidence of behavior
-from repository tests than from scripted journeys. See
-[why wringer leaves verification to agents](./0004-wringer-helps-agents-check-their-own-work.md).
+Agents can take more than one path to check the behavior a change affects. They get stronger
+evidence of behavior from repository tests than from scripted journeys. See
+[why agents check their own work](./0004-wringer-helps-agents-check-their-own-work.md).
 
 ## Rejected alternatives
 

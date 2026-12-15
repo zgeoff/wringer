@@ -12,8 +12,8 @@ alongside the branch tip.
 
 ## Why
 
-Reviewers use the commit and evidence to decide whether to ask for another check. See
-[why wringer leaves verification to agents](./0004-wringer-helps-agents-check-their-own-work.md).
+Reviewers use the checked commit and evidence to decide whether to ask for another check. See
+[why agents check their own work](./0004-wringer-helps-agents-check-their-own-work.md).
 
 ## Rejected alternatives
 
