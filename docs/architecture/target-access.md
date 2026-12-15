@@ -24,6 +24,6 @@ Select write execution with `--write` in `db query` or `write: true` on a client
 
 ## Raw execution
 
-The built-in `exec` needs a run and declares a write. The wrapper for repo code rejects raw execution on read-only access before calling the host, even for commands without a run. The wrapper treats arbitrary programs as writes because it cannot reliably infer their effects from their arguments. The terminal driver likewise treats starting or controlling a program as a write while allowing the agent to observe a session.
+The built-in `exec` needs a run and declares a write. The wrapper for repo code rejects raw execution on read-only access before calling the host, even for commands without a run. The wrapper treats arbitrary programs as writes because it cannot reliably infer their effects from their arguments. The terminal driver treats starting or controlling a program as a write while allowing the agent to observe a session.
 
 A driver can label a process it builds as a read, as the database driver does when it prepares a query for an external SQL client. The driver and its service use an execution wrapper. On read-only targets, check the process effect in that wrapper. Pass target access to the host. With read-only access, SSH uses the configured `readOnlyUser` if set, even when a stream recorder follows the output. The local host uses the current process's permissions, so the wrappers must enforce the policy before handing work to the host.

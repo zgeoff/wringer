@@ -20,8 +20,6 @@ Wringer uses the latest verdict for each feature in the worktree's records for t
 is the agent's claim about what it checked. The agent needs a recorded verdict to publish and can
 publish even after stopping the run. Use `--pr` to select an open pull request.
 
-See [Verification records](./verification-records.md) for how Wringer records and selects verdicts,
-and [Secret handling](./secret-handling.md) for how Wringer collects and scrubs secrets.
 
 ## The report block
 
