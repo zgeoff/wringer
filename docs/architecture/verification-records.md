@@ -25,7 +25,7 @@ Use the log's `drive` marker to identify commands that can count toward a verdic
 
 Dispatch scrubs the payload before measuring it and the envelope before appending it. When dispatch caps oversized data, it puts the data in an evidence file and leaves a reference in the envelope. For `report --human`, dispatch keeps the full data in the answer and omits it from the log. If the append fails, dispatch returns the write failure in place of the command result, even if the command already took effect.
 
-Preserve physical line numbers, even when skipping unreadable records in recognized older logs. See [how wringer appends and reads run records](./run-ownership.md#run-log-and-recovery).
+Keep the original line numbers, including when you skip unreadable records in a recognized older log. See [how wringer appends and reads run records](./run-ownership.md#run-log-and-recovery).
 
 ## Verdict coverage
 
@@ -39,9 +39,9 @@ Read a verdict from a successful `done` envelope with valid verdict data. Use th
 
 Dispatch tries to label the envelope with a short `HEAD`. `done` requires the full worktree commit and records the branch and whether Git reports changes outside wringer's state. Keep this observation separate from the covered commands. Pick the span by log position and feature. The span can include commands from before a worktree edit or commit.
 
-When `up` starts a launch run, it records the launch worktree's Git tree before the app starts, including uncommitted content Git would stage and excluding wringer state and the configured verify skill. `doctor` and `done` compare that baseline to the current tree, so edits present at launch can appear as uncommitted without producing `stale-app`. Leave the tree comparison out of ordinary drive commands. If wringer cannot read the tree, `done` fails. Revision warnings do not affect whether the doctor checks pass.
+When `up` starts a launch run, it records the launch worktree's Git tree before starting the app. The recorded tree includes uncommitted content Git would stage and excludes wringer state and the configured verify skill. `doctor` and `done` compare the recorded tree to the current tree, so edits present at launch can appear as uncommitted without producing `stale-app`. Leave the tree comparison out of ordinary drive commands. If wringer cannot read the tree, `done` fails. Wringer determines whether the doctor checks pass independently of revision warnings.
 
-For an attach target with `revision` configured, `attach` records the deployed commit it can resolve when it starts a run. `doctor` and `done` read the revision again through read-only driver clients and try to resolve it to a full commit in the local clone. Require the revision to identify a commit directly. A tag object that peels to a commit fails that check. Both warn with `revision-differs` if the read or resolution fails, if the attach baseline is missing or different, or if the deployment differs from `HEAD`. If `done` has no successful revision observation, it leaves the verdict's deployed revision empty. The reviewer cannot tell from the verdict which revision served the commands between those reads.
+When you configure `revision` on an attach target, `attach` records the deployed commit if it can resolve one at startup. `doctor` and `done` read the revision again through read-only driver clients and try to resolve it to a full commit in the local clone. Require the revision to identify a commit directly. Reject tag objects even if they peel to a commit. Both commands warn with `revision-differs` if they cannot read or resolve the revision, if the commit recorded at attach time is missing or differs from the observed revision, or if the deployment differs from `HEAD`. If `done` has no successful revision observation, it leaves the verdict's deployed revision empty. The reviewer cannot tell from the verdict which revision served the commands between those reads.
 
 ## Verdicts in the report
 

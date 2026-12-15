@@ -26,10 +26,10 @@ confirm after a call times out, read [Deadlines and cancellation](./deadlines-an
 
 Take the target lock before reading the pointer for a lifecycle decision, or both commands can read
 stale state. Hold it through reuse, replacement or stop, including the wait for a new run to be
-ready. If the lock wait expires first, wringer returns `environment`. If the command deadline
-expires first, wringer returns `timeout`. Use the target name as the worktree's lock key so commands on
-different targets can proceed independently. Merge pointer changes into the latest state under the
-separate pointer lock so a command on one target preserves changes made by another.
+ready. If the wait for the lock expires first, wringer returns `environment`. If the command
+deadline comes first, wringer returns `timeout`. Use the target name as the worktree's lock key
+so commands on different targets can proceed independently. Merge pointer changes into the latest
+state under the separate pointer lock so commands on different targets preserve each other's changes.
 
 Without `--restart`, `up` and `attach` reuse a run recorded as running when its supervisor answers,
 preserving the run ID and its doctor result. With `--restart`, they request a stop before replacing

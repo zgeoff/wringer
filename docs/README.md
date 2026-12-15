@@ -20,8 +20,8 @@
 ## Runbooks and reference
 
 - [Set up, publish and recover releases](./runbooks/releasing.md)
-- [Select data from command output, check values and wait for expected results](./reference/check-flags.md)
-- [How the verify CLI parses requests, checks maps and prints results](./reference/verify-cli.md)
+- [Select output data, check values and wait for expected results](./reference/check-flags.md)
+- [How the verify CLI parses commands, checks maps and prints results](./reference/verify-cli.md)
 - [Browser commands and limits](./reference/browser-driver.md)
 - [Database commands and limits](./reference/db-driver.md)
 - [HTTP commands and limits](./reference/http-driver.md)
