@@ -72,8 +72,8 @@ In your repo, the CLI takes the name of the script you give it, such as `bun ver
 
 ### Read the report
 
-Each feature's latest verdict gets a folded block in the pull request report, with
-your agent's words, the warnings and any commands listed:
+Each feature's latest verdict gets a folded block under `## Verification` in the pull request, with
+your agent's words, the warnings and the commands it ran:
 
 ```text
 ✅ place-order · checked at 3f9c2a1 · 5 commands · 2 s · local

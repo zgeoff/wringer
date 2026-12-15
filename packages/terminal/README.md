@@ -63,8 +63,7 @@ bun verify terminal stop
 - **[Waits](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/check-flags.md#waits):** `wait --text` or `--regex` waits for the
   screen in place of a sleep.
 - **[Typed secrets](../../docs/reference/terminal-driver.md#secrets):** `--secret-env` types a
-  variable's value and redacts it from the screen and the evidence, while the raw session log
-  records unredacted program output.
+  variable's value and redacts it from the screen and the evidence.
 - **[Read-only targets](../../docs/reference/terminal-driver.md#read-only-targets):** a read-only
   target can watch a program, but never start one or send it keys.
 

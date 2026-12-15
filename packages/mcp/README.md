@@ -13,7 +13,7 @@ keeps each result as evidence.
 ## Install
 
 ```bash
-bun add @wringer/core @wringer/mcp # Requires Bun 1.4 or later
+bun add @wringer/core @wringer/mcp
 ```
 
 ## Usage
