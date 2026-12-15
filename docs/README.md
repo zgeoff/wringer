@@ -12,37 +12,25 @@
 
 ## Decisions
 
-- [0001: Fingerprint each feature separately](./decisions/0001-fingerprint-each-feature-separately.md):
-  superseded by 0004.
-- [0002: A journey is a bash script](./decisions/0002-a-journey-is-a-bash-script.md): superseded
-  by 0004.
-- [0003: The gate passes a stale verdict](./decisions/0003-the-gate-passes-a-stale-verdict.md):
-  superseded by 0004.
-- [0004: wringer helps agents check their own work](./decisions/0004-wringer-helps-agents-check-their-own-work.md):
-  why a verdict is the agent's claim, a guard is a warning, and the gate, fingerprints and journeys
-  go.
+- [0001. Fingerprint each feature separately](./decisions/0001-fingerprint-each-feature-separately.md) (superseded by 0004).
+- [0002. A journey is a bash script](./decisions/0002-a-journey-is-a-bash-script.md) (superseded by 0004).
+- [0003. The gate passes a stale verdict](./decisions/0003-the-gate-passes-a-stale-verdict.md) (superseded by 0004).
+- [0004. Why wringer leaves verdicts to the agent](./decisions/0004-wringer-helps-agents-check-their-own-work.md)
 
 ## Runbooks and reference
 
-- [Releasing](./runbooks/releasing.md): the one-time release setup, the first publish of a new
-  package, merging a release pull request that the release job left open, and the recoveries a
-  failed release needs.
-- [Check flags](./reference/check-flags.md): `--get`, `--expect-data`, the waits that fail a
-  command, and `browser reset`.
-- [The verify CLI](./reference/verify-cli.md): the guide, what `lint` checks in the skill and its
-  feature maps, and how the CLI reads flags and prints.
-- [Drivers](./reference/browser-driver.md): the [browser](./reference/browser-driver.md),
-  [db](./reference/db-driver.md), [http](./reference/http-driver.md),
-  [MCP](./reference/mcp-driver.md), [stream](./reference/stream-driver.md) and
-  [terminal](./reference/terminal-driver.md) drivers' commands and limits.
-- [The core package](./reference/core.md): the envelope, the default effect, secrets, globs, run
-  state and hosts.
-- [Error codes](./reference/error-codes.md): each error code, its exit code and what it means.
-- [Terms](./reference/terms.md): what registry, target, driver, action, command, feature, map, run,
-  doctor, verdict, warning, evidence and report mean.
-- [Browser locators](./reference/browser-locators.md): the flags that pick one element for a
-  `@wringer/browser` command.
-- [Declared secret source](./reference/declared-secret-source.md): where `runVerify` reads the
-  values of the registry's declared secrets.
-- [HTTP endpoints](./reference/http-endpoints.md): the named endpoints of an `@wringer/http` target,
-  and requests sent without the session.
+- [Set up, publish and recover releases](./runbooks/releasing.md)
+- [Select data from command output, check values and wait for expected results](./reference/check-flags.md)
+- [How the verify CLI parses requests, checks maps and prints results](./reference/verify-cli.md)
+- [Browser commands and limits](./reference/browser-driver.md)
+- [Database commands and limits](./reference/db-driver.md)
+- [HTTP commands and limits](./reference/http-driver.md)
+- [MCP commands and limits](./reference/mcp-driver.md)
+- [Stream commands and limits](./reference/stream-driver.md)
+- [Terminal commands and limits](./reference/terminal-driver.md)
+- [The core package](./reference/core.md)
+- [Errors and their exit codes](./reference/error-codes.md)
+- [Terms](./reference/terms.md)
+- [Select an element for a browser command](./reference/browser-locators.md)
+- [Where the wrapper reads declared secrets](./reference/declared-secret-source.md)
+- [Named HTTP endpoints and requests outside the session](./reference/http-endpoints.md)

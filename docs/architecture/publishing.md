@@ -16,10 +16,8 @@ flowchart LR
     block --> github["GitHub"]
 ```
 
-Wringer uses the latest verdict for each feature in the worktree's records for the branch. A verdict
-is the agent's claim about what it checked. The agent needs a recorded verdict to publish and can
-publish after stopping the run. Use `--pr` to select an open pull request.
-
+You can publish after stopping the run. Use `--pr` to select an open pull request. See how wringer
+selects [verdicts and covered commands](./verification-records.md).
 
 ## The report block
 
@@ -41,22 +39,24 @@ read-back fails.
 
 Budget the marked block against the whole description. Use the same placement rules when measuring
 the text outside the block and when inserting the block. Count the space for a new heading and blank
-lines. Leave a margin below GitHub's 65,536 UTF-16 code unit limit. Check the assembled description
-as well, because inserting the block with CRLF line endings can make it larger than the plan.
+lines. Leave a margin below GitHub's description limit. Check the assembled description because
+inserting the block with CRLF line endings can make the description larger than planned.
 
 Keep claims and warnings whole. Drop command data first, then fold long command tables, shorten
 evidence lists and leave out tables as needed. If the report still cannot fit, Wringer reports the
-space it needs. Plan with the uploader's maximum link length. Before accepting a link, normalize and
-HTML-escape its URL and check the result against that limit. If a file Wringer planned to upload
-stays local after the upload check, Wringer plans the report again and can include evidence the
-earlier plan left out. Shrink the final plan if recent edits leave less room. Keep the original
-budget as the limit so a shorter description cannot bring in files the upload plan skipped.
+space it needs. Accept HTTP or HTTPS links only from hosts the uploader lists. Use the uploader's
+length limit to budget for links. Normalize and HTML-escape each URL before checking its length.
+If the upload check leaves a file local, Wringer plans again and can use the space for other
+evidence.
+Shrink the final plan if an edit leaves less room. If an edit frees up room, keep the original
+budget so the final plan leaves out files the upload plan skipped.
 
 ## Evidence identity
 
 The evidence writer records a worktree-relative path, the SHA-256 of the stored bytes and whether to
-read them as text at upload time. Hash text after redaction so the record describes what is on disk.
-Accept an existing file only if it is a regular file and resolves inside its evidence directory.
+read them as text at upload time. Hash text after [scrubbing secrets](./secret-handling.md#output)
+so the hash matches the bytes on disk. Accept an existing file only if it is a regular file and
+resolves inside its evidence directory.
 Record accepted files as opaque. Treat older records as opaque if they lack a text or opaque
 setting.
 
@@ -67,13 +67,13 @@ regular-file check. Files the checks flag as missing, unsafe or changed stay loc
 upload, hash the bytes from the final read and send those same bytes. If their hash differs from the
 record, stop the upload even if the earlier checks passed.
 
-Allow uploads only if both the target in the verdict and the current target with the same name allow
-them. `--no-upload` keeps evidence local, and `--dry-run` returns the block without sending files or
-writing the description. If the upload check finds a known secret in eligible text, Wringer fails
-the call before sending any file from that check. Before a description write, Wringer checks the
-entire body, including the author's text.
+Upload evidence only from commands recovered from the verdict's run log and only when both the
+recorded and current target policies allow uploads. Use `--no-upload` to keep evidence local. Use
+`--dry-run` to get the block without sending files or writing the description. If Wringer finds a
+known secret in text eligible for upload, it fails the call before sending any file from that check.
+Before a description write, Wringer checks the entire body, including the author's text.
 
 Wringer uses the uploader's first host, the hash and the normalized extension as the key for
-reusable links. It records accepted links as they arrive. Keep that record independent of the
-description write. A later upload or write can fail after the host has received files, and a retry
-can reuse valid links without sending those files again.
+reusable links. Reuse only valid links that have no expiry or enough time before they expire.
+Record each accepted link as soon as the uploader returns it so a retry can reuse the link if a
+later upload or description write fails.

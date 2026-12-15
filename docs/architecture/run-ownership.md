@@ -26,10 +26,10 @@ confirm after a call times out, read [Deadlines and cancellation](./deadlines-an
 
 Take the target lock before reading the pointer for a lifecycle decision, or both commands can read
 stale state. Hold it through reuse, replacement or stop, including the wait for a new run to be
-ready. If a command times out waiting for the lock, it returns an `environment` error. Use the
-target name in the worktree's state store as the lock key so commands for different targets can
-proceed independently. Merge pointer changes into the latest state under the separate pointer lock
-so a command on one target preserves changes made by another.
+ready. If the lock wait expires first, wringer returns `environment`. If the command deadline
+expires first, wringer returns `timeout`. Use the target name as the worktree's lock key so commands on
+different targets can proceed independently. Merge pointer changes into the latest state under the
+separate pointer lock so a command on one target preserves changes made by another.
 
 Without `--restart`, `up` and `attach` reuse a run recorded as running when its supervisor answers,
 preserving the run ID and its doctor result. With `--restart`, they request a stop before replacing
@@ -44,7 +44,8 @@ older-format run with `status` or clear it with `down` or `detach`.
 manage the driver services around an app that wringer leaves running. Wringer returns `usage` when
 the command and target mode disagree.
 
-Write `run-started` before publishing the pointer so a caller can identify an interrupted start even
+Run configured driver installers before writing any new run record or pointer. Write
+`run-started` before saving the pointer so a caller can identify an interrupted start even
 if the CLI exits before spawning the supervisor. Have the supervisor publish its socket once it is
 listening so it can answer a stop during startup. The CLI that started the run waits for
 `run-ready` in the log. Readiness covers target setup and driver services. The CLI records a crash if
