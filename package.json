@@ -36,7 +36,7 @@
   },
   "type": "module",
   "scripts": {
-    "audit": "bun audit --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-g3hv-75wg-m249",
+    "audit": "bun audit",
     "build": "bun run --filter '*' build",
     "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run verify:lint && bun run test && bun run test:browser && bun run test:docker",
     "deadcode": "bash scripts/run-knip.sh",
