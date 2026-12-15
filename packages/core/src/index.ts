@@ -63,11 +63,12 @@ export {
   envelopeSchema,
   evidenceSchema,
   streamEventSchema,
+  usageIssueSchema,
   warningCodes,
   warningSchema,
 } from './envelope/envelope.ts';
 
-export type { Envelope, Evidence, StreamEvent, Warning } from './envelope/envelope.ts';
+export type { Envelope, Evidence, StreamEvent, UsageIssue, Warning } from './envelope/envelope.ts';
 export type { EvidenceUploader, UploadFile, UploadedLink } from './evidence/evidence-uploader.ts';
 export { envelopeVersion } from './envelope/envelope-version.ts';
 export { defaultMessageFor, errorCodes, exitCodeFor } from './error-codes.ts';

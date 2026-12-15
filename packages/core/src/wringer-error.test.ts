@@ -30,3 +30,12 @@ test('it keeps the message, hint and data it is given', () => {
     data: { method: 'POST' },
   });
 });
+
+test('it keeps the issues it is given', () => {
+  const error = new WringerError('usage', {
+    message: '--shelf: Give it a value.',
+    issues: [{ flag: '--shelf', message: 'Give it a value.' }],
+  });
+
+  expect(error.issues).toStrictEqual([{ flag: '--shelf', message: 'Give it a value.' }]);
+});

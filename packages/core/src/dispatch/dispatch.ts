@@ -20,6 +20,7 @@ import type { Access } from '../host/host.ts';
 import { defaultRefusalHint } from '../host/make-fence.ts';
 import { pickAccessRefusal } from '../host/pick-access-refusal.ts';
 import { raceDeadline } from '../race-deadline.ts';
+import { getPrepared } from '../registry/get-prepared.ts';
 import { createScrubbingState } from '../secrets/create-scrubbing-state.ts';
 import { createSecretSet } from '../secrets/create-secret-set.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
@@ -32,7 +33,6 @@ import type { StatePort } from '../state/create-file-state.ts';
 import type { RunID } from '../state/run-event.ts';
 import { toWringerError } from '../to-wringer-error.ts';
 import type {
-  ArgsResult,
   BuiltinContext,
   Deadline,
   Drive,
@@ -491,7 +491,7 @@ function prepareCommand(
   return match(request.command)
     .returnType<ReadyCommand>()
     .with({ kind: 'builtin' }, (builtin) => {
-      const prepared = getPrepared(builtin.prepare(request.rawArgs));
+      const prepared = getPrepared(request, builtin.prepare(request.rawArgs));
 
       return {
         effect: prepared.effect,
@@ -499,7 +499,7 @@ function prepareCommand(
       };
     })
     .with({ kind: 'repo' }, (repo) => {
-      const prepared = getPrepared(repo.prepare(request.rawArgs));
+      const prepared = getPrepared(request, repo.prepare(request.rawArgs));
 
       return { effect: prepared.effect, run: () => prepared.run(getDrive(drive).ctx) };
     })
@@ -513,6 +513,7 @@ function prepareCommand(
       }
 
       const prepared = getPrepared(
+        request,
         opened.prepare(driverCommand.info.path.join(' '), request.rawArgs),
       );
 
@@ -527,14 +528,6 @@ function prepareCommand(
       };
     })
     .exhaustive();
-}
-
-function getPrepared<Prepared>(result: ArgsResult<Prepared>): Prepared {
-  if (!result.ok) {
-    throw new WringerError('usage', { message: result.message });
-  }
-
-  return result.prepared;
 }
 
 function buildBuiltinContext(request: CommandRequest, hint: string): BuiltinContext {
