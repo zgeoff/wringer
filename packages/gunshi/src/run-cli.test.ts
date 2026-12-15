@@ -39,8 +39,6 @@ async function setupTest() {
     const exitCode = await runCLI(registry, {
       argv,
       cwd,
-      isTTY: false,
-      isAgent: false,
       env,
       writeStdout: (text) => {
         written.push(text);
@@ -552,7 +550,7 @@ test('it answers no command with a usage envelope that names the help', async ()
 
 test('it keeps a global flag out of the arguments of a command', async () => {
   const ctx = await setupTest();
-  const result = await ctx.run(['bin', '--target', 'local', '--json', '--timeout-ms', '500']);
+  const result = await ctx.run(['bin', '--target', 'local', '--timeout-ms', '500']);
 
   expect({ exitCode: result.exitCode, data: ctx.parseEnvelope(result.stdout).data }).toStrictEqual({
     exitCode: 0,
@@ -560,24 +558,73 @@ test('it keeps a global flag out of the arguments of a command', async () => {
   });
 });
 
-test.each([['--help'], ['--version']])(
-  'it prints %s as text at the root under --json',
-  async (flag) => {
-    const ctx = await setupTest();
-    const result = await ctx.run([flag, '--json']);
-
-    expect({
-      exitCode: result.exitCode,
-      isJSON: result.stdout.trimStart().startsWith('{'),
-    }).toStrictEqual({ exitCode: 0, isJSON: false });
-  },
-);
-
-test('it lists the commands in the help of the root under --json', async () => {
+test.each([['--help'], ['--version']])('it prints %s as text at the root', async (flag) => {
   const ctx = await setupTest();
-  const result = await ctx.run(['--help', '--json']);
+  const result = await ctx.run([flag]);
+
+  expect({
+    exitCode: result.exitCode,
+    isJSON: result.stdout.trimStart().startsWith('{'),
+  }).toStrictEqual({ exitCode: 0, isJSON: false });
+});
+
+test('it lists the commands in the help of the root', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['--help']);
 
   expect(result.stdout).toStartWith('USAGE:\n  demo [COMMANDS] [OPTIONS]\n');
+});
+
+test.each([
+  { argv: ['status', '--json'], command: 'status', flag: '--json' },
+  { argv: ['status', '--json=true'], command: 'status', flag: '--json' },
+  { argv: ['--help', '--json'], command: 'unknown', flag: '--json' },
+  { argv: ['--version', '--json'], command: 'unknown', flag: '--json' },
+  { argv: ['status', '--help', '--no-json'], command: 'status', flag: '--no-json' },
+])('it refuses $argv, since JSON is the default', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(row.argv);
+
+  const envelope = ctx.parseEnvelope(result.stdout);
+
+  expect({
+    exitCode: result.exitCode,
+    command: envelope.command,
+    issues: envelope.error?.issues,
+  }).toStrictEqual({
+    exitCode: 2,
+    command: row.command,
+    issues: [{ flag: row.flag, message: 'JSON is already the default. Drop the flag.' }],
+  });
+});
+
+test("it hands a command's own --json flag to the command", async () => {
+  const ctx = await setupTest();
+
+  const seen: unknown[] = [];
+
+  const registry = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .command({
+      path: ['order', 'send'],
+      summary: 'Send an order',
+      args: z.strictObject({ json: z.string() }),
+      data: z.strictObject({}),
+      run: (args) => {
+        seen.push(args.json);
+
+        return Promise.resolve({});
+      },
+    })
+    .build();
+
+  await ctx.runOn(registry, ['attach', '--target', 'local']);
+
+  const result = await ctx.runOn(registry, ['order', 'send', '--json', '{"id":7}']);
+
+  await ctx.runOn(registry, ['detach', '--target', 'local']);
+
+  expect({ exitCode: result.exitCode, seen }).toStrictEqual({ exitCode: 0, seen: ['{"id":7}'] });
 });
 
 test.each(['get', 'expectData', 'human', 'brief'])(

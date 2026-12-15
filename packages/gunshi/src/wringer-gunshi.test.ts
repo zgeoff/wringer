@@ -24,7 +24,7 @@ async function setupTest() {
 test('it lists the topics of the shipped guide with its version', async () => {
   const ctx = await setupTest();
   const guide = await readGuide();
-  const result = await ctx.runBin(['guide', '--json']);
+  const result = await ctx.runBin(['guide']);
 
   expect({
     exitCode: result.exitCode,
@@ -41,7 +41,7 @@ test('it lists the topics of the shipped guide with its version', async () => {
 test('it prints the create topic with the installed version', async () => {
   const ctx = await setupTest();
   const guide = await readGuide();
-  const result = await ctx.runBin(['guide', 'create', '--json']);
+  const result = await ctx.runBin(['guide', 'create']);
 
   const create = guide.topics.find((topic) => topic.name === 'create');
 
@@ -74,7 +74,7 @@ test('it names the installed template folder in the template topic', async () =>
 
 test('it fails an unknown topic with usage and lists the topics', async () => {
   const ctx = await setupTest();
-  const result = await ctx.runBin(['guide', 'nope', '--json']);
+  const result = await ctx.runBin(['guide', 'nope']);
 
   const envelope = envelopeSchema.parse(JSON.parse(result.stdout));
 
@@ -89,7 +89,7 @@ test('it fails an unknown topic with usage and lists the topics', async () => {
 
 test('it has no skill install command', async () => {
   const ctx = await setupTest();
-  const result = await ctx.runBin(['skill', 'install', '--json']);
+  const result = await ctx.runBin(['skill', 'install']);
 
   expect(result.exitCode).not.toBe(0);
 });
@@ -98,7 +98,7 @@ test('it prints the guide from a folder that is no git worktree and leaves it em
   const folder = createTempDir('guide-outside-repo').path;
 
   const result = await runProcess({
-    argv: ['bun', join(import.meta.dir, 'wringer-gunshi.ts'), 'guide', 'create', '--json'],
+    argv: ['bun', join(import.meta.dir, 'wringer-gunshi.ts'), 'guide', 'create'],
     cwd: folder,
   });
 
@@ -121,7 +121,7 @@ test('it labels the guide envelope with no commit even inside a git worktree', a
   });
 
   const result = await runProcess({
-    argv: ['bun', join(import.meta.dir, 'wringer-gunshi.ts'), 'guide', 'create', '--json'],
+    argv: ['bun', join(import.meta.dir, 'wringer-gunshi.ts'), 'guide', 'create'],
     cwd: repo.root,
   });
 

@@ -11,11 +11,10 @@ export const globalArgs = {
   },
   expectData: { type: 'string', description: 'Fail the command unless its data matches this JSON' },
   human: { type: 'boolean', description: 'Print text for a person' },
-  json: { type: 'boolean', description: 'Print the JSON envelope' },
   brief: { type: 'boolean', description: 'Print one short line for an agent' },
 } as const satisfies Readonly<Record<string, ArgSchema>>;
 
 // A command's own flag of one of these names would take the global flag's value: the check would
-// turn off, or the output would change its format, without a word. A command may declare its own
-// `--target`, `--feature`, `--timeout-ms` and `--json`, as `use` and the drivers do.
+// turn off, or the output would change its format, without a word. `use` declares its own
+// `--target` and `--feature`, and a command may declare `--json`, which no global flag holds.
 export const reservedFlags: readonly string[] = ['get', 'expect-data', 'human', 'brief'];

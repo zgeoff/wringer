@@ -10,7 +10,7 @@ function setupTest() {
   return {
     runVerify: async (...args: readonly string[]) => {
       const child = Bun.spawn(
-        [process.execPath, join(import.meta.dir, 'verify-shop.ts'), ...args, '--json'],
+        [process.execPath, join(import.meta.dir, 'verify-shop.ts'), ...args],
         { cwd: root, stdout: 'pipe', stderr: 'pipe' },
       );
 

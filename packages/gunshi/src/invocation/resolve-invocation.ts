@@ -9,6 +9,7 @@ import { globalArgs } from '../gunshi-commands/constants.ts';
 import { mergeGlobalFlags } from '../gunshi-commands/merge-global-flags.ts';
 import { resolveInvokeResult } from '../gunshi-commands/resolve-invoke-result.ts';
 import { buildUsageError } from './build-usage-error.ts';
+import { findUndeclaredJSONFlag } from './find-undeclared-json-flag.ts';
 import { getValuedBuiltInFlags } from './get-valued-built-in-flags.ts';
 import type { ParsedInvocation } from './pick-cli-outcome.ts';
 import { pickCommandName } from './pick-command-name.ts';
@@ -33,6 +34,18 @@ export async function resolveInvocation(
       error: buildUsageError(
         valued.map((flag) => ({ flag, message: 'It takes no value. Write the flag alone.' })),
       ),
+    };
+  }
+
+  const jsonFlag = findUndeclaredJSONFlag(argv, flags);
+
+  if (jsonFlag !== null) {
+    return {
+      kind: 'failed',
+      command: pickCommandName(pickLeadingCommandPath(argv, flags.keys()), argv),
+      error: buildUsageError([
+        { flag: jsonFlag, message: 'JSON is already the default. Drop the flag.' },
+      ]),
     };
   }
 
@@ -71,11 +84,10 @@ export async function resolveInvocation(
       {
         name: wringer.name,
 
-        // The root declares the format flags, so gunshi prints its help and version as text
-        // under `--json`, as it does for each command.
+        // The root declares the format flags, so gunshi reads `--human` and `--brief` there as
+        // it does for each command.
         args: {
           human: globalArgs.human,
-          json: globalArgs.json,
           brief: globalArgs.brief,
         },
         run: () => {

@@ -68,7 +68,6 @@ test('it gives every command the global flags and a hidden home for extra words'
     'get',
     'expectData',
     'human',
-    'json',
     'brief',
     'gunshi-schema-extra-words',
   ]);
@@ -90,7 +89,6 @@ test('it declares a command’s positionals to gunshi in order', () => {
     ['get', 'string'],
     ['expectData', 'string'],
     ['human', 'boolean'],
-    ['json', 'boolean'],
     ['brief', 'boolean'],
     ['label', 'string'],
     ['finish', 'enum'],

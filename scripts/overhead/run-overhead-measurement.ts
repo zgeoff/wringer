@@ -38,7 +38,7 @@ export async function runOverheadMeasurement(): Promise<string> {
   }
 
   const measured = runMeasuredCommands(repo);
-  const down = Bun.spawnSync({ cmd: ['bun', join(repo, cliFile), 'down', '--json'], cwd: repo });
+  const down = Bun.spawnSync({ cmd: ['bun', join(repo, cliFile), 'down'], cwd: repo });
   const shutdownFailure = findShutdownFailure(down.exitCode, down.stdout.toString());
 
   // The folder holds the state of a run that may still be alive, so it stays for whoever stops it.
@@ -178,7 +178,7 @@ function runTimedCommand(repo: string, args: readonly string[]): TimedRun {
   const startedMs = performance.now();
 
   const result = Bun.spawnSync({
-    cmd: ['bun', join(repo, cliFile), ...args, ...(isHelp ? [] : ['--json'])],
+    cmd: ['bun', join(repo, cliFile), ...args],
     cwd: repo,
   });
 

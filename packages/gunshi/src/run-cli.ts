@@ -41,8 +41,6 @@ interface SupervisorFlags {
 export interface CLIPorts {
   readonly argv: readonly string[];
   readonly cwd: string;
-  readonly isTTY: boolean;
-  readonly isAgent: boolean;
 
   // The process environment, whose secret-looking values every command scrubs from what it writes.
   readonly env: Readonly<Record<string, string | undefined>>;
@@ -77,7 +75,7 @@ export async function runCLI(wringer: Wringer, ports: CLIPorts): Promise<number>
 
   const flags = buildCommandFlags(wringer);
   const tokens = parseArgs([...ports.argv]);
-  const mode = pickOutputMode({ tokens, isTTY: ports.isTTY, isAgent: ports.isAgent });
+  const mode = pickOutputMode(tokens);
 
   const resolved = await resolveInvocation(wringer, flags, ports.argv);
 

@@ -29,8 +29,6 @@ async function setupTest() {
 
   const ports = {
     cwd: repo.root,
-    isTTY: false,
-    isAgent: false,
     env: {},
     writeStdout: (text: string) => {
       stdout.push(text);
@@ -79,7 +77,7 @@ test.each([
       `---\nmetadata:\n  wringer-template: ${await readTemplateHash()}\n  wringer-command: bun verify\n---\n`,
     );
 
-    const exitCode = await ctx.lint(skillFolder, '--json');
+    const exitCode = await ctx.lint(skillFolder);
 
     expect({
       exitCode,
@@ -107,7 +105,7 @@ test('it passes with exit code 0 and lists a `script` warning for a feature file
 
   await Bun.write(featurePath, feature.replace('- Open the app.', '1. Open the app.'));
 
-  const exitCode = await ctx.lint('docs/verify', '--json');
+  const exitCode = await ctx.lint('docs/verify');
 
   expect({
     exitCode,
@@ -151,7 +149,7 @@ test('it passes a wringer line that calls `guide` or `lint`, which the CLI adds 
     ),
   );
 
-  const exitCode = await ctx.lint('docs/verify', '--json');
+  const exitCode = await ctx.lint('docs/verify');
 
   expect({ exitCode, data: ctx.readEnvelope().data }).toStrictEqual({
     exitCode: 0,
@@ -166,7 +164,7 @@ test('it fails with exit code 1 on a skill that records another template', async
     '---\nmetadata:\n  wringer-template: sha256:111111111111\n  wringer-command: bun verify\n---\n',
   );
 
-  const exitCode = await ctx.lint('docs/verify', '--json');
+  const exitCode = await ctx.lint('docs/verify');
 
   expect({
     exitCode,
@@ -202,7 +200,7 @@ test('it treats a tracked feature file that the working tree deleted as gone', a
 
   await rm(join(ctx.root, 'docs/verify/references/feature-greeting.md'));
 
-  await ctx.lint('docs/verify', '--json');
+  await ctx.lint('docs/verify');
 
   expect(ctx.readEnvelope().data).toStrictEqual({
     skill: 'docs/verify/SKILL.md',
