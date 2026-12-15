@@ -56,7 +56,6 @@ export function createGitHubPullRequestHost(
 
   return {
     // The port's contract names this `findOpen`, and it reads from GitHub.
-    // oxlint-disable-next-line zgeoff/verb-contract
     findOpen: async (request) => {
       if ('number' in request) {
         const pull = await readPull(sendRequest, request.number);

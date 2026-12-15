@@ -47,8 +47,6 @@ export function createGitHubStandIn(options: StandInOptions): GitHubStandIn {
     hostname: '127.0.0.1',
     port: 0,
 
-    // Bun.serve names its request handler `fetch`.
-    // oxlint-disable-next-line zgeoff/function-verb
     fetch: (request) => {
       const url = new URL(request.url);
 

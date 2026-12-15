@@ -8,6 +8,9 @@
   "ignorePatterns": [".claude/**", ".reviews/**", ".worktrees/**"],
   // the browser lane runs `*.browser.test.ts` against a real browser, 10 s per test
   "rules": {
+    // `use` is the public builder step, and `findOpen` is the pull request port's published name
+    "zgeoff/function-verb": ["error", { "exemptNames": ["use"] }],
+    "zgeoff/verb-contract": ["error", { "exemptNames": ["findOpen"] }],
     "zgeoff/max-test-timeout": ["error", { "lanes": { "browser": 10000 } }],
     "zgeoff/test-beside-module": ["error", { "lanes": { "browser": 10000 } }]
   }
