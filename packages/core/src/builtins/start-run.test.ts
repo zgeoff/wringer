@@ -196,7 +196,7 @@ test('#up fails with usage for a feature name that holds a declared value', asyn
 
 test('#up fails with environment for a source result that is not a record of strings', async () => {
   // A source that returns the wrong shape on purpose. `z.custom` skips the check, so the type holds.
-  const wrong = z.custom<DeclaredSecretValues>().parse(JSON.parse('{"SHOP_API_TOKEN":12}'));
+  const wrong = z.custom<DeclaredSecretValues>().parse({ SHOP_API_TOKEN: 12 });
 
   const ctx = await setupTest({ declaredSecrets: () => wrong });
   const up = await ctx.run(['up']);
