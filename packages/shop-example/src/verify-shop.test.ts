@@ -22,8 +22,45 @@ function setupTest() {
 
       return { exitCode, data: envelopeSchema.parse(JSON.parse(stdout)).data, stderr };
     },
+    readHelp: async (...args: readonly string[]) => {
+      const child = Bun.spawn(
+        [process.execPath, join(import.meta.dir, 'verify-shop.ts'), ...args, '--help'],
+        { cwd: root, stdout: 'pipe', stderr: 'pipe' },
+      );
+
+      const [exitCode, stdout] = await Promise.all([
+        child.exited,
+        new Response(child.stdout).text(),
+      ]);
+
+      return { exitCode, stdout };
+    },
   };
 }
+
+test('it prints the help of the shop CLI, with each command of the registry', async () => {
+  const ctx = setupTest();
+
+  const result = await ctx.readHelp();
+
+  expect({ exitCode: result.exitCode, stdout: result.stdout }).toStrictEqual({
+    exitCode: 0,
+    stdout: expect.stringMatching(
+      /^USAGE:\n {2}shop \[COMMANDS\] \[OPTIONS\]\n[\s\S]*\n {2}orders \[OPTIONS\]/u,
+    ),
+  });
+});
+
+test('it prints the flags of a shop command in its help', async () => {
+  const ctx = setupTest();
+
+  const result = await ctx.readHelp('browser', 'click');
+
+  expect({ exitCode: result.exitCode, stdout: result.stdout }).toStrictEqual({
+    exitCode: 0,
+    stdout: expect.stringContaining('--role <role>'),
+  });
+});
 
 test('it passes lint over the shop verify skill, its feature files and its features file', async () => {
   const ctx = setupTest();

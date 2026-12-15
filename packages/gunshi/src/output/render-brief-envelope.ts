@@ -1,5 +1,6 @@
 import type { Envelope } from '@wringer/core';
 import { collectDataWarnings } from './collect-data-warnings.ts';
+import { formatUsageIssue } from './format-usage-issue.ts';
 
 // One line for an agent. Each free-text field folds its whitespace and is clipped, so a long
 // message or a newline in a name never breaks the line. A warning in `data`, the command's data
@@ -16,6 +17,15 @@ export function renderBriefEnvelope(envelope: Envelope, data: unknown = envelope
       `error.code=${envelope.error.code}`,
       `error.message=${clip(foldWhitespace(envelope.error.message))}`,
     );
+
+    // The message of several issues only counts them.
+    const issues = envelope.error.issues ?? [];
+
+    if (issues.length > 1) {
+      parts.push(
+        ...issues.map((issue) => `error.issue=${clip(foldWhitespace(formatUsageIssue(issue)))}`),
+      );
+    }
   }
 
   if (envelope.truncatedPath !== undefined) {

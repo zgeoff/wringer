@@ -2,6 +2,8 @@ import { buildFeatureFile, featuresFile, renderFeaturesFile } from '@wringer/cor
 import type { Wringer } from '@wringer/core';
 import { kebabnize } from 'gunshi/utils';
 import { z } from 'zod';
+import { buildCommandFlags } from '../gunshi-commands/build-command-flags.ts';
+import type { CommandFlags } from '../gunshi-commands/build-command-flags.ts';
 import { checkFeatureFile, featureFileSections } from './check-feature-file.ts';
 import { collectBlockCommands } from './collect-block-commands.ts';
 import { collectMapCommands } from './collect-map-commands.ts';
@@ -109,6 +111,8 @@ async function resolveCommandFailures(
   featureFiles: readonly FeatureFile[],
   cliWords: readonly string[],
 ): Promise<readonly LintFailure[]> {
+  const flags = buildCommandFlags(input.wringer);
+
   const otherFiles = input.skillFiles.filter(
     (file) => !featureFiles.some((entry) => entry.file.path === file.path),
   );
@@ -117,14 +121,16 @@ async function resolveCommandFailures(
     path: command.path,
     line: command.line,
     text: command.text,
-    problem: command.ok ? resolveCommandProblem(input.wringer, command.argv) : command.problem,
+    problem: command.ok
+      ? resolveCommandProblem(input.wringer, flags, command.argv)
+      : command.problem,
   }));
 
   const blockLines = collectBlockCommands(otherFiles, cliWords).map((command) => ({
     path: command.path,
     line: command.line,
     text: command.text,
-    problem: resolveBlockLineProblem(input.wringer, command.text, command.argv),
+    problem: resolveBlockLineProblem({ wringer: input.wringer, flags }, command.text, command.argv),
   }));
 
   const checked = await Promise.all(
@@ -144,8 +150,13 @@ async function resolveCommandFailures(
   return checked.filter((failure) => failure !== null);
 }
 
+interface CLIParser {
+  readonly wringer: Wringer;
+  readonly flags: CommandFlags;
+}
+
 function resolveBlockLineProblem(
-  wringer: Wringer,
+  parser: CLIParser,
   text: string,
   argv: readonly string[] | null,
 ): Promise<string | null> {
@@ -161,7 +172,7 @@ function resolveBlockLineProblem(
     return Promise.resolve('The line has an unclosed quote.');
   }
 
-  return resolveCommandProblem(wringer, argv);
+  return resolveCommandProblem(parser.wringer, parser.flags, argv);
 }
 
 // A target that uploads its evidence needs the hook that does it, or `publish` fails.

@@ -1,10 +1,17 @@
 import { WringerError } from '@wringer/core';
 import type { Wringer } from '@wringer/core';
-import { cli, parseArgs } from 'gunshi';
-import { buildGunshiCommands } from '../gunshi-commands/build-gunshi-commands.ts';
+import { cli, isCommandNotFoundError } from 'gunshi';
+import type { CommandContext } from 'gunshi';
+import type { CommandFlags } from '../gunshi-commands/build-command-flags.ts';
+import {
+  buildGunshiCommands,
+  mergeGlobalFlags,
+  resolveInvokeResult,
+} from '../gunshi-commands/build-gunshi-commands.ts';
 import type { InvokeResult } from '../gunshi-commands/build-gunshi-commands.ts';
-import { findSignedValueFlag } from './find-signed-value-flag.ts';
-import type { SignedValueFlag } from './find-signed-value-flag.ts';
+import { globalArgs } from '../gunshi-commands/constants.ts';
+import { buildUsageError } from './build-usage-error.ts';
+import { findValuedBuiltInFlag } from './find-valued-built-in-flag.ts';
 import type { ParsedInvocation } from './pick-cli-outcome.ts';
 import { pickCommandName } from './pick-command-name.ts';
 
@@ -13,20 +20,65 @@ import { pickCommandName } from './pick-command-name.ts';
 // flag error still names the command.
 export async function resolveInvocation(
   wringer: Wringer,
+  flags: CommandFlags,
   argv: readonly string[],
 ): Promise<ParsedInvocation> {
   let invoked: InvokeResult | null = null;
   let commandPath: readonly string[] = [];
+  const valued = findValuedBuiltInFlag(argv);
 
-  const subCommands = buildGunshiCommands(wringer, (result) => {
+  if (valued !== undefined) {
+    return {
+      kind: 'failed',
+      command: pickCommandName([], argv),
+      error: buildUsageError([
+        { flag: valued, message: 'It takes no value. Write the flag alone.' },
+      ]),
+    };
+  }
+
+  const subCommands = buildGunshiCommands(wringer, flags, (result) => {
     invoked = result;
   });
+
+  // gunshi runs no command whose line it refuses, and hands the refusal to this hook with the
+  // parsed line of the command it found. An unknown command has no flags to read.
+  const readRefusal = async (ctx: Readonly<CommandContext>, error: Error): Promise<void> => {
+    if (!(error instanceof AggregateError) || error.errors.some(isCommandNotFoundError)) {
+      return;
+    }
+
+    const own = flags.get(ctx.commandPath.join(' '));
+
+    invoked = await resolveInvokeResult(
+      {
+        cliName: wringer.name,
+        path: ctx.commandPath,
+        flags: own === undefined ? { args: ctx.args, fields: [] } : mergeGlobalFlags(own),
+      },
+      {
+        tokens: ctx.tokens,
+        values: ctx.values,
+        explicit: ctx.explicit,
+        rest: ctx.rest,
+        validationError: error,
+      },
+    );
+  };
 
   try {
     const printed = await cli(
       [...argv],
       {
         name: wringer.name,
+
+        // The root declares the format flags, so gunshi prints its help and version as text
+        // under `--json`, as it does for each command.
+        args: {
+          human: globalArgs['human'] ?? { type: 'boolean' },
+          json: globalArgs['json'] ?? { type: 'boolean' },
+          brief: globalArgs['brief'] ?? { type: 'boolean' },
+        },
         run: () => {
           throw new WringerError('usage', {
             message: 'Name a command.',
@@ -44,16 +96,21 @@ export async function resolveInvocation(
         onBeforeCommand: (ctx) => {
           commandPath = ctx.commandPath;
         },
+        onErrorCommand: async (ctx, error) => {
+          commandPath = ctx.commandPath;
+
+          await readRefusal(ctx, error);
+        },
       },
     );
 
     return pickParsedInvocation(invoked, printed, pickCommandName(commandPath, argv));
   } catch (error) {
-    return {
-      kind: 'failed',
-      command: pickCommandName(commandPath, argv),
-      error: toUsageError(error, findSignedValueFlag(parseArgs([...argv]), argv)),
-    };
+    const command = pickCommandName(commandPath, argv);
+
+    return invoked === null
+      ? { kind: 'failed', command, error: toUsageError(error, wringer.name) }
+      : pickParsedInvocation(invoked, undefined, command);
   }
 }
 
@@ -74,21 +131,21 @@ function pickParsedInvocation(
   return { kind: 'invoked', invocation: invoked.invocation };
 }
 
-// gunshi throws an AggregateError for a parse failure, with one error per problem.
-function toUsageError(error: unknown, signed: SignedValueFlag | undefined): WringerError {
+// gunshi rejects with an AggregateError for a line it cannot resolve to a command, with one error
+// per problem.
+function toUsageError(error: unknown, cliName: string): WringerError {
   if (error instanceof WringerError) {
     return error;
   }
 
-  const problems = error instanceof AggregateError ? error.errors.map(String) : [String(error)];
+  const problems: readonly unknown[] = error instanceof AggregateError ? error.errors : [error];
 
-  const hint =
-    signed === undefined
-      ? 'Add `--help` to the command to see its arguments.'
-      : `Join a negative value to its flag with \`=\`: \`${signed.flag}=${signed.value}\`.`;
+  return buildUsageError(
+    problems.map((problem) => {
+      const text = problem instanceof Error ? problem.message : String(problem);
 
-  return new WringerError('usage', {
-    message: problems.map((problem) => problem.replace(/^\w*Error: /u, '')).join(' '),
-    hint,
-  });
+      return { message: text.endsWith('.') ? text : `${text}.` };
+    }),
+    `Run \`${cliName} --help\` to list the commands.`,
+  );
 }

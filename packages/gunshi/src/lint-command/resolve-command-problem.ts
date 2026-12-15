@@ -1,27 +1,45 @@
 import { prepareArgs } from '@wringer/core';
-import type { RegisteredCommand, Wringer } from '@wringer/core';
+import type { RegisteredCommand, Wringer, WringerError } from '@wringer/core';
+import { toFlagIssues } from '@zgeoff/gunshi-schema';
 import invariant from 'tiny-invariant';
 import { match } from 'ts-pattern';
+import type { CommandFlags } from '../gunshi-commands/build-command-flags.ts';
 import type { Invocation } from '../gunshi-commands/build-gunshi-commands.ts';
+import { buildUsageError } from '../invocation/build-usage-error.ts';
 import { resolveInvocation } from '../invocation/resolve-invocation.ts';
+import { formatUsageIssue } from '../output/format-usage-issue.ts';
 
 // Why one command of the skill would fail before it ran, or null when it would run: the words go
 // through the CLI's own parser, the arguments through the command's schema, and a feature or a
 // target it names must be one the registry declares.
 export async function resolveCommandProblem(
   wringer: Wringer,
+  flags: CommandFlags,
   argv: readonly string[],
 ): Promise<string | null> {
-  const parsed = await resolveInvocation(wringer, argv);
+  const parsed = await resolveInvocation(wringer, flags, argv);
 
   return match(parsed)
     .with({ kind: 'printed' }, () => null)
-    .with({ kind: 'failed' }, (failed) => failed.error.message)
-    .with({ kind: 'invoked' }, (invoked) => findInvocationProblem(wringer, invoked.invocation))
+    .with({ kind: 'failed' }, (failed) => formatUsageProblems(failed.error))
+    .with({ kind: 'invoked' }, (invoked) =>
+      findInvocationProblem(wringer, flags, invoked.invocation),
+    )
     .exhaustive();
 }
 
-function findInvocationProblem(wringer: Wringer, invocation: Invocation): string | null {
+// A line with several problems names each one, since the error's message only counts them.
+function formatUsageProblems(error: WringerError): string {
+  return error.issues === undefined || error.issues.length < 2
+    ? error.message
+    : error.issues.map((issue) => formatUsageIssue(issue)).join(' ');
+}
+
+function findInvocationProblem(
+  wringer: Wringer,
+  flags: CommandFlags,
+  invocation: Invocation,
+): string | null {
   const command = wringer.commands.get(invocation.path.join(' '));
 
   invariant(command, 'gunshi invoked a command that the registry lacks.');
@@ -29,7 +47,9 @@ function findInvocationProblem(wringer: Wringer, invocation: Invocation): string
   const prepared = prepareArgs(command.info.args, invocation.raw, () => null);
 
   if (!prepared.ok) {
-    return prepared.message;
+    const fields = flags.get(invocation.path.join(' '))?.fields ?? [];
+
+    return formatUsageProblems(buildUsageError(toFlagIssues(fields, prepared.issues ?? [])));
   }
 
   return findNameProblem(wringer, command, invocation);
