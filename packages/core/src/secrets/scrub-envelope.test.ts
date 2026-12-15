@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import type { Envelope } from '../envelope/envelope.ts';
+import { WringerError } from '../wringer-error.ts';
 import { createSecretSet } from './create-secret-set.ts';
-import { scrubEnvelope } from './scrub-envelope.ts';
+import { scrubEnvelope, scrubFailure } from './scrub-envelope.ts';
 
 function setupTest() {
   const secrets = createSecretSet();
@@ -117,5 +118,56 @@ test('#scrubEnvelope scrubs the data, the truncated path and the error text', ()
       message: '[redacted:SHOP_API_TOKEN]',
       hint: '[redacted:SHOP_API_TOKEN]',
     },
+  });
+});
+
+test('#scrubEnvelope scrubs the flag, positional, path keys and message of each issue', () => {
+  const ctx = setupTest();
+
+  const scrubbed = scrubEnvelope(
+    {
+      ...ctx.envelope,
+      ok: false,
+      error: {
+        code: 'usage',
+        message: 'The command line has 2 problems.',
+        hint: null,
+        issues: [
+          {
+            flag: '--planted-shop-token',
+            path: ['planted-shop-token', 0],
+            message: 'Give it a number, not `planted-shop-token`.',
+          },
+          { positional: 'planted-shop-token', message: 'Give this positional argument.' },
+        ],
+      },
+    },
+    ctx.secrets,
+  );
+
+  expect(scrubbed.error?.issues).toStrictEqual([
+    {
+      flag: '--[redacted:SHOP_API_TOKEN]',
+      path: ['[redacted:SHOP_API_TOKEN]', 0],
+      message: 'Give it a number, not `[redacted:SHOP_API_TOKEN]`.',
+    },
+    { positional: '[redacted:SHOP_API_TOKEN]', message: 'Give this positional argument.' },
+  ]);
+});
+
+test('#scrubFailure scrubs the issues of a usage error', () => {
+  const ctx = setupTest();
+
+  const scrubbed = scrubFailure(
+    new WringerError('usage', {
+      message: '--header: Give it a number, not `planted-shop-token`.',
+      issues: [{ flag: '--header', message: 'Give it a number, not `planted-shop-token`.' }],
+    }),
+    ctx.secrets,
+  );
+
+  expect({ message: scrubbed?.message, issues: scrubbed?.issues }).toStrictEqual({
+    message: '--header: Give it a number, not `[redacted:SHOP_API_TOKEN]`.',
+    issues: [{ flag: '--header', message: 'Give it a number, not `[redacted:SHOP_API_TOKEN]`.' }],
   });
 });

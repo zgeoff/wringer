@@ -18,6 +18,7 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/commitlint-config",
   "@zgeoff/diet",
   "@zgeoff/format-codemod",
+  "@zgeoff/gunshi-schema",
   "@zgeoff/oxlint-config",
   "@zgeoff/std",
   "@zgeoff/testing",

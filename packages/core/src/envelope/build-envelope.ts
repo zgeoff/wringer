@@ -36,7 +36,14 @@ export function buildEnvelope(input: EnvelopeInput): Envelope {
     error:
       input.error === null
         ? null
-        : { code: input.error.code, message: input.error.message, hint: input.error.hint ?? null },
+        : {
+            code: input.error.code,
+            message: input.error.message,
+            hint: input.error.hint ?? null,
+            ...(input.error.issues === undefined
+              ? {}
+              : { issues: input.error.issues.map((issue) => ({ ...issue })) }),
+          },
     warnings: input.warnings.map((warning) => ({ ...warning })),
   };
 }

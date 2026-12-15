@@ -13,9 +13,16 @@ export function parseExpectedData(text: string): ExpectedData | WringerError {
     return { value };
   } catch {
     // The parser's message quotes the text, which may hold a secret that no scrubber knows yet.
+    const message = 'The `--expect-data` value is not valid JSON.';
+
     return new WringerError('usage', {
-      message: 'The `--expect-data` value is not valid JSON.',
-      hint: 'Quote the JSON for the shell, such as `--expect-data \'{"rows":[{"n":1}]}\'`.',
+      message,
+      issues: [
+        {
+          flag: '--expect-data',
+          message: `${message} Quote the JSON for the shell, such as \`--expect-data '{"rows":[{"n":1}]}'\`.`,
+        },
+      ],
     });
   }
 }

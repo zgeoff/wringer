@@ -13,10 +13,29 @@ export const evidenceSchema = z.strictObject({
 
 export type Evidence = z.infer<typeof evidenceSchema>;
 
+// Any integer, even one past the safe range: a refinement of the arguments may name an index such
+// as -1, which the issue keeps. `multipleOf(1)` stays unbounded where `int()` stops at the safe range.
+const pathKeySchema = z.union([z.string(), z.number().multipleOf(1)]);
+
+// One problem of a command line. `flag` is the flag as the caller typed it, with its dashes, and
+// `positional` the name the usage line shows. `path` is the place inside a flag's JSON value, or
+// in the whole arguments when no flag holds it.
+export const usageIssueSchema = z.strictObject({
+  flag: z.string().optional(),
+  positional: z.string().optional(),
+  path: z.array(pathKeySchema).optional(),
+  message: z.string(),
+});
+
+export type UsageIssue = z.infer<typeof usageIssueSchema>;
+
 export const envelopeErrorSchema = z.strictObject({
   code: z.enum(errorCodes),
   message: z.string(),
   hint: z.string().nullable(),
+
+  // Optional, so stored envelopes still parse. Only a `usage` error holds it.
+  issues: z.array(usageIssueSchema).optional(),
 });
 
 export const warningCodes = [

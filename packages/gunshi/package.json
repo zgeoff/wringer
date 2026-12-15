@@ -36,6 +36,7 @@
     "typecheck": "tsrs --fast --noEmit"
   },
   "dependencies": {
+    "@zgeoff/gunshi-schema": "catalog:",
     "gunshi": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:"

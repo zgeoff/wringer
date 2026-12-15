@@ -17,3 +17,16 @@ test('#parseExpectedData refuses text that is not JSON with a usage error that n
     message: error instanceof Error ? error.message : null,
   }).toStrictEqual({ code: 'usage', message: 'The `--expect-data` value is not valid JSON.' });
 });
+
+test('#parseExpectedData gives the refusal one issue on --expect-data', () => {
+  const error = parseExpectedData('{');
+  const issues = error instanceof Error ? error.issues : null;
+
+  expect(issues).toStrictEqual([
+    {
+      flag: '--expect-data',
+      message:
+        'The `--expect-data` value is not valid JSON. Quote the JSON for the shell, such as `--expect-data \'{"rows":[{"n":1}]}\'`.',
+    },
+  ]);
+});

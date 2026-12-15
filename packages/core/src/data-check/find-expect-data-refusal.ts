@@ -26,9 +26,15 @@ export function findExpectDataRefusal(use: ExpectDataUse): WringerError | null {
   }
 
   const flag = `--${given.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`;
+  const message = `\`${flag}\` works only with \`--expect-data\`.`;
 
   return new WringerError('usage', {
-    message: `\`${flag}\` works only with \`--expect-data\`.`,
-    hint: `Add \`--expect-data\` with the JSON the data must match, or leave out \`${flag}\`.`,
+    message,
+    issues: [
+      {
+        flag,
+        message: `${message} Add \`--expect-data\` with the JSON the data must match, or leave out \`${flag}\`.`,
+      },
+    ],
   });
 }

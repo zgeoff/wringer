@@ -23,6 +23,36 @@ test('it prints a failure with its code, message and hint', () => {
   );
 });
 
+test('it prints each issue of a usage failure on its own line, in place of the message', () => {
+  const text = renderHumanEnvelope({
+    wringer: 2,
+    ok: false,
+    command: 'label',
+    target: null,
+    instance: null,
+    feature: null,
+    sha: null,
+    durationMs: 0,
+    data: null,
+    evidence: [],
+    cursors: {},
+    error: {
+      code: 'usage',
+      message: 'The command line has 2 problems.',
+      hint: 'Run `shop label --help` to see its arguments.',
+      issues: [
+        { flag: '--shelf', message: 'Give it a value.' },
+        { positional: 'item', message: 'Give this positional argument, as a word with no flag.' },
+      ],
+    },
+    warnings: [],
+  });
+
+  expect(text).toBe(
+    'label failed (usage):\n--shelf: Give it a value.\n<item>: Give this positional argument, as a word with no flag.\nhint: Run `shop label --help` to see its arguments.\n',
+  );
+});
+
 test('it prints only the Markdown of data that carries it', () => {
   const text = renderHumanEnvelope({
     wringer: 2,
