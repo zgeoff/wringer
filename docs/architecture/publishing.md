@@ -16,8 +16,9 @@ flowchart LR
     block --> github["GitHub"]
 ```
 
-You can publish after stopping the run. Use `--pr` to select an open pull request. See how wringer
-selects [verdicts and covered commands](./verification-records.md).
+You can publish after stopping the run. Use `--pr` to select an open pull request. See
+[verdicts and covered commands](./verification-records.md) and
+[evidence scrubbing](./secret-handling.md#output).
 
 ## The report block
 
@@ -54,9 +55,9 @@ budget so the final plan leaves out files the upload plan skipped.
 ## Evidence identity
 
 The evidence writer records a worktree-relative path, the SHA-256 of the stored bytes and whether to
-read them as text at upload time. Hash text after [scrubbing secrets](./secret-handling.md#output)
-so the hash matches the bytes on disk. Accept an existing file only if it is a regular file and
-resolves inside its evidence directory.
+read them as text at upload time. Hash text after scrubbing secrets so the hash matches the bytes
+on disk. Accept an existing file only if it is a regular file and resolves inside its evidence
+directory.
 Record accepted files as opaque. Treat older records as opaque if they lack a text or opaque
 setting.
 
