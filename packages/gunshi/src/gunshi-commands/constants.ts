@@ -1,7 +1,7 @@
 import type { ArgSchema } from 'gunshi';
 
 // The flags every command takes. gunshi shows each in kebab case, such as `--timeout-ms`.
-export const globalArgs: Readonly<Record<string, ArgSchema>> = {
+export const globalArgs = {
   target: { type: 'string', description: 'The target to run on, for this command only' },
   feature: { type: 'string', description: 'The feature to record evidence under' },
   timeoutMs: { type: 'number', description: 'The deadline of the command, in milliseconds' },
@@ -13,7 +13,7 @@ export const globalArgs: Readonly<Record<string, ArgSchema>> = {
   human: { type: 'boolean', description: 'Print text for a person' },
   json: { type: 'boolean', description: 'Print the JSON envelope' },
   brief: { type: 'boolean', description: 'Print one short line for an agent' },
-};
+} as const satisfies Readonly<Record<string, ArgSchema>>;
 
 // A command's own flag of one of these names would take the global flag's value: the check would
 // turn off, or the output would change its format, without a word. A command may declare its own

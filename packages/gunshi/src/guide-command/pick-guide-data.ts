@@ -37,9 +37,12 @@ export function pickGuideData(guide: Guide, topic: string | undefined): GuideDat
   const found = guide.topics.find((candidate) => candidate.name === topic);
 
   if (found === undefined) {
+    const message = `The guide has no topic named ${topic}.`;
+
     return new WringerError('usage', {
-      message: `The guide has no topic named ${topic}.`,
-      hint: `The topics are ${guide.topics.map((candidate) => candidate.name).join(', ')}.`,
+      message,
+      issues: [{ positional: 'topic', message: `${message} Name one of the topics.` }],
+      hint: 'Run `guide` with no topic to list the topics.',
     });
   }
 

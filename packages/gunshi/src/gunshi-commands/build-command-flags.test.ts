@@ -188,3 +188,42 @@ test('it refuses a list positional before another, and names the command', () =>
     'The command `shelf sample` has arguments that make no flags: The positional `shelves` takes a list, so it must come last.',
   );
 });
+
+test('it names the command when the JSON Schema of its arguments fails to convert', () => {
+  const ctx = setupTest();
+  const cycle: Record<string, unknown> = {};
+
+  cycle['self'] = cycle;
+
+  const options = z.record(z.string(), z.unknown()).default(() => cycle);
+
+  expect(() => ctx.buildSampleFlags(z.strictObject({ options }))).toThrow(
+    'The command `shelf sample` has arguments that make no flags:',
+  );
+});
+
+test('it builds the flags of one registry once', () => {
+  const calls: string[] = [];
+
+  const wringer = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .command({
+      path: ['shelf', 'sample'],
+      summary: 'Sample the shelf',
+      args: z.strictObject({
+        label: z.string().default(() => {
+          calls.push('built');
+
+          return 'sample';
+        }),
+      }),
+      data: z.strictObject({}),
+      run: () => Promise.resolve({}),
+    })
+    .build();
+
+  buildCommandFlags(wringer);
+  buildCommandFlags(wringer);
+
+  expect(calls).toStrictEqual(['built']);
+});

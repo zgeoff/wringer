@@ -41,5 +41,16 @@ test('it refuses an unknown topic with a usage error that lists the topics', () 
   const result = pickGuideData(ctx.guide, 'nope');
 
   expect(result).toBeInstanceOf(WringerError);
-  expect(result).toMatchObject({ code: 'usage', hint: 'The topics are brew, pour.' });
+
+  expect(result).toMatchObject({
+    code: 'usage',
+    message: 'The guide has no topic named nope.',
+    issues: [
+      {
+        positional: 'topic',
+        message: 'The guide has no topic named nope. Name one of the topics.',
+      },
+    ],
+    hint: 'Run `guide` with no topic to list the topics.',
+  });
 });

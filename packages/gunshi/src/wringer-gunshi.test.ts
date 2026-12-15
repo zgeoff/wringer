@@ -82,7 +82,7 @@ test('it fails an unknown topic with usage and lists the topics', async () => {
     exitCode: 2,
     error: expect.objectContaining({
       code: 'usage',
-      hint: expect.stringContaining('create'),
+      issues: [expect.objectContaining({ positional: 'topic' })],
     }),
   });
 });

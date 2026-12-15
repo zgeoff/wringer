@@ -1,19 +1,18 @@
 import { WringerError } from '@wringer/core';
 import type { Wringer } from '@wringer/core';
-import { cli, isCommandNotFoundError } from 'gunshi';
+import { cli, isArgsValidationError, isCommandNotFoundError } from 'gunshi';
 import type { CommandContext } from 'gunshi';
 import type { CommandFlags } from '../gunshi-commands/build-command-flags.ts';
-import {
-  buildGunshiCommands,
-  mergeGlobalFlags,
-  resolveInvokeResult,
-} from '../gunshi-commands/build-gunshi-commands.ts';
+import { buildGunshiCommands } from '../gunshi-commands/build-gunshi-commands.ts';
 import type { InvokeResult } from '../gunshi-commands/build-gunshi-commands.ts';
 import { globalArgs } from '../gunshi-commands/constants.ts';
+import { mergeGlobalFlags } from '../gunshi-commands/merge-global-flags.ts';
+import { resolveInvokeResult } from '../gunshi-commands/resolve-invoke-result.ts';
 import { buildUsageError } from './build-usage-error.ts';
-import { findValuedBuiltInFlag } from './find-valued-built-in-flag.ts';
+import { getValuedBuiltInFlags } from './get-valued-built-in-flags.ts';
 import type { ParsedInvocation } from './pick-cli-outcome.ts';
 import { pickCommandName } from './pick-command-name.ts';
+import { pickLeadingCommandPath } from './pick-leading-command-path.ts';
 
 // gunshi only records the invocation; the command runs after `cli` returns, so a gunshi parse error
 // and a command error never mix. gunshi resolves the command path before it checks the flags, so a
@@ -25,15 +24,15 @@ export async function resolveInvocation(
 ): Promise<ParsedInvocation> {
   let invoked: InvokeResult | null = null;
   let commandPath: readonly string[] = [];
-  const valued = findValuedBuiltInFlag(argv);
+  const valued = getValuedBuiltInFlags(argv);
 
-  if (valued !== undefined) {
+  if (valued.length > 0) {
     return {
       kind: 'failed',
-      command: pickCommandName([], argv),
-      error: buildUsageError([
-        { flag: valued, message: 'It takes no value. Write the flag alone.' },
-      ]),
+      command: pickCommandName(pickLeadingCommandPath(argv, flags.keys()), argv),
+      error: buildUsageError(
+        valued.map((flag) => ({ flag, message: 'It takes no value. Write the flag alone.' })),
+      ),
     };
   }
 
@@ -75,13 +74,14 @@ export async function resolveInvocation(
         // The root declares the format flags, so gunshi prints its help and version as text
         // under `--json`, as it does for each command.
         args: {
-          human: globalArgs['human'] ?? { type: 'boolean' },
-          json: globalArgs['json'] ?? { type: 'boolean' },
-          brief: globalArgs['brief'] ?? { type: 'boolean' },
+          human: globalArgs.human,
+          json: globalArgs.json,
+          brief: globalArgs.brief,
         },
         run: () => {
           throw new WringerError('usage', {
             message: 'Name a command.',
+            issues: [{ message: 'The line names no command. Write one after the program name.' }],
             hint: `Run \`${wringer.name} --help\` to list them.`,
           });
         },
@@ -143,6 +143,17 @@ function toUsageError(error: unknown, cliName: string): WringerError {
   return buildUsageError(
     problems.map((problem) => {
       const text = problem instanceof Error ? problem.message : String(problem);
+      const rawName = isArgsValidationError(problem) ? problem.values['rawName'] : undefined;
+
+      if (typeof rawName === 'string') {
+        const rest = text.replace(/^Unknown option: /u, '');
+
+        // gunshi's message holds only the flag then, which says nothing of the problem.
+        return {
+          flag: rawName,
+          message: rest === rawName ? 'The command takes no such flag.' : rest,
+        };
+      }
 
       return { message: text.endsWith('.') ? text : `${text}.` };
     }),

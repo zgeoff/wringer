@@ -101,6 +101,38 @@ async function setupTest() {
   };
 }
 
+test('it keeps an issue with a negative path index valid against both published envelope schemas', async () => {
+  const ctx = await setupTest();
+
+  const args = z
+    .strictObject({ samples: z.array(z.number()) })
+    .refine(() => false, { path: ['samples', -1], message: 'Sample index is out of bounds' });
+
+  const registry = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .command({
+      path: ['shelf', 'sample'],
+      summary: 'Sample the shelf',
+      args,
+      data: z.strictObject({}),
+      run: () => Promise.resolve({}),
+    })
+    .build();
+
+  await ctx.runOn(registry, ['attach', '--target', 'local']);
+
+  const result = await ctx.runOn(registry, ['shelf', 'sample', '--samples', '1']);
+
+  await ctx.runOn(registry, ['detach', '--target', 'local']);
+
+  const issues = ctx.parseEnvelope(result.stdout).error?.issues ?? [];
+
+  expect({
+    paths: issues.map((issue) => issue.path),
+    published: parsePublishedEnvelope(result.stdout),
+  }).toStrictEqual({ paths: [[-1]], published: { valid: true, errors: [] } });
+});
+
 test('it logs nothing to the run for a call that fails to parse', async () => {
   const ctx = await setupTest();
 
@@ -208,6 +240,39 @@ test('it names the nested command gunshi resolved in a flag error envelope', asy
 });
 
 test.each([
+  { argv: ['status', '-hh=false'], flags: ['-hh'] },
+  { argv: ['status', '-hv=false'], flags: ['-hv'] },
+  { argv: ['status', '--help=false', '--version=false'], flags: ['--help', '--version'] },
+])('it refuses $argv before dispatch and reports each valued built-in flag', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(row.argv);
+
+  expect({
+    exitCode: result.exitCode,
+    flags: ctx.parseEnvelope(result.stdout).error?.issues?.map((issue) => issue.flag),
+  }).toStrictEqual({ exitCode: 2, flags: [...row.flags] });
+});
+
+test('it names the command in the envelope of a value given to --help', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['status', '--help=false']);
+
+  expect(ctx.parseEnvelope(result.stdout).command).toBe('status');
+});
+
+test('it names the flag of a line whose command gunshi cannot find', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['nosuch', '--x']);
+
+  const issues = ctx.parseEnvelope(result.stdout).error?.issues;
+
+  expect(issues).toContainEqual({
+    flag: '--x',
+    message: 'The command takes no such flag.',
+  });
+});
+
+test.each([
   {
     path: 'a missing required flag',
     argv: ['tilt'],
@@ -297,13 +362,13 @@ test.each([
     path: 'an empty --target',
     argv: ['down', '--target', ''],
     hint: 'Run `demo down --help` to see its arguments.',
-    issues: [{ flag: '--target', message: 'Too small: expected string to have >=1 characters' }],
+    issues: [{ flag: '--target', message: 'Give it the name of a target, not an empty value.' }],
   },
   {
     path: 'an empty --feature',
     argv: ['status', '--feature', ''],
     hint: 'Run `demo status --help` to see its arguments.',
-    issues: [{ flag: '--feature', message: 'Too small: expected string to have >=1 characters' }],
+    issues: [{ flag: '--feature', message: 'Give it the name of a feature, not an empty value.' }],
   },
   {
     path: 'a boolean flag given a value',
@@ -471,7 +536,12 @@ test('it answers no command with a usage envelope that names the help', async ()
     error: ctx.parseEnvelope(result.stdout).error,
   }).toStrictEqual({
     exitCode: 2,
-    error: { code: 'usage', message: 'Name a command.', hint: 'Run `demo --help` to list them.' },
+    error: {
+      code: 'usage',
+      message: 'Name a command.',
+      hint: 'Run `demo --help` to list them.',
+      issues: [{ message: 'The line names no command. Write one after the program name.' }],
+    },
   });
 });
 
@@ -848,6 +918,22 @@ test('it prints nothing on stdout under --get when the command fails', async () 
     stdout: result.stdout,
     code: ctx.parseEnvelope(result.stderr).error?.code,
   }).toStrictEqual({ exitCode: 5, stdout: '', code: 'timeout' });
+});
+
+test.each([
+  { flag: '--get', argv: ['status', '--get', 'rows[x]'] },
+  { flag: '--expect-data', argv: ['status', '--expect-data', '{'] },
+])('it gives the unreadable value of $flag an issue and no hint', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(row.argv);
+
+  const written = result.stderr === '' ? result.stdout : result.stderr;
+  const error = ctx.parseEnvelope(written).error;
+
+  expect({ flags: error?.issues?.map((issue) => issue.flag), hint: error?.hint }).toStrictEqual({
+    flags: [row.flag],
+    hint: null,
+  });
 });
 
 test('it answers a --get path that fails to parse with a usage envelope on stderr', async () => {
