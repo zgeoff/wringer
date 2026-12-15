@@ -9,7 +9,7 @@ import { globalArgs } from '../gunshi-commands/constants.ts';
 import { mergeGlobalFlags } from '../gunshi-commands/merge-global-flags.ts';
 import { resolveInvokeResult } from '../gunshi-commands/resolve-invoke-result.ts';
 import { buildUsageError } from './build-usage-error.ts';
-import { findUndeclaredJSONFlag } from './find-undeclared-json-flag.ts';
+import { getUndeclaredJSONFlags } from './get-undeclared-json-flags.ts';
 import { getValuedBuiltInFlags } from './get-valued-built-in-flags.ts';
 import type { ParsedInvocation } from './pick-cli-outcome.ts';
 import { pickCommandName } from './pick-command-name.ts';
@@ -25,16 +25,16 @@ export async function resolveInvocation(
 ): Promise<ParsedInvocation> {
   let invoked: InvokeResult | null = null;
   let commandPath: readonly string[] = [];
-  const jsonFlag = findUndeclaredJSONFlag(argv, flags);
 
   const refused = [
     ...getValuedBuiltInFlags(argv).map((flag) => ({
       flag,
       message: 'It takes no value. Write the flag alone.',
     })),
-    ...(jsonFlag === null
-      ? []
-      : [{ flag: jsonFlag, message: 'JSON is already the default. Drop the flag.' }]),
+    ...getUndeclaredJSONFlags(argv, flags).map((flag) => ({
+      flag,
+      message: 'JSON is already the default. Drop the flag.',
+    })),
   ];
 
   if (refused.length > 0) {
