@@ -84,7 +84,6 @@ interface Parts {
 
 function makeBuilder<Ds extends AnyDrivers>(parts: Parts): WringerBuilder<Ds> {
   return {
-    // oxlint-disable-next-line zgeoff/function-verb -- the public builder API names this step `use`
     use: (...drivers) => makeBuilder({ ...parts, drivers: [...parts.drivers, ...drivers] }),
     target: (name, target) =>
       makeBuilder({ ...parts, targets: [...parts.targets, [name, target]] }),

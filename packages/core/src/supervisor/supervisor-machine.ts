@@ -96,7 +96,6 @@ export const supervisorMachine = setup({
     failure: null,
   }),
   invoke: {
-    // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
     src: 'startUp',
     input: (args) => ({ run: args.context.startUp, input: null }),
     onDone: { actions: ['settleStartup', raise({ type: 'startup.done' })] },
@@ -130,7 +129,6 @@ export const supervisorMachine = setup({
     shuttingDown: {
       entry: 'abortStartup',
       invoke: {
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
         src: 'shutDown',
         input: (args) => ({
           run: args.context.shutDown,
@@ -157,7 +155,6 @@ export const supervisorMachine = setup({
     cleaningUpLate: {
       tags: ['closed'],
       invoke: {
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
         src: 'cleanUpLate',
         input: (args) => ({ run: args.context.cleanUpLate, input: null }),
         onDone: 'ended',

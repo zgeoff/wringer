@@ -110,7 +110,6 @@ export const appMachine = setup({
     },
     failingStart: {
       invoke: {
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
         src: 'stopApp',
         input: (args) => ({ run: args.context.stopApp }),
         onDone: 'startFailed',
@@ -144,7 +143,6 @@ export const appMachine = setup({
     stopping: {
       tags: ['settled'],
       invoke: {
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
         src: 'stopApp',
         input: (args) => ({ run: args.context.stopApp }),
         onDone: 'stopped',

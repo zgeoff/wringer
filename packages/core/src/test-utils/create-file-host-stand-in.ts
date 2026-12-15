@@ -41,8 +41,6 @@ export function createFileHostStandIn(options: FileHostStandInOptions): FileHost
     hostname: '127.0.0.1',
     port: 0,
 
-    // Bun.serve names its request handler `fetch`.
-    // oxlint-disable-next-line zgeoff/function-verb
     fetch: async (request) => {
       const authorization = request.headers.get('authorization');
 

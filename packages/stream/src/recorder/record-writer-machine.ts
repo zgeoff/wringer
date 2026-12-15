@@ -127,7 +127,6 @@ export const recordWriterMachine = setup({
     writing: {
       entry: 'takeBatch',
       invoke: {
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names this key `src`
         src: 'writeBatch',
         input: (args) => ({
           write: args.context.write,
