@@ -9,8 +9,8 @@ trying again. See the [package README](../../packages/db/README.md) for registry
 - Use `via: 'sql'` to bind parameters or run Postgres reads that need `SHOW` or `EXPLAIN`. Run the
   CLI where it can reach the SQLite file or Postgres server.
 - Use `via: 'exec'` from the target host or a container if you can run the statement and get the
-  results you need. For Postgres, keep the CLI and database server clocks in sync because the
-  server uses its own clock to calculate the time left. See
+  results you need. For Postgres, keep the CLI and database server clocks in sync because the server
+  uses its own clock to calculate the time left. See
   [deadlines and cancellation](../architecture/deadlines-and-cancellation.md#processes-and-databases).
 
 ## Results

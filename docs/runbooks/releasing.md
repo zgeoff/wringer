@@ -4,8 +4,8 @@ Publish a new package by hand before you add a trusted publisher. If a release s
 open release pull request, a missing Git tag or a missing npm version. After a releasable change
 reaches `main`, release-please runs once every earlier job in the
 [Main workflow](../../.github/workflows/main.yml) passes or is skipped. After the release pull
-request merges, the workflow waits for those jobs to pass or be skipped before it tags and
-publishes the release.
+request merges, the workflow waits for those jobs to pass or be skipped before it tags and publishes
+the release.
 
 ## Set up GitHub releases
 
@@ -21,31 +21,30 @@ You can add a trusted publisher only after the package exists on npm. You cannot
 once npm accepts it. The first-publish script deletes any existing `.tgz` files in the package
 folder.
 
-1. Ask a maintainer who can publish to `@wringer` on npm to check the package name and version on
-   an up-to-date checkout of `main`. Have them run `bash scripts/first-publish.sh <folder>` from the
+1. Ask a maintainer who can publish to `@wringer` on npm to check the package name and version on an
+   up-to-date checkout of `main`. Have them run `bash scripts/first-publish.sh <folder>` from the
    repository root and complete any npm prompt.
 2. If the publish result is unclear, check npm before retrying. If npm returns 404 right after a
    publish attempt, wait and check again. Continue once npm shows the version.
-3. Once you've set up GitHub releases, ask a maintainer who can administer the package on npm to
-   add the trusted publisher using the settings in the first-publish script. Have them enable
-   **Allow npm publish**. A new trusted publisher expires unless CI publishes successfully within
-   two days.
+3. Once you've set up GitHub releases, ask a maintainer who can administer the package on npm to add
+   the trusted publisher using the settings in the first-publish script. Have them enable **Allow
+   npm publish**. A new trusted publisher expires unless CI publishes successfully within two days.
 4. Adding the package to release-please can trigger a release without further approval. After the
    publisher is ready, add the package to
    [the release-please config](../../release-please-config.json). Merge the change to `main` with
    the owner's approval.
-5. Check that CI publishes the first version to npm within two days of adding the trusted
-   publisher. If the publisher expires, have the maintainer
+5. Check that CI publishes the first version to npm within two days of adding the trusted publisher.
+   If the publisher expires, have the maintainer
    [replace it](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry).
    If the version has a release tag and npm still doesn't show it, follow
    [Retry an npm publish](#retry-an-npm-publish).
 
 ## When the release pull request stays open
 
-The release job tries to merge after the checks pass on the pull request's latest commit. If the
-job times out, it asks GitHub to auto-merge only if GitHub Actions has reported checks and the
-base branch ruleset requires every pending check. If the pull request stays open, the release job
-tries again on the next eligible push to `main`.
+The release job tries to merge after the checks pass on the pull request's latest commit. If the job
+times out, it asks GitHub to auto-merge only if GitHub Actions has reported checks and the base
+branch ruleset requires every pending check. If the pull request stays open, the release job tries
+again on the next eligible push to `main`.
 
 1. Read the release job's log. If a check failed, fix the cause on `main` and let release-please
    update the pull request.

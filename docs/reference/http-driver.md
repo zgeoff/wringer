@@ -1,9 +1,9 @@
 # HTTP driver
 
 Follow the registration steps in the [package README](../../packages/http/README.md) and run
-`http request --help` to look up command options. Omit `--endpoint` to use the default endpoint.
-Add a custom transport when the repo needs to supply a session. A failed request can still change
-app state.
+`http request --help` to look up command options. Omit `--endpoint` to use the default endpoint. Add
+a custom transport when the repo needs to supply a session. A failed request can still change app
+state.
 
 ## Target config
 

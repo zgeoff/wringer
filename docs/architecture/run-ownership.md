@@ -27,31 +27,31 @@ confirm after a call times out, read [Deadlines and cancellation](./deadlines-an
 Take the target lock before reading the pointer for a lifecycle decision, or both commands can read
 stale state. Hold it through reuse, replacement or stop, including the wait for a new run to be
 ready. If the wait for the lock expires first, wringer returns `environment`. If the command
-deadline comes first, wringer returns `timeout`. Key the lock by target name
-so commands on different targets can proceed independently. Merge pointer changes into the latest
-state under the separate pointer lock so commands on different targets preserve each other's changes.
+deadline comes first, wringer returns `timeout`. Key the lock by target name so commands on
+different targets can proceed independently. Merge pointer changes into the latest state under the
+separate pointer lock so commands on different targets preserve each other's changes.
 
 Without `--restart`, `up` and `attach` reuse a run recorded as running when its supervisor answers,
 preserving the run ID and its doctor result. With `--restart`, they request a stop before replacing
 that run. They also request a stop before replacing a reachable run recorded as `starting`. If a
-command needs a run, the run check returns `not-running` unless the recorded status is `running`.
-An older-format run blocks starts and commands that need a run. Inspect it with `status`, or clear
-it with `down` or `detach`.
+command needs a run, the run check returns `not-running` unless the recorded status is `running`. An
+older-format run blocks starts and commands that need a run. Inspect it with `status`, or clear it
+with `down` or `detach`.
 
 ## Run supervisor
 
-`up` and `down` manage a launch target's app and driver services. `attach` and `detach`
-manage the driver services around an app that wringer leaves running. Wringer returns `usage` when
-the command and target mode disagree.
+`up` and `down` manage a launch target's app and driver services. `attach` and `detach` manage the
+driver services around an app that wringer leaves running. Wringer returns `usage` when the command
+and target mode disagree.
 
-Run configured driver installers before writing any new run record or pointer. Write
-`run-started` before saving the pointer so a caller can identify an interrupted start even
-if the CLI exits before spawning the supervisor. Have the supervisor publish its socket once it is
-listening so it can answer a stop during startup. The CLI that started the run waits for
-`run-ready` in the log. Readiness covers target setup and driver services. The CLI records a crash if
-it fails to spawn the supervisor or sees the supervisor exit with the run still marked `starting`.
-If the CLI stops waiting for readiness and the run still looks live, the CLI tries to stop the run
-for a limited time, even past its own deadline.
+Run configured driver installers before writing any new run record or pointer. Write `run-started`
+before saving the pointer so a caller can identify an interrupted start even if the CLI exits before
+spawning the supervisor. Have the supervisor publish its socket once it is listening so it can
+answer a stop during startup. The CLI that started the run waits for `run-ready` in the log.
+Readiness covers target setup and driver services. The CLI records a crash if it fails to spawn the
+supervisor or sees the supervisor exit with the run still marked `starting`. If the CLI stops
+waiting for readiness and the run still looks live, the CLI tries to stop the run for a limited
+time, even past its own deadline.
 
 Keep cleanup with the supervisor that started the resources. Register each started service before
 checking for cancellation so a concurrent stop can reach it, and refuse duplicate service keys so
@@ -71,11 +71,10 @@ the pointer for a later attempt.
 
 Lifecycle commands treat a missing socket record, a missing socket or a refused connection as a gone
 supervisor. If the CLI dies after spawning the supervisor, the next command can find the socket
-record missing while the supervisor is still opening its socket. If a call to the current
-supervisor times out or hits another transport failure, the caller cannot tell whether the
-supervisor is alive. On those failures, start and stop leave the pointer in place and return an
-error. `status` probes runs recorded as running and keeps their recorded status if the probe is
-inconclusive.
+record missing while the supervisor is still opening its socket. If a call to the current supervisor
+times out or hits another transport failure, the caller cannot tell whether the supervisor is alive.
+On those failures, start and stop leave the pointer in place and return an error. `status` probes
+runs recorded as running and keeps their recorded status if the probe is inconclusive.
 
 When the supervisor is gone, a start can record a crash for a run still marked live and create a
 fresh run. A stop can record the crash and clear the pointer, while `status` can record the crash

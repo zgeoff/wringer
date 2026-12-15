@@ -46,19 +46,17 @@ inserting the block with CRLF line endings can make the description larger than 
 Keep claims and warnings whole. Drop command data first, then fold long command tables, shorten
 evidence lists and leave out tables as needed. If the report still cannot fit, Wringer reports the
 space it needs. Accept HTTP or HTTPS links only from hosts the uploader lists. Budget for links
-using the uploader's length limit. Normalize and HTML-escape each URL before checking its length.
-If the upload check leaves a file local, Wringer plans the report again and can use the space for
-other evidence. Shrink the final plan if an edit leaves less room. If an edit frees up room, keep
-the original budget so the final plan leaves out files the upload plan skipped.
+using the uploader's length limit. Normalize and HTML-escape each URL before checking its length. If
+the upload check leaves a file local, Wringer plans the report again and can use the space for other
+evidence. Shrink the final plan if an edit leaves less room. If an edit frees up room, keep the
+original budget so the final plan leaves out files the upload plan skipped.
 
 ## Evidence identity
 
 The evidence writer records a worktree-relative path, the SHA-256 of the stored bytes and whether to
-read them as text at upload time. Hash text after scrubbing secrets so the hash matches the bytes
-on disk. When accepting an existing file, require a regular file that resolves inside its evidence
-directory.
-Record accepted files as opaque. Treat older records as opaque if they lack a text or opaque
-setting.
+read them as text at upload time. Hash text after scrubbing secrets so the hash matches the bytes on
+disk. When accepting an existing file, require a regular file that resolves inside its evidence
+directory. Record accepted files as opaque. Treat a record with no text or opaque setting as opaque.
 
 Wringer checks the path and hash when planning the report and repeats both checks for files the plan
 will link, even when reusing a link. The path must name a regular file and resolve inside a run's
@@ -75,5 +73,5 @@ Wringer checks the entire description, including the author's text, before writi
 
 Wringer uses the uploader's first host, the hash and the normalized extension as the key for
 reusable links. Reuse a valid link only if it never expires or has enough time left. Record each
-accepted link as soon as the uploader returns it so you can reuse it on a retry if a later upload
-or description write fails.
+accepted link as soon as the uploader returns it so you can reuse it on a retry if a later upload or
+description write fails.
