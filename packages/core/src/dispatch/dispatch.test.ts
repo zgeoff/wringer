@@ -131,6 +131,12 @@ async function setupTest() {
     state: shop.state,
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
+    runDescribed: (
+      path: readonly string[],
+      args: unknown,
+      describeArgIssues: NonNullable<Session['describeArgIssues']>,
+    ) =>
+      shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', describeArgIssues }),
     runWithin: (timeoutMs: number, path: readonly string[], args: unknown) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local', timeoutMs }),
 
@@ -192,13 +198,50 @@ test('it writes a command evidence through the session repo host', async () => {
   ]);
 });
 
-test('it answers arguments that fail the schema with a usage error', async () => {
+test('it answers arguments that fail the schema with a usage error and the path of each problem', async () => {
   const ctx = await setupTest();
   const result = await ctx.run('local', ['use'], { feature: 7 });
 
-  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+  expect({ exitCode: result.exitCode, error: result.envelope.error }).toStrictEqual({
     exitCode: 2,
-    code: 'usage',
+    error: {
+      code: 'usage',
+      message:
+        'The arguments are not valid: feature: Invalid input: expected string, received number',
+      hint: null,
+      issues: [{ path: ['feature'], message: 'Invalid input: expected string, received number' }],
+    },
+  });
+});
+
+test('it answers arguments that fail the schema with the usage error the session builds', async () => {
+  const ctx = await setupTest();
+
+  const described: unknown[] = [];
+
+  const result = await ctx.runDescribed(['use'], { feature: 7 }, (path, issues) => {
+    described.push({ path, issues });
+
+    return new WringerError('usage', {
+      message: '--feature: Give it text.',
+      hint: 'Run `shop use --help` to see its arguments.',
+      issues: [{ flag: '--feature', message: 'Give it text.' }],
+    });
+  });
+
+  expect({ described, error: result.envelope.error }).toStrictEqual({
+    described: [
+      {
+        path: ['use'],
+        issues: [{ path: ['feature'], message: 'Invalid input: expected string, received number' }],
+      },
+    ],
+    error: {
+      code: 'usage',
+      message: '--feature: Give it text.',
+      hint: 'Run `shop use --help` to see its arguments.',
+      issues: [{ flag: '--feature', message: 'Give it text.' }],
+    },
   });
 });
 

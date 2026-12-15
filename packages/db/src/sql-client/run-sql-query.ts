@@ -325,6 +325,13 @@ function startPostgresQuery(
   params: readonly unknown[],
 ): SQL.Query<unknown> {
   return params.length === 0
-    ? sql<unknown>(Object.assign([text], { raw: [text] }))
+    ? sql<unknown>(buildTemplateObject(text))
     : sql.unsafe<unknown>(text, [...params]);
+}
+
+// Bun 1.4.5 refuses a template object whose `raw` property is enumerable, as an assigned one is.
+function buildTemplateObject(text: string): TemplateStringsArray {
+  const strings = Object.assign([text], { raw: [text] });
+
+  return Object.defineProperty(strings, 'raw', { enumerable: false });
 }

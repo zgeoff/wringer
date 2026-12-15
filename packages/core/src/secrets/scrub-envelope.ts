@@ -1,4 +1,4 @@
-import type { Envelope } from '../envelope/envelope.ts';
+import type { Envelope, UsageIssue } from '../envelope/envelope.ts';
 import { WringerError } from '../wringer-error.ts';
 import type { SecretSet } from './create-secret-set.ts';
 
@@ -35,6 +35,9 @@ export function scrubEnvelope(envelope: Envelope, secrets: SecretSet): Envelope 
             ...envelope.error,
             message: secrets.scrubText(envelope.error.message),
             hint: scrubNullable(envelope.error.hint),
+            ...(envelope.error.issues === undefined
+              ? {}
+              : { issues: scrubIssues(envelope.error.issues, secrets) }),
           },
     warnings: envelope.warnings.map((warning) => ({
       ...warning,
@@ -44,7 +47,21 @@ export function scrubEnvelope(envelope: Envelope, secrets: SecretSet): Envelope 
   };
 }
 
-// The error keeps its code, and its message, hint and data pass through the set.
+// An issue quotes the words the caller typed: a flag, a value in its message, or a key of a path.
+function scrubIssues(issues: readonly UsageIssue[], secrets: SecretSet): UsageIssue[] {
+  return issues.map((issue) => ({
+    ...(issue.flag === undefined ? {} : { flag: secrets.scrubText(issue.flag) }),
+    ...(issue.positional === undefined ? {} : { positional: secrets.scrubText(issue.positional) }),
+    ...(issue.path === undefined
+      ? {}
+      : {
+          path: issue.path.map((key) => (typeof key === 'number' ? key : secrets.scrubText(key))),
+        }),
+    message: secrets.scrubText(issue.message),
+  }));
+}
+
+// The error keeps its code, and its message, hint, issues and data pass through the set.
 export function scrubFailure(
   failure: WringerError | null,
   secrets: SecretSet,
@@ -56,6 +73,7 @@ export function scrubFailure(
   return new WringerError(failure.code, {
     message: secrets.scrubText(failure.message),
     ...(failure.hint === undefined ? {} : { hint: secrets.scrubText(failure.hint) }),
+    ...(failure.issues === undefined ? {} : { issues: scrubIssues(failure.issues, secrets) }),
     data: secrets.scrubValue(failure.data),
   });
 }

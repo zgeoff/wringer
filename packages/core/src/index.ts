@@ -36,8 +36,6 @@ export { createWringer, defaultStateDir } from './registry/create-wringer.ts';
 export type { WringerBuilder, WringerOptions } from './registry/create-wringer.ts';
 export { defineDriver } from './registry/define-driver.ts';
 export { prepareArgs } from './registry/prepare-args.ts';
-export { parseArgProperties, scalarTypeSchema } from './registry/parse-arg-properties.ts';
-export type { ArgProperty, ScalarType } from './registry/parse-arg-properties.ts';
 export { findOwnValue } from './find-own-value.ts';
 
 export type {
@@ -63,11 +61,12 @@ export {
   envelopeSchema,
   evidenceSchema,
   streamEventSchema,
+  usageIssueSchema,
   warningCodes,
   warningSchema,
 } from './envelope/envelope.ts';
 
-export type { Envelope, Evidence, StreamEvent, Warning } from './envelope/envelope.ts';
+export type { Envelope, Evidence, StreamEvent, UsageIssue, Warning } from './envelope/envelope.ts';
 export type { EvidenceUploader, UploadFile, UploadedLink } from './evidence/evidence-uploader.ts';
 export { envelopeVersion } from './envelope/envelope-version.ts';
 export { defaultMessageFor, errorCodes, exitCodeFor } from './error-codes.ts';

@@ -27,4 +27,12 @@ test('#findExpectDataRefusal refuses the argument without --expect-data, by its 
     code: 'usage',
     message: '`--wait-ms` works only with `--expect-data`.',
   });
+
+  expect(refusal?.issues).toStrictEqual([
+    {
+      flag: '--wait-ms',
+      message:
+        '`--wait-ms` works only with `--expect-data`. Add `--expect-data` with the JSON the data must match, or leave out `--wait-ms`.',
+    },
+  ]);
 });

@@ -26,3 +26,16 @@ test('#parseDataPath refuses a path with a usage error that never quotes it', ()
     message: error instanceof Error ? error.message : null,
   }).toStrictEqual({ code: 'usage', message: 'The `--get` value is not a path into the data.' });
 });
+
+test('#parseDataPath gives the refusal one issue on --get', () => {
+  const error = parseDataPath('rows[x]');
+  const issues = error instanceof Error ? error.issues : null;
+
+  expect(issues).toStrictEqual([
+    {
+      flag: '--get',
+      message:
+        'The `--get` value is not a path into the data. Join keys with dots, each with an optional index, such as `rows[0].short_id`.',
+    },
+  ]);
+});

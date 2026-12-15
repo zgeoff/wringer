@@ -16,6 +16,7 @@ import {
 import type { Wringer } from '@wringer/core';
 import { createTestRepo } from '@wringer/core/test-utils/create-test-repo.ts';
 import { parsePublishedEnvelope } from '@wringer/core/test-utils/parse-published-envelope.ts';
+import { z } from 'zod';
 import { readRepoRoot } from './read-repo-root.ts';
 import { runCLI } from './run-cli.ts';
 import { createDemoWringer } from './test-utils/create-demo-wringer.ts';
@@ -38,8 +39,6 @@ async function setupTest() {
     const exitCode = await runCLI(registry, {
       argv,
       cwd,
-      isTTY: false,
-      isAgent: false,
       env,
       writeStdout: (text) => {
         written.push(text);
@@ -99,6 +98,41 @@ async function setupTest() {
       writeFile(join(repo.root, wringer.stateDir, 'payloads'), 'not a folder\n'),
   };
 }
+
+test.each([-1, -(2 ** 53)])(
+  'it keeps an issue with the path index %p valid against both published envelope schemas',
+  async (index) => {
+    const ctx = await setupTest();
+
+    const args = z
+      .strictObject({ samples: z.array(z.number()) })
+      .refine(() => false, { path: ['samples', index], message: 'Sample index is out of bounds' });
+
+    const registry = createWringer({ name: 'shop' })
+      .target('local', { mode: 'attach', access: 'read-write', host: local() })
+      .command({
+        path: ['shelf', 'sample'],
+        summary: 'Sample the shelf',
+        args,
+        data: z.strictObject({}),
+        run: () => Promise.resolve({}),
+      })
+      .build();
+
+    await ctx.runOn(registry, ['attach', '--target', 'local']);
+
+    const result = await ctx.runOn(registry, ['shelf', 'sample', '--samples', '1']);
+
+    await ctx.runOn(registry, ['detach', '--target', 'local']);
+
+    const issues = ctx.parseEnvelope(result.stdout).error?.issues ?? [];
+
+    expect({
+      paths: issues.map((issue) => issue.path),
+      published: parsePublishedEnvelope(result.stdout),
+    }).toStrictEqual({ paths: [[index]], published: { valid: true, errors: [] } });
+  },
+);
 
 test('it logs nothing to the run for a call that fails to parse', async () => {
   const ctx = await setupTest();
@@ -207,106 +241,448 @@ test('it names the nested command gunshi resolved in a flag error envelope', asy
 });
 
 test.each([
-  ['an unknown flag', ['status', '--colour', 'red'], 'Unknown option: --colour'],
-  ['an unknown command', ['teleport'], 'Command not found: teleport'],
-  [
-    'a flag of the wrong type',
-    ['action', 'greet', '--name', 'Ines', '--times', 'two'],
-    'should be',
-  ],
-  ['no command', [], 'Name a command.'],
-  ['a word the command takes no argument for', ['down', 'prod'], 'takes no argument `prod`'],
-  ['an empty --target', ['down', '--target', ''], 'at target'],
-  ['an empty --feature', ['status', '--feature', ''], 'at feature'],
-  [
-    'an enum flag outside its choices',
-    ['label', 'shelf-a', 'apple', '--finish', 'satin'],
-    'finish',
-  ],
-  [
-    'a string flag with no value',
-    ['label', 'shelf-a', 'apple', '--label'],
-    'Give a value after --label.',
-  ],
-  [
-    'a string flag given twice',
-    ['action', 'greet', '--name', 'Ines', '--name', 'Odo'],
-    'Give --name once.',
-  ],
-  [
-    'a global flag given twice',
-    ['status', '--feature', 'restock', '--feature', 'returns'],
-    'Give --feature once.',
-  ],
-  [
-    'a boolean flag given both ways',
-    ['action', 'greet', '--name', 'Ines', '--loud', '--no-loud'],
-    'Give --loud once.',
-  ],
-  [
-    'a union field from the other branch',
-    ['ship', '--mode', 'post', '--counter', 'east'],
-    'counter',
-  ],
-])('it answers %s with a usage envelope and exit code 2', async (_name, argv, message) => {
+  { argv: ['status', '-hh=false'], flags: ['-hh'] },
+  { argv: ['status', '-hv=false'], flags: ['-hv'] },
+  { argv: ['status', '-hh-false'], flags: ['-hh-false'] },
+  { argv: ['status', '-h0=false'], flags: ['-h0'] },
+  { argv: ['status', '--help=false', '--version=false'], flags: ['--help', '--version'] },
+])('it refuses $argv before dispatch and reports each valued built-in flag', async (row) => {
   const ctx = await setupTest();
-  const result = await ctx.run(argv);
-
-  const envelope = ctx.parseEnvelope(result.stdout);
+  const result = await ctx.run(row.argv);
 
   expect({
     exitCode: result.exitCode,
-    ok: envelope.ok,
-    code: envelope.error?.code,
-    message: envelope.error?.message,
-  }).toStrictEqual({
-    exitCode: 2,
-    ok: false,
-    code: 'usage',
-    message: expect.stringContaining(message),
-  });
+    flags: ctx.parseEnvelope(result.stdout).error?.issues?.map((issue) => issue.flag),
+  }).toStrictEqual({ exitCode: 2, flags: [...row.flags] });
 });
 
-test('it answers a negative value given apart from its flag with a hint to join them', async () => {
+test('it names the command in the envelope of a value given to --help', async () => {
   const ctx = await setupTest();
-  const result = await ctx.run(['tilt', '--degrees', '-15']);
+  const result = await ctx.run(['status', '--help=false']);
 
-  const envelope = ctx.parseEnvelope(result.stdout);
+  expect(ctx.parseEnvelope(result.stdout).command).toBe('status');
+});
 
-  expect({
-    exitCode: result.exitCode,
-    code: envelope.error?.code,
-    hint: envelope.error?.hint,
-  }).toStrictEqual({
-    exitCode: 2,
-    code: 'usage',
-    hint: 'Join a negative value to its flag with `=`: `--degrees=-15`.',
+test('it names the flag of a line whose command gunshi cannot find', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['nosuch', '--x']);
+
+  const issues = ctx.parseEnvelope(result.stdout).error?.issues;
+
+  expect(issues).toContainEqual({
+    flag: '--x',
+    message: 'The command takes no such flag.',
   });
 });
 
 test.each([
-  ['--loud=false', '--loud'],
-  ['--loud=maybe', '--loud'],
-  ['--no-loud=true', '--no-loud'],
-])(
-  'it answers the boolean flag %s given a value with a usage envelope and exit code 2',
-  async (word, flag) => {
-    const ctx = await setupTest();
-    const result = await ctx.run(['action', 'greet', '--name', 'Ines', word]);
+  {
+    path: 'a missing required flag',
+    argv: ['tilt'],
+    hint: 'Run `demo tilt --help` to see its arguments.',
+    issues: [{ flag: '--degrees', message: 'Invalid input: expected number, received undefined' }],
+  },
+  {
+    path: 'a single flag given twice',
+    argv: ['action', 'greet', '--name', 'Ines', '--name', 'Odo'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [
+      { flag: '--name', message: 'Give it once. Only a flag that takes a list can repeat.' },
+    ],
+  },
+  {
+    path: 'a global flag given twice',
+    argv: ['status', '--feature', 'restock', '--feature', 'returns'],
+    hint: 'Run `demo status --help` to see its arguments.',
+    issues: [
+      { flag: '--feature', message: 'Give it once. Only a flag that takes a list can repeat.' },
+    ],
+  },
+  {
+    path: 'a boolean flag given both ways',
+    argv: ['action', 'greet', '--name', 'Ines', '--loud', '--no-loud'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [
+      { flag: '--no-loud', message: 'Give it once. Only a flag that takes a list can repeat.' },
+    ],
+  },
+  {
+    path: 'a value flag with no value',
+    argv: ['label', 'shelf-a', 'apple', '--label'],
+    hint: 'Run `demo label --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--label',
+        message: "Give it a value. Write `''` after it to pass an empty value.",
+      },
+    ],
+  },
+  {
+    path: 'text given to a number flag',
+    argv: ['action', 'greet', '--name', 'Ines', '--times', 'two'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [{ flag: '--times', message: 'Give it a number, not `two`.' }],
+  },
+  {
+    path: 'an unknown flag',
+    argv: ['status', '--colour', 'red'],
+    hint: 'Run `demo status --help` to see its arguments.',
+    issues: [{ flag: '--colour', message: 'The command takes no such flag.' }],
+  },
+  {
+    path: 'a missing positional',
+    argv: ['label', 'shelf-a'],
+    hint: 'Run `demo label --help` to see its arguments.',
+    issues: [
+      { positional: 'item', message: 'Give this positional argument, as a word with no flag.' },
+    ],
+  },
+  {
+    path: 'a nested field the schema refuses',
+    argv: ['ship', '--mode', 'post', '--address', '{"street":1,"town":"Hollin"}'],
+    hint: 'Run `demo ship --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--address',
+        path: ['street'],
+        message: 'Invalid input: expected string, received number',
+      },
+    ],
+  },
+  {
+    path: 'a word the command takes no argument for',
+    argv: ['down', 'prod'],
+    hint: 'Run `demo down --help` to see its arguments.',
+    issues: [{ message: 'The command takes no argument `prod`.' }],
+  },
+  {
+    path: 'an enum flag outside its choices',
+    argv: ['label', 'shelf-a', 'apple', '--finish', 'satin'],
+    hint: 'Run `demo label --help` to see its arguments.',
+    issues: [{ flag: '--finish', message: "Give it one of `''`, `matte`, `gloss`, not `satin`." }],
+  },
+  {
+    path: 'an empty --target',
+    argv: ['down', '--target', ''],
+    hint: 'Run `demo down --help` to see its arguments.',
+    issues: [{ flag: '--target', message: 'Give it the name of a target, not an empty value.' }],
+  },
+  {
+    path: 'an empty --feature',
+    argv: ['status', '--feature', ''],
+    hint: 'Run `demo status --help` to see its arguments.',
+    issues: [{ flag: '--feature', message: 'Give it the name of a feature, not an empty value.' }],
+  },
+  {
+    path: 'a boolean flag given a value',
+    argv: ['action', 'greet', '--name', 'Ines', '--loud=false'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--loud',
+        message: 'It takes no value. Write `--loud` to turn it on, or `--no-loud` to turn it off.',
+      },
+    ],
+  },
+  {
+    path: 'a boolean flag given text',
+    argv: ['action', 'greet', '--name', 'Ines', '--loud=maybe'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--loud',
+        message: 'It takes no value. Write `--loud` to turn it on, or `--no-loud` to turn it off.',
+      },
+    ],
+  },
+  {
+    path: 'a negated boolean flag given a value',
+    argv: ['action', 'greet', '--name', 'Ines', '--no-loud=true'],
+    hint: 'Run `demo action greet --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--no-loud',
+        message: 'It takes no value. Write `--loud` to turn it on, or `--no-loud` to turn it off.',
+      },
+    ],
+  },
+  {
+    path: 'a negative value given apart from its flag',
+    argv: ['tilt', '--degrees', '-15'],
+    hint: 'Run `demo tilt --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--degrees',
+        message: 'Give it a number. Write `--degrees=-15` to pass that value.',
+      },
+    ],
+  },
+  {
+    path: 'an unknown command',
+    argv: ['teleport'],
+    hint: 'Run `demo --help` to list the commands.',
+    issues: [{ message: 'Command not found: teleport.' }],
+  },
+  {
+    path: 'a value given to --help',
+    argv: ['status', '--help=false'],
+    hint: null,
+    issues: [{ flag: '--help', message: 'It takes no value. Write the flag alone.' }],
+  },
+])('it answers $path with exit code 2 and one issue in the usage envelope', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(row.argv);
 
-    const envelope = ctx.parseEnvelope(result.stdout);
+  const envelope = ctx.parseEnvelope(result.stdout);
 
-    expect({
-      exitCode: result.exitCode,
-      code: envelope.error?.code,
-      message: envelope.error?.message,
-    }).toStrictEqual({
-      exitCode: 2,
+  const actual: unknown = {
+    exitCode: result.exitCode,
+    ok: envelope.ok,
+    error: envelope.error,
+  };
+
+  expect(actual).toStrictEqual({
+    exitCode: 2,
+    ok: false,
+    error: {
       code: 'usage',
-      message: `${flag} takes no value.`,
-    });
+      message: expect.stringContaining(row.issues[0]?.message ?? ''),
+      hint: row.hint,
+      issues: row.issues,
+    },
+  });
+});
+
+test.each([
+  {
+    path: 'a missing required flag',
+    argv: ['tilt'],
+    text: 'tilt failed (usage):\n--degrees: Invalid input: expected number, received undefined\nhint: Run `demo tilt --help` to see its arguments.\n',
+  },
+  {
+    path: 'a single flag given twice',
+    argv: ['action', 'greet', '--name', 'Ines', '--name', 'Odo'],
+    text: 'action.greet failed (usage):\n--name: Give it once. Only a flag that takes a list can repeat.\nhint: Run `demo action greet --help` to see its arguments.\n',
+  },
+  {
+    path: 'a value flag with no value',
+    argv: ['label', 'shelf-a', 'apple', '--label'],
+    text: "label failed (usage):\n--label: Give it a value. Write `''` after it to pass an empty value.\nhint: Run `demo label --help` to see its arguments.\n",
+  },
+  {
+    path: 'text given to a number flag',
+    argv: ['action', 'greet', '--name', 'Ines', '--times', 'two'],
+    text: 'action.greet failed (usage):\n--times: Give it a number, not `two`.\nhint: Run `demo action greet --help` to see its arguments.\n',
+  },
+  {
+    path: 'an unknown flag',
+    argv: ['status', '--colour', 'red'],
+    text: 'status failed (usage):\n--colour: The command takes no such flag.\nhint: Run `demo status --help` to see its arguments.\n',
+  },
+  {
+    path: 'a missing positional',
+    argv: ['label', 'shelf-a'],
+    text: 'label failed (usage):\n<item>: Give this positional argument, as a word with no flag.\nhint: Run `demo label --help` to see its arguments.\n',
+  },
+  {
+    path: 'a nested field the schema refuses',
+    argv: ['ship', '--mode', 'post', '--address', '{"street":1,"town":"Hollin"}'],
+    text: 'ship failed (usage):\n--address at street: Invalid input: expected string, received number\nhint: Run `demo ship --help` to see its arguments.\n',
+  },
+  {
+    path: 'a word the command takes no argument for',
+    argv: ['down', 'prod'],
+    text: 'down failed (usage):\nThe command takes no argument `prod`.\nhint: Run `demo down --help` to see its arguments.\n',
+  },
+  {
+    path: 'three problems at once',
+    argv: ['label', 'shelf-a', 'apple', '--finish', 'satin', '--colour=red', '--label'],
+    text: "label failed (usage):\n--label: Give it a value. Write `''` after it to pass an empty value.\n--finish: Give it one of `''`, `matte`, `gloss`, not `satin`.\n--colour: The command takes no such flag.\nhint: Run `demo label --help` to see its arguments.\n",
+  },
+])('it prints each issue of $path on its own line with --human', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run([...row.argv, '--human']);
+
+  expect(result).toStrictEqual({ exitCode: 2, stdout: row.text, stderr: '' });
+});
+
+test('it counts the issues in the message of a line with several problems', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['ship', '--mode', 'post', '--counter', 'east']);
+
+  expect(ctx.parseEnvelope(result.stdout).error).toStrictEqual({
+    code: 'usage',
+    message: 'The command line has 2 problems.',
+    hint: 'Run `demo ship --help` to see its arguments.',
+    issues: [
+      { flag: '--address', message: 'Invalid input: expected object, received undefined' },
+      { message: 'Unrecognized key: "counter"' },
+    ],
+  });
+});
+
+test('it prints each issue of a line with several problems with --brief', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['ship', '--mode', 'post', '--counter', 'east', '--brief']);
+
+  expect(result.stdout).toBe(
+    'ship ok=false error.code=usage error.message=The command line has 2 problems. error.issue=--address: Invalid input: expected object, received undefined error.issue=Unrecognized key: "counter" evidence=0\n',
+  );
+});
+
+test('it answers no command with a usage envelope that names the help', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run([]);
+
+  expect({
+    exitCode: result.exitCode,
+    error: ctx.parseEnvelope(result.stdout).error,
+  }).toStrictEqual({
+    exitCode: 2,
+    error: {
+      code: 'usage',
+      message: 'Name a command.',
+      hint: 'Run `demo --help` to list them.',
+      issues: [{ message: 'The line names no command. Write one after the program name.' }],
+    },
+  });
+});
+
+test('it keeps a global flag out of the arguments of a command', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['bin', '--target', 'local', '--timeout-ms', '500']);
+
+  expect({ exitCode: result.exitCode, data: ctx.parseEnvelope(result.stdout).data }).toStrictEqual({
+    exitCode: 0,
+    data: {},
+  });
+});
+
+test.each([['--help'], ['--version']])('it prints %s as text at the root', async (flag) => {
+  const ctx = await setupTest();
+  const result = await ctx.run([flag]);
+
+  expect({
+    exitCode: result.exitCode,
+    isJSON: result.stdout.trimStart().startsWith('{'),
+  }).toStrictEqual({ exitCode: 0, isJSON: false });
+});
+
+test('it lists the commands in the help of the root', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['--help']);
+
+  expect(result.stdout).toStartWith('USAGE:\n  demo [COMMANDS] [OPTIONS]\n');
+});
+
+test.each([
+  { argv: ['status', '--json'], command: 'status', flag: '--json' },
+  { argv: ['status', '--json=true'], command: 'status', flag: '--json' },
+  { argv: ['--help', '--json'], command: 'unknown', flag: '--json' },
+  { argv: ['--version', '--json'], command: 'unknown', flag: '--json' },
+  { argv: ['status', '--help', '--no-json'], command: 'status', flag: '--no-json' },
+])('it refuses $argv, since JSON is the default', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(row.argv);
+
+  const envelope = ctx.parseEnvelope(result.stdout);
+
+  expect({
+    exitCode: result.exitCode,
+    command: envelope.command,
+    issues: envelope.error?.issues,
+  }).toStrictEqual({
+    exitCode: 2,
+    command: row.command,
+    issues: [{ flag: row.flag, message: 'JSON is already the default. Drop the flag.' }],
+  });
+});
+
+test('it reports a valued --help and --json in one usage error', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['--help=false', '--json']);
+
+  expect({
+    exitCode: result.exitCode,
+    issues: ctx.parseEnvelope(result.stdout).error?.issues,
+  }).toStrictEqual({
+    exitCode: 2,
+    issues: [
+      { flag: '--help', message: 'It takes no value. Write the flag alone.' },
+      { flag: '--json', message: 'JSON is already the default. Drop the flag.' },
+    ],
+  });
+});
+
+test("it hands a command's own --json flag to the command", async () => {
+  const ctx = await setupTest();
+
+  const seen: unknown[] = [];
+
+  const registry = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .command({
+      path: ['order', 'send'],
+      summary: 'Send an order',
+      args: z.strictObject({ json: z.string() }),
+      data: z.strictObject({}),
+      run: (args) => {
+        seen.push(args.json);
+
+        return Promise.resolve({});
+      },
+    })
+    .build();
+
+  await ctx.runOn(registry, ['attach', '--target', 'local']);
+
+  const result = await ctx.runOn(registry, ['order', 'send', '--json', '{"id":7}']);
+
+  await ctx.runOn(registry, ['detach', '--target', 'local']);
+
+  expect({ exitCode: result.exitCode, seen }).toStrictEqual({ exitCode: 0, seen: ['{"id":7}'] });
+});
+
+test.each(['get', 'expectData', 'human', 'brief'])(
+  'it throws at start-up for a command with an argument named %p, which a global flag keeps',
+  async (name) => {
+    const ctx = await setupTest();
+
+    const registry = createWringer({ name: 'shop' })
+      .target('local', { mode: 'attach', access: 'read-write', host: local() })
+      .command({
+        path: ['shelf', 'sample'],
+        summary: 'Sample the shelf',
+        args: z.strictObject({ [name]: z.string().optional() }),
+        data: z.strictObject({}),
+        run: () => Promise.resolve({}),
+      })
+      .build();
+
+    expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
+      `The command \`shelf sample\` declares an argument \`${name}\``,
+    );
   },
 );
+
+test('it throws at start-up for a command with two arguments of one flag name', async () => {
+  const ctx = await setupTest();
+
+  const registry = createWringer({ name: 'shop' })
+    .target('local', { mode: 'attach', access: 'read-write', host: local() })
+    .command({
+      path: ['shelf', 'sample'],
+      summary: 'Sample the shelf',
+      args: z.strictObject({ waitMs: z.number(), 'wait-ms': z.number() }),
+      data: z.strictObject({}),
+      run: () => Promise.resolve({}),
+    })
+    .build();
+
+  expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
+    'The command `shelf sample` has arguments that make no flags: Two fields map to the flag name `wait-ms`.',
+  );
+});
 
 test('it answers malformed JSON in an object flag with one usage envelope and exit code 2', async () => {
   const ctx = await setupTest();
@@ -356,23 +732,23 @@ test.each([
   });
 });
 
-test('it answers a missing required argument with a usage envelope from the schema', async () => {
+test('it answers a schema refusal with the target of the run the command is on', async () => {
   const ctx = await setupTest();
 
   await ctx.run(['attach', '--target', 'prod']);
 
-  const result = await ctx.run(['label', 'top', '--target', 'prod']);
+  const result = await ctx.run(['tilt', '--target', 'prod']);
 
   const envelope = ctx.parseEnvelope(result.stdout);
 
   expect({
     exitCode: result.exitCode,
-    code: envelope.error?.code,
-    message: envelope.error?.message,
+    target: envelope.target,
+    issues: envelope.error?.issues,
   }).toStrictEqual({
     exitCode: 2,
-    code: 'usage',
-    message: expect.stringContaining('item'),
+    target: 'prod',
+    issues: [{ flag: '--degrees', message: 'Invalid input: expected number, received undefined' }],
   });
 });
 
@@ -610,6 +986,22 @@ test('it prints nothing on stdout under --get when the command fails', async () 
     stdout: result.stdout,
     code: ctx.parseEnvelope(result.stderr).error?.code,
   }).toStrictEqual({ exitCode: 5, stdout: '', code: 'timeout' });
+});
+
+test.each([
+  { flag: '--get', argv: ['status', '--get', 'rows[x]'] },
+  { flag: '--expect-data', argv: ['status', '--expect-data', '{'] },
+])('it gives the unreadable value of $flag an issue and no hint', async (row) => {
+  const ctx = await setupTest();
+  const result = await ctx.run(row.argv);
+
+  const written = result.stderr === '' ? result.stdout : result.stderr;
+  const error = ctx.parseEnvelope(written).error;
+
+  expect({ flags: error?.issues?.map((issue) => issue.flag), hint: error?.hint }).toStrictEqual({
+    flags: [row.flag],
+    hint: null,
+  });
 });
 
 test('it answers a --get path that fails to parse with a usage envelope on stderr', async () => {

@@ -10,7 +10,7 @@ function setupTest() {
   return {
     readLintFailures: async () => {
       const child = Bun.spawn(
-        [process.execPath, join(import.meta.dir, 'verify-wringer.ts'), 'lint', '--json'],
+        [process.execPath, join(import.meta.dir, 'verify-wringer.ts'), 'lint'],
         { cwd: root, stdout: 'pipe', stderr: 'pipe' },
       );
 
