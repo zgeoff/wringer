@@ -1,6 +1,6 @@
 # wringer
 
-The agent runs each verify command in one CLI invocation, while a run can span commands. The run supervisor keeps the services that need to stay alive, and the worktree keeps the records that later commands need. The agent can check an app that wringer starts or one that is already deployed. The agent records what it checked, and publishing uses those records even after the run ends.
+The agent runs each verify command in one CLI invocation. A run can span commands. The run supervisor keeps services alive when they need to span commands. Later commands read the records saved in the worktree. The agent can check an app that wringer starts or an app that has been deployed. The agent records what it checked and can use those records to publish even after the run ends.
 
 ```mermaid
 flowchart LR
@@ -12,17 +12,17 @@ flowchart LR
     Result -->|output and exit code| Agent
 ```
 
-Wringer reaches the app using the target's configuration. A run is one session on one target. The registry is the repo's declaration of its targets, commands and features. A driver can add commands for one way to reach the app and supply a service for the length of a run. A feature names the part of the app the agent checks, and a verdict records what the agent says it checked. A result envelope is the structured command answer.
+Wringer reaches the app using the target's configuration. A run is one session on one target. The repo declares its targets, commands and features in the registry. A driver can add commands for one way to reach the app and supply a service for the run. A feature identifies the part of the app the agent checks. In a verdict, the agent states what it checked. A result envelope is the structured response to a command.
 
 See [run ownership](./run-ownership.md) before changing who starts, stops or recovers a run. See [target access](./target-access.md) and [deadlines and cancellation](./deadlines-and-cancellation.md) before changing what a command or a driver call can do. See [secret handling](./secret-handling.md) before adding a value that crosses processes or reaches output. See [verification records](./verification-records.md) before changing what a verdict can cite, and [publishing](./publishing.md) before changing what leaves the worktree.
 
 ## Command results
 
-The CLI parses a command against the repo's registry. A CLI parse refusal returns an envelope before dispatch and leaves no run record. The dispatcher uses global flags or saved choices for the target and feature, defaulting to the first registered target when it uses neither target choice. Preserve the target, run and feature a drive started with so a concurrent `use` cannot move its evidence.
+The CLI parses a command against the repo's registry. If the CLI rejects a command during parsing, it returns an envelope before dispatch without writing a run record. The dispatcher uses global flags or saved choices to select the target and feature. Without a target flag or saved target, it uses the first registered target. Keep each drive's evidence tied to its original target, run and feature even if `use` changes the selection during the drive.
 
-A driver command needs a compatible run marked `running` and configuration for its driver on that target. A repo command that needs no run can use configured driver clients on a compatible run marked `running`. Without one, its driver clients refuse calls and its exec still follows the target's access rules. On a run, keep missing or failed `doctor` checks as warnings for commands that expect a doctor pass, so the agent can keep investigating.
+To run a driver command, use a compatible run marked `running` and configure the driver on that target. A repo command that needs no run can use configured driver clients on a compatible run marked `running`. Without a compatible run marked `running`, the repo command's driver clients refuse calls. Its exec still follows the target's access rules. For commands that expect `doctor` to pass on a run, warn when checks are missing or fail so the agent can keep investigating.
 
-The dispatcher checks returned data against the command's schema and reports success or failure in the envelope. When it associates the answer with a run, a failed log write replaces the command's outcome, so the agent cannot receive a success that the log failed to record. Progress events can arrive before the answer. For a command with `--get`, the CLI sends the rendered envelope and any printed events to stderr, so stdout holds the selected value on success and stays empty on failure.
+The dispatcher checks returned data against the command's schema and reports success or failure in the envelope. When the dispatcher associates a command with a run, it reports a failed log write in place of the command's outcome so the agent receives a success only if the dispatcher records it. Progress events can arrive before the answer. For a command with `--get`, the CLI sends the rendered envelope and any printed events to stderr, so stdout holds the selected value on success and stays empty on failure.
 
 ## Processes and hosts
 
@@ -44,14 +44,14 @@ flowchart LR
     CLI -->|optional evidence upload| Files["File host"]
 ```
 
-The supervisor runs the same repo CLI in a detached process, so it loads the same registry and can outlive the invocation that started it. For a launch target it starts the app locally and gets the endpoints from the launch plan's readiness check. For an attach target it resolves any configured endpoints and owns the driver services while the deployment runs independently. Choosing SSH for target execution leaves app launch and the worktree's Git and disk access local.
+The supervisor runs the same repo CLI in a detached process, so it loads the same registry and can outlive the invocation that started it. For a launch target, the supervisor starts the app locally and gets the endpoints from the launch plan's readiness check. For an attach target, the supervisor resolves any configured endpoints and owns the driver services while the deployment runs independently. Choosing SSH for target execution leaves app launch and the worktree's Git and disk access local.
 
-On a branch, `report` and `publish` can read its verdicts without a run. To write, `publish` needs verdicts to report and an open pull request. It uses GitHub's API for the description and the registry's uploader for eligible evidence. Upload eligibility depends on the verdict's recorded target policy and the current registry, so local verdicts stay ineligible for evidence uploads after a policy change.
+You can read a branch's verdicts with `report` or `publish` without a run. To publish, you need verdicts to report and an open pull request. The `publish` command writes the description through GitHub's API and uploads eligible evidence through the registry's uploader. Upload eligibility depends on the verdict's recorded target policy and the current registry, so local verdicts stay ineligible for evidence uploads after a policy change.
 
 ## State between commands
 
-The worktree keeps the selected target and feature, the current run per target, and saved stream positions for a specific run. A stream position is a byte offset, so carry its run identity with it when reading from that offset.
+In the worktree, you can find the selected target and feature, the current run for each target, and saved stream positions for a specific run. A stream position is a byte offset. When you read from a saved offset, use the run it came from.
 
-The run log holds lifecycle and doctor events and command envelopes. The envelope from a successful `done` holds or points to its verdict. Rebuild the run manifest from the log if they disagree. Stream records and child output stay on disk with the run, while live browser pages and terminal sessions belong to the supervisor's services. Keep the run's private secrets apart from evidence, which can leave the worktree.
+The run log holds lifecycle and doctor events and command envelopes. After a successful `done`, read the verdict from the envelope or follow its reference. If the run manifest disagrees with the log, rebuild the manifest from the log. Read stream records and child output from the run's files on disk. The supervisor's services own live browser pages and terminal sessions. Keep the run's private secrets apart from evidence, which can leave the worktree.
 
-The worktree keeps evidence files and payloads moved out of envelopes to meet the data limit. Keep a run's payloads with the records that refer to them. The worktree also holds a log for failures that arrive late without a run and a cache of uploaded links for later publishes. The file host holds the uploaded bytes, and GitHub holds the published report. Read verdicts from the worktree when building another report.
+Look in the worktree for evidence files and for payloads moved out of envelopes to meet the data limit. Keep a run's payloads with the records that refer to them. In the worktree, you can find a log for failures that arrive late without a run and a cache of uploaded links for later `publish` commands. Find the uploaded bytes on the file host and the published report on GitHub. Read verdicts from the worktree when building another report.
