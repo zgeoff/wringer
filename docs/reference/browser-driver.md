@@ -1,64 +1,51 @@
 # The browser driver
 
-An action calls `ctx.drivers.browser`, and the CLI adds the matching commands:
-
-| Client call                              | Command                                                      | Effect |
-| ---------------------------------------- | ------------------------------------------------------------ | ------ |
-| `goto({ path })`                         | `browser goto /cart`                                         | read   |
-| `snapshot()`                             | `browser snapshot`                                           | read   |
-| `click({ ref })`                         | `browser click --ref e5`                                     | write  |
-| `click({ role, name })`                  | `browser click --role button --name Search`                  | write  |
-| `type({ ref, value })`                   | `browser type --ref e4 --value buyer@shop.test`              | write  |
-| `check(element)`                         | `browser check --label "Gift wrap"`, `uncheck`               | write  |
-| `press({ key, element })`                | `browser press Enter --label Email`                          | write  |
-| `tabs()`, `tab({ index })`, `closeTab()` | `browser tabs`, `browser tab 1`, `browser tab close`         | read   |
-| `screenshot()`                           | `browser screenshot`                                         | read   |
-| `reset()`                                | `browser reset`, to one blank tab with no cookies or storage | write  |
-
-`click` names an element by `--ref`, by `--role` with `--name`, by `--label`, or by the `--text` it
-shows, as [Browser locators](./browser-locators.md) says. `check`, `uncheck`, `hover` (a read) and
-`press` take the same flags. `press` takes a
-[Playwright key](https://playwright.dev/docs/api/class-keyboard#keyboard-press) such as `Control+A`,
-and with no element flag presses it on the focused element. `check` answers with the new `checked`
-state, and a disabled control, or an element that is not a checkbox or a radio, fails with a usage
-error. `goto --endpoint admin` opens a path on an endpoint listed in `endpoints`, and an unlisted
-name is a usage error.
-
-The doctor check `browser.launched` fails when the browser has closed. `browser.reachable` sends
-HEAD to each endpoint, and GET after a 404, 405 or 501. It names the endpoint that cannot connect or
-answers 5xx, and passes a redirect.
-
-One second before a command's deadline, the driver closes the page under a running action, fails the
-command with a timeout, and opens a new page at the old URL. An action that had landed fails with an
-environment error that points at `browser tabs`. A page that does not close in half a second fails
-every later command until `up --restart`, or `attach --restart` on an attach target.
-
-## Snapshots and refs
-
-`snapshot` prints the page as an accessibility tree with a ref such as `[ref=e5]` on each element,
-and keeps it as evidence. A ref acts on the last snapshot's element, so snapshot again after the
-page changes. `screenshot` keeps a PNG. Both need a `goto` first.
-
-`snapshot` waits up to `--wait-ms` on the repeatable `--until-text`, `--until-no-text` and
-`--until-url`, as [Check flags](./check-flags.md) says, with `browser reset`.
-
-## Tabs
-
-`tabs` lists each tab's index, URL and title, and marks the active one. `tab <index>` switches to a
-tab, and `tab close` closes the active tab and returns to its opener, or to the tab beside it when
-the opener is gone, but never closes the last tab. A click or key press that opens a tab switches to
-it, and its result carries `openedTab`. A tab that closes itself returns the driver to its opener,
-or to the tab beside it, and the result carries `closedTab`. A switch forgets the last snapshot's
-refs.
-
-A click or key press that starts a download adds its `download` URL and file name to the result. The
-driver closes the blank tab that the download opened, stays on the page, and keeps no file. Fetch
-the file another way, such as with the http driver.
+For registry setup, start with the [browser package README](../../packages/browser/README.md). When
+a command changes tabs, use the active tab's snapshot before acting on a ref. After a deadline
+interrupts an action, check what changed in the app before retrying.
 
 ## Read-only targets
 
-A read-only target refuses each click, type, check, uncheck and key press with exit code 3 and the
-target's hint, unless its `readOnly.allow` lists the element's role and exact name. Name a granted
-element by `--role` and `--name`, by `--label` with `--role`, or by `--text` with `--role`, because
-the CLI cannot see a ref's role. A `press` with no element is always a write. A grant holds only
-while the active tab is on the origin of the default endpoint or a listed one.
+In the CLI, prefer a role and name for a control the grant covers. The CLI checks the grant before
+the browser can look up a snapshot ref, so use a ref for a granted call only through the action
+client. The driver can refuse a control in a popup on another origin because grants apply only on
+configured endpoint origins. See [target access](../architecture/target-access.md#driver-calls).
+
+## Snapshots and refs
+
+Use a ref for a one-off action on the page you just inspected. When a repo action drives the same
+control across runs, use a stable role and name so the action does not depend on snapshot numbering.
+
+## Tabs
+
+Check `openedTab` and `closedTab` in the action result after a click or key press. The driver
+switches to a newly opened tab. When the active tab closes without opening another, the driver
+returns to that tab's opener if the opener is still open, or picks a neighboring tab if one remains.
+
+1. After a tab opens or closes, run `browser tabs` before using an index from an earlier listing.
+2. If you need a different tab, switch to it with `browser tab <index>`.
+3. Take a fresh snapshot before using a ref on the active tab.
+
+## Downloads
+
+When a click or key press starts a download, look for `download.url` and `download.fileName` in the
+result. The driver closes a blank tab opened for the download and discards the file. When you need
+the bytes, fetch the URL separately with any credentials the download requires.
+
+## Recover after a timeout
+
+When cancellation closes the active tab, the driver replaces it in the same browser context. The
+driver tries to load the old URL only for HTTP and HTTPS. Otherwise the replacement starts blank.
+You can lose unsaved input even when the browser keeps your login cookie. Closing the tab can leave
+a submitted change in place. See
+[deadlines and cancellation](../architecture/deadlines-and-cancellation.md#confirmation-from-driver-services).
+
+1. Check the active page with `browser tabs`.
+2. If the replacement is blank or the reload failed, open the app again with `browser goto`.
+3. Before repeating a write, check whether the app applied the change.
+
+If the driver could not close or replace the tab and refuses further commands, start a new run. A
+restart discards the browser's tabs and session. On a launch target, the app restarts too.
+
+1. Run `up --restart` on a launch target or `attach --restart` on an attach target.
+2. Open the app again and check its state before repeating the interrupted action.

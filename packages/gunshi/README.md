@@ -33,14 +33,14 @@ Run it:
 ```bash
 bun verify.ts up
 bun verify.ts doctor
-bun verify.ts done --checked 'The cart took a payment.'
+bun verify.ts done --feature checkout --checked 'The cart took a payment.'
 bun verify.ts lint
 ```
 
 New to wringer? Print the setup guide for the installed version:
 
 ```bash
-bunx --package @wringer/gunshi wringer-gunshi guide
+bunx --package @wringer/gunshi wringer-gunshi guide overview
 ```
 
 ## Features
@@ -49,8 +49,8 @@ bunx --package @wringer/gunshi wringer-gunshi guide
   through adding a verify CLI, a registry and a verify skill.
 - **[lint](../../docs/reference/verify-cli.md#lint):** checks each feature map and each command in
   the verify skill with no running app, so CI can run it.
-- **[Output for agents and people](../../docs/reference/verify-cli.md#behaviour):** JSON for an
-  agent, text in a terminal, and `--brief` for one line.
+- **[Output for agents and people](../../docs/reference/verify-cli.md#behaviour):** JSON by default,
+  `--human` for text, and `--brief` for one line.
 - **No daemon to install:** the script starts itself again as the run's supervisor, and `down` or
   `detach` stops it.
 

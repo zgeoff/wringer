@@ -1,62 +1,44 @@
-# The http driver
+# HTTP driver
 
-An action calls `ctx.drivers.http.request({ method, path, headers, json })`. The CLI adds
-`http request --path /api/cart`, which takes the JSON body as `--body`. It also adds the doctor
-check `http.reachable`. A JSON body on a GET or HEAD request fails with a usage error before the
-driver sends it.
-
-`http()` takes `timeoutMs`, 30 seconds by default, and `transport`, a function of a `URL`, its
-`RequestInit` and, when it declares a third parameter, the request's route, that returns a promise
-of a `Response`. The driver sends each request through `transport`, which is `fetch` unless the repo
-passes its own.
-
-## Redaction
-
-The driver redacts each exchange before it leaves: in the evidence file, in the `http request`
-command's data and in every error message. An action or a check still gets the real response.
-
-- Headers: `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`,
-  `cf-access-jwt-assertion`, and any header whose name holds `token`, `secret`, `apikey` or
-  `api-key`, `session` or `passw`. Each cookie keeps its name and loses its value.
-- Query parameters: `token`, `access_token`, `id_token`, `api_key`, `apikey`, `key`, `secret`,
-  `password`, `sig` and `code`.
-- JSON body paths, in the request and the response, that the repo names.
-
-```ts
-http({
-  redact: {
-    headers: ['x-shop-session'], // added to the default list, any case
-    query: ['signature'], // added to the default list
-    bodyPaths: ['$.customer.card', '$.items[*].coupon'], // `$`, then `.name` or `[*]` steps
-  },
-});
-```
-
-Each value it redacts joins core's secret set, so a copy of it anywhere else in a run is scrubbed
-too. A request that sets `evidence: false` writes no evidence file. The driver refuses a request
-whose URL holds a username or a password: send credentials as a header.
+Follow the registration steps in the [package README](../../packages/http/README.md) and run
+`http request --help` to look up command options. Choose where requests go in the target's endpoint
+map. Add a custom transport when the repo needs to supply a session. A failed request can still
+change app state.
 
 ## Target config
 
-| Field        | Default | Meaning                                                        |
-| ------------ | ------- | -------------------------------------------------------------- |
-| `endpoint`   | `web`   | The run endpoint whose URL the paths join.                     |
-| `baseURL`    | none    | A URL to use in place of the endpoint.                         |
-| `healthPath` | `/`     | The path the doctor checks; a 5xx answer fails the check.      |
-| `healthAuth` | `true`  | Whether the doctor sends the session to the endpoint.          |
-| `endpoints`  | none    | Named endpoints, each with its own `healthPath`, `healthAuth`. |
-| `readOnly`   | none    | `allow`: the method and path globs a read-only target runs.    |
+You can request any HTTP or HTTPS endpoint in the target's endpoint map. Add a named entry to the
+driver's `endpoints` config only to change how `doctor` probes that endpoint. Use `baseURL` to
+override the default endpoint's address.
 
-GET, HEAD and OPTIONS are reads. A read-only target refuses any other method with exit code 3 and
-the target's hint, unless `readOnly.allow` lists that method and path. The driver sends each request
-with `redirect: 'manual'`, so `fetch` returns the 3xx response and a granted request never reaches a
-path the target did not grant. A transport of your own must honour `redirect: 'manual'` too.
+A grant without an endpoint applies to the default endpoint. If the same operation runs on a named
+endpoint, grant it there by name. The driver matches the method and URL pathname, so a grant cannot
+distinguish requests by query parameter. See [Target access](../architecture/target-access.md) for
+how wringer checks grants.
 
-## Endpoints and requests without the session
+## Transport
 
-`http request --endpoint <name>` picks a named endpoint, and `--no-auth` sends the request without
-the session. A transport that declares three parameters, `(url, init, route)`, learns each request's
-`route.endpoint` and `route.auth`. The driver refuses a transport of your own with fewer parameters
-for a request that leaves the session off, and counts parameters with `Function.length`, so rest
-parameters and a default on the third parameter count short. [HTTP endpoints](./http-endpoints.md)
-holds the details.
+Use the built-in transport for requests that need no repo-managed session. In a custom transport,
+choose the session by `route.endpoint` and add it only when `route.auth` is true. If you set
+`healthAuth: false` on any endpoint config, declare the route parameter in your custom transport,
+even for authenticated requests on that target.
+
+Forward `redirect: 'manual'` because following a redirect can send the same method and body to a
+path wringer did not check. Forward the abort signal so the transport can stop when the request
+budget runs out.
+
+## Redaction
+
+Choose `redact.bodyPaths` for secrets at known paths in JSON. In an action, you receive the original
+response. In the CLI and evidence, you get a redacted copy. If the app or transport can echo a
+credential you add in the transport, register it as a declared secret. The driver's copy of the
+request excludes that credential. See [Secret handling](../architecture/secret-handling.md) for how
+wringer collects and scrubs values.
+
+## After a request fails
+
+The app can apply a change before the response body stalls or the evidence write fails. A timeout
+can also leave the app processing the request. Retrying can repeat the change.
+
+1. Check the app's state with a separate read.
+2. Retry only if the first attempt ended without applying the change or if repeating it is safe.

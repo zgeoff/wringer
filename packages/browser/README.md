@@ -64,7 +64,7 @@ const page = await ctx.drivers.browser.snapshot();
 - **[Tabs and downloads](../../docs/reference/browser-driver.md#tabs):** a click that opens a tab
   switches to it, and a download reports its URL.
 - **[Read-only targets](../../docs/reference/browser-driver.md#read-only-targets):** every write is
-  refused unless the target grants that element by role and name.
+  refused unless the target grants that element by role and name on a configured endpoint origin.
 - **[Waits](../../docs/reference/check-flags.md#waits):** `snapshot --until-text` waits for the page
   in place of a sleep.
 

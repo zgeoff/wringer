@@ -72,8 +72,8 @@ In your repo, the CLI takes the name of the script you give it, such as `bun ver
 
 ### Read the report
 
-Each feature's latest verdict gets a folded block under `## Verification` in the pull request, with
-your agent's words, the warnings and the commands it ran:
+Each feature's latest verdict gets a folded block in the pull request report, with
+your agent's words, the warnings and any commands listed:
 
 ```text
 ✅ place-order · checked at 3f9c2a1 · 5 commands · 2 s · local
@@ -89,8 +89,9 @@ your agent's words, the warnings and the commands it ran:
   feature, and a check that must be exact stays in your tests.
 - **[Warnings, never refusals](./docs/architecture/overview.md#command-results):** a command still runs
   when the doctor has not passed, and `doctor` and `done` say when the app is stale.
-- **[Secrets stay out](./docs/architecture/secret-handling.md):** wringer scrubs secrets from the
-  evidence, the output and the logs before anything uploads.
+- **[Secrets stay out](./docs/architecture/secret-handling.md):** wringer scrubs known secrets from
+  command output, text evidence and selected log fields, while raw app logs and screenshots can
+  contain secrets.
 - **[Hands off production](./docs/reference/terms.md#target):** a read-only target refuses every
   write, except the ones you grant it.
 

@@ -1,49 +1,34 @@
 # The MCP driver
 
-The target names each server, so an agent never passes a URL or a command line.
-
-| Key                             | Meaning                                                                                                                                                                                                                                                              |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `transport`                     | `http` for Streamable HTTP, or `stdio` for a child process.                                                                                                                                                                                                          |
-| `url`                           | The MCP endpoint of an `http` server.                                                                                                                                                                                                                                |
-| `auth.clientCredentials`        | OAuth client_credentials with client_secret_basic. `secretEnv` names the variable with the secret. The token request asks for `scope` alone, or, without it, for the scope of the server's challenge, or every scope the server lists when the challenge names none. |
-| `auth.clientCredentials.issuer` | The authorization server the credentials are for. They go to no other. Set it.                                                                                                                                                                                       |
-| `auth.bearerEnv`                | The variable that holds a bearer token. Leave `auth` out for a server with no sign-in.                                                                                                                                                                               |
-| `command`, `env`, `cwd`         | A `stdio` server's argv, its added environment and its working folder.                                                                                                                                                                                               |
-| `readTools`                     | The only tools a read-only target may call.                                                                                                                                                                                                                          |
-
-A `stdio` child gets a minimal environment plus `env`, not the supervisor's. Its `cwd` starts at the
-folder where the run's supervisor runs. The driver reads `secretEnv` and `bearerEnv` from the
-environment of the supervisor, which is the shell that ran `up` or `attach`.
+You can start a run before you discover a connection problem because Wringer connects to each server
+on first use. Calls in the same run can share an HTTP session or a `stdio` child. If a write call
+fails after the server receives it, the change can still take effect. For registry setup and
+sign-in, see the [package README](../../packages/mcp/README.md#usage).
 
 ## Commands
 
-| Command                                          | Effect                          | Answer                                                                  |
-| ------------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------- |
-| `mcp tools [--server <s>]`                       | read                            | `{ server, tools: [{ name, description, readOnlyHint, inReadTools }] }` |
-| `mcp call <tool> [--args <json>] [--server <s>]` | read in `readTools`, else write | `{ server, tool, isError, content, structuredContent }`                 |
+If `mcp call` reports a failure for a write, a retry can apply the change twice. The server can
+finish the write after a [timeout](../architecture/deadlines-and-cancellation.md), or Wringer can
+fail while saving evidence after the tool returns.
 
-`--server` is optional while the target names one server, and a `usage` error while it names
-several. `--args` is a JSON object, and a malformed one is a `usage` error.
+1. Check the affected state through a read-only tool or the app itself.
+2. Retry only if the first call stopped without taking effect or the server guarantees safe retries.
 
-- A tool that returns `isError: true` still answers `ok: true`, with `isError` in `data`, as
-  `http request` does for any status.
-- A failure of the transport or the protocol is an error envelope: `environment` for a server that
-  is down or rejects the credentials, `timeout` for a call past its deadline, and `check-failed` for
-  a request that the server refuses, such as an unknown tool.
-- `mcp call` writes `call-<tool>.json` as evidence, with the server, tool, args and result.
-- The run's supervisor keeps one connected client for each server. `detach` and `down` send each
-  HTTP session a `DELETE`, and go on when it fails or times out, and stop each `stdio` child.
+After a transport failure during a call, Wringer opens a fresh connection on the next call to that
+server. If your check depends on state held in the old HTTP session or `stdio` child, you may need
+to set up that state again.
+
+Wringer can finish `detach` or `down` even if the server fails to confirm that it ended the HTTP
+session. If you need to reclaim resources tied to that session, check for them on the server.
 
 ## Read-only targets
 
-A tool is a read only when `readTools` lists it. The driver ignores the server's own `readOnlyHint`,
-which `mcp tools` shows for reference. A read-only target refuses `mcp call` of any other tool with
-exit code 3 before any request leaves. `mcp tools` still runs.
+When you add a tool to `readTools`, you allow every argument the tool accepts. Keep `readTools`
+limited to tools that only read, regardless of which arguments you usually pass. See
+[target access](../architecture/target-access.md#driver-calls).
 
 ## Secrets
 
-The client secret, the `Authorization` header value that carries it, each access token and each
-bearer value join the command's secrets before the driver writes any evidence. The envelope and
-every evidence file then hold `[redacted:<name>]` in their place. The driver never writes a request
-header to evidence.
+Wringer saves tool arguments and results as evidence. If an argument or result contains a secret
+Wringer does not know, the secret can appear in the evidence. See
+[secret handling](../architecture/secret-handling.md#output).

@@ -69,14 +69,14 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
 
 - **[Verdicts](../../docs/architecture/verification-records.md):** `done` records what the agent says it
   checked, with the commit and the commands it ran.
-- **[Warnings](../../docs/architecture/overview.md#command-results):** a command that drives a stale app,
-  or runs before the doctor passed, still runs and says so.
+- **[Warnings](../../docs/architecture/overview.md#command-results):** commands that need the doctor still
+  run and warn if it hasn't passed, and `doctor` and `done` warn about stale app code.
 - **[A report](../../docs/architecture/publishing.md):** `publish` writes each feature's latest
   verdict into the pull request, with its evidence.
 - **[Read-only targets](../../docs/reference/core.md#read-only-targets):** every driver refuses a
   write there with `read-only`, unless the target grants it.
-- **[No leaked secrets](../../docs/reference/core.md#secrets):** `.secret()` scrubs each value from
-  text evidence, the envelope and the run log.
+- **[No leaked secrets](../../docs/reference/core.md#secrets):** `.secret()` declares secrets to scrub from
+  text evidence, the envelope and selected run log fields.
 - **[Built-in commands](../../docs/reference/terms.md#command):** `up`, `doctor`, `done`, `report`
   and `publish`. `up` or `attach` starts one supervisor process that owns every driver's background
   service, and on a launch target the app too.

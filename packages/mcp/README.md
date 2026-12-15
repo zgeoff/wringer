@@ -13,7 +13,7 @@ keeps each result as evidence.
 ## Install
 
 ```bash
-bun add @wringer/core @wringer/mcp
+bun add @wringer/core @wringer/mcp # Requires Bun 1.4 or later
 ```
 
 ## Usage
@@ -69,7 +69,7 @@ bun verify mcp call atc_sessions_list --server atc
   token, read from the supervisor's environment.
 - **[Read-only targets](../../docs/reference/mcp-driver.md#read-only-targets):** a read-only target
   calls only the tools in `readTools`.
-- **[No leaked secrets](../../docs/reference/mcp-driver.md#secrets):** every secret and token is
+- **[No leaked secrets](../../docs/reference/mcp-driver.md#secrets):** known secrets and tokens are
   redacted from the envelope and the evidence.
 
 ## Documentation
