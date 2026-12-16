@@ -16,13 +16,14 @@ connects to a running deployment on an attach target.
 
 ## Driver
 
-You use a driver to reach or observe the app through one protocol or tool. Configure the driver on
-each target where you use it. [Drivers](./architecture/overview.md#command-results)
+A driver reaches or observes the app through one protocol or tool, such as a browser or HTTP.
+Configure it on each target that uses it. [Overview](./architecture/overview.md#processes-and-hosts)
 
 ## Command
 
-You request one operation per CLI invocation. Some commands need an active [run](#run). Others can
-read records after the run ends. [Overview](./architecture/overview.md#request-flow)
+A command is one operation of the verify CLI, built in, from a driver or from your repo. Some
+commands need an active [run](#run). Others read records after the run ends.
+[Overview](./architecture/overview.md#request-flow)
 
 ## Action
 
@@ -51,8 +52,9 @@ unchanged. [Results](./architecture/overview.md#command-results)
 
 ## Doctor
 
-Run `doctor` to check and record a run's health. If a command expects `doctor` to pass, Wringer warns
-you when the result is missing or failed. [Results](./architecture/overview.md#command-results)
+Run `doctor` to check and record a run's health. If a command expects `doctor` to pass, Wringer
+warns you when the result is missing or failed.
+[Results](./architecture/overview.md#command-results)
 
 ## Evidence
 
@@ -62,10 +64,11 @@ Evidence stays local until Wringer uploads it with permission.
 
 ## Verdict
 
-You record what you checked or could not reach for one feature. Wringer ties your judgment to a span
-of the run log. [Verdicts](./architecture/verification-records.md#verdict-coverage)
+You record what you checked or could not reach for one feature. Wringer stores it with the commands
+you ran for that feature. [Verdicts](./architecture/verification-records.md#verdict-coverage)
 
 ## Report
 
 Read the report to find each feature's latest readable verdict on the current branch. You can build
-the report after the run ends. [Reports](./architecture/verification-records.md#verdicts-in-the-report)
+the report after the run ends.
+[Reports](./architecture/verification-records.md#verdicts-in-the-report)
