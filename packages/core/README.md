@@ -76,9 +76,9 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
   there with `read-only`, unless the target grants it.
 - **[No leaked secrets](../../docs/architecture/secret-handling.md):** `.secret()` declares secrets
   to scrub from text evidence, the envelope and selected run log fields.
-- **[Built-in commands](../../docs/architecture/run-ownership.md):** `up`, `doctor`, `done`,
-  `report` and `publish`. `up` or `attach` starts one supervisor process that owns every driver's
-  background service, and on a launch target the app too.
+- **Built-in commands:** `up`, `doctor`, `done`, `report` and `publish`. `up` or `attach` starts one
+  supervisor process that owns every driver's background service, and on a launch target the app
+  too.
 - **[Local or remote](../../docs/architecture/overview.md#processes-and-hosts):** `local()` and
   `ssh()` hosts, each able to follow a long-running command line by line.
 - **Typed errors:** every failure carries an error code and its exit code.
