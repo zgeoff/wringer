@@ -1,150 +1,98 @@
 # Releasing
 
-release-please and the [`main` workflow](../../.github/workflows/main.yml) release each `@wringer/*`
-package to npm on its own version. The workflow's release job calls the shared release-please
-workflow of [zgeoff/tools](https://github.com/zgeoff/tools) at the commit the workflow pins, with
-its merge input on. release-please opens one release pull request after a releasable commit lands on
-`main`, with a version bump and a changelog for each package the commit changed, and the release job
-merges it once its checks pass. The run of that pull request's merge tags each release, and its
-publish job then publishes each released package with npm provenance, through the shared
-`npm-publish.yml` workflow of `zgeoff/tools`, from tarballs that the run's pack job made. Both jobs
-run only after every test job of the run passed or was skipped. Use this runbook for the steps the
-tooling does not do: the one-time setup, the first publish of each new package, merging a release
-pull request that the release job left open, and the recoveries a failed release needs. To see what
-the shared workflows do, read them in zgeoff/tools.
+Publish a new package by hand before you add a trusted publisher. If a release stalls, check for an
+open release pull request, a missing Git tag or a missing npm version. After a releasable change
+reaches `main`, release-please runs once every earlier job in the
+[Main workflow](../../.github/workflows/main.yml) passes or is skipped. After the release pull
+request merges, the workflow waits for those jobs to pass or be skipped before it tags and publishes
+the release.
 
-## One-time setup
+## Set up GitHub releases
 
-First publish each package once by hand, as [Publish a new package](#publish-a-new-package)
-describes, because npm sets up trusted publishing only for a package that exists on the registry.
-Finish these steps within 2 days of adding the trusted publisher in step 3 of Publish a new package:
-you release the package from CI in its step 6, which needs the release job.
-
-1. Set the release App's client ID as the `RELEASE_APP_ID` repo variable and its private key as the
-   `RELEASE_APP_PRIVATE_KEY` secret, so the release pull request runs its checks.
-2. In the repo's Settings, under Actions and then General, check "Allow GitHub Actions to create and
-   approve pull requests". release-please needs it to open the release pull request.
-3. Push or merge the next commit to `main`. Expect the `main` workflow's release job to run.
+1. Ask the owner to install the release GitHub App on the repository with write access to Contents
+   and Pull requests. Have the owner store the App's client ID in the repository variable
+   `RELEASE_APP_ID` and its private key in the secret `RELEASE_APP_PRIVATE_KEY`. GitHub runs checks
+   when the App pushes to the release branch.
+2. Ask the owner to allow deployments from `main` in the `release` environment and allow auto-merge
+   in the repository. Check the release job on the next push to `main`.
 
 ## Publish a new package
 
-A package's first version goes out from a maintainer's machine, and CI publishes every later one.
+You can add a trusted publisher only after the package exists on npm. You cannot replace a version
+once npm accepts it. The first-publish script deletes any existing `.tgz` files in the package
+folder.
 
-1. Sign in to npm as an account that can publish under the `@wringer` scope:
+1. Ask a maintainer who can publish to `@wringer` to sign in with `npm login` and check the package
+   name and version on an up-to-date checkout of `main`. Have the maintainer run
+   `bash scripts/first-publish.sh <folder>` from the repository root and answer any npm prompts.
+   Expect `published @wringer/<folder>@<version>`, followed by the trusted publisher settings.
+2. If the publish result is unclear, check npm before retrying. If npm returns 404 right after a
+   publish attempt, wait and check again. Continue once npm shows the version.
+3. Once you've set up GitHub releases, ask a maintainer who can administer the package on npm to add
+   the trusted publisher using the settings in the first-publish script. Have them enable **Allow
+   npm publish**. A new trusted publisher expires unless CI publishes successfully within two days.
+4. Adding the package to release-please can trigger a release without further approval. After the
+   publisher is ready, add the package to
+   [the release-please config](../../release-please-config.json). Merge the change to `main` with
+   the owner's approval.
+5. Check that CI publishes the first version to npm within two days of adding the trusted publisher.
+   If the publisher expires, have the maintainer
+   [replace it](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry).
+   If the version has a release tag and npm still doesn't show it, follow
+   [Retry an npm publish](#retry-an-npm-publish).
 
-   ```bash
-   npm login
-   npm whoami
-   ```
+## When the release pull request stays open
 
-   Expect `npm whoami` to print your npm username.
+The release job tries to merge after the checks pass on the pull request's latest commit. If the job
+times out waiting for checks, it asks GitHub to auto-merge only if GitHub Actions has reported
+checks and the base branch ruleset requires every pending check. If the pull request stays open, the
+release job tries again on the next eligible push to `main`.
 
-2. From the repo root, on an up-to-date `main`, run the first publish with the package's folder name
-   under `packages/`:
+1. Read the release job's log. If a check failed, fix the cause on `main` and let release-please
+   update the pull request.
+2. A manual merge can trigger a public release. If the pull request stays open after every check
+   passes on its latest commit, get the owner's approval before merging.
 
-   ```bash
-   bash scripts/first-publish.sh <folder>
-   ```
+## Recover when GitHub refuses to create a tag
 
-   Expect `published @wringer/<folder>@<version>`, followed by the trusted publisher settings. The
-   script stops with `already exists on npm` when the package is on npm. `npm view` can answer 404
-   for several minutes after a new package's first publish, so wait that long before you check the
-   package or run the script again.
+If the release job reports a missing Workflows permission while creating a tag, find the release
+pull request in the job log. A tag at the wrong commit can publish the wrong tarball. Ask the owner
+to run these commands from the repository using a credential with workflow access.
 
-3. Open `https://www.npmjs.com/package/@wringer/<folder>/access` and add a trusted publisher for
-   GitHub Actions with the settings the script printed, including the `release` environment. Expect
-   the publisher listed on the access page.
-4. Turn on "Allow npm publish" for the publisher. A publisher created after 3 September 2026 allows
-   only `npm stage publish` without it, and the `main` workflow runs `npm publish`, so its publish
-   fails with `ENEEDAUTH`. Expect the access page to show the publisher with npm publish allowed.
-5. In [`release-please-config.json`](../../release-please-config.json), copy the `packages/core`
-   entry for `packages/<folder>`, with `@wringer/<folder>` as its `component`, and merge that change
-   to `main`. release-please opens a release pull request only for a package that the config lists.
-   Add the entry only after step 4: the release job merges the package's first release pull request
-   without waiting for you, and a publish with no trusted publisher fails.
-6. Release the package from CI within 2 days. Expect the release job to merge the package's release
-   pull request, and follow [Merge a release pull request](#merge-a-release-pull-request) when it
-   leaves the pull request open. npm expires a trusted publisher that no publish uses within 2 days
-   of its creation, and an expired one can no longer be used or edited.
-
-## Merge a release pull request
-
-The release job merges a release pull request once its checks pass. It leaves the pull request open
-when a check fails, when GitHub reports the pull request as not mergeable, or when the checks run
-longer than 15 minutes. After that wait, it turns on GitHub's auto-merge when the only check still
-running is `pr / checks`, the check that the ruleset on `main` requires. The release job of the next
-push to `main` tries the merge again. Merge a pull request that stays open yourself.
-
-1. Find the open pull request from the `release-please--branches--main` branch. Its changes bump
-   each released package's version and update its changelog. The release job adds a commit that
-   syncs the lockfile and the formatting when the bump needs one.
-2. Check that the pull request passes its checks. When a check fails, fix its cause on `main` first,
-   and the release job updates the pull request. Then merge the pull request.
-3. Expect a new `main` workflow run. Once its checks and tests pass, its release job tags
-   `@wringer/<folder>@<version>` for each released package, and its publish job publishes them. The
-   log of the publish job ends with each package's `npm publish`. A run that a newer push replaced
-   while it waited never runs. The next run tags the release at the pull request's merge commit and
-   publishes nothing for it, because the publish job publishes a version only from the run of the
-   commit its tag points at. The next release carries those changes to npm.
-4. Check the registry:
+1. Read the pull request's merge commit. Expect its full SHA.
 
    ```bash
-   npm view @wringer/<folder> version
+   gh pr view <pr-number> --json mergeCommit --jq .mergeCommit.oid
    ```
 
-   Expect the version you released. `npm view` can answer 404 for several minutes after a package's
-   first publish, so run it again until it answers.
-
-## Recover a release blocked by a workflow change
-
-The release App's token has no Workflows permission, so GitHub refuses it a tag on a merge commit
-that a change to `.github/workflows/` has left behind the head of `main`. The shared job then fails
-before release-please runs, and the error shows the release pull request and its merge commit. It
-fails on every later run until you tag each release with your own token, which holds the workflow
-scope:
-
-1. Read the merge commit of the release pull request:
+2. Verify that any existing tag points to the merge commit. Create each missing release with the
+   notes for that version from the package changelog. Expect a release URL for each version.
 
    ```bash
-   gh pr view <pr number> --repo zgeoff/wringer --json mergeCommit --jq .mergeCommit.oid
+   gh release create '@wringer/<folder>@<version>' --target <merge-commit> \
+     --title '@wringer/<folder>@<version>' --notes-file <notes-file>
    ```
 
-2. For each package the pull request released, create its release at that commit, with the version's
-   section of the package's `CHANGELOG.md` as its notes:
+3. After all releases and tags are in place, mark the pull request tagged so release-please stops
+   retrying.
 
    ```bash
-   gh release create '@wringer/<folder>@<version>' --repo zgeoff/wringer --target <merge commit> --title '@wringer/<folder>@<version>' --notes-file <notes file>
+   gh pr edit <pr-number> --remove-label 'autorelease: pending' --add-label 'autorelease: tagged'
    ```
 
-3. Mark the pull request tagged, so release-please stops retrying it:
+4. For versions still missing from npm, follow [Retry an npm publish](#retry-an-npm-publish).
 
-   ```bash
-   gh pr edit <pr number> --repo zgeoff/wringer --remove-label 'autorelease: pending' --add-label 'autorelease: tagged'
-   ```
+## Retry an npm publish
 
-4. Push or merge the next commit to `main`. Expect its run to pass, and its release job to run
-   without the shared job's error.
+The publish job can fail after publishing some packages to npm. The job skips versions that npm
+reports and publishes a missing version only from a run at the release tag's commit. A later push
+can trigger a run that tags an older merge without publishing the release.
 
-## Republish a release that failed to publish
-
-A release can tag and then fail in its publish job, such as on an npm outage. The publish job
-publishes a version only from the run whose commit the release's tag points at, and skips a version
-that `npm view` reports. `npm view` can answer 404 for several minutes after a package's first
-publish, so wait that long after a publish before you republish.
-
-1. Rerun the failed jobs of the run of the release pull request's merge commit:
-
-   ```bash
-   gh run rerun <run id> --repo zgeoff/wringer --failed
-   ```
-
-   A later push run publishes nothing for the release, because no tag points at its commit.
-
-2. Watch the run:
-
-   ```bash
-   gh run watch --repo zgeoff/wringer
-   ```
-
-   Expect the publish job to publish each package, or to print
-   `skipping @wringer/<folder>@<version>: already published` when npm holds that version.
+1. Check each exact version on npm with `npm view @wringer/<folder>@<version> version`. After a
+   recent publish, give npm time to show the version before retrying.
+2. Fix the cause before retrying a publish. Open the **Main** push run for the tagged commit. Rerun
+   failed jobs after a publish failure. If the publish job skipped the version before the tag
+   existed, rerun the publish job. If GitHub canceled the run while queued or the packed artifact
+   expired, rerun the whole workflow.
+3. Verify each missing version on npm when the rerun finishes. If GitHub no longer allows a rerun,
+   ask the owner to approve a new release with a new version.

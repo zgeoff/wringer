@@ -63,7 +63,7 @@ const response = await ctx.drivers.http.request({
   paths you name never reach evidence or an error.
 - **[Read-only targets](../../docs/reference/http-driver.md#target-config):** a read-only target
   sends only GET, HEAD and OPTIONS, plus the methods and paths it grants.
-- **[Named endpoints](../../docs/reference/http-endpoints.md):** send a request to another endpoint,
+- **[Named endpoints](../../docs/reference/http-driver.md):** send a request to another endpoint,
   with or without the session.
 - **Your own transport:** pass `transport` to send each request through something other than
   `fetch`.

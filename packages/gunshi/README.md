@@ -33,28 +33,27 @@ Run it:
 ```bash
 bun verify.ts up
 bun verify.ts doctor
-bun verify.ts done --checked 'The cart took a payment.'
+bun verify.ts done --feature checkout --checked 'The cart took a payment.'
 bun verify.ts lint
 ```
 
 New to wringer? Print the setup guide for the installed version:
 
 ```bash
-bunx --package @wringer/gunshi wringer-gunshi guide
+bunx --package @wringer/gunshi wringer-gunshi guide overview
 ```
 
 ## Features
 
-- **[A guide that ships with it](../../docs/reference/verify-cli.md#guide):** `guide` walks an agent
-  through adding a verify CLI, a registry and a verify skill.
-- **[lint](../../docs/reference/verify-cli.md#lint):** checks each feature map and each command in
-  the verify skill with no running app, so CI can run it.
-- **[Output for agents and people](../../docs/reference/verify-cli.md#behaviour):** JSON for an
-  agent, text in a terminal, and `--brief` for one line.
+- **[A guide that ships with it](./guide/overview.md):** `guide` walks an agent through adding a
+  verify CLI, a registry and a verify skill.
+- **[lint](./guide/maintain.md):** checks each feature map and each command in the verify skill with
+  no running app, so CI can run it.
+- **Output for agents and people:** JSON by default, `--human` for text, and `--brief` for one line.
 - **No daemon to install:** the script starts itself again as the run's supervisor, and `down` or
   `detach` stops it.
 
 ## Documentation
 
-Read [the verify CLI](../../docs/reference/verify-cli.md) for each flag and lint rule, and
-[declared secret source](../../docs/reference/declared-secret-source.md) for the `env` option.
+Run a command with `--help` for each flag. Read [Maintain](./guide/maintain.md) to run lint in CI,
+and [secret handling](../../docs/architecture/secret-handling.md) for the `env` option.

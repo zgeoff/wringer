@@ -1,37 +1,33 @@
 # The stream driver
 
-An action calls `ctx.drivers.stream.read({ name, from })`. The CLI adds `stream read <name>`, and
-the doctor check `stream.recording`, which fails when a source has stopped or its records fail to
-write.
+The stream driver records app logs for a run. Choose a source based on where your app writes its
+logs. Keep the original logs if you need a complete record, because the recorder can fall behind and
+drop lines.
 
 ## Sources
 
-- `{ command: [...] }` runs the command on the target's host and records each line it prints. At the
-  stop, the recorder reads on until the command prints nothing for 200 ms, for at most 2 s, then
-  kills it.
-- `{ file: '<path>' }` follows a file on the machine where the run lives. The supervisor stops the
-  app first, then reads the file to its end, so the lines the app logs while it shuts down are
-  recorded.
-- On an `attach` target, the run owns no app, so the recorder stops without waiting for one. A line
-  the app writes after the recorder's final read stays out of the stream.
-- A target with no `sources` records `app`: the log of the app that the run launched.
+- Leave `sources` unset to record the app log when Wringer launches the app in the same run. For an
+  attached app, configure a source explicitly.
+- Choose a `file` source when the supervisor can open the log directly. Even on an SSH target, the
+  supervisor reads the file on the machine running Wringer.
+- Choose a `command` source when you need a log reader on the target host. Use a command that keeps
+  running and sends the lines you need to standard output. Limit the command to reading logs because
+  Wringer runs the configured command even on a
+  [read-only target](../architecture/target-access.md#raw-execution).
 
-The run's supervisor writes each source to `streams/<name>.ndjson` in the run folder, one
-`{ at, line }` record per line. A record keeps at most 4096 characters of its line. When a source
-logs faster than the disk takes it, the supervisor holds at most 10,000 pending records per source,
-plus the batch it is writing. It drops the rest, and then writes a record that counts the dropped
-lines. A batch that fails to write stays queued for the next write, and the source reads as failed
-until a write succeeds. When the run stops with records still unwritten, or with a source it could
-not read, the run ends as crashed, and its crash reason names the stream and the error. The `down`
-or `detach` that stopped the run then fails with an `environment` error that names them too.
+Even when `doctor` passes, the recorder can shorten long lines or drop lines under load. Check the
+drop notice for the number of dropped lines.
 
 ## Cursors
 
-A cursor is a byte offset into a stream's file. `use` marks the end of each stream, and every
-envelope holds the current ends in `cursors`.
+Save the cursor to continue from the end of a read. Run `stream read --help` for cursor options.
 
-- A read with no `from` starts at the cursor that `use` last marked, so it returns only what was
-  logged since.
-- A read returns the records up to the `maxBytes` option, 64 KiB by default, with the next `cursor`
-  and `more` when the stream holds more. A read may pass a smaller `maxBytes`, down to 32 KiB.
-- A cursor past the end of the file belongs to an older run, so the read starts over at 0.
+## Missing lines
+
+A read can finish before the recorder writes the line your action triggered. To pick up a late line,
+read again from the same starting point.
+
+If an attached app writes lines after recording stops, read the app's own log for those lines. If
+the recorder fails to finish writing during `down` or `detach`, the original source may still hold
+the unwritten lines. To recover the run itself, see
+[Run ownership](../architecture/run-ownership.md#run-log-and-recovery).

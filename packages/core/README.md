@@ -7,8 +7,7 @@
   </p>
 
   <p>
-    <a href="../../docs/README.md">Documentation</a> •
-    <a href="../../docs/reference/terms.md">Terms</a>
+    <a href="../../docs/README.md">Documentation</a>
   </p>
 </div>
 
@@ -25,7 +24,7 @@ It runs on [Bun](https://bun.sh) 1.3 or newer.
 
 ## Usage
 
-Build the [registry](../../docs/reference/terms.md#registry), then hand it to a CLI adapter such as
+Build the [registry](../gunshi/guide/create.md), then hand it to a CLI adapter such as
 [`@wringer/gunshi`](../gunshi/README.md):
 
 ```ts
@@ -47,7 +46,7 @@ export const registry = createWringer({ name: 'shop' })
 ```
 
 Define actions and checks in their own files, typed against your
-[drivers](../../docs/reference/terms.md#driver):
+[drivers](../../docs/architecture/overview.md):
 
 ```ts
 import { bindDrivers } from '@wringer/core';
@@ -67,25 +66,23 @@ const envelope = envelopeSchema.parse(JSON.parse(lastLine)); // { wringer: 2, ok
 
 ## Features
 
-- **[Verdicts](../../docs/architecture/verdicts.md):** `done` records what the agent says it
-  checked, with the commit and the commands it ran.
-- **[Warnings](../../docs/architecture/verdicts.md#warnings):** a command that drives a stale app,
-  or runs before the doctor passed, still runs and says so.
-- **[A report](../../docs/architecture/pr-report.md):** `publish` writes each feature's latest
+- **[Verdicts](../../docs/architecture/verification-records.md):** `done` records what the agent
+  says it checked, with the commit and the commands it ran.
+- **[Warnings](../../docs/architecture/overview.md#command-results):** commands that need the doctor
+  still run and warn if it hasn't passed, and `doctor` and `done` warn about stale app code.
+- **[A report](../../docs/architecture/publishing.md):** `publish` writes each feature's latest
   verdict into the pull request, with its evidence.
-- **[Read-only targets](../../docs/reference/core.md#read-only-targets):** every driver refuses a
-  write there with `read-only`, unless the target grants it.
-- **[No leaked secrets](../../docs/reference/core.md#secrets):** `.secret()` scrubs each value from
-  text evidence, the envelope and the run log.
-- **[Built-in commands](../../docs/reference/terms.md#command):** `up`, `doctor`, `done`, `report`
-  and `publish`. `up` or `attach` starts one supervisor process that owns every driver's background
-  service, and on a launch target the app too.
-- **[Local or remote](../../docs/reference/core.md#hosts):** `local()` and `ssh()` hosts, each able
-  to follow a long-running command line by line.
-- **[Typed errors](../../docs/reference/error-codes.md):** every failure carries an error code with
-  its own exit code.
+- **[Read-only targets](../../docs/architecture/target-access.md):** every driver refuses a write
+  there with `read-only`, unless the target grants it.
+- **[No leaked secrets](../../docs/architecture/secret-handling.md):** `.secret()` declares secrets
+  to scrub from text evidence, the envelope and selected run log fields.
+- **Built-in commands:** `up`, `doctor`, `done`, `report` and `publish`. `up` or `attach` starts one
+  supervisor process that owns every driver's background service, and on a launch target the app
+  too.
+- **[Local or remote](../../docs/architecture/overview.md#processes-and-hosts):** `local()` and
+  `ssh()` hosts, each able to follow a long-running command line by line.
+- **Typed errors:** every failure carries an error code and its exit code.
 
 ## Documentation
 
-Read [the terms](../../docs/reference/terms.md),
-[the error codes](../../docs/reference/error-codes.md) and the [docs](../../docs/README.md).
+Read the [docs](../../docs/README.md).

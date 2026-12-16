@@ -59,14 +59,12 @@ const page = await ctx.drivers.browser.snapshot();
 
 - **[Snapshots with refs](../../docs/reference/browser-driver.md#snapshots-and-refs):** each element
   gets a ref such as `e5`, which a later click or type acts on.
-- **[Locators](../../docs/reference/browser-locators.md):** name an element by ref, role and name,
-  label, or the text it shows.
+- **Locators:** name an element by ref, role and name, label, or the text it shows.
 - **[Tabs and downloads](../../docs/reference/browser-driver.md#tabs):** a click that opens a tab
   switches to it, and a download reports its URL.
 - **[Read-only targets](../../docs/reference/browser-driver.md#read-only-targets):** every write is
-  refused unless the target grants that element by role and name.
-- **[Waits](../../docs/reference/check-flags.md#waits):** `snapshot --until-text` waits for the page
-  in place of a sleep.
+  refused unless the target grants that element by role and name on a configured endpoint origin.
+- **Waits:** `snapshot --until-text` waits for the page in place of a sleep.
 
 ## Documentation
 
