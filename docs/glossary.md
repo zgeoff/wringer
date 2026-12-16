@@ -16,13 +16,13 @@ connects to a running deployment on an attach target.
 
 ## Driver
 
-You use a driver to reach or observe the app through one protocol or tool. Configure it on each
-target where you use it. [Drivers](./architecture/overview.md#command-results)
+You use a driver to reach or observe the app through one protocol or tool. Configure the driver on
+each target where you use it. [Drivers](./architecture/overview.md#command-results)
 
 ## Command
 
-You request one operation per CLI invocation. Some commands need an active [run](#run), while others
-can read records after it ends. [Overview](./architecture/overview.md#request-flow)
+You request one operation per CLI invocation. Some commands need an active [run](#run). Others can
+read records after the run ends. [Overview](./architecture/overview.md#request-flow)
 
 ## Action
 
@@ -41,23 +41,24 @@ make. [Features](./architecture/overview.md#request-flow)
 
 ## Run
 
-You work on one target across commands in a run. A run can stay current after it ends.
+In a run, you work on the same target across commands. A run can stay current after it ends.
 [Runs](./architecture/run-ownership.md)
 
 ## Warning
 
-Wringer flags conditions that need attention with warnings. Warnings leave the outcome and exit code
-alone. [Results](./architecture/overview.md#command-results)
+Wringer warns you about conditions that need attention. A warning leaves the outcome and exit code
+unchanged. [Results](./architecture/overview.md#command-results)
 
 ## Doctor
 
-You run `doctor` to check and record a run's health. Commands that expect a pass warn about missing
-or failed results. [Results](./architecture/overview.md#command-results)
+Run `doctor` to check and record a run's health. If a command expects `doctor` to pass, Wringer warns
+you when the result is missing or failed. [Results](./architecture/overview.md#command-results)
 
 ## Evidence
 
-Wringer records supporting material such as screenshots with a hash of the stored bytes. Evidence
-stays local until an allowed upload. [Evidence](./architecture/publishing.md#evidence-identity)
+Wringer records supporting material such as screenshots along with a hash of the stored bytes.
+Evidence stays local until Wringer uploads it with permission.
+[Evidence](./architecture/publishing.md#evidence-identity)
 
 ## Verdict
 
@@ -66,5 +67,5 @@ of the run log. [Verdicts](./architecture/verification-records.md#verdict-covera
 
 ## Report
 
-You read a report for each feature's latest readable verdict on the current branch. You can build it
-after the run ends. [Reports](./architecture/verification-records.md#verdicts-in-the-report)
+Read the report to find each feature's latest readable verdict on the current branch. You can build
+the report after the run ends. [Reports](./architecture/verification-records.md#verdicts-in-the-report)
