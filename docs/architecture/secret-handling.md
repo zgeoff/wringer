@@ -32,13 +32,14 @@ write because later commands could miss the value. The supervisor reloads the fi
 to the run log so it can scrub values that commands learn after startup.
 
 If you supply an `env` source in the wrapper and name secrets in the registry, `up` or `attach`
-reads the source once per new run and saves the declared values before starting the supervisor. Keep
-an empty file when the source supplies no values so readers can tell an empty result from a missing
-file. If the supervisor needs the file and cannot read it at startup, it fails with `environment`.
-Commands that need the file for a live run fail with the same error. You can use `down` when the
-file is missing. If the source throws or returns data in the wrong format, `up` or `attach` reports
-`environment` and omits the source's error text because it can hold secrets wringer has yet to
-learn. If the command's deadline passes during the read, `up` or `attach` reports `timeout`.
+reads the source once per new run and saves the declared values before starting the supervisor.
+Wringer creates the file even when the source supplies no values, so readers can tell an empty
+result from a missing file. If the supervisor needs the file and cannot read it at startup, it fails
+with `environment`. Commands that need the file for a live run fail with the same error. You can use
+`down` when the file is missing. If the source throws or returns data in the wrong format, `up` or
+`attach` reports `environment` and omits the source's error text because it can hold secrets wringer
+has yet to learn. If the command's deadline passes during the read, `up` or `attach` reports
+`timeout`.
 
 Wringer requests owner-only permissions when creating the file because the file holds the original
 values. Skip malformed records when reading the file so you can still read the rest. Keep the file

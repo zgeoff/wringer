@@ -55,5 +55,5 @@ bunx --package @wringer/gunshi wringer-gunshi guide overview
 
 ## Documentation
 
-Run a command with `--help` for each flag. Read [Maintain](./guide/maintain.md) for the lint rules,
+Run a command with `--help` for each flag. Read [Maintain](./guide/maintain.md) to run lint in CI,
 and [secret handling](../../docs/architecture/secret-handling.md) for the `env` option.
