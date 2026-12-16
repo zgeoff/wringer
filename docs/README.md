@@ -18,7 +18,6 @@
 
 ## Runbooks and reference
 
-- [Set up, publish and recover releases](./runbooks/releasing.md)
 - [Browser commands and limits](./reference/browser-driver.md)
 - [Database commands and limits](./reference/db-driver.md)
 - [HTTP commands and limits](./reference/http-driver.md)
