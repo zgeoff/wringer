@@ -1,5 +1,7 @@
 # Documentation
 
+- [Glossary of wringer terms](./glossary.md)
+
 ## Architecture
 
 - [The path from CLI invocation to result, and what wringer stores](./architecture/overview.md)
