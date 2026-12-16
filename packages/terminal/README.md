@@ -60,7 +60,7 @@ bun verify terminal stop
 
 - **[A real screen](../../docs/reference/terminal-driver.md#screen-engine):** the screen comes from
   libghostty-vt, so `screen` shows what a person would see.
-- **[Waits](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/check-flags.md#waits):**
+- **[Waits](../../docs/reference/terminal-driver.md):**
   `wait --text` or `--regex` waits for the screen in place of a sleep.
 - **[Typed secrets](../../docs/reference/terminal-driver.md#secrets):** `--secret-env` types a
   variable's value and redacts it from the screen and the evidence.

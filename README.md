@@ -8,7 +8,6 @@
 
   <p>
     <a href="./docs/README.md">Documentation</a> •
-    <a href="https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md">Terms</a> •
     <a href="./packages/gunshi/guide/overview.md">Guide</a>
   </p>
 </div>
@@ -81,18 +80,18 @@ your agent's words, the warnings and the commands it ran:
 
 ## Features
 
-- **[Six drivers](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#driver):**
+- **[Six drivers](./docs/README.md):**
   a browser, HTTP, a SQLite or Postgres database, logs, a terminal and an MCP server.
 - **[The agent's claim](./docs/decisions/0004-wringer-helps-agents-check-their-own-work.md):** a
   verdict holds what the agent says it checked, beside the commands it ran.
-- **[Maps, never scripts](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#map):**
+- **[Maps, never scripts](./packages/gunshi/guide/maintain.md):**
   a feature file says how to drive a feature, and a check that must be exact stays in your tests.
 - **[Warnings, never refusals](./docs/architecture/overview.md#command-results):** a command still
   runs when the doctor has not passed, and `doctor` and `done` say when the app is stale.
 - **[Secrets stay out](./docs/architecture/secret-handling.md):** wringer scrubs known secrets from
   command output, text evidence and selected log fields, while raw app logs and screenshots can
   contain secrets.
-- **[Hands off production](https://github.com/zgeoff/wringer/blob/761579de/docs/reference/terms.md#target):**
+- **[Hands off production](./docs/architecture/target-access.md):**
   a read-only target refuses every write, except the ones you grant it.
 
 ## Packages
