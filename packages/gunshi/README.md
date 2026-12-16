@@ -45,17 +45,15 @@ bunx --package @wringer/gunshi wringer-gunshi guide overview
 
 ## Features
 
-- **[A guide that ships with it](./guide/overview.md):**
-  `guide` walks an agent through adding a verify CLI, a registry and a verify skill.
-- **[lint](./guide/maintain.md):**
-  checks each feature map and each command in the verify skill with no running app, so CI can run
-  it.
-- **Output for agents and people:**
-  JSON by default, `--human` for text, and `--brief` for one line.
+- **[A guide that ships with it](./guide/overview.md):** `guide` walks an agent through adding a
+  verify CLI, a registry and a verify skill.
+- **[lint](./guide/maintain.md):** checks each feature map and each command in the verify skill with
+  no running app, so CI can run it.
+- **Output for agents and people:** JSON by default, `--human` for text, and `--brief` for one line.
 - **No daemon to install:** the script starts itself again as the run's supervisor, and `down` or
   `detach` stops it.
 
 ## Documentation
 
-Run a command with `--help` for each flag. Read [Maintain](./guide/maintain.md) for the lint rules, and
-[secret handling](../../docs/architecture/secret-handling.md) for the `env` option.
+Run a command with `--help` for each flag. Read [Maintain](./guide/maintain.md) for the lint rules,
+and [secret handling](../../docs/architecture/secret-handling.md) for the `env` option.
