@@ -39,7 +39,7 @@
   "scripts": {
     "audit": "bun audit",
     "build": "bun run --filter '*' build",
-    "check": "bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run verify:lint && bun run test && bun run test:browser && bun run test:docker",
+    "check": "chex ci-only typecheck -- bun run audit && bun run deadcode && bun run format:check && bun run lint:full && bun run typecheck && bun run verify:lint && bun run test && bun run test:browser && bun run test:docker",
     "deadcode": "bash scripts/run-knip.sh",
     "format": "oxfmt . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --quiet .; }",
     "format:check": "oxfmt --check . && { [ -z \"$(git ls-files -co --exclude-standard -- '*.ts' '*.tsx' $(sed -e '/^#/d' -e '/^$/d' -e 's/^/:(exclude,glob)/' .formatignore))\" ] || format-codemod --check --quiet .; }",
