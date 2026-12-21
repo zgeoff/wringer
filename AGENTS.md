@@ -92,9 +92,7 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
   whole suites to CI, because on a small host they are slow and can time out tests your change
   didn't break. That includes `bun run check`, which runs the audit, the static checks, the unit
   tests and the browser and Docker tests.
-- A bare `bun run lint` or `bun run typecheck` refuses outside CI. To check your work before a push,
-  lint named files with `bun run lint <file>...`, or run `bun run typecheck` in one package's
-  folder.
+- Before a push, you may run `bun run lint` and `bun run typecheck` over the whole repo.
 - Leave `bun run lint:full`, the type-aware lint, to CI. It can run out of memory on a small host.
 - CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:
   `deadcode format:check lint:full typecheck verify:lint test`. The `main` workflow runs
