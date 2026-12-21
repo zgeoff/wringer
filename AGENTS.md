@@ -86,8 +86,16 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 
 ## Toolchain
 
-- Bun is pinned in `.bun-version`. `bun run format` fixes formatting, and `bun run check` runs the
-  audit, the static checks, the unit tests and the browser and Docker tests.
+- Bun is pinned in `.bun-version`. `bun run format` fixes formatting.
+- Rerun the test files you're working on by naming them. The pre-push hook runs the related tests of
+  the files you push, so don't run `bun run test:related` by hand first. Leave folders, lanes and
+  whole suites to CI, because on a small host they are slow and can time out tests your change
+  didn't break. That includes `bun run check`, which runs the audit, the static checks, the unit
+  tests and the browser and Docker tests.
+- A bare `bun run lint` or `bun run typecheck` refuses outside CI. To check your work before a push,
+  lint named files with `bun run lint <file>...`, or run `bun run typecheck` in one package's
+  folder.
+- Leave `bun run lint:full`, the type-aware lint, to CI. It can run out of memory on a small host.
 - CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:
   `deadcode format:check lint:full typecheck verify:lint test`. The `main` workflow runs
   `test:browser` and `test:docker` on each merge. A change to either list changes `bun run check` in
@@ -96,7 +104,7 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
   emits its declarations with `tsrs`.
 - `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with
   `TSRS_FAST=1`, and oxlint runs the type-aware rules through `tsrs-lint`, which `tsrs` ships. It
-  runs in CI and in `bun run check`, never in a git hook.
+  runs in CI, never in a git hook.
 - release-please and the `main` workflow release and publish each package, once every test job of
   the run passed or was skipped. For the steps they do not do, see
   [Releasing](docs/runbooks/releasing.md).
