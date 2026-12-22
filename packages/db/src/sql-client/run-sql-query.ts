@@ -264,7 +264,10 @@ async function closeSession(clients: SQLClients, session: SQL | null): Promise<v
     );
   } catch (error) {
     // The graceful close that timed out leaves the socket open, so this one destroys it.
-    ignoreRejection(session.close(forceClose), 'the failed close is reported below');
+    ignoreRejection(
+      session.close(forceClose),
+      'the query is over, and a socket left open ends with the process',
+    );
 
     clients.reportCancelFailure(`The cancel session could not be closed: ${String(error)}`);
   }
