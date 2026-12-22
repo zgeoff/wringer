@@ -17,6 +17,7 @@ function setupTest() {
 
   const socket = join(directory, 'run.sock');
   const transportErrors: unknown[] = [];
+  const unfinished: string[] = [];
 
   return {
     listen: async (answerRequest: SupervisorRequestHandler) => {
@@ -26,16 +27,44 @@ function setupTest() {
         onTransportError: (error) => {
           transportErrors.push(error);
         },
+        onUnfinished: (labels) => {
+          unfinished.push(...labels);
+        },
       });
 
       stack.defer(async () => {
         await server.close(1000);
       });
+
+      return server;
     },
+    unfinished,
     call: (method: string, signal: AbortSignal) =>
       callSupervisor({ socket, request: { service: 'shelf', method, args: null }, signal }),
   };
 }
+
+test('it reports an answer still running at the close deadline', async () => {
+  const ctx = setupTest();
+  const started = Promise.withResolvers<undefined>();
+  const answer = Promise.withResolvers<null>();
+
+  const server = await ctx.listen(() => {
+    started.resolve(undefined);
+
+    return answer.promise;
+  });
+
+  const calling = Promise.allSettled([ctx.call('restock', AbortSignal.timeout(5000))]);
+
+  await started.promise;
+
+  await server.close(20);
+
+  await calling;
+
+  expect(ctx.unfinished).toStrictEqual(['answer a supervisor connection']);
+});
 
 test('it answers a request with the result of its handler', async () => {
   const ctx = setupTest();

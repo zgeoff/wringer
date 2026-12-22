@@ -300,6 +300,11 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
     onTransportError: (error) => {
       options.reportError(`The supervisor socket failed: ${toWringerError(error).message}`);
     },
+    onUnfinished: (labels) => {
+      options.reportError(
+        `The supervisor closed its socket before this work ended: ${labels.join(', ')}`,
+      );
+    },
   });
 
   // The startup writes the socket into the run's log, so it starts once the socket listens.
@@ -318,14 +323,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
 
   await waitForClosed();
 
-  const closed = await server.close(options.stopWaitMs);
-
-  if (closed.unfinished.length > 0) {
-    options.reportError(
-      `The supervisor closed its socket before this work ended: ${closed.unfinished.join(', ')}`,
-    );
-  }
-
+  await server.close(options.stopWaitMs);
   await options.launchHost.removeDirectory(dirname(socket));
 }
 

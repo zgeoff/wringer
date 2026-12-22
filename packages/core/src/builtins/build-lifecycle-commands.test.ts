@@ -423,6 +423,7 @@ test('#up keeps a live run and its pointer when its supervisor answers the ping 
     onTransportError: (error) => {
       transportErrors.push(error);
     },
+    onUnfinished: () => {},
   });
 
   onTestFinished(() => {
@@ -1152,6 +1153,7 @@ test('#down keeps a live run and its pointer when its supervisor answers too lat
     onTransportError: (error) => {
       transportErrors.push(error);
     },
+    onUnfinished: () => {},
   });
 
   onTestFinished(() => {

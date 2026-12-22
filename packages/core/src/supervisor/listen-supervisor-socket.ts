@@ -8,13 +8,16 @@ import type { SupervisorConnectionOptions } from './answer-supervisor-connection
 
 export interface SupervisorSocketOptions extends SupervisorConnectionOptions {
   readonly path: string;
+
+  // Takes a label for each answer that a close is about to cut off.
+  readonly onUnfinished: (labels: readonly string[]) => void;
 }
 
 export interface SupervisorSocket {
   // Stops taking connections, ends each one that sent no request, and waits for every answer to flush.
-  // After `graceMs` it destroys each connection still open, as a service call that never settles
-  // would hold the process open, and `unfinished` holds a label for each answer it cut off.
-  readonly close: (graceMs: number) => Promise<{ readonly unfinished: readonly string[] }>;
+  // After `graceMs` it reports each unfinished answer, then destroys each connection still open, as a
+  // service call that never settles would hold the process open.
+  readonly close: (graceMs: number) => Promise<void>;
 }
 
 // The socket's folder is owner-only already; the socket itself is too before the first request.
@@ -62,11 +65,13 @@ export async function listenSupervisorSocket(
 
       const stopped = await answers.stop(graceMs);
 
+      if (stopped.unfinished.length > 0) {
+        options.onUnfinished(stopped.unfinished);
+      }
+
       for (const connection of connections) {
         connection.destroy();
       }
-
-      return stopped;
     },
   };
 }
