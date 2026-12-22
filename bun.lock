@@ -155,6 +155,7 @@
         "@wringer/mcp": "workspace:*",
         "@wringer/stream": "workspace:*",
         "@wringer/terminal": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "playwright-core": "catalog:",
         "zod": "catalog:",
       },
