@@ -11,7 +11,11 @@ it as evidence.
   is JSON.
 - any-status: a response with an error status, such as 404, still returns `ok: true`. The status is
   in the data.
-- evidence: each request keeps one file as evidence, with credentials left out.
+- damaged-response: when a compressed response was cut short or damaged, or has extra bytes after
+  its end, the request fails with `environment` and the driver keeps no evidence. Can't be driven:
+  the shop example never compresses a response.
+- evidence: the driver keeps one file as evidence for each request that returns `ok: true`, with
+  credentials left out.
 - read-only: on a read-only target, the driver refuses a method that writes, with `read-only`.
 
 ## How a user reaches it
@@ -36,5 +40,8 @@ bun verify orders count
 
 - `bun verify action place-order` sends the same `POST` through the driver's client. Use
   `http request` itself when your change touches the command.
+- When your change touches how the driver decodes a compressed response, name that path in
+  `--not-reached`, and send a `GET` to the shop's API to check an uncompressed one. Run the driver's
+  own tests, `bun test packages/http/src/http.test.ts`, for the compressed ones.
 - To see the refusal on a read-only target, attach to `demo`, as "Drive this app" in `SKILL.md`
   says. Never send a write to an app you did not start.

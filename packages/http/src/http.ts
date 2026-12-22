@@ -1,6 +1,8 @@
 import { WringerError, defineDriver, findOwnValue } from '@wringer/core';
 import type { DriverSession } from '@wringer/core';
 import { z } from 'zod';
+import { readBodyText } from './body/read-body-text.ts';
+import { readRawBodyText } from './body/read-raw-body-text.ts';
 import { buildRequestPlan } from './build-request-plan.ts';
 import { pickHttpEffect } from './pick-http-effect.ts';
 import type { HttpGrant } from './pick-http-effect.ts';
@@ -209,9 +211,17 @@ export const http = defineDriver({
   ],
 });
 
-// The driver tells its own transport from a repo's by this function.
+// The driver tells its own transport from a repo's by this function. It asks for the body as sent,
+// because Bun 1.5 resolves with part of a compressed body that is cut short. Without `decompress`,
+// `fetch` also stops asking for compression.
 function runFetch(url: URL, init: RequestInit): Promise<Response> {
-  return fetch(url, init);
+  const headers = new Headers(init.headers);
+
+  if (!headers.has('accept-encoding')) {
+    headers.set('accept-encoding', 'gzip, deflate, br, zstd');
+  }
+
+  return fetch(url, { ...init, headers, decompress: false });
 }
 
 type HttpConfig = z.infer<typeof targetConfigSchema>;
@@ -403,7 +413,11 @@ async function sendFetch(
 
   try {
     const response = await transport(plan.url, { ...plan.init, signal }, sent.route);
-    const body = await readBodyText(response, signal);
+
+    const body =
+      transport === runFetch
+        ? await readRawBodyText(response, plan.init.method ?? 'GET', signal)
+        : await readBodyText(response, signal);
 
     return { response, body };
   } catch (error) {
@@ -417,40 +431,6 @@ async function sendFetch(
       message: `${plan.init.method ?? 'GET'} ${shownURL} failed: ${String(error).replaceAll(plan.url.href, shownURL)}`,
       hint: 'Check that the app is up, then run `status`.',
     });
-  }
-}
-
-// A transport may hand back a body that never sees the request's abort, so `text()` would wait past
-// the deadline. Cancelling the reader ends a pending read at once.
-async function readBodyText(response: Response, signal: AbortSignal): Promise<string> {
-  signal.throwIfAborted();
-
-  const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
-
-  if (reader === undefined) {
-    return '';
-  }
-
-  // `fetch` errors the body on the same abort, and cancelling an errored body rejects. The read
-  // below throws that error, so the cancel's copy of it is ignored.
-  const cancel = (): void => {
-    void Promise.allSettled([reader.cancel(signal.reason)]);
-  };
-
-  signal.addEventListener('abort', cancel, { once: true });
-
-  try {
-    let text = '';
-
-    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-      text += chunk.value;
-    }
-
-    signal.throwIfAborted();
-
-    return text;
-  } finally {
-    signal.removeEventListener('abort', cancel);
   }
 }
 
