@@ -87,11 +87,16 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 ## Toolchain
 
 - Bun is pinned in `.bun-version`. `bun run format` fixes formatting.
-- Rerun the test files you're working on by naming them. The pre-push hook runs the related tests of
-  the files you push, so don't run `bun run test:related` by hand first. Leave folders, lanes and
-  whole suites to CI, because on a small host they are slow and can time out tests your change
-  didn't break. That includes `bun run check`, which runs the audit, the static checks, the unit
-  tests and the browser and Docker tests.
+- [`@zgeoff/rig`](https://www.npmjs.com/package/@zgeoff/rig) runs the tests, with each lane as
+  `rig.config.ts` resolves it. `bun run test` runs the unit lane in parallel workers,
+  `bun run test:browser` the `*.browser.test.ts` files and `bun run test:docker` the
+  `*.docker.test.ts` files. Rig runs only the files git tracks, so `git add` a new test file first.
+- Rerun the test files you're working on by naming them, as in `bun run test <file>`. The pre-push
+  hook runs the related tests of the files you push, so don't run `bun run test:related` by hand
+  first. Leave folders, lanes and whole suites to CI, because on a small host they are slow and can
+  time out tests your change didn't break. Outside CI, rig refuses them unless
+  `RIG_ALLOW_WIDE_RUN=1` is set. That includes `bun run check`, which runs the audit, the static
+  checks, the unit tests and the browser and Docker tests.
 - Before a push, you may run `bun run lint` and `bun run typecheck` over the whole repo.
 - Leave `bun run lint:full`, the type-aware lint, to CI. It can run out of memory on a small host.
 - CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:

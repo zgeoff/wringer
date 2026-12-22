@@ -4,7 +4,8 @@ import { nodeFileSystem } from './ci/node-file-system.ts';
 import { readTestRunOwner } from './remove-stale-test-folders.ts';
 import { readProcesses, runTestLeftoversCheck, stopProcess } from './run-test-leftovers-check.ts';
 
-// A hook in the test preload runs once, after the last test file of the run.
+// A hook in the test preload runs after the last test file of a single test process, and after each
+// file in a parallel worker. Each process checks only what carries its own PID.
 afterAll(async () => {
   const leftovers = await runTestLeftoversCheck({
     root: tmpdir(),
