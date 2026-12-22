@@ -15,7 +15,7 @@ test('it sends the start of a body on its stalled path', async () => {
   const response = await fetch(`${app.url}/stalled`);
   const chunk = await response.body?.getReader().read();
 
-  expect(new TextDecoder().decode(chunk?.value)).toBe('{"items":[');
+  expect(chunk?.value).toStrictEqual(new TextEncoder().encode('{"items":['));
 });
 
 test('it has not ended the stalled body when it stops', async () => {
