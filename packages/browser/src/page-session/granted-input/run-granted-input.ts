@@ -30,31 +30,48 @@ export async function runGrantedInput(
   const granted = await readGranted(frame, guard.grants);
   const makeGuard = await frame.evaluateHandle<InputGuardMaker>(INPUT_GUARD_SOURCE);
 
-  const inputGuard = await makeGuard.evaluateHandle(
-    (make, nodes) => make(nodes.acted, nodes.granted),
-    {
+  const report = `wringer_${crypto.randomUUID()}`;
+  let isReported = false;
+
+  const binding = await page.exposeBinding(report, () => {
+    isReported = true;
+  });
+
+  const inputGuard = await toSettledResult(
+    makeGuard.evaluateHandle((make, parts) => make(parts.acted, parts.granted, parts.report), {
       acted: element,
       granted,
-    },
+      report,
+    }),
   );
+
+  const handles = [element, ...granted, makeGuard, binding];
+
+  if (inputGuard.status === 'rejected') {
+    await disposeAll(handles);
+
+    throw inputGuard.reason;
+  }
 
   const outcome = await toSettledResult(
     (async () => {
       refuseUnlistedOrigin(page, guard.origins);
 
-      const canAct = await inputGuard.evaluate((made) => made.isOpen());
+      const canAct = await inputGuard.value.evaluate((made) => made.isOpen());
 
       if (canAct) {
         await act(element);
+      } else {
+        isReported = true;
       }
     })(),
   );
 
-  const refusal = await finishGuard(frame, inputGuard, guard.grants);
+  const finished = await finishGuard(frame, inputGuard.value, guard.grants);
 
-  const handles = [element, ...granted, makeGuard, inputGuard];
+  const refusal = finished === 'gone' ? buildGoneError(isReported) : finished;
 
-  await Promise.allSettled(handles.map((handle) => handle.dispose()));
+  await disposeAll([...handles, inputGuard.value]);
 
   if (refusal !== null) {
     throw refusal;
@@ -91,25 +108,35 @@ async function readGranted(frame: Frame, grants: Grants): Promise<ElementHandle[
   return found.flat();
 }
 
-// Takes the guard off the page, and builds the refusal when it stopped the input.
+// The page can be gone by now, and its handles with it.
+async function disposeAll(
+  items: readonly { readonly dispose: () => Promise<void> }[],
+): Promise<void> {
+  await Promise.allSettled(items.map((item) => item.dispose()));
+}
+
+// Takes the guard off the page, and builds the refusal when it stopped the input. A page that went
+// elsewhere took the guard along.
 async function finishGuard(
   frame: Frame,
   inputGuard: JSHandle<InputGuard>,
   grants: Grants,
-): Promise<WringerError | null> {
+): Promise<WringerError | 'gone' | null> {
   // A name of its own, so no page has the attribute already.
   const mark = `data-wringer-${crypto.randomUUID()}`;
 
   try {
-    const hasStopped = await inputGuard.evaluate((made, name) => made.finish(name), mark);
+    const result = await inputGuard.evaluate((made, name) => made.finish(name), mark);
 
-    if (!hasStopped) {
+    if (!result.hasStopped) {
       return null;
     }
+
+    if (result.form !== null) {
+      return buildFormError(result.form);
+    }
   } catch {
-    // The page went elsewhere and took the guard along. No ungranted control got the input, whether
-    // or not the guard had stopped some of it.
-    return null;
+    return 'gone';
   }
 
   const control = await readStoppedControl(frame, mark);
@@ -121,6 +148,13 @@ async function finishGuard(
   ]);
 
   return buildStoppedError(control, grants);
+}
+
+function buildFormError(form: string): WringerError {
+  return new WringerError('read-only', {
+    message: `Enter would submit the ${form} with no button that a grant could name, so the driver stopped the submit.`,
+    hint: 'Give the form a submit button and grant that button in `readOnly.allow`, or use a target that may write.',
+  });
 }
 
 // Null when the control has no role that a snapshot shows.
@@ -163,4 +197,14 @@ function buildStoppedError(control: SnapshotElement | null, grants: Grants): Wri
     message: `The input would also act on the ${control.role} "${control.name}", which no grant covers, so the driver stopped it there.`,
     hint: `Add { role: ${JSON.stringify(control.role)}, name: ${JSON.stringify(control.name)} } to \`readOnly.allow\` in the browser config of the target, or use a target that may write.`,
   });
+}
+
+function buildGoneError(isStopped: boolean): WringerError | null {
+  return isStopped
+    ? new WringerError('read-only', {
+        message:
+          'The driver stopped the input at something that no grant covers, and then the page went elsewhere, so only part of the input was sent.',
+        hint: 'Run `browser snapshot` to see where the page is now, or use a target that may write.',
+      })
+    : null;
 }

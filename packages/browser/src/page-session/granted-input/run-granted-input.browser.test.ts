@@ -246,3 +246,82 @@ test('it sets no value on a slider that no grant names any more', async () => {
     value: '1',
   });
 });
+
+test.each([
+  { page: 'bare-form', form: 'form "New order"' },
+  { page: 'plain-button-form', form: 'form that submits to /orders' },
+  { page: 'shadow-form', form: 'form "order"' },
+  { page: 'broken-action', form: 'form that submits to http://[' },
+])(
+  'it refuses Enter in a granted field that submits its form with no button: $page',
+  async (row) => {
+    const ctx = await setupTest();
+
+    await ctx.open('prod', row.page);
+
+    const result = await ctx.run('prod', ['browser', 'press'], {
+      role: 'textbox',
+      name: 'Search terms',
+      key: 'Enter',
+    });
+
+    expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
+      error: {
+        code: 'read-only',
+        message: `Enter would submit the ${row.form} with no button that a grant could name, so the driver stopped the submit.`,
+        hint: 'Give the form a submit button and grant that button in `readOnly.allow`, or use a target that may write.',
+      },
+      posts: [],
+    });
+  },
+);
+
+test.each([{ page: 'script-form' }, { page: 'key-form' }])(
+  'it lets a granted button submit its form from a script: $page',
+  async (row) => {
+    const ctx = await setupTest();
+
+    await ctx.open('prod', row.page);
+
+    const result = await ctx.run('prod', ['browser', 'press'], {
+      role: 'button',
+      name: 'Search',
+      key: 'Enter',
+    });
+
+    expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
+      error: null,
+      posts: ['/api/search'],
+    });
+  },
+);
+
+test('it refuses an input it stopped when the page goes elsewhere right after', async () => {
+  const browser = await chromium.launch();
+
+  onTestFinished(() => browser.close());
+
+  const page = await browser.newPage();
+
+  await page.setContent(
+    '<script>console.debug = () => {};</script><form><input aria-label="Search terms"></form>',
+  );
+
+  const field = page.locator('input');
+  const guard = { origins: ['null'], grants: [{ role: 'textbox', name: 'Search terms' }] };
+
+  const [outcome] = await Promise.allSettled([
+    runGrantedInput(page, field, guard, async (target) => {
+      await target.press('Enter');
+      await page.goto('data:text/html,Elsewhere');
+    }),
+  ]);
+
+  expect(outcome).toStrictEqual({
+    status: 'rejected',
+    reason: expect.objectContaining({
+      code: 'read-only',
+      message: expect.stringContaining('went elsewhere'),
+    }),
+  });
+});

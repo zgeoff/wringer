@@ -61,6 +61,41 @@ document.querySelector('span').attachShadow({ mode: 'closed' }).innerHTML = '<b>
 <form onsubmit="event.preventDefault(); ${search}">
 <input aria-label="Search terms"><button>Search</button>
 </form>`,
+  '/bare-form': `<!doctype html>
+<title>Bare form</title>
+<form aria-label="New order" onsubmit="event.preventDefault(); ${order}">
+<input aria-label="Search terms">
+</form>`,
+  '/plain-button-form': `<!doctype html>
+<title>Plain button form</title>
+<form action="/orders" onsubmit="event.preventDefault(); ${order}">
+<input aria-label="Search terms"><button type="button">Place order</button>
+</form>`,
+  '/shadow-form': `<!doctype html>
+<title>Shadow form</title>
+<div></div>
+<script>
+const root = document.querySelector('div').attachShadow({ mode: 'open' });
+
+root.innerHTML = '<form name="order"><input aria-label="Search terms"></form>';
+root.firstChild.addEventListener('submit', (event) => { event.preventDefault(); ${order}; });
+</script>`,
+  '/script-form': `<!doctype html>
+<title>Script form</title>
+<form onsubmit="event.preventDefault(); ${search}">
+<input aria-label="Search terms"><button type="button" onclick="this.form.requestSubmit()">Search</button>
+</form>`,
+  '/key-form': `<!doctype html>
+<title>Key form</title>
+<form onsubmit="event.preventDefault(); ${search}">
+<input aria-label="Search terms">
+<button type="button" onkeydown="this.form.requestSubmit()">Search</button>
+</form>`,
+  '/broken-action': `<!doctype html>
+<title>Broken action</title>
+<form action="http://[" onsubmit="event.preventDefault(); ${order}">
+<input aria-label="Search terms">
+</form>`,
   '/radios': `<!doctype html>
 <title>Radios</title>
 <label><input type="radio" name="post" checked>Standard post</label>
