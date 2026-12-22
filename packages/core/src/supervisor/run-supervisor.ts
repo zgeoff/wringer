@@ -318,7 +318,14 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
 
   await waitForClosed();
 
-  await server.close(options.stopWaitMs);
+  const closed = await server.close(options.stopWaitMs);
+
+  if (closed.unfinished.length > 0) {
+    options.reportError(
+      `The supervisor closed its socket before this work ended: ${closed.unfinished.join(', ')}`,
+    );
+  }
+
   await options.launchHost.removeDirectory(dirname(socket));
 }
 

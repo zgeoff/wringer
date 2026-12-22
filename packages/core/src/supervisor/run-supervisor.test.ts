@@ -773,7 +773,7 @@ test('#runSupervisor ends the run and frees its socket when a service call never
     removed: [[dirname(socket)]],
     held: 'rejected',
     reports: [
-      'The supervisor socket failed: It closed before this work ended: answer a supervisor connection.',
+      'The supervisor closed its socket before this work ended: answer a supervisor connection',
     ],
   });
 });
