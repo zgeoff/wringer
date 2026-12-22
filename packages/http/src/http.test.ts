@@ -748,17 +748,17 @@ test('it keeps two planted set-cookie values out of every sink when the body ech
   const ctx = await setupTest();
 
   network.use(
-    http.get(`${SHOP_API_URL}/api/login`, () => {
-      const headers = new Headers();
-
-      headers.append('set-cookie', 'sid=planted-first-cookie; Path=/');
-      headers.append('set-cookie', 'cart=planted-second-cookie; Path=/');
-
-      return HttpResponse.json(
+    http.get(`${SHOP_API_URL}/api/login`, () =>
+      HttpResponse.json(
         { echoed: ['planted-first-cookie', 'planted-second-cookie'] },
-        { headers },
-      );
-    }),
+        {
+          headers: [
+            ['set-cookie', 'sid=planted-first-cookie; Path=/'],
+            ['set-cookie', 'cart=planted-second-cookie; Path=/'],
+          ],
+        },
+      ),
+    ),
   );
 
   await ctx.run('local', ['attach']);
