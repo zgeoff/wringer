@@ -1,6 +1,6 @@
 import { WringerError } from '@wringer/core';
 import { errors } from 'playwright-core';
-import type { Locator, Page } from 'playwright-core';
+import type { Frame, Locator, Page } from 'playwright-core';
 import { z } from 'zod';
 import { isListedOrigin } from '../is-listed-origin.ts';
 import type { ElementTarget } from '../page-service-contract.ts';
@@ -17,6 +17,11 @@ export async function locateElement(
   const locator = await findLocator(page, element);
 
   if (element.origins !== undefined) {
+    if ('ref' in element) {
+      await refuseChangedRef(element, locator);
+      await refuseUnlistedFrame(page.getByRef(element.ref), element.origins);
+    }
+
     await locator.waitFor({ state: readyState });
   }
 
@@ -46,7 +51,7 @@ export function refuseUnlistedOrigin(page: Page, origins: readonly string[]): vo
 
 function findLocator(page: Page, element: ElementTarget): Promise<Locator> {
   if ('ref' in element) {
-    return Promise.resolve(page.getByRef(element.ref));
+    return Promise.resolve(locateRef(page, element));
   }
 
   if ('label' in element) {
@@ -60,6 +65,34 @@ function findLocator(page: Page, element: ElementTarget): Promise<Locator> {
   return Promise.resolve(
     page.getByRole(toAriaRole(element.role), { name: element.name, exact: true }),
   );
+}
+
+type RefTarget = Extract<ElementTarget, { readonly ref: string }>;
+
+// The locator of a granted ref also needs the granted role and name, so an element that is renamed
+// while the action waits matches no more, and the action never reaches it.
+function locateRef(page: Page, element: RefTarget): Locator {
+  const byRef = page.getByRef(element.ref);
+
+  if (element.granted === undefined) {
+    return byRef;
+  }
+
+  const byRole = page.getByRole(toAriaRole(element.granted.role), {
+    name: element.granted.name,
+    exact: true,
+    includeHidden: true,
+  });
+
+  return byRef.and(byRole);
+}
+
+type AriaRole = Parameters<Page['getByRole']>[0];
+
+const ariaRoleSchema = z.custom<AriaRole>((value) => typeof value === 'string');
+
+function toAriaRole(role: string): AriaRole {
+  return ariaRoleSchema.parse(role);
 }
 
 // No control with the label waits out the action timeout, like a missing role and name, and fails
@@ -89,14 +122,6 @@ async function locateLabel(page: Page, label: string, role: string | undefined):
   }
 
   return locator;
-}
-
-type AriaRole = Parameters<Page['getByRole']>[0];
-
-const ariaRoleSchema = z.custom<AriaRole>((value) => typeof value === 'string');
-
-function toAriaRole(role: string): AriaRole {
-  return ariaRoleSchema.parse(role);
 }
 
 // A granted write also needs the accessible name to be the text. A grant names a role and an exact
@@ -136,4 +161,45 @@ async function locateText(
   }
 
   return locator;
+}
+
+async function refuseChangedRef(element: RefTarget, locator: Locator): Promise<void> {
+  const count = await locator.count();
+
+  if (count === 0) {
+    throw new WringerError('read-only', {
+      message: `The element ${element.ref} is no longer the ${element.granted?.role ?? ''} "${element.granted?.name ?? ''}" that the grant covers.`,
+      hint: 'Run `browser snapshot` to see the page as it is now.',
+    });
+  }
+}
+
+// A ref can point into an iframe, whose page is not the tab's. A frame that navigates loses its
+// refs, so the origin holds for as long as the ref finds its element.
+async function refuseUnlistedFrame(byRef: Locator, origins: readonly string[]): Promise<void> {
+  const handle = await byRef.elementHandle();
+  const frame = await handle.ownerFrame();
+
+  const url = frame === null ? '' : readFrameURL(frame);
+
+  await handle.dispose();
+
+  if (!isListedOrigin(url, origins)) {
+    throw new WringerError('read-only', {
+      message: `The element is in a frame on ${url}, which is not an origin the target's browser config lists.`,
+      hint: 'A grant covers only the pages of the listed endpoints. List the endpoint of the frame in the `endpoints` of the browser config.',
+    });
+  }
+}
+
+const inheritedURLPattern = /^about:(?:blank|srcdoc)/u;
+
+// The page around a blank frame or a `srcdoc` one wrote what it holds.
+function readFrameURL(frame: Frame): string {
+  const url = frame.url();
+  const parent = frame.parentFrame();
+
+  return parent !== null && (url === '' || inheritedURLPattern.test(url))
+    ? readFrameURL(parent)
+    : url;
 }

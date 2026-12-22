@@ -40,6 +40,36 @@ const quotedPage = `<!doctype html>
 <button>Reply: "it's late"</button>
 <p>"Later" is at C:\\orders</p>`;
 
+// A page whose Search button becomes a Place order button when the pointer moves over the text.
+const renamingPage = `<!doctype html>
+<title>Renaming</title>
+<button onclick="fetch('/api/orders', { method: 'POST' })">Search</button>
+<p onmouseenter="document.querySelector('button').textContent = 'Place order'">Rename</p>`;
+
+// The same page, but the button is disabled until a moment after the pointer moved, when it is
+// renamed and enabled at once, so a click waits across the rename.
+const lateRenamingPage = `<!doctype html>
+<title>Late renaming</title>
+<button disabled onclick="fetch('/api/orders', { method: 'POST' })">Search</button>
+<p onmouseenter="setTimeout(rename, 400)">Rename</p>
+<script>
+function rename() {
+  const button = document.querySelector('button');
+
+  button.textContent = 'Place order';
+  button.disabled = false;
+}
+</script>`;
+
+// A checkbox that takes another name once it is ticked.
+const alertsPage = `<!doctype html>
+<title>Alerts</title>
+<label><input type="checkbox" onchange="this.nextElementSibling.textContent = 'Turn off alerts'"><span>Turn on alerts</span></label>`;
+
+const inlineFramePage = `<!doctype html>
+<title>Inline frame</title>
+<iframe srcdoc="<button onclick='fetch(&quot;/api/search&quot;, { method: &quot;POST&quot; })'>Search</button>"></iframe>`;
+
 const closingPage = `<!doctype html>
 <title>Closing</title>
 <button onclick="window.close()">Close this tab</button>`;
@@ -178,6 +208,25 @@ export function createShopPageServer(): ShopPageServer {
       },
       '/quoted': {
         GET: () => new Response(quotedPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/alerts': {
+        GET: () => new Response(alertsPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/renaming': {
+        GET: () => new Response(renamingPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/late-renaming': {
+        GET: () => new Response(lateRenamingPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/framed': {
+        GET: () =>
+          new Response(
+            `<!doctype html><title>Framed</title><iframe src="${adminServer.url.href}"></iframe>`,
+            { headers: { 'content-type': 'text/html' } },
+          ),
+      },
+      '/inline-frame': {
+        GET: () => new Response(inlineFramePage, { headers: { 'content-type': 'text/html' } }),
       },
       '/downloads': {
         GET: () => new Response(downloadsPage, { headers: { 'content-type': 'text/html' } }),

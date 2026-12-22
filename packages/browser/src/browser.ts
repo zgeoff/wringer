@@ -9,13 +9,14 @@ import { resolveInstallCommand } from './chromium-launch/resolve-install-command
 import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
 import { isListedOrigin } from './is-listed-origin.ts';
+import { buildGrantedElement } from './locators/build-granted-element.ts';
 import {
   elementArgsSchema,
   pressArgsSchema,
   typeArgsSchema,
 } from './locators/element-args-schema.ts';
-import type { LocatorArgs } from './locators/find-locator-problem.ts';
 import { pickCommandEffect } from './locators/pick-command-effect.ts';
+import { pickElementTarget, pickOptionalElementTarget } from './locators/pick-element-target.ts';
 import {
   actionStateSchema,
   checkStateSchema,
@@ -119,6 +120,12 @@ interface PreparedAction {
   readonly described: SnapshotElement | null;
   readonly onAllowedOrigin: boolean;
 }
+
+type ActedMethod = 'click' | 'type' | 'check' | 'uncheck' | 'press';
+
+type ActionRequest<Method extends ActedMethod> = PreparedAction & {
+  readonly args: PageArgs<Method>;
+};
 
 // Drives one page of the target's app in a headless browser that the run's supervisor holds.
 // Going to a page, reading it and taking a screenshot are reads. A click or typing is a write,
@@ -257,6 +264,14 @@ export const browser = defineDriver({
       return { described, onAllowedOrigin: isAllowedOrigin(session, active.url) };
     };
 
+    const actOn =
+      <Result>(act: (action: ActionRequest<'click'>) => Promise<Result>) =>
+      async (element: ElementTarget): Promise<Result> => {
+        const prepared = await prepare(element);
+
+        return act({ ...prepared, args: guardElement(session, element, prepared.described) });
+      };
+
     return {
       goto: fence({
         effect: () => 'read',
@@ -275,29 +290,36 @@ export const browser = defineDriver({
       }),
       snapshot: (request = {}) => snapshot(request),
       describe,
-      click: async (element) =>
-        acts.click({ ...(await prepare(element)), args: guardElement(session, element) }),
+      click: actOn(acts.click),
       type: async (request) => {
         const element = pickElementTarget(request);
 
+        const prepared = await prepare(element);
+
         return acts.type({
-          ...(await prepare(element)),
-          args: { element: guardElement(session, element), value: request.value },
+          ...prepared,
+          args: {
+            element: guardElement(session, element, prepared.described),
+            value: request.value,
+          },
         });
       },
-      check: async (element) =>
-        acts.check({ ...(await prepare(element)), args: guardElement(session, element) }),
-      uncheck: async (element) =>
-        acts.uncheck({ ...(await prepare(element)), args: guardElement(session, element) }),
-      press: async (request) =>
-        acts.press({
-          ...(await prepare(request.element)),
+      check: actOn(acts.check),
+      uncheck: actOn(acts.uncheck),
+      press: async (request) => {
+        const prepared = await prepare(request.element);
+
+        return acts.press({
+          ...prepared,
           args: {
             key: request.key,
             element:
-              request.element === undefined ? undefined : guardElement(session, request.element),
+              request.element === undefined
+                ? undefined
+                : guardElement(session, request.element, prepared.described),
           },
-        }),
+        });
+      },
 
       // A ref the last snapshot does not hold fails here, as it does for every other action, because
       // a tab switch clears the snapshot while the browser still resolves the ref.
@@ -472,12 +494,6 @@ type BrowserConfig = z.infer<typeof targetConfigSchema>;
 
 type BrowserSession = DriverSession<BrowserOptions, BrowserConfig>;
 
-type ActedMethod = 'click' | 'type' | 'check' | 'uncheck' | 'press';
-
-type ActionRequest<Method extends ActedMethod> = PreparedAction & {
-  readonly args: PageArgs<Method>;
-};
-
 // The fence decides on the element's role and name and on the tab's origin, so the client reads
 // both before the call.
 function makeElementActions(session: BrowserSession, fence: Fence) {
@@ -518,6 +534,17 @@ function collectAllowedOrigins(session: BrowserSession): string[] {
   });
 }
 
+// A target that grants no write lists no origins, since the fence refuses its writes.
+function guardElement(
+  session: BrowserSession,
+  element: ElementTarget,
+  described: SnapshotElement | null,
+): ElementTarget {
+  return session.config.readOnly === undefined
+    ? element
+    : buildGrantedElement(element, described, collectAllowedOrigins(session));
+}
+
 function getEndpointURL(session: BrowserSession, endpoint: string | undefined): string {
   const name = endpoint ?? session.config.endpoint;
   const allowed = collectEndpointURLs(session.config, session.endpoints);
@@ -538,38 +565,4 @@ function getEndpointURL(session: BrowserSession, endpoint: string | undefined): 
   }
 
   return found.url;
-}
-
-// A read-only target's write is granted for the app's origins only, and the page checks the tab's
-// origin again when the element is ready, which the tab can leave while the action waits.
-function guardElement(session: BrowserSession, element: ElementTarget): ElementTarget {
-  return session.config.readOnly === undefined
-    ? element
-    : { ...element, origins: collectAllowedOrigins(session) };
-}
-
-type ElementArgs = LocatorArgs;
-
-function pickElementTarget(args: ElementArgs): ElementTarget {
-  if (args.ref !== undefined) {
-    return { ref: args.ref };
-  }
-
-  if (args.text !== undefined) {
-    return args.role === undefined ? { text: args.text } : { text: args.text, role: args.role };
-  }
-
-  if (args.label !== undefined) {
-    return args.role === undefined ? { label: args.label } : { label: args.label, role: args.role };
-  }
-
-  return { role: args.role ?? '', name: args.name ?? '' };
-}
-
-function pickOptionalElementTarget(args: ElementArgs): ElementTarget | undefined {
-  const hasLocator = [args.ref, args.role, args.label, args.text].some(
-    (flag) => flag !== undefined,
-  );
-
-  return hasLocator ? pickElementTarget(args) : undefined;
 }

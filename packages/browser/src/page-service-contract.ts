@@ -5,7 +5,10 @@ const refSchema = z.strictObject({ ref: z.string().min(1) });
 // The origins a granted write may land on, which the page checks once the element is ready to act
 // on, because the tab can navigate while the action waits for it.
 const originsShape = { origins: z.array(z.string()).optional() };
-const guardedRefSchema = refSchema.extend(originsShape);
+const describedSchema = z.strictObject({ role: z.string(), name: z.string() });
+
+// A grant names a role and a name, so a granted ref carries the ones the fence allowed.
+const guardedRefSchema = refSchema.extend({ ...originsShape, granted: describedSchema.optional() });
 const roleSchema = z.strictObject({ role: z.string().min(1), name: z.string(), ...originsShape });
 
 const labelSchema = z.strictObject({

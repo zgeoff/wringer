@@ -32,7 +32,7 @@ export async function setChecked(
 
   const state = await readPageState(page);
 
-  return { ...state, checked: await locator.isChecked() };
+  return { ...state, checked: await locateActed(page, element, locator).isChecked() };
 }
 
 // Runs in the page, so it can use only what the page has.
@@ -98,10 +98,17 @@ async function clickControl(
 
   await locator.dispatchEvent('click', {}, clickOptions);
 
-  if ((await locator.isChecked()) !== checked) {
+  const isChecked = await locateActed(page, element, locator).isChecked();
+
+  if (isChecked !== checked) {
     throw new WringerError('check-failed', {
       message: 'The control did not change when it was clicked.',
       hint: 'Run `browser snapshot` to see the control as it is now.',
     });
   }
+}
+
+// The click may rename the control, and the locator of a granted ref matches the old name only.
+function locateActed(page: Page, element: ElementTarget, locator: Locator): Locator {
+  return 'ref' in element ? page.getByRef(element.ref) : locator;
 }
