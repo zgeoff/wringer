@@ -37,6 +37,12 @@ test.each([
     stdout: '',
     expected: 'a signal ended it, with no envelope',
   },
+  {
+    title: 'the envelope of a `down` that a signal ended after it found no run',
+    exitCode: null,
+    stdout: '{"ok":false,"error":{"code":"not-running"}}\n',
+    expected: '{"ok":false,"error":{"code":"not-running"}}',
+  },
 ])('it finds $title', (row) => {
   expect(findShutdownFailure(row.exitCode, row.stdout)).toBe(row.expected);
 });

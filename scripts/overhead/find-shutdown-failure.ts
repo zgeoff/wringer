@@ -7,7 +7,7 @@ export function findShutdownFailure(exitCode: number | null, stdout: string): st
     return undefined;
   }
 
-  if (envelope.includes('"code":"not-running"')) {
+  if (exitCode !== null && envelope.includes('"code":"not-running"')) {
     return undefined;
   }
 
