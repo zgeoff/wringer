@@ -8,7 +8,8 @@ command's result as a JSON envelope, as text, or as one short line.
 - help: `--help` on the CLI, a group or a command lists the commands or the flags. It marks each
   command `[read]` or `[write]`, names each group's commands, and describes each flag.
 - flags: each argument of a command's schema is a flag or a positional. A wrong flag or value fails
-  with `usage` and exit code 2.
+  with `usage` and exit code 2. A boolean flag takes no value. To turn one off, pass its `--no-`
+  form in its place, such as `--no-brief`. `--help` and `--version` have no such form.
 - output: a command prints one JSON envelope as its last line, text with `--human`, or one short
   line with `--brief`.
 - get: `--get <path>` prints the value at a path of the data, such as `rows[0].id`.
@@ -30,6 +31,7 @@ bun verify orders count --help
 bun verify orders count
 bun verify orders count --human
 bun verify orders count --brief
+bun verify orders count --no-brief
 bun verify orders count --get orders
 bun verify status --get endpoints.web
 ```
