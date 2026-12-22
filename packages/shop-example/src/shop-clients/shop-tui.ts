@@ -1,3 +1,4 @@
+import { toSettledResult } from '@zgeoff/std';
 import { ordersSchema } from '../shop-contract.ts';
 
 // The example shop's terminal screen: it lists the orders from the shop's API, redraws them when
@@ -22,6 +23,15 @@ async function draw(): Promise<void> {
   );
 }
 
+// A refresh that fails leaves the last screen up and says why, so a later `r` can try again.
+async function drawRefresh(): Promise<void> {
+  const drawn = await toSettledResult(draw());
+
+  if (drawn.status === 'rejected') {
+    process.stdout.write(`\r\nRefresh failed: ${String(drawn.reason)}`);
+  }
+}
+
 process.stdin.setRawMode(true);
 
 process.stdin.on('data', (chunk: Buffer) => {
@@ -33,7 +43,7 @@ process.stdin.on('data', (chunk: Buffer) => {
 
   if (key === 'r') {
     refreshes += 1;
-    void draw();
+    void drawRefresh();
   }
 });
 
