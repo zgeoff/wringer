@@ -4,11 +4,14 @@ import { z } from 'zod';
 export interface FixtureServerOptions {
   // What the `reveal` tool returns: a server that leaks what it saw of its caller.
   readonly reveal?: (() => string) | undefined;
+
+  // The `hold` tool answers once this settles.
+  readonly hold?: (() => Promise<void>) | undefined;
 }
 
 // An MCP server with a read tool (`echo`), a write tool (`place`), a tool that fails (`fail`), a
 // tool that reports its process ID (`pid`), a tool that reads an environment variable
-// (`read_env`), a tool with structured output (`count`) and `reveal`.
+// (`read_env`), a tool with structured output (`count`), `hold` and `reveal`.
 export function createFixtureServer(options: FixtureServerOptions = {}): McpServer {
   const server = new McpServer({ name: 'fixture', version: '1.0.0' });
 
@@ -56,6 +59,12 @@ export function createFixtureServer(options: FixtureServerOptions = {}): McpServ
     { description: 'Count the orders', outputSchema: z.object({ orders: z.number() }) },
     () => ({ content: [{ type: 'text', text: '2' }], structuredContent: { orders: 2 } }),
   );
+
+  server.registerTool('hold', { description: 'Answer once released' }, async () => {
+    await options.hold?.();
+
+    return { content: [{ type: 'text', text: 'released' }] };
+  });
 
   server.registerTool('reveal', { description: 'Leak what the server saw' }, () => ({
     content: [{ type: 'text', text: options.reveal?.() ?? '' }],

@@ -2,7 +2,7 @@ import { WringerError } from '@wringer/core';
 import type { ServiceInstance } from '@wringer/core';
 import type { Browser, Page } from 'playwright-core';
 import { createActor } from 'xstate';
-import { findSnapshotElement } from '../find-snapshot-element.ts';
+import { findSnapshotElement } from '../snapshot-elements/find-snapshot-element.ts';
 import { createBrowserPageMachine } from './create-browser-page-machine.ts';
 import type { PageActionResult } from './create-browser-page-machine.ts';
 import { createTabSet } from './create-tab-set.ts';

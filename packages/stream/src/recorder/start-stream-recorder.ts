@@ -5,7 +5,7 @@ import { createActor } from 'xstate';
 import { z } from 'zod';
 import { buildFileStep } from '../file-source/build-file-step.ts';
 import type { FileFollowState } from '../file-source/build-file-step.ts';
-import type { FileChunk, FilePosition } from '../file-source/read-file-from.ts';
+import type { FileReader } from '../file-source/create-file-reader.ts';
 import { collectLines } from './collect-lines.ts';
 import { pickCommandStopDelay } from './pick-command-stop-delay.ts';
 import { recordWriterMachine } from './record-writer-machine.ts';
@@ -27,11 +27,7 @@ export interface RecorderRequest {
   readonly now: () => Date;
   readonly createDirectory: (path: string) => Promise<void>;
   readonly appendText: (path: string, text: string) => Promise<void>;
-  readonly readFileFrom: (
-    path: string,
-    from: FilePosition,
-    limitBytes: number,
-  ) => Promise<FileChunk>;
+  readonly createFileReader: (path: string) => FileReader;
 
   // A file source polls through this; it settles early, without rejecting, once the signal aborts.
   readonly wait: (delayMs: number, signal: AbortSignal) => Promise<void>;
@@ -304,15 +300,18 @@ async function followFile(
   path: string,
   onLine: (line: string) => void,
 ): Promise<number> {
+  const reader = request.createFileReader(path);
+
   let decoder = new TextDecoder();
 
   let state: FileFollowState = { position: { offset: 0, identity: null }, carry: '' };
 
-  const readNew = async (): Promise<void> => {
+  // Answers whether the file held more than one pass reads.
+  const readNew = async (): Promise<boolean> => {
     let more = true;
 
     for (let reads = 0; more && reads < fileReadsPerPass; reads += 1) {
-      const chunk = await request.readFileFrom(path, state.position, fileReadLimitBytes);
+      const chunk = await reader.read(state.position, fileReadLimitBytes);
 
       const step = buildFileStep(state, {
         start: chunk.start,
@@ -335,19 +334,37 @@ async function followFile(
         onLine(line);
       }
     }
+
+    return more;
   };
 
-  while (!request.signal.aborted) {
-    await readNew();
+  let isCut = false;
 
-    // Bun.sleep takes no signal, and this wait has to end at the stop.
-    await request.wait(filePollMs, request.signal);
+  try {
+    while (!request.signal.aborted) {
+      await readNew();
+
+      // Bun.sleep takes no signal, and this wait has to end at the stop.
+      await request.wait(filePollMs, request.signal);
+    }
+
+    const hasMore = await readNew();
+
+    if (hasMore) {
+      const rest = await reader.read(state.position, 1);
+
+      isCut = rest.bytes.length > 0;
+    }
+  } finally {
+    await reader.close();
   }
-
-  await readNew();
 
   if (state.carry !== '') {
     onLine(state.carry);
+  }
+
+  if (isCut) {
+    onLine('[wringer] the recorder stopped before it reached the end of the log');
   }
 
   return 0;

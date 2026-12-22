@@ -84,6 +84,36 @@ test.each<{
     conditions: { untilURL: ['/notes', '?private=1'] },
     unmet: ['never reached a URL that holds "?private=1"'],
   },
+  {
+    name: 'holds the unwanted text with its quotes escaped in a name',
+    snapshot: String.raw`- button "Send \"now\"" [ref=e2]`,
+    conditions: { untilNoText: ['Send "now"'] },
+    unmet: ['still shows the text "Send "now""'],
+  },
+  {
+    name: 'holds the unwanted text with its quote doubled in a quoted key',
+    snapshot: `- 'button "it''s here: now" [ref=e2]'`,
+    conditions: { untilNoText: ["it's here"] },
+    unmet: ['still shows the text "it\'s here"'],
+  },
+  {
+    name: 'holds the unwanted text with its quotes escaped in a value',
+    snapshot: String.raw`- paragraph [ref=e3]: "\"now\" or later"`,
+    conditions: { untilNoText: ['"now" or'] },
+    unmet: ['still shows the text ""now" or"'],
+  },
+  {
+    name: 'holds the wanted text with its quotes escaped',
+    snapshot: String.raw`- button "Send \"now\"" [ref=e2]`,
+    conditions: { untilText: ['Send "now"'] },
+    unmet: [],
+  },
+  {
+    name: 'holds a wanted role, name and attribute as printed',
+    snapshot: '- button "Save" [disabled] [ref=e2]',
+    conditions: { untilText: ['button "Save" [disabled]'] },
+    unmet: [],
+  },
 ])('#collectUnmetConditions returns $unmet when the snapshot $name', (row) => {
   const snapshot = { url: row.url ?? 'http://shop.test/', snapshot: row.snapshot };
 

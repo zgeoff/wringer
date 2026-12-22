@@ -3,6 +3,7 @@ import type { WasmBridge } from './ghostty-engine/create-wasm-bridge.ts';
 import { encodeGhosttyKey } from './ghostty-engine/encode-ghostty-key.ts';
 import { pickUnwrappedText } from './ghostty-engine/pick-unwrapped-text.ts';
 import { pickVisibleText } from './ghostty-engine/pick-visible-text.ts';
+import { readGhosttyRow } from './ghostty-engine/read-ghostty-row.ts';
 import { readGhosttyText } from './ghostty-engine/read-ghostty-text.ts';
 import type { CursorState, ScreenEngine } from './screen-engine.ts';
 
@@ -62,6 +63,13 @@ export function createGhosttyEngine(options: GhosttyEngineOptions): ScreenEngine
         readGhosttyText(bridge, terminal),
         readTerminalValue(bridge, terminal, 'TOTAL_ROWS', 4).getUint32(0, true),
         readTerminalValue(bridge, terminal, 'ROWS', 2).getUint16(0, true),
+      ),
+    rowCells: (row) =>
+      readGhosttyRow(
+        bridge,
+        terminal,
+        row,
+        readTerminalValue(bridge, terminal, 'COLS', 2).getUint16(0, true),
       ),
     unwrappedText: () =>
       pickUnwrappedText(

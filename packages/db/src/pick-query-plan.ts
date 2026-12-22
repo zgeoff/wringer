@@ -1,8 +1,10 @@
+import { WringerError } from '@wringer/core';
 import type { Effect } from '@wringer/core';
 import { buildExecQuery } from './exec-client/build-exec-query.ts';
 import type { ExecQuery } from './exec-client/build-exec-query.ts';
 import { pickQueryEffect } from './pick-query-effect.ts';
 import type { DbConfig } from './pick-query-effect.ts';
+import { findStatementBody } from './sql-parsing/find-statement-body.ts';
 import { isUndeclaredWrite } from './sql-parsing/is-undeclared-write.ts';
 
 export interface PlannedQuery {
@@ -41,6 +43,14 @@ export function pickQueryPlan(
   }
 
   if (config.via === 'sql') {
+    // bun:sqlite runs the first statement, drops the rest and reports success.
+    if (config.adapter === 'sqlite' && findStatementBody('sqlite', query.sql) === null) {
+      throw new WringerError('usage', {
+        message: 'A SQLite statement runs alone, with no second statement and nothing left open.',
+        hint: 'Split the statements into separate queries.',
+      });
+    }
+
     return {
       kind: 'sql',
       adapter: config.adapter,

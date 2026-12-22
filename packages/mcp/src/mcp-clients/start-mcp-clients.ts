@@ -3,6 +3,7 @@ import { WringerError, createSecretSet } from '@wringer/core';
 import type { CollectedSecret, ServiceInstance } from '@wringer/core';
 import { structuredContentSchema } from '../clients-service-contract.ts';
 import type { MCPServerConfig, MCPTargetConfig } from '../mcp-target-config.ts';
+import { buildRequestOptions } from './build-request-options.ts';
 import { createMCPConnection } from './create-mcp-connection.ts';
 import type { MCPConnection } from './create-mcp-connection.ts';
 import { pickMCPFailure } from './pick-mcp-failure.ts';
@@ -100,7 +101,7 @@ export function startMCPClients(options: MCPClientsOptions): ServiceInstance {
     methods: toClientsServiceMethods({
       tools: (args, signal) =>
         run(args.server, signal, async (connection) => {
-          const answer = await connection.client.listTools(undefined, { signal });
+          const answer = await connection.client.listTools(undefined, buildRequestOptions(signal));
 
           const readTools = readServer(args.server).readTools;
 
@@ -119,7 +120,7 @@ export function startMCPClients(options: MCPClientsOptions): ServiceInstance {
         run(args.server, signal, async (connection) => {
           const answer = await connection.client.callTool(
             { name: args.tool, arguments: args.args },
-            { signal },
+            buildRequestOptions(signal),
           );
 
           return {

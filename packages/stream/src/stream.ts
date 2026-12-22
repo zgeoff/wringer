@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { appendWholeText } from './append-whole-text.ts';
 import { streamRecordSchema } from './build-stream-slice.ts';
 import type { StreamSlice } from './build-stream-slice.ts';
-import { readFileFrom } from './file-source/read-file-from.ts';
+import { createFileReader } from './file-source/create-file-reader.ts';
 import { readStreamSlice } from './read-stream-slice.ts';
 import type { StreamSliceRequest } from './read-stream-slice.ts';
 import {
@@ -74,8 +74,7 @@ export const stream = defineDriver({
           now: () => new Date(),
           createDirectory,
           appendText: appendWholeText,
-          readFileFrom: (path, from, limitBytes) =>
-            readFileFrom(path, from, limitBytes, openForRead),
+          createFileReader: (path) => createFileReader(path, openForRead),
           wait: waitOrAbort,
           pendingLimit: 10_000,
         });

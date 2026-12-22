@@ -1160,6 +1160,36 @@ test('it names the text that still shows when it never goes', async () => {
   );
 });
 
+test.each(['Send "now"', `Reply: "it's late"`, String.raw`"Later" is at C:\orders`])(
+  'it finds the text %s, which the snapshot escapes',
+  async (text) => {
+    const ctx = await setupTest();
+
+    await ctx.run('local', ['attach']);
+    await ctx.run('local', ['doctor']);
+    await ctx.run('local', ['browser', 'goto'], { path: '/quoted' });
+
+    const result = await ctx.run('local', ['browser', 'snapshot'], { untilText: [text] });
+
+    expect(result.exitCode).toBe(0);
+  },
+);
+
+test.each(['Send "now"', `Reply: "it's late"`, String.raw`"Later" is at C:\orders`])(
+  'it does not call the shown text %s gone, though the snapshot escapes it',
+  async (text) => {
+    const ctx = await setupTest();
+
+    await ctx.run('local', ['attach']);
+    await ctx.run('local', ['doctor']);
+    await ctx.run('local', ['browser', 'goto'], { path: '/quoted' });
+
+    const result = await ctx.run('local', ['browser', 'snapshot'], { untilNoText: [text] });
+
+    expect(result.exitCode).toBe(1);
+  },
+);
+
 test('it keeps a declared secret in the waited text redacted in the error', async () => {
   const ctx = await setupTest();
 

@@ -1,4 +1,4 @@
-import type { FilePosition } from './read-file-from.ts';
+import type { FilePosition } from './create-file-reader.ts';
 
 export interface FileFollowState {
   readonly position: FilePosition;

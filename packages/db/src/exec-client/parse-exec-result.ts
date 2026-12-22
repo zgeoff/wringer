@@ -7,6 +7,7 @@ import type { DbResult, Row } from '../db-result-schema.ts';
 import { toSafeInteger } from '../to-safe-integer.ts';
 import type { ExecOutput } from './build-exec-query.ts';
 import { DatabaseClientError } from './database-client-error.ts';
+import { toExactNumber } from './to-exact-number.ts';
 
 export interface ExecResultInput {
   readonly result: ProcessResult;
@@ -36,7 +37,7 @@ export function parseExecResult(input: ExecResultInput): DbResult {
       rowCount: parseCommandTag(input.result.stdout),
     }))
     .with('columns-and-rows', () => {
-      const read = parseClientJSON(input.result.stdout, readSchema);
+      const read = parseClientJSON(input.result.stdout, readSchema, reviveExactNumber);
 
       return { columns: read.columns, rows: read.rows, rowCount: read.rows.length };
     })
@@ -107,6 +108,14 @@ function parseJSON(text: string, reviver?: JSONReviver): unknown {
   } catch {
     return null;
   }
+}
+
+// Postgres prints a `numeric` as a JSON number of any length, so a decimal can lose digits as well
+// as an integer. SQLite has no such type: each of its decimals is a float.
+function reviveExactNumber(_key: string, value: unknown, context?: ReviverContext): unknown {
+  const source = context?.source;
+
+  return typeof value !== 'number' || source === undefined ? value : toExactNumber(source);
 }
 
 // sqlite3 prints nothing for no rows.

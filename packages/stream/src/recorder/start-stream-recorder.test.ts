@@ -8,8 +8,8 @@ import { createFakeClock } from '@zgeoff/testing/clock';
 import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
 import { appendWholeText } from '../append-whole-text.ts';
-import { readFileFrom } from '../file-source/read-file-from.ts';
-import type { FilePosition } from '../file-source/read-file-from.ts';
+import { createFileReader } from '../file-source/create-file-reader.ts';
+import type { FilePosition, FileReader } from '../file-source/create-file-reader.ts';
 import { waitOrAbort } from '../wait-or-abort.ts';
 import { buildSourceStatus, startStreamRecorder } from './start-stream-recorder.ts';
 import type { StreamSource } from './start-stream-recorder.ts';
@@ -28,8 +28,8 @@ function setupTest() {
   const streams = join(directory, 'streams');
   const createDirectoryCalls = mock(createDirectory);
 
-  const readFileCalls = mock((path: string, from: FilePosition, limitBytes: number) =>
-    readFileFrom(path, from, limitBytes, (file) => open(file, 'r')),
+  const readFileCalls = mock((reader: FileReader, from: FilePosition, limitBytes: number) =>
+    reader.read(from, limitBytes),
   );
 
   const clock = createFakeClock();
@@ -53,8 +53,8 @@ function setupTest() {
     // The next file read returns only its first bytes, as a read of a file that changed under it
     // can.
     shortenNextRead: (byteCount: number) => {
-      readFileCalls.mockImplementationOnce(async (path, from, limitBytes) => {
-        const chunk = await readFileFrom(path, from, limitBytes, (file) => open(file, 'r'));
+      readFileCalls.mockImplementationOnce(async (reader, from, limitBytes) => {
+        const chunk = await reader.read(from, limitBytes);
 
         return { ...chunk, bytes: chunk.bytes.subarray(0, byteCount) };
       });
@@ -62,11 +62,24 @@ function setupTest() {
 
     // Every file read returns one more line, as a file whose writer never stops would.
     feedEndlessFile: () => {
-      readFileCalls.mockImplementation((_path, from) =>
+      readFileCalls.mockImplementation((_reader, from) =>
         Promise.resolve({
           start: from.offset,
           identity: '1:7',
           bytes: new TextEncoder().encode('tick\n'),
+        }),
+      );
+    },
+
+    // The file holds this many lines, and each read returns one.
+    feedLineByLine: (lineCount: number) => {
+      const line = new TextEncoder().encode('tick\n');
+
+      readFileCalls.mockImplementation((_reader, from) =>
+        Promise.resolve({
+          start: from.offset,
+          identity: '1:7',
+          bytes: from.offset < lineCount * line.length ? line : new Uint8Array(),
         }),
       );
     },
@@ -89,7 +102,14 @@ function setupTest() {
         now: () => new Date(clock.now()),
         createDirectory: createDirectoryCalls,
         appendText: appendWholeText,
-        readFileFrom: readFileCalls,
+        createFileReader: (path) => {
+          const reader = createFileReader(path, (file) => open(file, 'r'));
+
+          return {
+            read: (from, limitBytes) => readFileCalls(reader, from, limitBytes),
+            close: reader.close,
+          };
+        },
         wait: waitOrAbort,
         pendingLimit,
       });
@@ -244,7 +264,7 @@ test('it records the rest of a file source after a read that stopped short of it
   );
 });
 
-test('it ends its stop when a file source never reaches its end', async () => {
+test('it ends its stop, and records that it stopped early, when a file source never reaches its end', async () => {
   const ctx = setupTest();
   const log = join(ctx.directory, 'app.log');
 
@@ -252,7 +272,28 @@ test('it ends its stop when a file source never reaches its end', async () => {
 
   const recorder = await ctx.start({ app: { file: log } });
 
-  await expect(recorder.stop()).resolves.toBeUndefined();
+  await recorder.stop();
+
+  const recorded = await ctx.readStream('app');
+
+  expect(recorded.split('\n').at(-2)).toInclude(
+    '"line":"[wringer] the recorder stopped before it reached the end of the log"',
+  );
+});
+
+test('it records no early stop when its last read reached the end of a file source', async () => {
+  const ctx = setupTest();
+
+  // Two passes of 256 reads.
+  ctx.feedLineByLine(512);
+
+  const recorder = await ctx.start({ app: { file: join(ctx.directory, 'app.log') } });
+
+  await recorder.stop();
+
+  const recorded = await ctx.readStream('app');
+
+  expect(recorded.split('\n').at(-2)).toInclude('"line":"tick"');
 });
 
 test('it records a longer file that replaced a file source from its start, without the old unfinished line', async () => {
@@ -279,6 +320,32 @@ test('it records a longer file that replaced a file source from its start, witho
 
   expect(recorded).toBe(
     '{"at":"2026-03-01T09:30:00.000Z","line":"booted"}\n{"at":"2026-03-01T09:30:00.000Z","line":"rotated, and now serving orders"}\n',
+  );
+});
+
+test('it records the lines a file source gained just before it was rotated by rename', async () => {
+  const ctx = setupTest();
+
+  ctx.clock.advance(Date.parse('2026-03-01T09:30:00.000Z'));
+
+  const log = join(ctx.directory, 'app.log');
+
+  await writeFile(log, 'booted\n');
+
+  const recorder = await ctx.start({ app: { file: log } });
+
+  await ctx.firstFileRead();
+
+  await appendFile(log, 'payment failed\n');
+  await rename(log, `${log}.1`);
+  await writeFile(log, 'rotated\n');
+
+  await recorder.stop();
+
+  const recorded = await ctx.readStream('app');
+
+  expect(recorded).toBe(
+    '{"at":"2026-03-01T09:30:00.000Z","line":"booted"}\n{"at":"2026-03-01T09:30:00.000Z","line":"payment failed"}\n{"at":"2026-03-01T09:30:00.000Z","line":"rotated"}\n',
   );
 });
 

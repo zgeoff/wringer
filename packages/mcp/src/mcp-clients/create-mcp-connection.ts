@@ -11,6 +11,7 @@ import { WringerError } from '@wringer/core';
 import type { CollectedSecret } from '@wringer/core';
 import type { MCPAuthConfig, MCPServerConfig } from '../mcp-target-config.ts';
 import { buildBasicAuthorization } from './build-basic-authorization.ts';
+import { buildRequestOptions } from './build-request-options.ts';
 
 export interface MCPConnectionRequest {
   readonly name: string;
@@ -49,7 +50,7 @@ export async function createMCPConnection(request: MCPConnectionRequest): Promis
       cwd: resolve(request.root, request.server.cwd ?? '.'),
     });
 
-    await client.connect(transport, { signal: request.signal });
+    await client.connect(transport, buildRequestOptions(request.signal));
 
     return { client, close: () => client.close() };
   }
@@ -83,7 +84,7 @@ export async function createMCPConnection(request: MCPConnectionRequest): Promis
   };
 
   try {
-    await client.connect(transport, { signal: request.signal });
+    await client.connect(transport, buildRequestOptions(request.signal));
   } catch (error) {
     await connection.close().catch(() => null);
 

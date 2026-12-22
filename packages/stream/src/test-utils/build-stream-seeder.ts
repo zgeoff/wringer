@@ -2,7 +2,7 @@ import { open, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createDirectory, local } from '@wringer/core';
 import { appendWholeText } from '../append-whole-text.ts';
-import { readFileFrom } from '../file-source/read-file-from.ts';
+import { createFileReader } from '../file-source/create-file-reader.ts';
 import { startStreamRecorder } from '../recorder/start-stream-recorder.ts';
 import { waitOrAbort } from '../wait-or-abort.ts';
 
@@ -32,8 +32,7 @@ export function buildStreamSeeder(options: StreamSeederOptions): StreamSeeder {
         now: options.now,
         createDirectory,
         appendText: appendWholeText,
-        readFileFrom: (path, from, limitBytes) =>
-          readFileFrom(path, from, limitBytes, (file) => open(file, 'r')),
+        createFileReader: (path) => createFileReader(path, (file) => open(file, 'r')),
         wait: waitOrAbort,
         pendingLimit: 10_000,
       });
