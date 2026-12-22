@@ -197,7 +197,10 @@ function isWordCharacter(character: string | undefined): boolean {
   return character !== undefined && /^[A-Za-z0-9]$/u.test(character);
 }
 
-const urlCredentialsPattern = /(?<scheme>[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]*:[^\s/@]*@/giu;
+// A scheme is matched from the start of its run of scheme characters: a match tried from every
+// character of a long run takes time that grows with the square of its length.
+const urlCredentialsPattern =
+  /(?<![a-z0-9+.-])(?<scheme>[0-9+.-]*[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]*:[^\s/@]*@/giu;
 
 function scrubURLCredentials(text: string): string {
   return text.replaceAll(urlCredentialsPattern, '$<scheme>[redacted:url-credentials]@');

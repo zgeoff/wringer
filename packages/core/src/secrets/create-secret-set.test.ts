@@ -112,6 +112,14 @@ test('#scrubText replaces URL credentials with no known secret', () => {
   );
 });
 
+test('#scrubText keeps what stands before a URL scheme that follows digits and dots', () => {
+  const ctx = setupTest();
+
+  expect(ctx.secrets.scrubText('see 2.https://admin:hunter2pass@db.internal/shop')).toBe(
+    'see 2.https://[redacted:url-credentials]@db.internal/shop',
+  );
+});
+
 test('#scrubText leaves a URL with a port and no credentials alone', () => {
   const ctx = setupTest();
 
