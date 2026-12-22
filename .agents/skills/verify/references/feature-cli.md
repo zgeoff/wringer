@@ -35,8 +35,9 @@ bun verify status --get endpoints.web
 ```
 
 - To see a `usage` failure, run `bun verify orders count --nope`. Expect exit code 2.
-- To see a boolean flag refuse a value, run `bun verify orders count --brief=false`. Expect a
-  `usage` failure whose issue names `--no-brief`, then run `bun verify orders count --no-brief`.
+- To see a boolean flag refuse a value, run `bun verify orders count --brief=false`. Expect `usage`,
+  with `--no-brief` in `error.issues`. Then run `bun verify orders count --no-brief`. Expect
+  `ok: true` and the JSON envelope.
 - To see a check flag fail, pass `--expect-data` a count the shop can't hold, such as
   `'{"orders":-1}'`. Expect exit code 1 and `check-failed`.
 
@@ -44,6 +45,7 @@ bun verify status --get endpoints.web
 
 - `--brief` cuts each field at 200 characters and leaves out `error.hint`. It prints each warning in
   the `data.warnings` of `lint` whole.
+- Give each boolean flag once: `--brief --no-brief` fails with `usage`.
 - Write a negative number with `=`, as in `--timeout-ms=-1`, or the CLI reads it as a flag.
 - `lint` parses each command of this skill with the same parser. After a change to parsing, run
   `bun verify lint` as well.
