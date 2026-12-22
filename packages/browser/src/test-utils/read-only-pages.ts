@@ -38,6 +38,19 @@ document.querySelector('span').attachShadow({ mode: 'closed' }).innerHTML = '<b>
 <title>Label</title>
 <div role="button" aria-label="Search" style="display:inline-block"><label for="gift">Go</label></div>
 <input type="checkbox" id="gift" aria-label="Gift wrap" onchange="${order}">`,
+  '/tick-label': `<!doctype html>
+<title>Tick label</title>
+<div role="checkbox" aria-checked="false" aria-label="Turn on alerts" style="display:inline-block"><label for="gift">Go</label></div>
+<input type="checkbox" id="gift" aria-label="Gift wrap" onchange="${order}">`,
+  '/scrollbar': `<!doctype html>
+<title>Scrollbar</title>
+<div role="button" aria-label="Search" style="display:inline-block">
+<div role="scrollbar" aria-label="Orders" style="width:200px;height:80px" onclick="${order}"></div>
+</div>`,
+  '/passes-focus': `<!doctype html>
+<title>Passes the focus</title>
+<button onclick="document.querySelector('#order').focus(); ${search}">Search</button>
+<button id="order" onclick="${order}">Place order</button>`,
   '/order-form': `<!doctype html>
 <title>Order form</title>
 <form onsubmit="event.preventDefault(); ${order}">

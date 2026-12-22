@@ -15,7 +15,7 @@ import { readPageState } from './read-page-state.ts';
 import { registerTextEngine } from './register-text-engine.ts';
 import { resetTabs } from './reset-tabs.ts';
 import { runTracked } from './run-tracked.ts';
-import { FORCED_ACTION_TIMEOUT_MS, setChecked } from './set-checked.ts';
+import { GRANTED_ACTION_TIMEOUT_MS, setChecked } from './set-checked.ts';
 import { toPageServiceMethods } from './to-page-service-methods.ts';
 
 export interface BrowserPageOptions {
@@ -122,12 +122,11 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
               return;
             }
 
-            // Every wait of the click runs in the trial, so nothing waits between the checks and
-            // the forced click.
+            // The long waits of the click run in the trial, before the checks.
             await locator.click({ trial: true });
 
-            await runGrantedInput(page, locator, args.guard, () =>
-              locator.click({ force: true, timeout: FORCED_ACTION_TIMEOUT_MS }),
+            await runGrantedInput(page, locator, args.guard, (target) =>
+              target.click({ timeout: GRANTED_ACTION_TIMEOUT_MS }),
             );
           }),
         ),
@@ -143,8 +142,8 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
             await focusGrantedControl(page, locator, 'visible', args.element.guard.origins);
             await refuseRedirectedText(locator);
 
-            await runGrantedInput(page, locator, args.element.guard, () =>
-              locator.fill(args.value, { force: true, timeout: FORCED_ACTION_TIMEOUT_MS }),
+            await runGrantedInput(page, locator, args.element.guard, (target) =>
+              target.fill(args.value, { force: true, timeout: GRANTED_ACTION_TIMEOUT_MS }),
             );
           }
 
@@ -179,8 +178,8 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
 
             await focusGrantedControl(page, locator, 'attached', args.element.guard.origins);
 
-            await runGrantedInput(page, locator, args.element.guard, () =>
-              locator.press(args.key, { timeout: FORCED_ACTION_TIMEOUT_MS }),
+            await runGrantedInput(page, locator, args.element.guard, (target) =>
+              target.press(args.key, { timeout: GRANTED_ACTION_TIMEOUT_MS }),
             );
           }),
         ),

@@ -82,6 +82,12 @@ test.each([
     args: { role: 'button', name: 'Search' },
   },
   {
+    page: 'scrollbar',
+    reason: 'scrollbar "Orders"',
+    command: 'click',
+    args: { role: 'button', name: 'Search' },
+  },
+  {
     page: 'pressed-early',
     reason: 'button "Place order"',
     command: 'click',
@@ -177,6 +183,11 @@ test.each([
   },
   { page: 'search-form', command: 'press', args: { role: 'button', name: 'Search', key: 'Space' } },
   { page: 'search-form', command: 'click', args: { role: 'button', name: 'Search' } },
+  {
+    page: 'passes-focus',
+    command: 'press',
+    args: { role: 'button', name: 'Search', key: 'Enter' },
+  },
   { page: 'closed-icon', command: 'click', args: { role: 'button', name: 'Search' } },
 ])('it lets a granted $command reach only granted controls: $page', async (row) => {
   const ctx = await setupTest();
@@ -188,5 +199,21 @@ test.each([
   expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
     error: null,
     posts: ['/api/search'],
+  });
+});
+
+test('it refuses to tick a granted checkbox whose label ticks an ungranted one', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('wide', 'tick-label');
+
+  const result = await ctx.run('wide', ['browser', 'check'], {
+    role: 'checkbox',
+    name: 'Turn on alerts',
+  });
+
+  expect({ message: result.envelope.error?.message, posts: ctx.posts }).toStrictEqual({
+    message: expect.stringContaining('checkbox "Gift wrap"'),
+    posts: [],
   });
 });

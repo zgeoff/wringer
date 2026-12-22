@@ -1,3 +1,5 @@
+import { controlRoles } from './constants.ts';
+
 // A node as the browser's debugging protocol describes it. Attributes alternate name and value.
 export interface PageNode {
   readonly nodeName: string;
@@ -35,10 +37,21 @@ const controlNames = new Set([
   'VIDEO',
 ]);
 
-const controlAttributes = new Set(['href', 'role', 'tabindex', 'contenteditable']);
+const controlAttributes = new Set(['href', 'tabindex', 'contenteditable']);
 
 function isControl(node: PageNode): boolean {
-  const names = (node.attributes ?? []).filter((_, index) => index % 2 === 0);
+  const attributes = node.attributes ?? [];
 
-  return controlNames.has(node.nodeName) || names.some((name) => controlAttributes.has(name));
+  return (
+    controlNames.has(node.nodeName) ||
+    attributes.some((text, index) =>
+      index % 2 === 0
+        ? controlAttributes.has(text)
+        : attributes[index - 1] === 'role' && hasControlRole(text),
+    )
+  );
+}
+
+function hasControlRole(role: string): boolean {
+  return role.split(/\s+/u).some((token) => controlRoles.includes(token.toLowerCase()));
 }

@@ -1,8 +1,9 @@
-export const STOPPED_ATTRIBUTE = 'data-wringer-stopped';
+import { controlRoles } from './constants.ts';
 
 export interface InputGuard {
-  readonly finish: () => boolean;
-  readonly forget: () => void;
+  // Marks the control that the input stopped at with the attribute.
+  readonly finish: (attribute: string) => boolean;
+  readonly forget: (attribute: string) => void;
 }
 
 export type InputGuardMaker = (acted: unknown, granted: readonly unknown[]) => InputGuard;
@@ -11,11 +12,7 @@ export type InputGuardMaker = (acted: unknown, granted: readonly unknown[]) => I
 // and an arrow key among radio buttons into a click on another control, so watching clicks covers
 // each of them.
 export const INPUT_GUARD_SOURCE = String.raw`(acted, granted) => {
-  const roles = [
-    'button', 'checkbox', 'combobox', 'link', 'listbox', 'menuitem', 'menuitemcheckbox',
-    'menuitemradio', 'option', 'radio', 'searchbox', 'slider', 'spinbutton', 'switch', 'tab',
-    'textbox', 'treeitem',
-  ];
+  const roles = ${JSON.stringify(controlRoles)};
   const activated = ':any-link, button, input, select, textarea, summary';
   const controls = [
     activated,
@@ -28,8 +25,10 @@ export const INPUT_GUARD_SOURCE = String.raw`(acted, granted) => {
   // control that the granted element has opened or moved the focus to.
   const starts = ['pointerdown', 'mousedown', 'keydown', 'keypress', 'beforeinput', 'click'];
   const ends = ['pointerup', 'mouseup', 'keyup', 'auxclick', 'dblclick'];
-  const allowed = new Set([acted, ...granted]);
-  let stopped = null;
+  const allowed = new Set(granted);
+
+  // The page can have renamed the element since the locator found it.
+  let stopped = allowed.has(acted) ? null : acted;
 
   const isMissed = (path) =>
     !path.some((node) => node === acted || (node.localName === 'label' && node.control === acted));
@@ -79,15 +78,15 @@ export const INPUT_GUARD_SOURCE = String.raw`(acted, granted) => {
   }
 
   return {
-    finish: () => {
+    finish: (attribute) => {
       for (const type of types) {
         window.removeEventListener(type, onEvent, { capture: true });
       }
 
-      stopped?.setAttribute('${STOPPED_ATTRIBUTE}', '');
+      stopped?.setAttribute(attribute, '');
 
       return stopped !== null;
     },
-    forget: () => stopped?.removeAttribute('${STOPPED_ATTRIBUTE}'),
+    forget: (attribute) => stopped?.removeAttribute(attribute),
   };
 }`;

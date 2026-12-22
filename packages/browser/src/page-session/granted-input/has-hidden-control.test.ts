@@ -68,7 +68,7 @@ test.each([
         {
           nodeName: '#document-fragment',
           shadowRootType: 'closed',
-          children: [{ nodeName: 'SPAN', attributes: ['class', 'role'] }],
+          children: [{ nodeName: 'SPAN', attributes: ['class', 'role', 'role', 'img'] }],
         },
       ],
     },

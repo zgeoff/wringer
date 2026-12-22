@@ -55,7 +55,7 @@ function readControlFacts(element: PageElement): ControlFacts {
   };
 }
 
-export const FORCED_ACTION_TIMEOUT_MS = 2000;
+export const GRANTED_ACTION_TIMEOUT_MS = 2000;
 
 // setChecked clicks the control and checks its state afterwards. A styled box that covers the input
 // takes the click, so the click goes to the input itself and the state is checked again. A granted
@@ -70,13 +70,12 @@ async function clickControl(
 
   const isCovered = await tryChecked(locator, checked, guard !== undefined);
 
-  const act = (): Promise<void> =>
-    isCovered
-      ? locator.dispatchEvent('click', {}, { timeout: FORCED_ACTION_TIMEOUT_MS })
-      : locator.setChecked(checked, { force: true, timeout: FORCED_ACTION_TIMEOUT_MS });
-
   if (guard !== undefined) {
-    await runGrantedInput(page, locator, guard, act);
+    await runGrantedInput(page, locator, guard, (target) =>
+      isCovered
+        ? target.dispatchEvent('click')
+        : target.setChecked(checked, { timeout: GRANTED_ACTION_TIMEOUT_MS }),
+    );
   } else if (isCovered) {
     await locator.dispatchEvent('click');
   }

@@ -6,17 +6,18 @@ import type { SnapshotElement } from '../../snapshot-elements/find-snapshot-elem
 import { parseSnapshotLine } from '../../snapshot-elements/parse-snapshot-line.ts';
 import { refuseUnlistedOrigin, toAriaRole } from '../locate-element.ts';
 import { hasHiddenControl } from './has-hidden-control.ts';
-import { INPUT_GUARD_SOURCE, STOPPED_ATTRIBUTE } from './input-guard-source.ts';
+import { INPUT_GUARD_SOURCE } from './input-guard-source.ts';
 import type { InputGuard, InputGuardMaker } from './input-guard-source.ts';
 import { readPageNode } from './read-page-node.ts';
 
 // Sends a granted element its input, and stops the input at any control that no grant covers. The
-// caller has done every wait, so the tab's origin is checked right before the input.
+// caller has done every wait. The input goes to the one element checked here, which goes away with
+// its page, so a page that comes in its place never gets the input.
 export async function runGrantedInput(
   page: Page,
   locator: Locator,
   guard: WriteGuard,
-  act: () => Promise<void>,
+  act: (element: ElementHandle) => Promise<void>,
 ): Promise<void> {
   const element = await locator.elementHandle();
 
@@ -41,11 +42,15 @@ export async function runGrantedInput(
     (async () => {
       refuseUnlistedOrigin(page, guard.origins);
 
-      await act();
+      await act(element);
     })(),
   );
 
   const refusal = await finishGuard(frame, inputGuard, guard.grants);
+
+  const handles = [element, ...granted, makeGuard, inputGuard];
+
+  await Promise.allSettled(handles.map((handle) => handle.dispose()));
 
   if (refusal !== null) {
     throw refusal;
@@ -86,8 +91,11 @@ async function finishGuard(
   inputGuard: JSHandle<InputGuard>,
   grants: Grants,
 ): Promise<WringerError | null> {
+  // A name of its own, so no page has the attribute already.
+  const mark = `data-wringer-${crypto.randomUUID()}`;
+
   try {
-    const hasStopped = await inputGuard.evaluate((made) => made.finish());
+    const hasStopped = await inputGuard.evaluate((made, name) => made.finish(name), mark);
 
     if (!hasStopped) {
       return null;
@@ -97,20 +105,20 @@ async function finishGuard(
     return null;
   }
 
-  const control = await readStoppedControl(frame);
+  const control = await readStoppedControl(frame, mark);
 
   await Promise.allSettled([
-    inputGuard.evaluate((made) => {
-      made.forget();
-    }),
+    inputGuard.evaluate((made, name) => {
+      made.forget(name);
+    }, mark),
   ]);
 
   return buildStoppedError(control, grants);
 }
 
 // Null when the control has no role that a snapshot shows.
-async function readStoppedControl(frame: Frame): Promise<SnapshotElement | null> {
-  const locator = frame.locator(`[${STOPPED_ATTRIBUTE}]`);
+async function readStoppedControl(frame: Frame, mark: string): Promise<SnapshotElement | null> {
+  const locator = frame.locator(`[${mark}]`);
 
   const read = await toSettledResult(locator.ariaSnapshot({ timeout: 1000 }));
 

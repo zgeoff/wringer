@@ -1,8 +1,6 @@
 import type { CDPSession, ElementHandle, Frame, Page } from 'playwright-core';
 import type { PageNode } from './has-hidden-control.ts';
 
-const NODE_KEY = '__wringerNode';
-
 // Reads the element with everything inside it, closed shadow roots included, which only the
 // debugging protocol shows. Null when the page dropped the element meanwhile.
 export async function readPageNode(page: Page, element: ElementHandle): Promise<PageNode | null> {
@@ -10,21 +8,22 @@ export async function readPageNode(page: Page, element: ElementHandle): Promise<
   const session = await openSession(page, frame);
 
   const contexts: number[] = [];
+  const key = `wringer-${crypto.randomUUID()}`;
 
   session.on('Runtime.executionContextCreated', (event) => {
     contexts.push(event.context.id);
   });
 
   try {
-    await element.evaluate((node, key) => Reflect.set(globalThis, key, node), NODE_KEY);
+    await element.evaluate((node, name) => Reflect.set(globalThis, name, node), key);
     await session.send('Runtime.enable');
 
-    const found = await Promise.all(contexts.map((id) => readContextNode(session, id)));
+    const found = await Promise.all(contexts.map((id) => readContextNode(session, id, key)));
 
     return found.find((node) => node !== null) ?? null;
   } finally {
     await Promise.allSettled([
-      element.evaluate((_, key) => Reflect.deleteProperty(globalThis, key), NODE_KEY),
+      element.evaluate((_, name) => Reflect.deleteProperty(globalThis, name), key),
       session.detach(),
     ]);
   }
@@ -46,10 +45,14 @@ async function openSession(page: Page, frame: Frame | null): Promise<CDPSession>
   }
 }
 
-async function readContextNode(session: CDPSession, contextId: number): Promise<PageNode | null> {
+async function readContextNode(
+  session: CDPSession,
+  contextId: number,
+  key: string,
+): Promise<PageNode | null> {
   try {
     const evaluated = await session.send('Runtime.evaluate', {
-      expression: `window.${NODE_KEY}`,
+      expression: `globalThis[${JSON.stringify(key)}]`,
       contextId,
     });
 
