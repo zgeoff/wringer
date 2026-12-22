@@ -12,7 +12,8 @@ it as evidence.
 - any-status: a response with an error status, such as 404, still returns `ok: true`. The status is
   in the data.
 - damaged-response: a compressed response that was cut short, or that has extra bytes after its end,
-  fails with `environment` and keeps no evidence.
+  fails with `environment` and keeps no evidence. Can't be driven: the shop example never compresses
+  a response.
 - evidence: each request keeps one file as evidence, with credentials left out.
 - read-only: on a read-only target, the driver refuses a method that writes, with `read-only`.
 
@@ -38,8 +39,8 @@ bun verify orders count
 
 - `bun verify action place-order` sends the same `POST` through the driver's client. Use
   `http request` itself when your change touches the command.
-- The shop example never compresses a response. To check a compressed one, start the `demo` shop as
-  "Drive this app" in `SKILL.md` says, then run a loopback proxy in front of it that compresses each
-  response, and cuts one path short. Set `SHOP_DEMO_URL` to the proxy's address when you attach.
+- When your change touches how the driver decodes a compressed response, name that path in
+  `--not-reached`, and send a `GET` to the shop's API to check an uncompressed one. Run the driver's
+  own tests, `bun test packages/http/src/http.test.ts`, for the compressed ones.
 - To see the refusal on a read-only target, attach to `demo`, as "Drive this app" in `SKILL.md`
   says. Never send a write to an app you did not start.
