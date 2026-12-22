@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.8.0...@wringer/gunshi@0.8.1) (2026-12-22)
+
+### Bug Fixes
+
+- **gunshi:** let --no-human and --no-brief turn the format flags off
+  ([#417](https://github.com/zgeoff/wringer/issues/417))
+  ([d8b125d](https://github.com/zgeoff/wringer/commit/d8b125d87a87402f91210bd19aafbbf846126649))
+
 ## [0.8.0](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.7.5...@wringer/gunshi@0.8.0) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES
