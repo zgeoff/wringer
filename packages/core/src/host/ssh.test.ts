@@ -151,16 +151,20 @@ test('it stops a background process that outlived the remote command when the ru
   const controller = new AbortController();
 
   const running = host.run({
-    argv: ['sh', '-c', 'sleep 30 & echo $! > "$0"', pidPath],
+    argv: ['sh', '-c', 'sleep 30 & echo "$$ $!" > "$0"', pidPath],
     access: 'read-write',
     signal: controller.signal,
   });
 
-  // The run times out once the remote command has started its process, however long ssh took.
+  // The run times out once the remote command has exited and left its process behind.
   await waitFor(async () => {
     const written = await readFile(pidPath, 'utf8');
 
     invariant(written.endsWith('\n'), 'The remote command has not started its process yet.');
+
+    const [commandPID] = written.split(' ');
+
+    invariant(!probeProcess(Number(commandPID)), 'The remote command has not exited yet.');
   });
 
   controller.abort(new DOMException('The run timed out.', 'TimeoutError'));
@@ -168,7 +172,8 @@ test('it stops a background process that outlived the remote command when the ru
   const [settled] = await Promise.allSettled([running]);
   const pidText = await readFile(pidPath, 'utf8');
 
-  const pid = Number(pidText);
+  const [, childText] = pidText.split(' ');
+  const pid = Number(childText);
 
   const exited = await waitFor(() => {
     invariant(!probeProcess(pid), 'The remote command is still running.');
