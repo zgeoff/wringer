@@ -4,13 +4,16 @@ import { join } from 'node:path';
 import { waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
+import { createSetsid } from '../test-utils/create-setsid.ts';
 import { followProcess } from './follow-process.ts';
+import { killProcessGroup } from './kill-process-group.ts';
 import { probeProcess } from './probe-process.ts';
 
 function setupTest() {
   const directory = createTempDir('follow-process').path;
 
   return {
+    directory,
     pidPath: join(directory, 'follow.pid'),
     readPID: async (path: string) => {
       const text = await readFile(path, 'utf8');
@@ -133,6 +136,34 @@ test('it stops a child the command left running when the command exits', async (
   });
 
   expect(exited).toBeTrue();
+});
+
+test('it ends when the command exits, though a daemon it left holds stdout and stderr', async () => {
+  const ctx = setupTest();
+
+  const setsid = await createSetsid(ctx.directory);
+
+  const startedMs = performance.now();
+
+  await ctx.followProcess({
+    argv: [
+      'sh',
+      '-c',
+      `"$1" sh -c 'echo $$ > "$1"; exec sleep 10' daemon "$0" & while [ ! -s "$0" ]; do sleep 0.01; done`,
+      ctx.pidPath,
+      setsid,
+    ],
+    signal: new AbortController().signal,
+    onLine: mock<(line: string) => void>(),
+  });
+
+  const tookMs = performance.now() - startedMs;
+
+  const pid = await ctx.readPID(ctx.pidPath);
+
+  killProcessGroup(pid);
+
+  expect(tookMs).toBeLessThan(4500);
 });
 
 test('it stops the command and rethrows when onLine throws', async () => {

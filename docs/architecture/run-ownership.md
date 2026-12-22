@@ -33,8 +33,9 @@ separate pointer lock so commands on different targets preserve each other's cha
 
 Without `--restart`, `up` and `attach` reuse a run recorded as running when its supervisor answers,
 preserving the run ID and its doctor result. With `--restart`, they request a stop before replacing
-that run. They also request a stop before replacing a reachable run recorded as `starting`. If a
-command needs a run, the run check returns `not-running` unless the recorded status is `running`. An
+that run. They also request a stop before replacing a reachable run recorded as `starting`, and wait
+for a run that is already stopping, such as after its app crashed, before replacing it. If a command
+needs a run, the run check returns `not-running` unless the recorded status is `running`. An
 older-format run blocks starts and commands that need a run. Inspect it with `status`, or clear it
 with `down` or `detach`.
 

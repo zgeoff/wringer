@@ -3,6 +3,7 @@ import type { RunView } from '../state/build-run-view.ts';
 import type { BuiltinContext } from '../types.ts';
 import { callRunSupervisor } from './call-run-supervisor.ts';
 import { isRunCrashed } from './is-run-crashed.ts';
+import { writeRunCrash } from './write-run-crash.ts';
 
 const pingTimeoutMs = 2000;
 
@@ -24,13 +25,7 @@ export async function resolveRunStatus(ctx: BuiltinContext, run: RunView): Promi
     return run.status;
   }
 
-  await ctx.state.appendEvent(run.runID, {
-    type: 'crashed',
-    at: ctx.now().toISOString(),
-    reason: "the run's supervisor stopped answering",
-  });
-
-  await ctx.state.writeManifest(run.runID);
+  await writeRunCrash(ctx, run.runID, "the run's supervisor stopped answering");
 
   // The log drops the crash when the run ended during the ping, so its status is read back.
   const view = await ctx.state.readRun(run.runID);

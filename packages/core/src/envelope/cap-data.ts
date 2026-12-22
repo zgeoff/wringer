@@ -1,7 +1,7 @@
 import { createEvidenceWriter } from '../evidence/create-evidence-writer.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
 import { toWringerError } from '../to-wringer-error.ts';
-import type { EvidenceFiles } from '../types.ts';
 import type { WringerError } from '../wringer-error.ts';
 import type { Evidence } from './envelope.ts';
 

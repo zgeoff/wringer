@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { writeNewFile } from './write-new-file.ts';
@@ -19,6 +19,16 @@ test('it creates a file that does not exist yet', async () => {
     created: true,
     text: 'paid 12',
   });
+});
+
+test('it gives the file the modified time it is passed', async () => {
+  const ctx = setupTest();
+
+  await writeNewFile(ctx.receiptPath, Buffer.from('paid 12'), { modifiedAtMs: 1_793_786_400_123 });
+
+  const info = await stat(ctx.receiptPath);
+
+  expect(info.mtime.toISOString()).toBe('2026-11-04T10:00:00.123Z');
 });
 
 test('it leaves a file that exists as it is and returns false', async () => {

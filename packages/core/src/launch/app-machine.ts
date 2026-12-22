@@ -11,7 +11,8 @@ interface AppMachineInput {
   // Tells the run the app failed after its start, so the run stops.
   readonly reportCrash: (reason: string) => void;
 
-  // Kills what is left of the app's process group once the app itself has exited.
+  // Kills what is left of the app's process group once the app has exited on its own. A stop gives
+  // the group its grace, so it kills the group itself.
   readonly killGroup: () => void;
 
   // Runs the stop command, signals the app, waits for it, then waits a bounded time for its log.
@@ -121,7 +122,6 @@ export const appMachine = setup({
         },
       },
       on: {
-        exited: { actions: 'killGroup' },
         'log.failed': { actions: 'keepLogFailure' },
       },
     },
@@ -155,7 +155,6 @@ export const appMachine = setup({
         },
       },
       on: {
-        exited: { actions: 'killGroup' },
         'log.failed': { actions: 'keepLogFailure' },
       },
     },

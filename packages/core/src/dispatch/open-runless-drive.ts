@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 import { createEvidenceWriter } from '../evidence/create-evidence-writer.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import type { Access } from '../host/host.ts';
 import { makeRepoExec } from '../host/make-repo-exec.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
-import type { Drive, Emit, EvidenceFiles, TargetDefinition, Wringer } from '../types.ts';
+import type { Drive, Emit, TargetDefinition, Wringer } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 
 export interface RunlessDriveRequest {

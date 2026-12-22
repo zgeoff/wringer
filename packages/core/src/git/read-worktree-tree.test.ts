@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createNodeRepoHost } from '../repo-host/create-node-repo-host.ts';
 import { createTestRepo } from '../test-utils/create-test-repo.ts';
@@ -50,6 +50,30 @@ test('it reads the tree a commit of the worktree would hold, with an edit and an
   const committed = await ctx.readHeadTree();
 
   expect(tree).toBe(committed);
+});
+
+test('it reads an edit of the same length made in the same instant as the last write of the index', async () => {
+  const ctx = await setupTest();
+
+  const readme = join(ctx.root, 'README.md');
+
+  const at = new Date('2026-11-04T10:00:00.000Z');
+
+  // Without the change time, only the index's own time tells git to look inside the file.
+  await ctx.git('config', 'core.trustctime', 'false');
+
+  await utimes(readme, at, at);
+
+  await ctx.git('update-index', '--refresh');
+
+  await writeFile(readme, '# till\n');
+  await utimes(readme, at, at);
+  await utimes(join(ctx.root, '.git', 'index'), at, at);
+
+  const tree = await ctx.readTree();
+  const headTree = await ctx.readHeadTree();
+
+  expect(tree).not.toBe(headTree);
 });
 
 test('it leaves out a file that git ignores', async () => {

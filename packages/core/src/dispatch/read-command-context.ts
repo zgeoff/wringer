@@ -9,6 +9,8 @@ import type { Session, TargetDefinition, Wringer } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { pickContextTarget } from './pick-context-target.ts';
 
+const stopCommands: ReadonlySet<string> = new Set(['down', 'detach']);
+
 export interface CommandContext {
   readonly targetName: string;
   readonly target: TargetDefinition;
@@ -77,15 +79,13 @@ export async function readCommandContext(
   if (run !== undefined) {
     const isLive = run.status === 'starting' || run.status === 'running';
 
-    // `down` must still work on a run whose file is lost, and the file of an ended run is gone.
+    // A run whose file is lost can still be stopped, and the file of an ended run is gone.
     const needsFile =
-      hasSource && wringer.secrets.length > 0 && isLive && path.join(' ') !== 'down';
+      hasSource && wringer.secrets.length > 0 && isLive && !stopCommands.has(path.join(' '));
 
-    await (needsFile ? readRequiredRunSecrets : readRunSecrets)(
-      sources.state,
-      sources.secrets,
-      run.runID,
-    );
+    await (needsFile
+      ? readRequiredRunSecrets(sources.state, sources.secrets, run)
+      : readRunSecrets(sources.state, sources.secrets, run.runID));
   }
 
   return {

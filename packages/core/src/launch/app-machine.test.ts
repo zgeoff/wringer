@@ -169,6 +169,19 @@ test('it keeps a log failure that comes while the app stops, and reports no cras
   }).toStrictEqual({ logFailure: 'the disk is full', crashes: [] });
 });
 
+test('it leaves the rest of the group to the stop when the app exits during one', async () => {
+  const ctx = setupTest();
+
+  ctx.actor.send({ type: 'ready', endpoints: {} });
+  ctx.actor.send({ type: 'stop' });
+  ctx.actor.send({ type: 'exited', exitCode: 143 });
+  ctx.finishStop();
+
+  await ctx.waitForTag('done');
+
+  expect(ctx.killGroup).not.toHaveBeenCalled();
+});
+
 test('it keeps the failure of a stop', async () => {
   const ctx = setupTest();
 

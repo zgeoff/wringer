@@ -1,6 +1,7 @@
 import { WringerError } from '../wringer-error.ts';
 import { buildSpawnError } from './build-spawn-error.ts';
 import { killProcessGroup } from './kill-process-group.ts';
+import { readStreamChunks } from './read-stream-chunks.ts';
 import { readStreamLines } from './read-stream-lines.ts';
 
 export interface FollowProcessRequest {
@@ -17,6 +18,9 @@ export interface FollowResult {
 }
 
 const stderrTailLength = 4096;
+
+// How long the last output of a command that ended gets to arrive.
+const outputDrainMs = 2000;
 
 // The command runs in a process group of its own, and the signal kills the whole group: a child
 // the command started, such as a `sleep` under `sh -c`, would otherwise keep stdout open, and the
@@ -41,8 +45,14 @@ export async function followProcess(request: FollowProcessRequest): Promise<Foll
 
   const child = spawnFollowed(plan.argv);
 
+  // A process that left the group, such as a daemon, can hold the pipes open for good, so the reads
+  // end a bounded time after the command does.
+  const giveUp = new AbortController();
+
+  let drain: ReturnType<typeof setTimeout> | undefined;
+
   // stderr is read as it comes, so a full pipe never stalls the command.
-  const stderr = readStreamTail(child.stderr, stderrTailLength);
+  const stderr = readStreamTail(child.stderr, stderrTailLength, giveUp.signal);
 
   const killGroup = (): void => {
     killProcessGroup(child.pid);
@@ -58,13 +68,17 @@ export async function followProcess(request: FollowProcessRequest): Promise<Foll
 
     killGroup();
 
+    drain = setTimeout(() => {
+      giveUp.abort();
+    }, outputDrainMs);
+
     return exitCode;
   };
 
   const exited = watchExit();
 
   try {
-    for await (const line of readStreamLines(child.stdout)) {
+    for await (const line of readStreamLines(child.stdout, giveUp.signal)) {
       request.onLine(line);
     }
 
@@ -78,6 +92,8 @@ export async function followProcess(request: FollowProcessRequest): Promise<Foll
 
     throw error;
   } finally {
+    clearTimeout(drain);
+
     request.signal.removeEventListener('abort', killGroup);
   }
 }
@@ -134,12 +150,16 @@ function spawnFollowed(argv: readonly string[]) {
   }
 }
 
-async function readStreamTail(stream: ReadableStream<Uint8Array>, length: number): Promise<string> {
+async function readStreamTail(
+  stream: ReadableStream<Uint8Array>,
+  length: number,
+  signal: AbortSignal,
+): Promise<string> {
   const decoder = new TextDecoder();
 
   let tail = '';
 
-  for await (const chunk of stream) {
+  for await (const chunk of readStreamChunks(stream, signal)) {
     tail = `${tail}${decoder.decode(chunk, { stream: true })}`.slice(-length);
   }
 

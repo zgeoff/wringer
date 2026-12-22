@@ -16,6 +16,7 @@ import { createSecretSet, minimumTokenLength } from '../secrets/create-secret-se
 import type { SecretSet } from '../secrets/create-secret-set.ts';
 import { pickEndpointRefusal } from '../secrets/pick-endpoint-refusal.ts';
 import { readRequiredRunSecrets, readRunSecrets } from '../secrets/read-run-secrets.ts';
+import { scrubFailure } from '../secrets/scrub-envelope.ts';
 import type { StatePort } from '../state/create-file-state.ts';
 import type { Endpoints, RunEvent } from '../state/run-event.ts';
 import { toWringerError } from '../to-wringer-error.ts';
@@ -73,7 +74,11 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
   });
 
   if (options.readsDeclaredFromRun === true && options.wringer.secrets.length > 0) {
-    await readRequiredRunSecrets(options.state, secrets, options.runID);
+    await readRequiredRunSecrets(options.state, secrets, {
+      runID: options.runID,
+      target: options.target,
+      mode: target.mode,
+    });
   }
 
   for (const secret of options.wringer.hooks.upload?.readSecrets?.() ?? []) {
@@ -180,7 +185,8 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
       return failure;
     }
 
-    return steps.failure;
+    // The caller may have lost the run's secrets file, and with it the means to scrub this itself.
+    return scrubFailure(steps.failure, secrets);
   };
 
   // The run's log is already closed, so a late part's failure goes to the supervisor's own log.
@@ -285,7 +291,14 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
 
         return { pid: process.pid };
       })
-      .with({ kind: 'status' }, () => Promise.resolve({ pid: process.pid }))
+      .with({ kind: 'status' }, () => {
+        const snapshot = lifecycle.getSnapshot();
+
+        return Promise.resolve({
+          pid: process.pid,
+          stopping: !snapshot.matches('starting') && !snapshot.matches('running'),
+        });
+      })
       .with({ kind: 'call' }, (operation) => {
         const timeouts = operation.cancelAfterMs.map((delayMs) => AbortSignal.timeout(delayMs));
 

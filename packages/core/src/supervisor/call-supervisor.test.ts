@@ -37,6 +37,26 @@ test('it returns the result the supervisor answers', async () => {
   expect(result).toStrictEqual({ notes: 2 });
 });
 
+test.each([
+  ['line', '\u{2028}'],
+  ['paragraph', '\u{2029}'],
+])('it carries a %s separator in the arguments and in the answer', async (_name, separator) => {
+  const ctx = await setupTest();
+
+  const text = `mugs${separator}bowls`;
+
+  ctx.handle.mockImplementation((request) => Promise.resolve({ echoed: request.args }));
+
+  const result = await callSupervisor({
+    socket: ctx.socket,
+    request: { service: 'store', method: 'echo', args: { text } },
+    signal: AbortSignal.timeout(5000),
+  });
+
+  expect(result).toStrictEqual({ echoed: { text } });
+  expect(ctx.handle.mock.calls).toHaveLength(1);
+});
+
 test('it answers a result JSON cannot hold with an internal error', async () => {
   const ctx = await setupTest();
 

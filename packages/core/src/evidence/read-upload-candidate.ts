@@ -1,7 +1,7 @@
 import { join, relative, resolve, sep } from 'node:path';
 import type { Evidence } from '../envelope/envelope.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import { runIDSchema } from '../state/run-event.ts';
-import type { EvidenceFiles } from '../types.ts';
 import type { UploadCandidate } from './pick-upload-refusal.ts';
 
 export interface UploadCandidateRequest {

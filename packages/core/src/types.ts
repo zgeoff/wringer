@@ -4,6 +4,7 @@ import type { ExpectedData } from './data-check/parse-expected-data.ts';
 import type { Evidence, UsageIssue, Warning } from './envelope/envelope.ts';
 import type { EvidenceUploader } from './evidence/evidence-uploader.ts';
 import type { FeatureDefinition } from './feature-definition.ts';
+import type { EvidenceFiles } from './file-system/types.ts';
 import type { GitHost } from './git/git-host.ts';
 import type { Access, Host } from './host/host.ts';
 import type { ProcessResult } from './host/run-process.ts';
@@ -538,26 +539,6 @@ export interface SupervisorPort {
 
 export interface OutputPort {
   readonly writeLine: (line: string) => void;
-}
-
-// The disk operations that keep a command's evidence in the run's folder.
-export interface EvidenceFiles {
-  readonly createDirectory: (path: string) => Promise<void>;
-
-  // False, with nothing written, when the path exists.
-  readonly writeNewFile: (path: string, bytes: Uint8Array) => Promise<boolean>;
-  readonly readBytes: (path: string) => Promise<Uint8Array>;
-
-  // Null for a path that does not exist.
-  readonly inspectFile: (path: string) => Promise<FileFacts | null>;
-}
-
-export interface FileFacts {
-  // The path after symlinks are resolved.
-  readonly realPath: string;
-
-  // From lstat: a symlink is not a regular file.
-  readonly isRegularFile: boolean;
 }
 
 // Everything a command reads from or writes to the repo: its git, the files a command names, and

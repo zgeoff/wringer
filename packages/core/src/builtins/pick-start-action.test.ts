@@ -12,6 +12,10 @@ test.each([
   { status: 'starting', restart: false, ping: 'answered', stop: null, action: 'stop' },
   { status: 'running', restart: false, ping: 'gone', stop: null, action: 'mark-crashed' },
   { status: 'starting', restart: false, ping: 'gone', stop: null, action: 'mark-crashed' },
+  { status: 'running', restart: false, ping: 'stopping', stop: null, action: 'stop' },
+  { status: 'running', restart: true, ping: 'stopping', stop: null, action: 'stop' },
+  { status: 'running', restart: false, ping: 'stopping', stop: 'answered', action: 'start' },
+  { status: 'running', restart: false, ping: 'stopping', stop: 'gone', action: 'mark-crashed' },
   { status: 'running', restart: true, ping: 'answered', stop: 'answered', action: 'start' },
   { status: 'running', restart: true, ping: 'answered', stop: 'gone', action: 'mark-crashed' },
 ] as const)(
