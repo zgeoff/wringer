@@ -2,10 +2,11 @@
 
 ## [0.8.2](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.1...@wringer/core@0.8.2) (2026-12-22)
 
-
 ### Bug Fixes
 
-* **core:** keep failures, stops and warnings from getting lost ([#427](https://github.com/zgeoff/wringer/issues/427)) ([37e4da6](https://github.com/zgeoff/wringer/commit/37e4da6cd05a9728af1be67092e2f2a0d11054a0))
+- **core:** keep failures, stops and warnings from getting lost
+  ([#427](https://github.com/zgeoff/wringer/issues/427))
+  ([37e4da6](https://github.com/zgeoff/wringer/commit/37e4da6cd05a9728af1be67092e2f2a0d11054a0))
 
 ## [0.8.1](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.0...@wringer/core@0.8.1) (2026-12-22)
 
