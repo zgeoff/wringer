@@ -2,10 +2,10 @@
 
 ## [0.1.19](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.18...@wringer/terminal@0.1.19) (2026-12-22)
 
-
 ### Bug Fixes
 
-* stop drivers from reporting wrong results ([#425](https://github.com/zgeoff/wringer/issues/425)) ([3fa0f6a](https://github.com/zgeoff/wringer/commit/3fa0f6a6816b05e002c190336ead958c34cdba3c))
+- stop drivers from reporting wrong results ([#425](https://github.com/zgeoff/wringer/issues/425))
+  ([3fa0f6a](https://github.com/zgeoff/wringer/commit/3fa0f6a6816b05e002c190336ead958c34cdba3c))
 
 ## [0.1.18](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.17...@wringer/terminal@0.1.18) (2026-12-22)
 

@@ -2,10 +2,10 @@
 
 ## [0.1.22](https://github.com/zgeoff/wringer/compare/@wringer/stream@0.1.21...@wringer/stream@0.1.22) (2026-12-22)
 
-
 ### Bug Fixes
 
-* stop drivers from reporting wrong results ([#425](https://github.com/zgeoff/wringer/issues/425)) ([3fa0f6a](https://github.com/zgeoff/wringer/commit/3fa0f6a6816b05e002c190336ead958c34cdba3c))
+- stop drivers from reporting wrong results ([#425](https://github.com/zgeoff/wringer/issues/425))
+  ([3fa0f6a](https://github.com/zgeoff/wringer/commit/3fa0f6a6816b05e002c190336ead958c34cdba3c))
 
 ## [0.1.21](https://github.com/zgeoff/wringer/compare/@wringer/stream@0.1.20...@wringer/stream@0.1.21) (2026-12-22)
 
