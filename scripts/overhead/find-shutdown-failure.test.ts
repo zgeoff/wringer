@@ -31,6 +31,12 @@ test.each([
     stdout: '',
     expected: 'exit code 137 and no envelope',
   },
+  {
+    title: 'a `down` that a signal ended before it printed',
+    exitCode: null,
+    stdout: '',
+    expected: 'a signal ended it, with no envelope',
+  },
 ])('it finds $title', (row) => {
   expect(findShutdownFailure(row.exitCode, row.stdout)).toBe(row.expected);
 });
