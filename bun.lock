@@ -85,7 +85,7 @@
     },
     "packages/gunshi": {
       "name": "@wringer/gunshi",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "bin": {
         "wringer-gunshi": "./src/wringer-gunshi.ts",
       },
