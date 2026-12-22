@@ -113,6 +113,38 @@ test('it encodes an arrow key for application cursor mode once the program asks'
   expect(ctx.press('up')).toBe('\u001BOA');
 });
 
+test.each([
+  { key: 'i', bytes: '\t' },
+  { key: 'm', bytes: '\r' },
+  { key: '[', bytes: '\u{1B}' },
+])('it encodes ctrl+$key as the control byte that a terminal sends', async (row) => {
+  const ctx = await setupTest();
+
+  expect(ctx.press(row.key, { ctrl: true })).toBe(row.bytes);
+});
+
+test('it encodes ctrl+alt+i as an escape prefix and a tab', async () => {
+  const ctx = await setupTest();
+
+  expect(ctx.press('i', { ctrl: true, alt: true })).toBe('\u{1B}\t');
+});
+
+test('it encodes ctrl+i apart from tab once the program turns on the kitty protocol', async () => {
+  const ctx = await setupTest();
+
+  ctx.feed('\u{1B}[>1u');
+
+  expect(ctx.press('i', { ctrl: true })).toBe('\u{1B}[105;5u');
+});
+
+test('it encodes ctrl+space once the program turns on the kitty protocol', async () => {
+  const ctx = await setupTest();
+
+  ctx.feed('\u{1B}[>1u');
+
+  expect(ctx.press('space', { ctrl: true })).toBe('\u{1B}[32;5u');
+});
+
 test('it hides the cursor when the program does', async () => {
   const ctx = await setupTest();
 
@@ -152,4 +184,14 @@ test('it keeps a space at the wrap boundary in the unwrapped text', async () => 
   ctx.feed(`${line}\r\nnext`);
 
   expect(ctx.engine.unwrappedText()).toBe(`${line}\nnext`);
+});
+
+test('it keeps the text of a line that wraps over blank painted rows in the unwrapped text', async () => {
+  const ctx = await setupTest();
+
+  const line = `head${' '.repeat(36 + 40 + 39)}okay`;
+
+  ctx.feed(line);
+
+  expect(ctx.engine.unwrappedText()).toBe(line);
 });

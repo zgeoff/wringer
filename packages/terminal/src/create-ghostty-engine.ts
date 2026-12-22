@@ -75,8 +75,11 @@ export function createGhosttyEngine(options: GhosttyEngineOptions): ScreenEngine
       pickUnwrappedText(
         readGhosttyText(bridge, terminal),
         readGhosttyText(bridge, terminal, true).split('\n'),
-        readTerminalValue(bridge, terminal, 'TOTAL_ROWS', 4).getUint32(0, true),
-        readTerminalValue(bridge, terminal, 'ROWS', 2).getUint16(0, true),
+        {
+          totalRows: readTerminalValue(bridge, terminal, 'TOTAL_ROWS', 4).getUint32(0, true),
+          rows: readTerminalValue(bridge, terminal, 'ROWS', 2).getUint16(0, true),
+          cols: readTerminalValue(bridge, terminal, 'COLS', 2).getUint16(0, true),
+        },
       ),
     cursor: (): CursorState => ({
       row: readTerminalValue(bridge, terminal, 'CURSOR_Y', 2).getUint16(0, true),

@@ -77,3 +77,22 @@ test('it keeps nothing of a wait that ended while the program still runs', async
 
   expect(ctx.countPromises() - before).toBeLessThan(500);
 });
+
+test('it refuses a key that a terminal sends nothing for, and sends none of the keys beside it', async () => {
+  const ctx = await setupTest();
+  const session = await ctx.startSession(['cat']);
+
+  expect(() => {
+    session.writeKeys(['r', 'ctrl+shift+a']);
+  }).toThrow(expect.objectContaining({ code: 'usage' }));
+
+  session.writeKeys(['x']);
+
+  const result = await session.waitForScreen(
+    { kind: 'text', text: 'x' },
+    5000,
+    new AbortController().signal,
+  );
+
+  expect(result.screen.text).toBe('x');
+});
