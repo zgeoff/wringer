@@ -17,4 +17,11 @@ export const globalArgs = {
 // A command's own flag of one of these names would take the global flag's value: the check would
 // turn off, or the output would change its format, without a word. `use` declares its own
 // `--target` and `--feature`, and a command may declare `--json`, which no global flag holds.
-export const reservedFlags: readonly string[] = ['get', 'expect-data', 'human', 'brief'];
+export const reservedFlags: readonly string[] = [
+  'get',
+  'expect-data',
+  'human',
+  'no-human',
+  'brief',
+  'no-brief',
+];

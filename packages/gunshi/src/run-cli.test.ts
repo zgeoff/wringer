@@ -655,7 +655,7 @@ test("it hands a command's own --json flag to the command", async () => {
   expect({ exitCode: result.exitCode, seen }).toStrictEqual({ exitCode: 0, seen: ['{"id":7}'] });
 });
 
-test.each(['get', 'expectData', 'human', 'brief'])(
+test.each(['get', 'expectData', 'human', 'noHuman', 'brief', 'noBrief'])(
   'it throws at start-up for a command with an argument named %p, which a global flag keeps',
   async (name) => {
     const ctx = await setupTest();
@@ -782,16 +782,16 @@ test('it prints one short line with --brief', async () => {
   });
 });
 
-test('it prints the JSON envelope with --no-brief', async () => {
+test.each(['--no-brief', '--no-human'])('it prints the JSON envelope with %s', async (flag) => {
   const ctx = await setupTest();
-  const result = await ctx.run(['use', '--feature', 'greeting', '--no-brief']);
+  const result = await ctx.run(['use', '--feature', 'greeting', flag]);
 
-  const envelope = ctx.parseEnvelope(result.stdout);
-
-  expect({ exitCode: result.exitCode, ok: envelope.ok, command: envelope.command }).toStrictEqual({
+  expect(result).toStrictEqual({
     exitCode: 0,
-    ok: true,
-    command: 'use',
+    stdout: expect.stringMatching(
+      /^\{"wringer":2,"ok":true,"command":"use",.*"feature":"greeting".*\}\n$/u,
+    ),
+    stderr: '',
   });
 });
 
@@ -799,7 +799,13 @@ test('it prints text for a person with --human and --no-brief', async () => {
   const ctx = await setupTest();
   const result = await ctx.run(['use', '--feature', 'greeting', '--human', '--no-brief']);
 
-  expect(result.stdout).toStartWith('use passed\n');
+  expect(result).toStrictEqual({
+    exitCode: 0,
+    stdout: expect.stringMatching(
+      /^use passed\n\{\n {2}"target": null,\n {2}"feature": "greeting",/u,
+    ),
+    stderr: '',
+  });
 });
 
 test('it prints the error code and message with --brief, and keeps the exit code', async () => {
