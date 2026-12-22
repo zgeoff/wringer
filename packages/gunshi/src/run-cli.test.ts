@@ -106,7 +106,7 @@ test.each([-1, -(2 ** 53)])(
 
     const args = z
       .strictObject({ samples: z.array(z.number()) })
-      .refine(() => false, { path: ['samples', index], message: 'Sample index is out of bounds' });
+      .refine(() => false, { path: ['samples', index], error: 'Sample index is out of bounds' });
 
     const registry = createWringer({ name: 'shop' })
       .target('local', { mode: 'attach', access: 'read-write', host: local() })
@@ -659,7 +659,7 @@ test.each(['get', 'expectData', 'human', 'brief'])(
       })
       .build();
 
-    expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
+    await expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
       `The command \`shelf sample\` declares an argument \`${name}\``,
     );
   },
@@ -679,7 +679,7 @@ test('it throws at start-up for a command with two arguments of one flag name', 
     })
     .build();
 
-  expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
+  await expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
     'The command `shelf sample` has arguments that make no flags: Two fields map to the flag name `wait-ms`.',
   );
 });

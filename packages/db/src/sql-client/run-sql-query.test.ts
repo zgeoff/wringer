@@ -296,7 +296,7 @@ test.each([
 
   controller.abort();
 
-  expect(running).rejects.toMatchObject({ errno: '57014' });
+  await expect(running).rejects.toMatchObject({ errno: '57014' });
 });
 
 test('it reports a refused cancel once, then cancels the Postgres write on a new session', async () => {
@@ -374,37 +374,39 @@ test('it counts the rows a write changed', async () => {
   expect(result).toStrictEqual({ columns: [], rows: [], rowCount: 2 });
 });
 
-test('it lets SQLite refuse a write on a read', () => {
+test('it lets SQLite refuse a write on a read', async () => {
   const ctx = setupTest();
 
   ctx.seed.notes([]);
 
-  expect(ctx.runQuery("insert into notes (text) values ('pay')")).rejects.toMatchObject({
+  await expect(ctx.runQuery("insert into notes (text) values ('pay')")).rejects.toMatchObject({
     code: 'SQLITE_READONLY',
   });
 });
 
-test('it lets SQLite refuse a copy of the database to another file on a read', () => {
+test('it lets SQLite refuse a copy of the database to another file on a read', async () => {
   const ctx = setupTest();
   const copy = join(ctx.directory, 'copy.db');
 
   ctx.seed.notes(['pay']);
 
-  expect(ctx.runQuery(`vacuum into '${copy}'`)).rejects.toMatchObject({ code: 'SQLITE_READONLY' });
+  await expect(ctx.runQuery(`vacuum into '${copy}'`)).rejects.toMatchObject({
+    code: 'SQLITE_READONLY',
+  });
 });
 
-test('it fails with the SQLite code when the database file does not exist', () => {
+test('it fails with the SQLite code when the database file does not exist', async () => {
   const ctx = setupTest();
 
-  expect(ctx.runQuery('select 1')).rejects.toMatchObject({ code: 'SQLITE_CANTOPEN' });
+  await expect(ctx.runQuery('select 1')).rejects.toMatchObject({ code: 'SQLITE_CANTOPEN' });
 });
 
-test('it refuses a parameter SQLite cannot bind with a usage error', () => {
+test('it refuses a parameter SQLite cannot bind with a usage error', async () => {
   const ctx = setupTest();
 
   ctx.seed.notes([]);
 
-  expect(ctx.runQuery('select ?', { params: [{ shelf: 'a' }] })).rejects.toMatchObject({
+  await expect(ctx.runQuery('select ?', { params: [{ shelf: 'a' }] })).rejects.toMatchObject({
     code: 'usage',
   });
 });

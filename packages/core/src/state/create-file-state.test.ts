@@ -155,10 +155,10 @@ test('#appendLateFailure keeps each late failure on its own line of the state fo
   expect(commands.toSorted()).toStrictEqual(['recount', 'tally']);
 });
 
-test('it refuses an event over the size cap with an internal error', () => {
+test('it refuses an event over the size cap with an internal error', async () => {
   const ctx = setupTest();
 
-  expect(
+  await expect(
     ctx.state.appendEvent(runIDSchema.parse('mf3k2a-7q1z'), {
       type: 'crashed',
       at: '2026-11-04T10:00:01.000Z',
@@ -250,7 +250,7 @@ test('it rejects a read of a log that is not a file', async () => {
 
   await mkdir(buildRunPaths(ctx.stateDir, runID).log, { recursive: true });
 
-  expect(ctx.state.readRunEvents(runID)).rejects.toMatchObject({ code: 'EISDIR' });
+  await expect(ctx.state.readRunEvents(runID)).rejects.toMatchObject({ code: 'EISDIR' });
 });
 
 test('it writes a manifest of the run from its log', async () => {
@@ -347,7 +347,7 @@ test('it rejects a cursor read when the streams path is a file', async () => {
   await mkdir(runPaths.directory, { recursive: true });
   await writeFile(runPaths.streams, 'kale\n');
 
-  expect(ctx.state.readCursors(runIDSchema.parse('mf3k2a-7q1z'))).rejects.toMatchObject({
+  await expect(ctx.state.readCursors(runIDSchema.parse('mf3k2a-7q1z'))).rejects.toMatchObject({
     code: 'ENOTDIR',
   });
 });

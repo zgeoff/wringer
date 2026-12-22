@@ -57,9 +57,11 @@ test('it rejects a probe of a path below a file', async () => {
 
   await nodeFileSystem.writeText(join(ctx.directory, 'tea.txt'), 'green\n');
 
-  expect(nodeFileSystem.probePath(join(ctx.directory, 'tea.txt/leaf'))).rejects.toMatchObject({
-    code: 'ENOTDIR',
-  });
+  await expect(nodeFileSystem.probePath(join(ctx.directory, 'tea.txt/leaf'))).rejects.toMatchObject(
+    {
+      code: 'ENOTDIR',
+    },
+  );
 });
 
 test('it removes a missing path with no error', async () => {

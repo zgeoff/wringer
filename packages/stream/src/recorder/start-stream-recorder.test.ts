@@ -252,7 +252,7 @@ test('it ends its stop when a file source never reaches its end', async () => {
 
   const recorder = await ctx.start({ app: { file: log } });
 
-  expect(recorder.stop()).resolves.toBeUndefined();
+  await expect(recorder.stop()).resolves.toBeUndefined();
 });
 
 test('it records a longer file that replaced a file source from its start, without the old unfinished line', async () => {
@@ -401,7 +401,7 @@ test('it fails its stop with an environment error when records never reach the d
     invariant(recorder.status()[0]?.state === 'failed', 'The source has not failed yet.');
   });
 
-  expect(recorder.stop()).rejects.toMatchObject({ code: 'environment' });
+  await expect(recorder.stop()).rejects.toMatchObject({ code: 'environment' });
 });
 
 test('it fails its stop with an environment error when a file source cannot be read', async () => {
@@ -412,7 +412,7 @@ test('it fails its stop with an environment error when a file source cannot be r
 
   const recorder = await ctx.start({ app: { file: log } });
 
-  expect(recorder.stop()).rejects.toMatchObject({ code: 'environment' });
+  await expect(recorder.stop()).rejects.toMatchObject({ code: 'environment' });
 });
 
 test('it keeps a batch that failed to write and writes it once the disk recovers', async () => {
@@ -442,15 +442,18 @@ test('it reports a source as running again once a write succeeds after one that 
 
   await mkdir(ctx.streamPath('app'), { recursive: true });
 
-  const recorder = await ctx.start({
-    app: { command: ['sh', '-c', 'while true; do echo tick; sleep 0.1; done'] },
-  });
+  const feed = join(ctx.directory, 'feed.log');
+
+  await writeFile(feed, 'tick\n');
+
+  const recorder = await ctx.start({ app: { command: ['tail', '-n', '+1', '-f', feed] } });
 
   await waitFor(() => {
     invariant(recorder.status()[0]?.state === 'failed', 'The source has not failed yet.');
   });
 
   await rm(ctx.streamPath('app'), { recursive: true });
+  await appendFile(feed, 'tick\n');
 
   const status = await waitFor(() => {
     const [current] = recorder.status();

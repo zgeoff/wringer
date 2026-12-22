@@ -34,13 +34,13 @@ test('it gives callers that ask for a tag while it builds the same build', async
   expect(second).toBe(first);
 });
 
-test('it rejects with the reason when the build fails', () => {
+test('it rejects with the reason when the build fails', async () => {
   const image = {
     tag: 'wringer-test-create-docker-image:failed',
     dockerfile: 'FROM alpine:3.22\nRUN false\n',
   };
 
-  expect(createDockerImage(image)).rejects.toThrowWithMessage(
+  await expect(createDockerImage(image)).rejects.toThrowWithMessage(
     Error,
     /^docker build of wringer-test-create-docker-image:failed failed: .*exit code: 1/su,
   );

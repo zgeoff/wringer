@@ -51,7 +51,7 @@ test('it keeps only the last 4096 characters of the command stderr', async () =>
   expect(followed.stderr).toBe(`${'a'.repeat(4091)}-last`);
 });
 
-test('it stops a command that never ends when the signal fires', () => {
+test('it stops a command that never ends when the signal fires', async () => {
   const ctx = setupTest();
 
   const controller = new AbortController();
@@ -66,7 +66,7 @@ test('it stops a command that never ends when the signal fires', () => {
     onLine,
   });
 
-  expect(followed).resolves.toMatchObject({ exitCode: expect.any(Number) });
+  await expect(followed).resolves.toMatchObject({ exitCode: expect.any(Number) });
 });
 
 test('it stops a child the command started when the signal fires', async () => {
@@ -89,7 +89,7 @@ test('it stops a child the command started when the signal fires', async () => {
   expect(performance.now() - startedMs).toBeLessThan(5000);
 });
 
-test('it stops a command that closed its stdout and runs on when the signal fires', () => {
+test('it stops a command that closed its stdout and runs on when the signal fires', async () => {
   const ctx = setupTest();
 
   const followed = ctx.followProcess({
@@ -98,7 +98,7 @@ test('it stops a command that closed its stdout and runs on when the signal fire
     onLine: mock<(line: string) => void>(),
   });
 
-  expect(followed).resolves.toMatchObject({ exitCode: expect.any(Number) });
+  await expect(followed).resolves.toMatchObject({ exitCode: expect.any(Number) });
 });
 
 test('it ends when the command exits, though a child it left running holds stdout', async () => {
@@ -157,10 +157,10 @@ test('it stops the command and rethrows when onLine throws', async () => {
   });
 });
 
-test('it rejects a command that is not on the PATH', () => {
+test('it rejects a command that is not on the PATH', async () => {
   const ctx = setupTest();
 
-  expect(
+  await expect(
     ctx.followProcess({
       argv: ['wringer-no-such-command'],
       signal: new AbortController().signal,

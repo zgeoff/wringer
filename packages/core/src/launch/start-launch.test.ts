@@ -672,7 +672,7 @@ test('it refuses with an environment error when the app cannot start', async () 
     stopGraceMs: 5000,
   });
 
-  expect(launching).rejects.toMatchObject({ code: 'environment' });
+  await expect(launching).rejects.toMatchObject({ code: 'environment' });
 });
 
 test('it refuses to start the app of a run that stopped already', async () => {
@@ -688,7 +688,7 @@ test('it refuses to start the app of a run that stopped already', async () => {
     stopGraceMs: 5000,
   });
 
-  expect(launching).rejects.toThrowWithMessage(
+  await expect(launching).rejects.toThrowWithMessage(
     WringerError,
     'The run stopped before the app was ready.',
   );
@@ -709,7 +709,7 @@ test('it refuses a log folder it cannot create before it tries to start the app'
     stopGraceMs: 5000,
   });
 
-  expect(launching).rejects.toThrowWithMessage(
+  await expect(launching).rejects.toThrowWithMessage(
     WringerError,
     /^The folder for the app log could not be created/u,
   );
@@ -733,7 +733,7 @@ test('it refuses with an environment error when the app log cannot be written', 
     stopGraceMs: 5000,
   });
 
-  expect(launching).rejects.toMatchObject({ code: 'environment' });
+  await expect(launching).rejects.toMatchObject({ code: 'environment' });
 });
 
 test('it reports no failed stop when the log failure that failed the start is the only one', async () => {

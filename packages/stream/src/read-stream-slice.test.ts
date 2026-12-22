@@ -34,7 +34,7 @@ test('it rejects a stream path that is a folder with an environment error', asyn
 
   await mkdir(ctx.path, { recursive: true });
 
-  expect(ctx.read(0)).rejects.toMatchObject({ code: 'environment' });
+  await expect(ctx.read(0)).rejects.toMatchObject({ code: 'environment' });
 });
 
 test('it reads every record and returns the end of the file as the cursor', async () => {

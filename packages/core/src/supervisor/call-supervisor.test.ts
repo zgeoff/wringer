@@ -47,7 +47,7 @@ test('it answers a result JSON cannot hold with an internal error', async () => 
     signal: AbortSignal.timeout(5000),
   });
 
-  expect(calling).rejects.toMatchObject({ code: 'internal' });
+  await expect(calling).rejects.toMatchObject({ code: 'internal' });
 });
 
 test("it returns the supervisor's answer to a call whose signal aborts while the supervisor works", async () => {
@@ -95,7 +95,7 @@ test('it times out a call whose supervisor does not answer within the wait after
     signal: caller.signal,
   });
 
-  expect(calling).rejects.toMatchObject({ code: 'timeout' });
+  await expect(calling).rejects.toMatchObject({ code: 'timeout' });
 });
 
 test('it fails a service call with a deadline whose cancel the supervisor never confirms with an environment error', async () => {
@@ -121,7 +121,7 @@ test('it fails a service call with a deadline whose cancel the supervisor never 
     signal: caller.signal,
   });
 
-  expect(calling).rejects.toMatchObject({ code: 'environment' });
+  await expect(calling).rejects.toMatchObject({ code: 'environment' });
 });
 
 test('it refuses a call whose signal aborted before the call, and sends no request', async () => {

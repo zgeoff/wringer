@@ -22,6 +22,6 @@ test('it waits for the whole delay when the signal never aborts', async () => {
   expect(performance.now() - startedMs).toBeGreaterThanOrEqual(95);
 });
 
-test('it settles without rejecting on a signal that aborted already', () => {
-  expect(waitOrAbort(60_000, AbortSignal.abort())).resolves.toBeUndefined();
+test('it settles without rejecting on a signal that aborted already', async () => {
+  await expect(waitOrAbort(60_000, AbortSignal.abort())).resolves.toBeUndefined();
 });

@@ -21,7 +21,7 @@
       "@orpc/openapi-client": "1.17.3",
       "@orpc/server": "1.17.3",
       "@zgeoff/gunshi-schema": "0.2.0",
-      "@zgeoff/oxlint-config": "0.16.13",
+      "@zgeoff/oxlint-config": "0.16.16",
       "@zgeoff/std": "0.8.3",
       "@zgeoff/testing": "0.5.8",
       "ajv": "8.20.0",
@@ -61,7 +61,7 @@
     "@commitlint/cli": "21.3.0",
     "@stylistic/eslint-plugin": "6.1.0",
     "@tsconfig/strictest": "2.0.9",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@zgeoff/agent-hooks": "0.3.24",
     "@zgeoff/bun-test-extended": "0.2.4",
     "@zgeoff/chex": "0.10.8",
@@ -73,13 +73,13 @@
     "knip": "6.53.0",
     "lefthook": "2.3.2",
     "oxfmt": "0.82.0",
-    "oxlint": "1.92.0",
-    "tsrs": "0.25.0-ts7.1.0-beta",
+    "oxlint": "1.98.0",
+    "tsrs": "7.1.0",
     "typescript": "7.0.2",
     "zod": "catalog:"
   },
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

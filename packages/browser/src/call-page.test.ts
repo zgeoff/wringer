@@ -13,8 +13,8 @@ test('it sends the method and args to the page and returns the answer', async ()
   });
 });
 
-test('it rejects an answer that breaks the contract', () => {
+test('it rejects an answer that breaks the contract', async () => {
   const call = mock<ServiceCaller['call']>(() => Promise.resolve({ connected: 'yes' }));
 
-  expect(callPage({ call }, 'status', null)).rejects.toThrow();
+  await expect(callPage({ call }, 'status', null)).rejects.toThrow();
 });

@@ -20,8 +20,8 @@ test('#waitUntilReady resolves once the probe answers ready', async () => {
   ).toResolve();
 });
 
-test('#waitUntilReady rejects as not ready when a probe never answers ready by the deadline', () => {
-  expect(
+test('#waitUntilReady rejects as not ready when a probe never answers ready by the deadline', async () => {
+  await expect(
     waitUntilReady(() => Promise.resolve(false), {
       label: 'Postgres',
       deadlineAtMs: Date.now() + 50,
@@ -30,7 +30,7 @@ test('#waitUntilReady rejects as not ready when a probe never answers ready by t
   ).rejects.toThrowWithMessage(Error, 'Postgres was not ready before the setup budget ran out');
 });
 
-test('#waitUntilReady starts no probe after the test ends', () => {
+test('#waitUntilReady starts no probe after the test ends', async () => {
   const testEnd = new AbortController();
 
   let calls = 0;
@@ -43,7 +43,7 @@ test('#waitUntilReady starts no probe after the test ends', () => {
     return Promise.resolve(false);
   };
 
-  expect(
+  await expect(
     waitUntilReady(probe, {
       label: 'Postgres',
       deadlineAtMs: Date.now() + 60_000,
@@ -54,7 +54,7 @@ test('#waitUntilReady starts no probe after the test ends', () => {
   expect(calls).toBe(1);
 });
 
-test('#waitUntilReady aborts the probe in flight when the test ends', () => {
+test('#waitUntilReady aborts the probe in flight when the test ends', async () => {
   const testEnd = new AbortController();
 
   const seen: boolean[] = [];
@@ -75,7 +75,11 @@ test('#waitUntilReady aborts the probe in flight when the test ends', () => {
 
   testEnd.abort();
 
-  expect(waiting).rejects.toThrowWithMessage(Error, 'Postgres was not ready before the test ended');
+  await expect(waiting).rejects.toThrowWithMessage(
+    Error,
+    'Postgres was not ready before the test ended',
+  );
+
   expect(seen).toStrictEqual([true]);
 });
 

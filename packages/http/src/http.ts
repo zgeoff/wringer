@@ -431,8 +431,10 @@ async function readBodyText(response: Response, signal: AbortSignal): Promise<st
     return '';
   }
 
+  // `fetch` errors the body on the same abort, and cancelling an errored body rejects. The read
+  // below throws that error, so the cancel's copy of it is ignored.
   const cancel = (): void => {
-    void reader.cancel(signal.reason);
+    void Promise.allSettled([reader.cancel(signal.reason)]);
   };
 
   signal.addEventListener('abort', cancel, { once: true });

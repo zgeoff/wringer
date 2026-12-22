@@ -151,7 +151,7 @@ test('it fails when the origin remote is not a GitHub URL', async () => {
 
   await ctx.git('remote', 'set-url', 'origin', '/srv/git/shop');
 
-  expect(ctx.host.readBody(7)).rejects.toMatchObject({ code: 'environment' });
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({ code: 'environment' });
 });
 
 test.each([
@@ -161,7 +161,7 @@ test.each([
 ])('it maps HTTP %i on a read to its message', async (status, message) => {
   const ctx = await setupTest({ forceStatus: status });
 
-  expect(ctx.host.readBody(7)).rejects.toMatchObject({ code: 'environment', message });
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({ code: 'environment', message });
 });
 
 test('it maps HTTP 401 on a write to the invalid token message', async () => {
@@ -170,7 +170,7 @@ test('it maps HTTP 401 on a write to the invalid token message', async () => {
     env: { GITHUB_TOKEN: 'ghp_wrongtoken' },
   });
 
-  expect(ctx.host.writeBody(7, 'x')).rejects.toMatchObject({
+  await expect(ctx.host.writeBody(7, 'x')).rejects.toMatchObject({
     message: 'The GitHub token is not valid.',
   });
 });
@@ -178,7 +178,7 @@ test('it maps HTTP 401 on a write to the invalid token message', async () => {
 test('it maps HTTP 404 for a missing pull request to the unreachable message', async () => {
   const ctx = await setupTest({ pulls: [buildStandInPull()] });
 
-  expect(ctx.host.readBody(99)).rejects.toMatchObject({
+  await expect(ctx.host.readBody(99)).rejects.toMatchObject({
     message: 'The GitHub token cannot reach this pull request.',
   });
 });
@@ -186,7 +186,7 @@ test('it maps HTTP 404 for a missing pull request to the unreachable message', a
 test('it maps HTTP 422 on a write to the refused description message', async () => {
   const ctx = await setupTest({ pulls: [buildStandInPull()] });
 
-  expect(ctx.host.writeBody(7, 'x'.repeat(65_537))).rejects.toMatchObject({
+  await expect(ctx.host.writeBody(7, 'x'.repeat(65_537))).rejects.toMatchObject({
     code: 'environment',
     message: 'GitHub refused the description.',
   });
@@ -195,19 +195,21 @@ test('it maps HTTP 422 on a write to the refused description message', async () 
 test('it reports any other status by its number', async () => {
   const ctx = await setupTest({ forceStatus: 502 });
 
-  expect(ctx.host.readBody(7)).rejects.toMatchObject({ message: 'GitHub answered HTTP 502.' });
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({
+    message: 'GitHub answered HTTP 502.',
+  });
 });
 
 test('it reports an unreachable GitHub without the address', async () => {
   const ctx = await setupTest({ env: { GITHUB_API_URL: 'http://127.0.0.1:1' } });
 
-  expect(ctx.host.readBody(7)).rejects.toMatchObject({ message: 'Could not reach GitHub.' });
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({ message: 'Could not reach GitHub.' });
 });
 
 test('it refuses a plain-HTTP API URL that is not loopback, before it sends the token', async () => {
   const ctx = await setupTest({ env: { GITHUB_API_URL: 'http://github.example.test' } });
 
-  expect(ctx.host.readBody(7)).rejects.toMatchObject({
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({
     message: 'GITHUB_API_URL must be an https URL.',
   });
 });
@@ -263,7 +265,7 @@ test('it fails without a token when gh exits non-zero, and never leaks its outpu
     fetch,
   });
 
-  expect(host.readBody(7)).rejects.toMatchObject({
+  await expect(host.readBody(7)).rejects.toMatchObject({
     code: 'environment',
     message: 'No GitHub token was found.',
   });
@@ -280,7 +282,7 @@ test('it fails without a token when gh is not installed', async () => {
     fetch,
   });
 
-  expect(host.readBody(7)).rejects.toMatchObject({ message: 'No GitHub token was found.' });
+  await expect(host.readBody(7)).rejects.toMatchObject({ message: 'No GitHub token was found.' });
 });
 
 test.each([401, 403, 404, 422, 502])(
@@ -321,7 +323,8 @@ test('it does not follow a redirect with the token', async () => {
     fetch,
   });
 
-  expect(host.readBody(7)).rejects.toMatchObject({ message: 'GitHub answered HTTP 302.' });
+  await expect(host.readBody(7)).rejects.toMatchObject({ message: 'GitHub answered HTTP 302.' });
+
   expect(target.requests).toStrictEqual([]);
 });
 
@@ -330,7 +333,7 @@ test('it refuses an API URL whose path resolves to another plain-HTTP host', asy
     env: { GITHUB_API_URL: 'http://localhost//outside.example.test' },
   });
 
-  expect(ctx.host.readBody(7)).rejects.toMatchObject({
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({
     message: 'GITHUB_API_URL must be an https URL.',
   });
 });

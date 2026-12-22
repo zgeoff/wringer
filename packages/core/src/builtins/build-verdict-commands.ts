@@ -41,7 +41,7 @@ const doneArgsSchema = z
       .describe(`What you could not check, and why, in ${claimLimit}`),
   })
   .refine((args) => args.checked !== undefined || args.notReached !== undefined, {
-    message: 'Pass `--checked`, `--not-reached` or both.',
+    error: 'Pass `--checked`, `--not-reached` or both.',
   });
 
 type DoneArgs = z.infer<typeof doneArgsSchema>;

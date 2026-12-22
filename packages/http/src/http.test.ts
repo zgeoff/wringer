@@ -569,6 +569,21 @@ test('it answers a body that stalls after the headers past the request timeout w
   });
 });
 
+// Only a real fetch errors the body itself when the request's deadline aborts it.
+test('it answers a server that stalls part-way through a body with a timeout error', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runOnLoopback(['attach']);
+  await ctx.runOnLoopback(['doctor']);
+
+  const result = await ctx.runOnLoopback(['http', 'request'], { path: '/stalled' });
+
+  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+    exitCode: 5,
+    code: 'timeout',
+  });
+});
+
 test('it answers a body that breaks off mid-read with an environment error', async () => {
   const ctx = await setupTest();
 
@@ -733,17 +748,17 @@ test('it keeps two planted set-cookie values out of every sink when the body ech
   const ctx = await setupTest();
 
   network.use(
-    http.get(`${SHOP_API_URL}/api/login`, () => {
-      const headers = new Headers();
-
-      headers.append('set-cookie', 'sid=planted-first-cookie; Path=/');
-      headers.append('set-cookie', 'cart=planted-second-cookie; Path=/');
-
-      return HttpResponse.json(
+    http.get(`${SHOP_API_URL}/api/login`, () =>
+      HttpResponse.json(
         { echoed: ['planted-first-cookie', 'planted-second-cookie'] },
-        { headers },
-      );
-    }),
+        {
+          headers: [
+            ['set-cookie', 'sid=planted-first-cookie; Path=/'],
+            ['set-cookie', 'cart=planted-second-cookie; Path=/'],
+          ],
+        },
+      ),
+    ),
   );
 
   await ctx.run('local', ['attach']);

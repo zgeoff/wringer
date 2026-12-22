@@ -75,7 +75,7 @@ test('it fails a cancelled command with a timeout once its page closed, and runs
   ]);
 });
 
-test('it fails a command cancelled after its action landed with an environment error that points at the tabs', () => {
+test('it fails a command cancelled after its action landed with an environment error that points at the tabs', async () => {
   const ctx = setupTest();
 
   const page = ctx.startPage({
@@ -93,7 +93,7 @@ test('it fails a command cancelled after its action landed with an environment e
 
   cancel.abort();
 
-  expect(cancelled).rejects.toMatchObject({
+  await expect(cancelled).rejects.toMatchObject({
     code: 'environment',
     hint: 'Run `browser tabs` to see what the action changed.',
   });

@@ -44,5 +44,5 @@ test('it frees the lock once it is killed', async () => {
 
   await holder.kill();
 
-  expect(ctx.tryLock()).resolves.toStrictEqual({ kind: 'ran', value: 'took' });
+  await expect(ctx.tryLock()).resolves.toStrictEqual({ kind: 'ran', value: 'took' });
 });

@@ -44,7 +44,7 @@ const typeArgsSchema = z
     session: sessionFlag,
   })
   .refine((args) => (args.text === undefined) !== (args.secretEnv === undefined), {
-    message: 'Pass --text, or --secret-env.',
+    error: 'Pass --text, or --secret-env.',
   });
 
 const pressArgsSchema = z.strictObject({
@@ -58,7 +58,7 @@ const waitArgsSchema = z
     regex: z
       .string()
       .min(1)
-      .refine((source) => isRegexSource(source), { message: 'The regex does not compile.' })
+      .refine((source) => isRegexSource(source), { error: 'The regex does not compile.' })
       .optional()
       .describe('Wait until the screen matches this regular expression'),
     timeoutMs: z
@@ -71,7 +71,7 @@ const waitArgsSchema = z
     session: sessionFlag,
   })
   .refine((args) => (args.text === undefined) !== (args.regex === undefined), {
-    message: 'Pass --text, or --regex.',
+    error: 'Pass --text, or --regex.',
   });
 
 const sessionArgsSchema = z.strictObject({ session: sessionFlag });

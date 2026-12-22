@@ -40,7 +40,7 @@ const serverNameSchema = z.string().regex(/^[a-z0-9][a-z0-9-]*$/u);
 
 export const mcpTargetConfigSchema = z.strictObject({
   servers: z.record(serverNameSchema, serverSchema).refine(hasServer, {
-    message: 'Name at least one MCP server.',
+    error: 'Name at least one MCP server.',
   }),
 });
 

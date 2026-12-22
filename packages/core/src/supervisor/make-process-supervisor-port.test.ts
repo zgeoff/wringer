@@ -35,11 +35,11 @@ test('it starts the command with the run, target and ready timeout, writing to t
   expect(log).toBe('mf3k2a-7q1z box 300000\n');
 });
 
-test('it rejects with an environment error when the command cannot start', () => {
+test('it rejects with an environment error when the command cannot start', async () => {
   const ctx = setupTest();
   const port = ctx.makePort(['wringer-no-such-command']);
 
-  expect(
+  await expect(
     port.start({ runID: 'mf3k2a-7q1z', target: 'box', readyTimeoutMs: 1000 }),
   ).rejects.toMatchObject({
     code: 'environment',

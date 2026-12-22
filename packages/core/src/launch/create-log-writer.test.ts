@@ -60,10 +60,10 @@ test('it writes nothing for an append after the close', async () => {
   expect(ctx.written).toStrictEqual([]);
 });
 
-test('it rejects an append whose write fails', () => {
+test('it rejects an append whose write fails', async () => {
   const ctx = setupTest();
 
-  expect(ctx.writer.append('broken\n')).rejects.toThrow('disk full');
+  await expect(ctx.writer.append('broken\n')).rejects.toThrow('disk full');
 });
 
 test('it writes the append after one whose write failed', async () => {

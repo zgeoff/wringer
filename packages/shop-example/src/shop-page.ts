@@ -2,6 +2,7 @@
 import { createORPCClient } from '@orpc/client';
 import type { ContractRouterClient } from '@orpc/contract';
 import { OpenAPILink } from '@orpc/openapi-client/fetch';
+import { toSettledResult } from '@zgeoff/std';
 import { shopContract } from './shop-contract.ts';
 
 // The page's script: it places an order through a client built from the contract the app serves,
@@ -13,11 +14,12 @@ const shop: ContractRouterClient<typeof shopContract> = createORPCClient(
 const heading = document.querySelector('h1');
 
 async function placeOrder(): Promise<void> {
-  const text = await shop.orders.place().then(
-    (order) => `Order ${order.id} placed`,
-    (error: unknown) =>
-      `The order failed: ${error instanceof Error ? error.message : String(error)}`,
-  );
+  const placed = await toSettledResult(shop.orders.place());
+
+  const text =
+    placed.status === 'fulfilled'
+      ? `Order ${placed.value.id} placed`
+      : `The order failed: ${placed.reason instanceof Error ? placed.reason.message : String(placed.reason)}`;
 
   if (heading !== null) {
     heading.textContent = text;

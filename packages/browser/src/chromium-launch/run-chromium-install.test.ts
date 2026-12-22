@@ -123,14 +123,14 @@ test('it runs the install with the PLAYWRIGHT_BROWSERS_PATH of this process', as
   expect(seen).toBe(browsersFolder);
 });
 
-test("it fails with the install's output and the command to run by hand when the install fails", () => {
+test("it fails with the install's output and the command to run by hand when the install fails", async () => {
   const ctx = setupTest();
 
   const installing = ctx.install({
     installArgv: ['sh', '-c', 'echo "download failed: 403 Forbidden" >&2; exit 1'],
   });
 
-  expect(installing).rejects.toMatchObject({
+  await expect(installing).rejects.toMatchObject({
     code: 'environment',
     message:
       'The install of chromium-headless-shell 158.0.8127.18 (revision 1254) failed with exit code 1: download failed: 403 Forbidden',
@@ -138,21 +138,21 @@ test("it fails with the install's output and the command to run by hand when the
   });
 });
 
-test('it fails when the browser is still missing after the install', () => {
+test('it fails when the browser is still missing after the install', async () => {
   const ctx = setupTest();
 
-  expect(ctx.install({})).rejects.toMatchObject({
+  await expect(ctx.install({})).rejects.toMatchObject({
     code: 'environment',
     message:
       'The install of chromium-headless-shell 158.0.8127.18 (revision 1254) finished, but the driver still finds no browser to launch.',
   });
 });
 
-test('it fails with the command to run by hand when the install cannot start', () => {
+test('it fails with the command to run by hand when the install cannot start', async () => {
   const ctx = setupTest();
   const installing = ctx.install({ installArgv: [join(ctx.folder, 'no-such-bun')] });
 
-  expect(installing).rejects.toMatchObject({
+  await expect(installing).rejects.toMatchObject({
     code: 'environment',
     message: expect.stringMatching(
       /^The install of chromium-headless-shell 158\.0\.8127\.18 \(revision 1254\) could not start:/u,
@@ -161,7 +161,7 @@ test('it fails with the command to run by hand when the install cannot start', (
   });
 });
 
-test("it keeps the end of each output stream, so a long one never hides the other's cause", () => {
+test("it keeps the end of each output stream, so a long one never hides the other's cause", async () => {
   const ctx = setupTest();
 
   const installing = ctx.install({
@@ -172,7 +172,7 @@ test("it keeps the end of each output stream, so a long one never hides the othe
     ],
   });
 
-  expect(installing).rejects.toMatchObject({
+  await expect(installing).rejects.toMatchObject({
     message: expect.stringContaining(`download failed: 403 Forbidden\n${'#'.repeat(1000)}`),
   });
 });

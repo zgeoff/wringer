@@ -112,7 +112,7 @@ const gotoArgsSchema = z.strictObject({
 });
 
 const tabArgsSchema = z.strictObject({
-  target: z.string().regex(/^(?:close|\d+)$/u, { message: 'Pass a tab index, or `close`.' }),
+  target: z.string().regex(/^(?:close|\d+)$/u, { error: 'Pass a tab index, or `close`.' }),
 });
 
 interface PreparedAction {

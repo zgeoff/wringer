@@ -23,7 +23,7 @@ test('#readText rejects a path that is a folder', async () => {
 
   await mkdir(join(ctx.directory, 'notes.txt'));
 
-  expect(ctx.fs.readText(join(ctx.directory, 'notes.txt'))).rejects.toMatchObject({
+  await expect(ctx.fs.readText(join(ctx.directory, 'notes.txt'))).rejects.toMatchObject({
     code: 'EISDIR',
   });
 });
@@ -41,7 +41,7 @@ test('#listNames rejects a path that is a file', async () => {
 
   await writeFile(join(ctx.directory, 'beds'), 'kale\n');
 
-  expect(ctx.fs.listNames(join(ctx.directory, 'beds'))).rejects.toMatchObject({
+  await expect(ctx.fs.listNames(join(ctx.directory, 'beds'))).rejects.toMatchObject({
     code: 'ENOTDIR',
   });
 });
