@@ -15,8 +15,8 @@ export function collectURLCredentialSpans(text: string): TextSpan[] {
   );
 }
 
-// Some JSON writers escape each `/`. A URL may also leave out its scheme.
-const markPattern = /(?<scheme>:?)(?:\/\/|\\\/\\\/)/gu;
+// Some JSON writers escape each `/`. A URL with no scheme follows no character of a path.
+const markPattern = /(?::|(?<![\w./\\-]))(?:\/\/|\\\/\\\/)/gu;
 
 // Each search starts where the last one stopped, so the time grows with the length of the word.
 function collectWordSpans(word: string): TextSpan[] {
@@ -44,11 +44,7 @@ function collectWordSpans(word: string): TextSpan[] {
       nextQuote = getQuoteIndex(word, start);
     }
 
-    const end = findCredentialsEnd(word, start, {
-      nextAt,
-      nextQuote,
-      hasScheme: mark.groups?.['scheme'] !== '',
-    });
+    const end = findCredentialsEnd(word, start, { nextAt, nextQuote });
 
     if (end !== null) {
       spans.push({ start, end });
@@ -75,7 +71,6 @@ interface Bounds {
   // The first quote or angle bracket after the mark, or the end of the word. A URL inside JSON or
   // HTML ends there.
   readonly nextQuote: number;
-  readonly hasScheme: boolean;
 }
 
 const authorityPattern = /[^/]*/uy;
@@ -97,13 +92,11 @@ function findCredentialsEnd(word: string, start: number, bounds: Bounds): number
   if (lastInAuthority !== -1 && !hasPassword) {
     const [lone = ''] = user.split('@');
 
-    return bounds.hasScheme && lonePattern.test(lone) ? start + lastInAuthority : null;
+    return lonePattern.test(lone) ? start + lastInAuthority : null;
   }
 
   const afterAuthority = word.slice(start + authority.length, start + authority.length + 1);
-
-  const reachesOn =
-    bounds.hasScheme && (hasPassword || passwordPattern.test(`${authority}${afterAuthority}`));
+  const reachesOn = hasPassword || passwordPattern.test(`${authority}${afterAuthority}`);
 
   if (reachesOn && bounds.nextAt < bounds.nextQuote) {
     return Math.max(word.lastIndexOf('@', bounds.nextQuote), start + lastInAuthority);

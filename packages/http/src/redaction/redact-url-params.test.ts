@@ -43,6 +43,11 @@ test.each([
     expected: '/login?next=%2Freset%3Ftoken%3D[redacted:http.query.token]%26off%3D5%25',
   },
   {
+    name: 'a URL inside a parameter that holds a bad escape',
+    text: '/login?next=%2Freset%3F%FF%26token%3Dplanted-value',
+    expected: '/login?next=%2Freset%3F%EF%BF%BD%26token%3D[redacted:http.query.token]',
+  },
+  {
     name: 'a parameter whose name holds a slash',
     text: '/login?api%2Ftoken=planted-value',
     expected: '/login?api%2Ftoken=[redacted:http.query.api-token]',
@@ -68,7 +73,7 @@ test.each(['/orders?page=2#top', '/orders?next=%2Fcart%3Fpage%3D2', '/#/orders?p
 
 test('it redacts the whole value of a URL nested too deep to read', () => {
   const ctx = setupTest();
-  const text = `/${'?a=/'.repeat(5000)}?token=planted-value`;
+  const text = `/${'?a=/'.repeat(5000)}?%74oken=planted-value`;
   const result = redactURLParams(text, ctx.redaction);
 
   expect({ leaks: result.text.includes('planted-value'), secrets: result.secrets }).toStrictEqual({

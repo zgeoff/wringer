@@ -200,11 +200,50 @@ function collectMatches(
     }
   }
 
-  return matches.toSorted((first, second) => first.start - second.start);
+  return dropPlaceholderMatches(
+    text,
+    matches.toSorted((first, second) => first.start - second.start),
+    new Set(['url-credentials', ...spellings.map((spelling) => spelling.name)]),
+  );
 }
 
 function isWordCharacter(character: string | undefined): boolean {
   return character !== undefined && /^[A-Za-z0-9]$/u.test(character);
+}
+
+const placeholderPattern = /\[redacted:(?<name>[^[\]]*)\]/gu;
+
+// A secret such as `session` is also a word of the placeholders. Only a placeholder that names a
+// secret of the set counts as one, so other text in its shape can't hide a secret.
+function dropPlaceholderMatches(
+  text: string,
+  matches: readonly Match[],
+  names: ReadonlySet<string>,
+): Match[] {
+  if (matches.length === 0) {
+    return [];
+  }
+
+  const ends = new Map<number, number>();
+
+  for (const placeholder of text.matchAll(placeholderPattern)) {
+    if (names.has(placeholder.groups?.['name'] ?? '')) {
+      ends.set(placeholder.index, placeholder.index + placeholder[0].length);
+    }
+  }
+
+  const starts = [...ends.keys()];
+  let index = 0;
+
+  return matches.filter((match) => {
+    while ((starts[index + 1] ?? Infinity) <= match.start) {
+      index += 1;
+    }
+
+    const start = starts[index];
+
+    return start === undefined || start > match.start || match.end > (ends.get(start) ?? 0);
+  });
 }
 
 // Overlapping matches merge into one span, named for the longest match in it, so a shorter secret

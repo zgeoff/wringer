@@ -103,22 +103,20 @@ function redactPair(pair: string, context: PairContext): string {
   return `${pair.slice(0, equals + 1)}[redacted:${placeholderName}]`;
 }
 
-// A stray `%` stays as it is, so one bad escape hides no parameter.
+// A bad escape decodes to a replacement character, so it hides no parameter.
 function decodeQueryText(text: string): string {
-  return text.replaceAll('+', ' ').replaceAll(/(?:%[0-9a-f]{2})+/giu, (escapes) => {
-    try {
-      return decodeURIComponent(escapes);
-    } catch {
-      return escapes;
-    }
-  });
+  return text
+    .replaceAll('+', ' ')
+    .replaceAll(/(?:%[0-9a-f]{2})+/giu, (escapes) =>
+      Buffer.from(escapes.replaceAll('%', ''), 'hex').toString('utf8'),
+    );
 }
 
 // The secrets of a URL nested too deep to walk, read without its structure.
 function collectFlatSecrets(value: string, redaction: Redaction): RedactedSecret[] {
   return value.split(/[?#&]/u).flatMap((pair) => {
     const equals = pair.indexOf('=');
-    const name = pair.slice(0, Math.max(0, equals)).toLowerCase();
+    const name = decodeQueryText(pair.slice(0, Math.max(0, equals))).toLowerCase();
 
     return redaction.query.has(name) || isSecretName(name)
       ? [{ name: 'http.query', value: decodeQueryText(pair.slice(equals + 1)) }]
@@ -129,7 +127,7 @@ function collectFlatSecrets(value: string, redaction: Redaction): RedactedSecret
 // A nested URL that was encoded stays one parameter of its parent.
 function encodeAroundPlaceholders(text: string): string {
   return text
-    .split(/(?<placeholder>\[redacted:[^\]]*\])/u)
+    .split(/(?<placeholder>\[redacted:[\w.-]+\])/u)
     .map((part, index) => (index % 2 === 1 ? part : encodeURIComponent(part)))
     .join('');
 }

@@ -10,6 +10,7 @@ test.each([
   'TRUE',
   '1',
   '-480',
+  '+480',
   '1.25',
   '2026-03-01',
 ])('it takes %s for an ordinary value', (value) => {
@@ -21,6 +22,7 @@ test.each([
   'kq7mz2',
   'aZbKwQxR',
   '482913',
+  '1234.56',
   '48151623',
   'planted-dark-theme',
   'abcdefghijklmnop',

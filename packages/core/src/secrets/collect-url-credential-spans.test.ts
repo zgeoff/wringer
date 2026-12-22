@@ -36,6 +36,16 @@ test.each([
   },
   { name: 'a URL with no scheme', text: '//shop:pass@db.example/x', found: ['shop:pass'] },
   {
+    name: 'a raw @ and / in the password of a URL with no scheme',
+    text: '"//shop:one@two/three@db.example/x"',
+    found: ['shop:one@two/three'],
+  },
+  {
+    name: 'a user of a URL with no scheme',
+    text: '//planted-token@db.example/x',
+    found: ['planted-token'],
+  },
+  {
     name: 'slashes that JSON escaped',
     text: String.raw`{"url":"https:\/\/shop:one\/two@db.example\/x"}`,
     found: [String.raw`shop:one\/two`],

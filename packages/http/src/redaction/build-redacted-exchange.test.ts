@@ -284,6 +284,11 @@ test.each([
   },
   {
     name: 'refresh',
+    value: "0; url='/home?token=planted-value'",
+    expected: "0; url='/home?token=[redacted:http.query.token]'",
+  },
+  {
+    name: 'refresh',
     value: '0; url="/home#access_token=planted-value"',
     expected: '0; url="/home#access_token=[redacted:http.query.access_token]"',
   },

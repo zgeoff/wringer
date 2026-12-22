@@ -190,7 +190,7 @@ const urlPatterns: ReadonlyMap<string, RegExp> = new Map([
   ['location', /^.*$/gsu],
   ['content-location', /^.*$/gsu],
   ['referer', /^.*$/gsu],
-  ['refresh', /(?<==\s*["']?)[^\s"'][^"']*/gu],
+  ['refresh', /(?<==\s*")[^"]+|(?<==\s*')[^']+|(?<==\s*)[^\s"'].*$/gsu],
   ['link', /(?<=<)[^<>]*(?=>)/gu],
 ]);
 

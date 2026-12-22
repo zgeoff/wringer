@@ -1130,13 +1130,11 @@ test('it files a verdict and its evidence under the feature after a driver learn
   await ctx.run('local', ['action', 'learn'], { text: 'checkout' });
 
   const echoed = await ctx.run('local', ['action', 'echo'], { text: 'the cart' });
+  const done = await ctx.run('local', ['done'], { checked: 'Echoed the cart.' });
+  const isKept = await Bun.file(join(ctx.root, echoed.envelope.evidence[0]?.path ?? '')).exists();
 
-  const [evidence] = echoed.envelope.evidence;
-
-  const isKept = await Bun.file(join(ctx.root, evidence?.path ?? '')).exists();
-
-  expect({ feature: echoed.envelope.feature, isKept }).toStrictEqual({
-    feature: 'checkout',
+  expect({ data: done.envelope.data, isKept }).toStrictEqual({
+    data: { verdict: expect.objectContaining({ feature: 'checkout' }) },
     isKept: true,
   });
 });
