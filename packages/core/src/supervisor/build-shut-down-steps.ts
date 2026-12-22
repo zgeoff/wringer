@@ -3,6 +3,7 @@ import { WringerError } from '../wringer-error.ts';
 
 export interface ShutDownFacts {
   readonly crashReason: string | null;
+  readonly crashHint: string | null;
 
   // True when the stop stopped waiting for a startup that ignored the abort.
   readonly gaveUpOnStartup: boolean;
@@ -36,7 +37,12 @@ export function buildShutDownSteps(facts: ShutDownFacts): ShutDownSteps {
   const event: RunEvent =
     reasons.length === 0
       ? { type: 'run-ended', at: facts.at }
-      : { type: 'crashed', at: facts.at, reason: reasons.join('; ') };
+      : {
+          type: 'crashed',
+          at: facts.at,
+          reason: reasons.join('; '),
+          ...(facts.crashHint === null ? {} : { hint: facts.crashHint }),
+        };
 
   const failure =
     leftovers.length === 0

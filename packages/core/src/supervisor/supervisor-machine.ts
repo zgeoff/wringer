@@ -5,6 +5,9 @@ import type { WringerError } from '../wringer-error.ts';
 export interface ShutDownPlan {
   readonly crashReason: string | null;
 
+  // What the startup's error says to do; null for any other stop.
+  readonly crashHint: string | null;
+
   // True when the stop stopped waiting for a startup that ignored the abort.
   readonly gaveUpOnStartup: boolean;
 }
@@ -24,6 +27,7 @@ interface SupervisorMachineInput {
 
 interface SupervisorContext extends SupervisorMachineInput {
   readonly crashReason: string | null;
+  readonly crashHint: string | null;
   readonly gaveUpOnStartup: boolean;
   readonly startupSettled: boolean;
 
@@ -34,7 +38,7 @@ interface SupervisorContext extends SupervisorMachineInput {
 type SupervisorEvent =
   | { readonly type: 'stop'; readonly reason: string | null }
   | { readonly type: 'startup.done' }
-  | { readonly type: 'startup.failed'; readonly reason: string };
+  | { readonly type: 'startup.failed'; readonly reason: string; readonly hint: string | null };
 
 const supervisorTypes: {
   context?: SupervisorContext;
@@ -80,6 +84,7 @@ export const supervisorMachine = setup({
     }),
     keepStartupFailure: assign({
       crashReason: (args) => (args.event.type === 'startup.failed' ? args.event.reason : null),
+      crashHint: (args) => (args.event.type === 'startup.failed' ? args.event.hint : null),
     }),
     abortStartup: (args) => {
       args.context.abortStartup();
@@ -91,6 +96,7 @@ export const supervisorMachine = setup({
   context: (args) => ({
     ...args.input,
     crashReason: null,
+    crashHint: null,
     gaveUpOnStartup: false,
     startupSettled: false,
     failure: null,
@@ -102,10 +108,15 @@ export const supervisorMachine = setup({
     onError: {
       actions: [
         'settleStartup',
-        raise((args) => ({
-          type: 'startup.failed' as const,
-          reason: toWringerError(args.event.error).message,
-        })),
+        raise((args) => {
+          const failure = toWringerError(args.event.error);
+
+          return {
+            type: 'startup.failed' as const,
+            reason: failure.message,
+            hint: failure.hint ?? null,
+          };
+        }),
       ],
     },
   },
@@ -134,6 +145,7 @@ export const supervisorMachine = setup({
           run: args.context.shutDown,
           input: {
             crashReason: args.context.crashReason,
+            crashHint: args.context.crashHint,
             gaveUpOnStartup: args.context.gaveUpOnStartup,
           },
         }),

@@ -33,7 +33,11 @@ export function formatEventLine(event: RunEvent): string {
 function cutEventText(event: RunEvent, limit: number): RunEvent {
   return match(event)
     .returnType<RunEvent>()
-    .with({ type: 'crashed' }, (crash) => ({ ...crash, reason: cutText(crash.reason, limit) }))
+    .with({ type: 'crashed' }, (crash) => ({
+      ...crash,
+      reason: cutText(crash.reason, limit),
+      ...(crash.hint === undefined ? {} : { hint: cutText(crash.hint, limit) }),
+    }))
     .with({ type: 'internal-error' }, (failed) => ({
       ...failed,
       stack: cutText(failed.stack, limit),

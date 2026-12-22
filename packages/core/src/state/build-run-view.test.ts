@@ -45,6 +45,7 @@ test('it reads a running run with its endpoints, services and supervisor from it
     startedAt: '2026-11-04T10:00:00.000Z',
     endedAt: null,
     crashReason: null,
+    crashHint: null,
     endpoints: { web: 'http://127.0.0.1:4000' },
     services: ['browser'],
     supervisor: { pid: 4242, socket: 'sock' },
@@ -79,7 +80,28 @@ test('it ignores a launch-ready event that lands after the run ended', () => {
   });
 });
 
-test('it keeps the reason of a crash', () => {
+test('it keeps the reason and the hint of a crash', () => {
+  const view = buildRunView({
+    runID: runIDSchema.parse('mf3k2a-7q1z'),
+    outdated: false,
+    events: [
+      { type: 'run-started', at: '2026-11-04T10:00:00.000Z', target: 'local', mode: 'launch' },
+      {
+        type: 'crashed',
+        at: '2026-11-04T10:00:01.000Z',
+        reason: 'The kiln is not installed.',
+        hint: 'Run `kiln-install`.',
+      },
+    ],
+  });
+
+  expect({ crashReason: view?.crashReason, crashHint: view?.crashHint }).toStrictEqual({
+    crashReason: 'The kiln is not installed.',
+    crashHint: 'Run `kiln-install`.',
+  });
+});
+
+test('it reads a crash with no hint, as an older version logged it', () => {
   const view = buildRunView({
     runID: runIDSchema.parse('mf3k2a-7q1z'),
     outdated: false,
@@ -94,9 +116,14 @@ test('it keeps the reason of a crash', () => {
     ],
   });
 
-  expect({ status: view?.status, crashReason: view?.crashReason }).toStrictEqual({
+  expect({
+    status: view?.status,
+    crashReason: view?.crashReason,
+    crashHint: view?.crashHint,
+  }).toStrictEqual({
     status: 'crashed',
     crashReason: 'the app exited with code 1',
+    crashHint: null,
   });
 });
 

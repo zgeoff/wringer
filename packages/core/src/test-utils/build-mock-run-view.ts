@@ -13,6 +13,7 @@ export function buildMockRunView(overrides: Partial<RunView> = {}): RunView {
     startedAt: '2026-11-04T10:00:00.000Z',
     endedAt: null,
     crashReason: null,
+    crashHint: null,
     endpoints: {},
     services: [],
     supervisor: null,

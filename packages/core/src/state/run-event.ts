@@ -77,7 +77,14 @@ export const runEventSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('internal-error'), at, command: z.string(), stack: z.string() }),
 
   lateFailureEventSchema,
-  z.strictObject({ type: z.literal('crashed'), at, reason: z.string() }),
+  z.strictObject({
+    type: z.literal('crashed'),
+    at,
+    reason: z.string(),
+
+    // What the error that crashed the run says to do about it, when it says so.
+    hint: z.string().optional(),
+  }),
   z.strictObject({ type: z.literal('run-ended'), at }),
 ]);
 
