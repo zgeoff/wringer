@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/zgeoff/wringer/compare/@wringer/http@0.2.0...@wringer/http@0.2.1) (2026-12-22)
+
+### Bug Fixes
+
+- **http:** refuse a compressed response that was cut short
+  ([#420](https://github.com/zgeoff/wringer/issues/420))
+  ([9d2e681](https://github.com/zgeoff/wringer/commit/9d2e68132194e6720030100c727c32e2c0f39c7f))
+
 ## [0.2.0](https://github.com/zgeoff/wringer/compare/@wringer/http@0.1.20...@wringer/http@0.2.0) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES

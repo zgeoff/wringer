@@ -2,8 +2,8 @@
   "packages/core": "0.8.0",
   "packages/browser": "0.3.11",
   "packages/db": "0.1.20",
-  "packages/gunshi": "0.8.1",
-  "packages/http": "0.2.0",
+  "packages/gunshi": "0.8.2",
+  "packages/http": "0.2.1",
   "packages/stream": "0.1.20",
   "packages/terminal": "0.1.17",
   "packages/mcp": "0.1.18"

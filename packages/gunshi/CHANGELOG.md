@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.2](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.8.1...@wringer/gunshi@0.8.2) (2026-12-22)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/http bumped to 0.2.1
+
 ## [0.8.1](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.8.0...@wringer/gunshi@0.8.1) (2026-12-22)
 
 ### Bug Fixes
