@@ -203,7 +203,7 @@ function buildGoneError(isStopped: boolean): WringerError | null {
   return isStopped
     ? new WringerError('read-only', {
         message:
-          'The driver stopped the input at something that no grant covers, and then the page went elsewhere, so only part of the input was sent.',
+          'The driver stopped the input at something that no grant covers, and then the page went elsewhere, so none of the input was sent, or only part of it.',
         hint: 'Run `browser snapshot` to see where the page is now, or use a target that may write.',
       })
     : null;
