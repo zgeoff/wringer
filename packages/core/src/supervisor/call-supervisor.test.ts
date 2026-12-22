@@ -20,7 +20,8 @@ async function setupTest() {
     onUnfinished: () => {},
   });
 
-  onTestFinished(() => server.close(1000));
+  // A test holds its handler until after this close, so the close waits for no answer.
+  onTestFinished(() => server.close(0));
 
   return { socket, handle };
 }
@@ -110,11 +111,14 @@ test('it times out a call whose supervisor does not answer within the wait after
     return held.promise;
   });
 
-  const calling = callSupervisor({
-    socket: ctx.socket,
-    request: { service: 'store', method: 'count', args: {} },
-    signal: caller.signal,
-  });
+  const calling = callSupervisor(
+    {
+      socket: ctx.socket,
+      request: { service: 'store', method: 'count', args: {} },
+      signal: caller.signal,
+    },
+    { cancelWaitMs: 100 },
+  );
 
   await expect(calling).rejects.toMatchObject({ code: 'timeout' });
 });
@@ -136,11 +140,14 @@ test('it fails a service call with a deadline whose cancel the supervisor never 
     return held.promise;
   });
 
-  const calling = callSupervisor({
-    socket: ctx.socket,
-    request: { service: 'store', method: 'count', args: {}, deadlineAt: Date.now() },
-    signal: caller.signal,
-  });
+  const calling = callSupervisor(
+    {
+      socket: ctx.socket,
+      request: { service: 'store', method: 'count', args: {}, deadlineAt: Date.now() },
+      signal: caller.signal,
+    },
+    { cancelWaitMs: 100 },
+  );
 
   await expect(calling).rejects.toMatchObject({ code: 'environment' });
 });

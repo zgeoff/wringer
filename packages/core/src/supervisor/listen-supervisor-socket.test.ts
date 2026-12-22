@@ -43,7 +43,10 @@ function setupTest() {
     },
     unfinished,
     call: (method: string, signal: AbortSignal) =>
-      callSupervisor({ socket, request: { service: 'shelf', method, args: null }, signal }),
+      callSupervisor(
+        { socket, request: { service: 'shelf', method, args: null }, signal },
+        { cancelWaitMs: 100 },
+      ),
   };
 }
 

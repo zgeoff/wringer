@@ -11,6 +11,7 @@ import { local } from '../host/local.ts';
 import { createWringer } from '../registry/create-wringer.ts';
 import { defineDriver } from '../registry/define-driver.ts';
 import { buildRunPaths } from '../state/build-state-paths.ts';
+import { callSupervisor } from '../supervisor/call-supervisor.ts';
 import { listenSupervisorSocket } from '../supervisor/listen-supervisor-socket.ts';
 import { makeProcessSupervisorPort } from '../supervisor/make-process-supervisor-port.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
@@ -251,8 +252,23 @@ async function setupTest() {
         scratch: names.filter((name) => name.startsWith('wringer-tree-')),
       };
     },
+
+    // A call to the run's supervisor gets a short wait for its answer once the deadline passes.
     runWithin: (target: string, path: readonly string[], timeoutMs: number) =>
-      shop.dispatch(wringer, path, {}, { ...shop.session, target, timeoutMs }),
+      shop.dispatch(
+        wringer,
+        path,
+        {},
+        {
+          ...shop.session,
+          target,
+          timeoutMs,
+          supervisor: {
+            ...shop.session.supervisor,
+            call: (call) => callSupervisor(call, { cancelWaitMs: 100 }),
+          },
+        },
+      ),
 
     // The tree read's first git call, `rev-parse --show-toplevel`, waits for the gate, so the
     // deadline passes mid-read. The envelope's SHA read never waits.

@@ -31,6 +31,9 @@ export interface LaunchRequest {
 
   // How long the stop command, then the app after SIGTERM, each get before the next step.
   readonly stopGraceMs: number;
+
+  // How long a stop waits for the app's last output to reach its log once the app exited.
+  readonly logDrainMs?: number | undefined;
 }
 
 export interface Launch {
@@ -41,6 +44,7 @@ export interface Launch {
 }
 
 export const appStopGraceMs = 5000;
+const defaultLogDrainMs = 2000;
 
 // The app runs in a process group of its own, and every stop signals the whole group, so a server
 // that a shell or a script runner started stops with it. The app machine decides each move; this
@@ -87,6 +91,7 @@ export async function startLaunch(request: LaunchRequest): Promise<Launch> {
           },
           closeLog: log.close,
           stopGraceMs: request.stopGraceMs,
+          logDrainMs: request.logDrainMs ?? defaultLogDrainMs,
         }),
     },
   });
@@ -197,6 +202,7 @@ interface AppStop {
   readonly giveUpOnLog: () => void;
   readonly closeLog: () => Promise<void>;
   readonly stopGraceMs: number;
+  readonly logDrainMs: number;
 }
 
 // A failed stop still closes the log, so a service that reads the log once the stop settles, such
@@ -209,11 +215,9 @@ async function stopApp(stop: AppStop): Promise<void> {
   }
 }
 
-const logDrainMs = 2000;
-
 // The longest a stop takes: the stop command's grace, the app's grace before SIGKILL, then the
 // drain of its log.
-export const appStopLimitMs = 2 * appStopGraceMs + logDrainMs;
+export const appStopLimitMs = 2 * appStopGraceMs + defaultLogDrainMs;
 
 // A hung stop command gives way to SIGTERM after the grace, and SIGKILL another grace later. The
 // stop ends once the app's last lines reach its log; a process outside the group can hold the
@@ -246,14 +250,14 @@ async function signalApp(stop: AppStop): Promise<void> {
   stop.host.killProcessGroup(stop.child.pid);
 
   const [drained] = await Promise.allSettled([
-    raceDeadline(stop.logged, AbortSignal.timeout(logDrainMs)),
+    raceDeadline(stop.logged, AbortSignal.timeout(stop.logDrainMs)),
   ]);
 
   if (drained.status === 'rejected') {
     stop.giveUpOnLog();
 
     throw new WringerError('environment', {
-      message: `The app's output still had not reached its log ${logDrainMs} ms after it exited.`,
+      message: `The app's output still had not reached its log ${stop.logDrainMs} ms after it exited.`,
       hint: 'A process the app started outside its process group may still hold its output open.',
     });
   }

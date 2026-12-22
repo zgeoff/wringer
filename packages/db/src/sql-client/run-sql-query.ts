@@ -25,6 +25,9 @@ export interface SQLClients {
   readonly openPostgres: (url: string, sessionName: string) => SQL;
   readonly reportCancelFailure: (message: string) => void;
   readonly clock: Pick<Clock, 'now' | 'sleep'>;
+
+  // The longest a cancel attempt, and then the close of its session, each get, when not the default.
+  readonly cancelAttemptBoundMs?: number | undefined;
 }
 
 export interface SQLQueryInput {
@@ -248,7 +251,7 @@ async function runCancelLoop(
 }
 
 // A cancel session against a server that accepts and never answers would hold the loop for good.
-const cancelAttemptBoundMs = 2000;
+const defaultCancelAttemptBoundMs = 2000;
 
 // Nothing awaits the loop, so a failed close is reported, never thrown.
 async function closeSession(clients: SQLClients, session: SQL | null): Promise<void> {
@@ -259,7 +262,7 @@ async function closeSession(clients: SQLClients, session: SQL | null): Promise<v
   try {
     await runUntilAbort(
       session.close(),
-      AbortSignal.timeout(cancelAttemptBoundMs),
+      AbortSignal.timeout(clients.cancelAttemptBoundMs ?? defaultCancelAttemptBoundMs),
       () => new Error('the close timed out'),
     );
   } catch (error) {
@@ -285,13 +288,15 @@ async function runCancelAttempt(
   session: CancelSession,
   target: CancelTarget,
 ): Promise<CancelEvent> {
+  const boundMs = clients.cancelAttemptBoundMs ?? defaultCancelAttemptBoundMs;
+
   try {
     session.canceller ??= clients.openPostgres(target.url, `${target.sessionName}-cancel`);
 
     await runUntilAbort(
       session.canceller.unsafe(cancelSQL, [target.sessionName]),
-      AbortSignal.timeout(cancelAttemptBoundMs),
-      () => new Error(`The cancel attempt timed out after ${cancelAttemptBoundMs} ms.`),
+      AbortSignal.timeout(boundMs),
+      () => new Error(`The cancel attempt timed out after ${boundMs} ms.`),
     );
 
     return { kind: 'cancelled' };
