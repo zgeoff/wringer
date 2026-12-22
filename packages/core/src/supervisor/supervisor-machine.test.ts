@@ -100,6 +100,18 @@ test('it shuts down with the reason and the hint of a startup that failed on its
   ]);
 });
 
+test('it shuts down with no hint when the hint of the startup failure is blank', async () => {
+  const ctx = setupTest();
+
+  ctx.failStartup('The app never listened.', ' ');
+
+  await ctx.waitForState('ended');
+
+  expect(ctx.shutDown.mock.calls).toStrictEqual([
+    [{ crashReason: 'The app never listened.', crashHint: null, gaveUpOnStartup: false }],
+  ]);
+});
+
 test('it gives up on a startup that ignores the stop, then cleans up late once it settles', async () => {
   const ctx = setupTest();
 

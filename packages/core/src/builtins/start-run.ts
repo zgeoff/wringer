@@ -303,14 +303,9 @@ async function waitForReady(
     }
 
     if (view?.status === 'crashed' || view?.status === 'ended') {
-      const crashHint = view.crashHint?.trim() ?? '';
-
       throw new WringerError('environment', {
         message: formatStartCrash(runID, view.crashReason),
-        hint:
-          crashHint === ''
-            ? `Read .wringer/runs/${runID}/children/app.log and supervisor.log.`
-            : crashHint,
+        hint: view.crashHint ?? `Read .wringer/runs/${runID}/children/app.log and supervisor.log.`,
       });
     }
 

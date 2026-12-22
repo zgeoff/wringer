@@ -3,15 +3,13 @@ import { createSecretSet } from './create-secret-set.ts';
 import { scrubRunEvent } from './scrub-run-event.ts';
 
 function setupTest() {
-  const secrets = createSecretSet();
-
-  secrets.add({ name: 'SHOP_API_TOKEN', value: 'planted-shop-token', origin: 'declared' });
-
-  return { secrets };
+  return { secrets: createSecretSet() };
 }
 
 test('it scrubs the reason and the hint of a crash', () => {
   const ctx = setupTest();
+
+  ctx.secrets.add({ name: 'SHOP_API_TOKEN', value: 'planted-shop-token', origin: 'declared' });
 
   const event = scrubRunEvent(
     {

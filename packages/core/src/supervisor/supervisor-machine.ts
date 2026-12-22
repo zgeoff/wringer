@@ -108,11 +108,12 @@ export const supervisorMachine = setup({
         'settleStartup',
         raise((args) => {
           const failure = toWringerError(args.event.error);
+          const hint = failure.hint?.trim() ?? '';
 
           return {
             type: 'startup.failed' as const,
             reason: failure.message,
-            hint: failure.hint ?? null,
+            hint: hint === '' ? null : hint,
           };
         }),
       ],
