@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.19](https://github.com/zgeoff/wringer/compare/@wringer/mcp@0.1.18...@wringer/mcp@0.1.19) (2026-12-22)
+
+### Dependencies
+
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.8.1
+  - peerDependencies
+    - @wringer/core bumped to 0.8.1
+
 ## [0.1.18](https://github.com/zgeoff/wringer/compare/@wringer/mcp@0.1.17...@wringer/mcp@0.1.18) (2026-12-15)
 
 ### Dependencies
