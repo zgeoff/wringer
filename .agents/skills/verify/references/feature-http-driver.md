@@ -44,4 +44,5 @@ bun verify orders count
   `--not-reached`, and send a `GET` to the shop's API to check an uncompressed one. Run the driver's
   own tests, `bun run test packages/http/src/http.test.ts`, for the compressed ones.
 - To see the refusal on a read-only target, attach to `demo`, as "Drive this app" in `SKILL.md`
-  says. Never send a write to an app you did not start.
+  says. Never send a write to an app you did not start, because the write changes data that isn't
+  yours.

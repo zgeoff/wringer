@@ -17,15 +17,16 @@ Aim every design, build and review decision at these goals:
 ## Required reading
 
 The rules a task needs are not repeated here. Load the skill for the work before starting it. The
-shared skills are in your agent's own install, and this repo keeps no copy of them. The one skill
-this repo owns, `verify`, is in `.agents/skills/`, and `.claude/skills` links to that folder.
+shared skills are in your agent's own install, and this repo keeps no copy of them. The one skill in
+`.agents/skills/` is `verify`, and `.claude/skills` links to that folder. The shop example has a
+skill of its own, `verify-shop`, in `packages/shop-example/verify-shop/`.
 
 | Skill           | Load before                                                                        |
 | --------------- | ---------------------------------------------------------------------------------- |
 | `docs-writing`  | writing or editing any committed prose: READMEs, this file                         |
 | `code-style`    | writing, reviewing, or renaming any TypeScript — the shared function-verb taxonomy |
 | `testing`       | designing, writing, or reviewing tests                                             |
-| `skill-writing` | writing or editing a skill under `.agents/skills/`                                 |
+| `skill-writing` | writing or editing a skill                                                         |
 | `cold-read`     | checking a skill you wrote or changed, before its PR                               |
 | `deslop`        | editing the prose of a skill you wrote or changed, before its PR                   |
 | `ci-design`     | adding, changing, or reviewing a workflow, a job, or a trigger                     |
@@ -39,7 +40,8 @@ When you write or edit a skill, including a file in its `references/`, such as a
 
 1. Load the `skill-writing`, `cold-read` and `deslop` skills from your agent's own install.
 2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, you fill
-   in the `## Checks` section of the PR template. That filled section is what you hand back.
+   in the `## Checks` section of the PR template. The filled section is your proof. Hand it back
+   with everything else that skill's `**Reply:**` line lists.
 
 ## Operations
 
@@ -92,18 +94,19 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
   `bun run test:browser` the `*.browser.test.ts` files and `bun run test:docker` the
   `*.docker.test.ts` files. Rig finds a file you name only once git tracks it, so `git add` a new
   test file first.
-- Rerun the test files you're working on by naming them, as in `bun run test <file>`. The pre-push
-  hook runs the related tests of the files you push, so don't run `bun run test:related` by hand
-  first. Leave folders, lanes and whole suites to CI, because on a small host they are slow and can
-  time out tests your change didn't break. Outside CI, rig refuses them unless
-  `RIG_ALLOW_WIDE_RUN=1` is set. That includes `bun run check`, which runs the audit, the static
-  checks, the unit tests and the browser and Docker tests.
+- Rerun the test files you're working on by naming them, as in `bun run test <file>`.
+- Don't run `bun run test:related` by hand before a push, because the pre-push hook runs the related
+  tests of the files you push.
+- Leave folders, lanes and whole suites to CI, because on a small host they are slow and can time
+  out tests your change didn't break. That includes `bun run check`, which runs the audit, the
+  static checks, the unit tests and the browser and Docker tests. Outside CI, rig refuses a folder,
+  a lane or a whole suite unless `RIG_ALLOW_WIDE_RUN=1` is set.
 - Before a push, you may run `bun run lint` and `bun run typecheck` over the whole repo.
 - Leave `bun run lint:full`, the type-aware lint, to CI. It can run out of memory on a small host.
 - CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:
   `deadcode format:check lint:full typecheck verify:lint test`. The `main` workflow runs
-  `test:browser` and `test:docker` on each merge. A change to either list changes `bun run check` in
-  the same commit.
+  `test:browser` and `test:docker` on each merge. When you change either list, change
+  `bun run check` in the same commit.
 - `bun run typecheck` runs `tsrs --fast` over the root and each package. A package's `build` script
   emits its declarations with `tsrs`.
 - `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with
