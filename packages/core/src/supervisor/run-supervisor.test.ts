@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
@@ -516,7 +517,7 @@ test('#runSupervisor answers a call to a method every object inherits with a usa
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run');
+  ignoreRejection(ctx.runSupervisor('shelf-run'), "the test's cleanup waits for the supervisor");
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -764,9 +765,16 @@ test('#runSupervisor ends the run and frees its socket when a service call never
 
   const [held] = await holding;
 
-  expect({ removed: ctx.removeDirectory.mock.calls, held: held.status }).toStrictEqual({
+  expect({
+    removed: ctx.removeDirectory.mock.calls,
+    held: held.status,
+    reports: ctx.reports,
+  }).toStrictEqual({
     removed: [[dirname(socket)]],
     held: 'rejected',
+    reports: [
+      'The supervisor socket failed: It closed before this work ended: answer a supervisor connection.',
+    ],
   });
 });
 
@@ -775,7 +783,10 @@ test('#runSupervisor cancels a service call a second before its deadline while t
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run', undefined, 'stuck-box');
+  ignoreRejection(
+    ctx.runSupervisor('shelf-run', undefined, 'stuck-box'),
+    "the test's cleanup waits for the supervisor",
+  );
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -799,7 +810,7 @@ test('#runSupervisor listens on its socket through the launch host', async () =>
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run');
+  ignoreRejection(ctx.runSupervisor('shelf-run'), "the test's cleanup waits for the supervisor");
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -825,7 +836,7 @@ test('#runSupervisor lets only its owner reach the socket, whatever the umask', 
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run');
+  ignoreRejection(ctx.runSupervisor('shelf-run'), "the test's cleanup waits for the supervisor");
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');

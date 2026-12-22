@@ -212,7 +212,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
       readyTimeoutMs: options.readyTimeoutMs,
       signal: lifetime.signal,
       onCrash: (reason) => {
-        void stop(reason);
+        lifecycle.send({ type: 'stop', reason });
       },
       onStopFailed: (reason) => {
         startupLeftovers.push(`app: ${reason}`);
@@ -266,8 +266,8 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
     waitFor(lifecycle, (snapshot) => snapshot.hasTag('closed'), { timeout: Infinity });
 
   // A second stop, such as a `down` while a crash is still stopping the run, waits for the first.
-  const stop = async (crashReason: string | null): Promise<WringerError | null> => {
-    lifecycle.send({ type: 'stop', reason: crashReason });
+  const stop = async (): Promise<WringerError | null> => {
+    lifecycle.send({ type: 'stop', reason: null });
 
     const closed = await waitForClosed();
 
@@ -277,7 +277,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
   const answerRequest = (request: SupervisorRequest, signal: AbortSignal): Promise<unknown> =>
     match(pickSupervisorOperation(request, services, options.now().getTime()))
       .with({ kind: 'stop' }, async () => {
-        const failure = await stop(null);
+        const failure = await stop();
 
         if (failure !== null) {
           throw failure;
@@ -306,7 +306,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
   lifecycle.start();
 
   const onSignal = (): void => {
-    void stop('the supervisor was signalled to stop');
+    lifecycle.send({ type: 'stop', reason: 'the supervisor was signalled to stop' });
   };
 
   options.signal?.addEventListener('abort', onSignal, { once: true });

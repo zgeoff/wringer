@@ -1,8 +1,9 @@
 import { chmod } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import type { Socket } from 'node:net';
+import { createBackgroundWork } from '@zgeoff/std';
 import { removeFile } from '../file-system/remove-file.ts';
-import { raceDeadline } from '../race-deadline.ts';
+import { WringerError } from '../wringer-error.ts';
 import { answerSupervisorConnection } from './answer-supervisor-connection.ts';
 import type { SupervisorConnectionOptions } from './answer-supervisor-connection.ts';
 
@@ -23,30 +24,26 @@ export async function listenSupervisorSocket(
 ): Promise<SupervisorSocket> {
   await removeFile(options.path);
 
-  const closing = new AbortController();
-  const answers = new Set<Promise<void>>();
   const connections = new Set<Socket>();
 
-  // An answer catches its own failures, so it never rejects. A connection stays open after its
-  // answer until the client closes its side, so it is tracked until it closes.
-  const track = async (connection: Socket): Promise<void> => {
+  const answers = createBackgroundWork({
+    onError: (error) => {
+      options.onTransportError(error);
+    },
+  });
+
+  const server = createServer((connection) => {
+    // A connection stays open after its answer until the client closes its side, so it is tracked
+    // until it closes.
     connections.add(connection);
 
     connection.once('close', () => {
       connections.delete(connection);
     });
 
-    const answer = answerSupervisorConnection(connection, options, closing.signal);
-
-    answers.add(answer);
-
-    await answer;
-
-    answers.delete(answer);
-  };
-
-  const server = createServer((connection) => {
-    void track(connection);
+    answers.run('answer a supervisor connection', (closing) =>
+      answerSupervisorConnection(connection, options, closing),
+    );
   });
 
   const listening = Promise.withResolvers<undefined>();
@@ -63,9 +60,16 @@ export async function listenSupervisorSocket(
   return {
     close: async (graceMs) => {
       server.close();
-      closing.abort();
 
-      await Promise.allSettled([raceDeadline(Promise.all(answers), AbortSignal.timeout(graceMs))]);
+      const stopped = await answers.stop(graceMs);
+
+      if (stopped.unfinished.length > 0) {
+        options.onTransportError(
+          new WringerError('timeout', {
+            message: `It closed before this work ended: ${stopped.unfinished.join(', ')}.`,
+          }),
+        );
+      }
 
       for (const connection of connections) {
         connection.destroy();
