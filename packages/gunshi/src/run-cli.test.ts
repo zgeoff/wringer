@@ -407,6 +407,18 @@ test.each([
     ],
   },
   {
+    path: 'a format flag given a value',
+    argv: ['status', '--brief=false'],
+    hint: 'Run `demo status --help` to see its arguments.',
+    issues: [
+      {
+        flag: '--brief',
+        message:
+          'It takes no value. Write `--brief` to turn it on, or `--no-brief` to turn it off.',
+      },
+    ],
+  },
+  {
     path: 'a negative value given apart from its flag',
     argv: ['tilt', '--degrees', '-15'],
     hint: 'Run `demo tilt --help` to see its arguments.',
@@ -768,6 +780,26 @@ test('it prints one short line with --brief', async () => {
     stdout: expect.stringMatching(/^use ok=true data=\{.*"feature":"greeting".*\} evidence=0\n$/u),
     stderr: '',
   });
+});
+
+test('it prints the JSON envelope with --no-brief', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['use', '--feature', 'greeting', '--no-brief']);
+
+  const envelope = ctx.parseEnvelope(result.stdout);
+
+  expect({ exitCode: result.exitCode, ok: envelope.ok, command: envelope.command }).toStrictEqual({
+    exitCode: 0,
+    ok: true,
+    command: 'use',
+  });
+});
+
+test('it prints text for a person with --human and --no-brief', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.run(['use', '--feature', 'greeting', '--human', '--no-brief']);
+
+  expect(result.stdout).toStartWith('use passed\n');
 });
 
 test('it prints the error code and message with --brief, and keeps the exit code', async () => {
