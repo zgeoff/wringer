@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.4](https://github.com/zgeoff/wringer/compare/@wringer/http@0.2.3...@wringer/http@0.2.4) (2026-12-22)
+
+
+### Bug Fixes
+
+* close leaks and over-masking in the secret scrubber ([#428](https://github.com/zgeoff/wringer/issues/428)) ([124d117](https://github.com/zgeoff/wringer/commit/124d117685aa387859fa4bf67268e20a7cae3552))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.8.3
+  * peerDependencies
+    * @wringer/core bumped to 0.8.3
+
 ## [0.2.3](https://github.com/zgeoff/wringer/compare/@wringer/http@0.2.2...@wringer/http@0.2.3) (2026-12-22)
 
 ### Dependencies

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.21](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.20...@wringer/terminal@0.1.21) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.8.3
+  * peerDependencies
+    * @wringer/core bumped to 0.8.3
+
 ## [0.1.20](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.19...@wringer/terminal@0.1.20) (2026-12-22)
 
 ### Dependencies
