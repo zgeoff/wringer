@@ -223,6 +223,185 @@ test('it refuses a click by snapshot ref on a button a read-only target does not
   });
 });
 
+test('it refuses a click by ref on a button renamed since the snapshot, on a read-only target', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('prod', ['attach']);
+  await ctx.run('prod', ['doctor']);
+
+  const result = await ctx.run('prod', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/renaming',
+    hover: 'Rename',
+  });
+
+  expect({
+    exitCode: result.exitCode,
+    message: result.envelope.error?.message,
+    posts: ctx.posts,
+  }).toStrictEqual({
+    exitCode: 3,
+    message: expect.stringMatching(/^The element e\d+ is no longer the button "Search"/u),
+    posts: [],
+  });
+});
+
+test('it never clicks a button by ref that is renamed while the click waits, on a read-only target', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('prod', ['attach']);
+  await ctx.run('prod', ['doctor']);
+
+  const result = await ctx.run('prod', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/late-renaming',
+    hover: 'Rename',
+  });
+
+  expect({ code: result.envelope.error?.code, posts: ctx.posts }).toStrictEqual({
+    code: 'timeout',
+    posts: [],
+  });
+});
+
+test('it refuses a click by ref in a frame of an unlisted origin, on a read-only target', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('prod', ['attach']);
+  await ctx.run('prod', ['doctor']);
+
+  const result = await ctx.run('prod', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/framed',
+  });
+
+  expect({
+    exitCode: result.exitCode,
+    message: result.envelope.error?.message,
+    adminPosts: ctx.adminPosts,
+  }).toStrictEqual({
+    exitCode: 3,
+    message: expect.stringMatching(/^The element is in a frame on http:/u),
+    adminPosts: [],
+  });
+});
+
+test('it clicks a granted button by ref in a frame of a listed origin', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('wide', ['attach']);
+  await ctx.run('wide', ['doctor']);
+
+  const result = await ctx.run('wide', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/framed',
+  });
+
+  expect({ error: result.envelope.error, adminPosts: ctx.adminPosts }).toStrictEqual({
+    error: null,
+    adminPosts: ['/api/search'],
+  });
+});
+
+test('it clicks a granted button by ref in a frame that the page itself wrote', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('prod', ['attach']);
+  await ctx.run('prod', ['doctor']);
+
+  const result = await ctx.run('prod', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/inline-frame',
+  });
+
+  expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
+    error: null,
+    posts: ['/api/search'],
+  });
+});
+
+test('it clicks a granted button by ref whose hidden icon is not in its name', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('prod', ['attach']);
+  await ctx.run('prod', ['doctor']);
+
+  const result = await ctx.run('prod', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/icon',
+  });
+
+  expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
+    error: null,
+    posts: ['/api/search'],
+  });
+});
+
+test.each([
+  {
+    case: 'press a key on a granted button that the focus renames',
+    path: '/focus',
+    command: 'press',
+    args: { role: 'button', name: 'Search', key: 'Enter' },
+  },
+  {
+    case: 'press a key on a granted button that holds another control with the focus',
+    path: '/shadow',
+    command: 'press',
+    args: { role: 'button', name: 'Search', key: 'a' },
+  },
+  {
+    case: 'type into a granted field that passes the focus on',
+    path: '/focus',
+    command: 'type',
+    args: { role: 'textbox', name: 'Search terms', value: 'mugs' },
+  },
+])('it refuses to $case, on a read-only target', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.open('prod');
+  await ctx.run('prod', ['browser', 'goto'], { path: row.path });
+
+  const result = await ctx.run('prod', ['browser', row.command], row.args);
+
+  expect({ code: result.envelope.error?.code, posts: ctx.posts }).toStrictEqual({
+    code: 'read-only',
+    posts: [],
+  });
+});
+
+test('it refuses a granted label that is only part of the name of its control', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('tour');
+  await ctx.run('tour', ['browser', 'goto'], { path: '/focus' });
+
+  const result = await ctx.run('tour', ['browser', 'type'], {
+    label: 'Email',
+    role: 'textbox',
+    value: 'buyer@shop.example',
+  });
+
+  expect({ code: result.envelope.error?.code, posts: ctx.posts }).toStrictEqual({
+    code: 'check-failed',
+    posts: [],
+  });
+});
+
+test('it reports the state of a granted checkbox that ticking it renames', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('wide', ['attach']);
+  await ctx.run('wide', ['doctor']);
+
+  const result = await ctx.run('wide', ['action', 'check-by-ref']);
+
+  expect({ error: result.envelope.error, data: result.envelope.data }).toStrictEqual({
+    error: null,
+    data: { checked: true },
+  });
+});
+
 test('it refuses typing on a read-only target with exit code 3 and the target hint', async () => {
   const ctx = await setupTest();
 

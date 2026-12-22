@@ -1,28 +1,38 @@
 import { z } from 'zod';
 
 const refSchema = z.strictObject({ ref: z.string().min(1) });
+const describedSchema = z.strictObject({ role: z.string(), name: z.string() });
 
-// The origins a granted write may land on, which the page checks once the element is ready to act
-// on, because the tab can navigate while the action waits for it.
-const originsShape = { origins: z.array(z.string()).optional() };
-const guardedRefSchema = refSchema.extend(originsShape);
-const roleSchema = z.strictObject({ role: z.string().min(1), name: z.string(), ...originsShape });
+// What a granted write must keep to. The page checks both when the element is ready to act on: the
+// tab can navigate while the action waits, and the input can set off a control beside the element.
+const guardSchema = z.strictObject({
+  origins: z.array(z.string()),
+  grants: z.array(describedSchema),
+});
+
+const guardShape = { guard: guardSchema.optional() };
+
+// A grant names a role and a name, so a granted ref carries the ones the fence allowed.
+const guardedRefSchema = refSchema.extend({ ...guardShape, granted: describedSchema.optional() });
+const roleSchema = z.strictObject({ role: z.string().min(1), name: z.string(), ...guardShape });
 
 const labelSchema = z.strictObject({
   label: z.string().min(1),
   role: z.string().min(1).optional(),
-  ...originsShape,
+  ...guardShape,
 });
 
 const textSchema = z.strictObject({
   text: z.string().min(1),
   role: z.string().min(1).optional(),
-  ...originsShape,
+  ...guardShape,
 });
 
 const elementSchema = z.union([guardedRefSchema, roleSchema, labelSchema, textSchema]);
 
 export type ElementTarget = z.infer<typeof elementSchema>;
+
+export type WriteGuard = z.infer<typeof guardSchema>;
 
 export const pageStateSchema = z.strictObject({
   url: z.string(),

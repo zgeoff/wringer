@@ -20,6 +20,7 @@ test('it builds the local, prod, tour, wide and inherited targets with the brows
       'action sneak-order',
       'action sneak-email',
       'action click-by-ref',
+      'action check-by-ref',
       'action script-order',
     ],
   });

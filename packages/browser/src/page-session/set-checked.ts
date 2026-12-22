@@ -2,8 +2,9 @@ import { WringerError } from '@wringer/core';
 import { errors } from 'playwright-core';
 import type { Locator, Page } from 'playwright-core';
 import type { ElementTarget, PageResult } from '../page-service-contract.ts';
+import { runGrantedInput } from './granted-input/run-granted-input.ts';
 import { isPointerIntercepted } from './is-pointer-intercepted.ts';
-import { locateElement, refuseUnlistedOrigin } from './locate-element.ts';
+import { locateElement } from './locate-element.ts';
 import { pickControlRefusal } from './pick-control-refusal.ts';
 import type { ControlFacts } from './pick-control-refusal.ts';
 import { readPageState } from './read-page-state.ts';
@@ -32,7 +33,7 @@ export async function setChecked(
 
   const state = await readPageState(page);
 
-  return { ...state, checked: await locator.isChecked() };
+  return { ...state, checked: await locateActed(page, element, locator).isChecked() };
 }
 
 // Runs in the page, so it can use only what the page has.
@@ -54,54 +55,61 @@ function readControlFacts(element: PageElement): ControlFacts {
   };
 }
 
-export const FORCED_ACTION_TIMEOUT_MS = 2000;
+export const GRANTED_ACTION_TIMEOUT_MS = 2000;
 
 // setChecked clicks the control and checks its state afterwards. A styled box that covers the input
 // takes the click, so the click goes to the input itself and the state is checked again. A granted
-// write does its waits in a trial first, checks the origin, then acts at once with no wait.
+// write does its waits in a trial first, then acts at once with no wait.
 async function clickControl(
   page: Page,
   locator: Locator,
   element: ElementTarget,
   checked: boolean,
 ): Promise<void> {
-  const origins = element.origins;
-  let covered = false;
+  const guard = element.guard;
 
-  try {
-    if (origins === undefined) {
-      await locator.setChecked(checked);
+  const isCovered = await tryChecked(locator, checked, guard !== undefined);
 
-      return;
-    }
-
-    await locator.setChecked(checked, { trial: true });
-  } catch (error) {
-    if (!(error instanceof errors.TimeoutError) || !isPointerIntercepted(error.message)) {
-      throw error;
-    }
-
-    covered = true;
+  if (guard !== undefined) {
+    await runGrantedInput(page, locator, guard, (target) =>
+      isCovered
+        ? target.dispatchEvent('click')
+        : target.setChecked(checked, { timeout: GRANTED_ACTION_TIMEOUT_MS }),
+    );
+  } else if (isCovered) {
+    await locator.dispatchEvent('click');
   }
 
-  if (origins !== undefined) {
-    refuseUnlistedOrigin(page, origins);
-  }
-
-  if (!covered) {
-    await locator.setChecked(checked, { force: true, timeout: FORCED_ACTION_TIMEOUT_MS });
-
+  if (!isCovered) {
     return;
   }
 
-  const clickOptions = origins === undefined ? undefined : { timeout: FORCED_ACTION_TIMEOUT_MS };
+  const isChecked = await locateActed(page, element, locator).isChecked();
 
-  await locator.dispatchEvent('click', {}, clickOptions);
-
-  if ((await locator.isChecked()) !== checked) {
+  if (isChecked !== checked) {
     throw new WringerError('check-failed', {
       message: 'The control did not change when it was clicked.',
       hint: 'Run `browser snapshot` to see the control as it is now.',
     });
   }
+}
+
+// True when another element covers the control. A trial does the waits and no click.
+async function tryChecked(locator: Locator, checked: boolean, trial: boolean): Promise<boolean> {
+  try {
+    await locator.setChecked(checked, { trial });
+
+    return false;
+  } catch (error) {
+    if (error instanceof errors.TimeoutError && isPointerIntercepted(error.message)) {
+      return true;
+    }
+
+    throw error;
+  }
+}
+
+// The click may rename the control, and the locator of a granted ref matches the old name only.
+function locateActed(page: Page, element: ElementTarget, locator: Locator): Locator {
+  return 'ref' in element ? page.getByRef(element.ref) : locator;
 }

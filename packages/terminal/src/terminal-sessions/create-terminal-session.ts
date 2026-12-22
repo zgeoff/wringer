@@ -116,7 +116,20 @@ export async function createTerminalSession(
 
   const isRunning = (): boolean => !ended;
 
-  const write = (keys: readonly KeyInput[]): void => {
+  const encodeNamedKey = (name: string): Uint8Array => {
+    const bytes = options.engine.encodeKey(getKey(name));
+
+    if (bytes.length === 0) {
+      throw new WringerError('usage', {
+        message: `A terminal sends nothing for the key ${name} in the program's current mode, so the driver pressed no key.`,
+        hint: 'Press a key that has a code, such as ctrl+a, alt+a or f5. A program that turns on the kitty keyboard protocol takes more keys.',
+      });
+    }
+
+    return bytes;
+  };
+
+  const write = (encode: () => readonly Uint8Array[]): void => {
     if (ended) {
       throw new WringerError('check-failed', {
         message: `Session ${options.id} has exited, so it takes no input.`,
@@ -124,9 +137,8 @@ export async function createTerminalSession(
       });
     }
 
-    const chunks = keys.map((key) => options.engine.encodeKey(key));
-
-    for (const chunk of chunks) {
+    // Every key is encoded before the first is sent, so a refused key sends none of them.
+    for (const chunk of encode()) {
       subprocess.terminal?.write(chunk);
     }
   };
@@ -139,10 +151,10 @@ export async function createTerminalSession(
     readExitCode: () => (ended ? readExitCode(subprocess) : null),
     readScreen,
     writeText: (text) => {
-      write(buildTextKeys(text));
+      write(() => buildTextKeys(text).map((key) => options.engine.encodeKey(key)));
     },
     writeKeys: (names) => {
-      write(names.map((name) => getKey(name)));
+      write(() => names.map((name) => encodeNamedKey(name)));
     },
     waitForScreen: async (pattern, timeoutMs, signal) => {
       const deadline = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
@@ -192,6 +204,19 @@ export async function createTerminalSession(
   };
 }
 
+function getKey(name: string): KeyInput {
+  const key = parseKey(name);
+
+  if (key === null) {
+    throw new WringerError('usage', {
+      message: `The driver does not know the key ${name}.`,
+      hint: 'Name a key such as enter, esc, tab, up, f5, ctrl+c or alt+x. Type a shifted symbol, such as !, with type --text.',
+    });
+  }
+
+  return key;
+}
+
 function readExitCode(subprocess: Bun.Subprocess): number {
   if (subprocess.exitCode !== null) {
     return subprocess.exitCode;
@@ -204,19 +229,6 @@ function readExitCode(subprocess: Bun.Subprocess): number {
   }
 
   return 128 + (typeof signal === 'number' ? signal : constants.signals[signal]);
-}
-
-function getKey(name: string): KeyInput {
-  const key = parseKey(name);
-
-  if (key === null) {
-    throw new WringerError('usage', {
-      message: `The driver does not know the key ${name}.`,
-      hint: 'Name a key such as enter, esc, tab, up, f5, ctrl+c or alt+x. Type a shifted symbol, such as !, with type --text.',
-    });
-  }
-
-  return key;
 }
 
 async function waitForChange(listeners: Set<() => void>, deadline: AbortSignal): Promise<void> {

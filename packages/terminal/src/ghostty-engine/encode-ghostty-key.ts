@@ -29,7 +29,8 @@ export function encodeGhosttyKey(
     (key.mods.alt ? modBits.alt : 0) |
     (key.mods.super ? modBits.super : 0);
 
-  const unshifted = key.key.length === 1 ? (key.key.codePointAt(0) ?? 0) : 0;
+  const character = key.key === 'space' ? ' ' : key.key;
+  const unshifted = character.length === 1 ? (character.codePointAt(0) ?? 0) : 0;
   const keyCode = bridge.layout.enumValue('GhosttyKey', ghosttyName);
   const press = bridge.layout.enumValue('GhosttyKeyAction', 'PRESS');
 
@@ -46,7 +47,7 @@ export function encodeGhosttyKey(
 
   writeKeyText(bridge, handles.keyEvent, new TextEncoder().encode(key.text ?? ''));
 
-  return readEncodedKey(bridge, handles);
+  return pickKeyBytes(key, readEncodedKey(bridge, handles));
 }
 
 // The library takes its string as a pointer to a pointer and a length.
@@ -66,6 +67,32 @@ function writeKeyText(bridge: WasmBridge, keyEvent: number, text: Uint8Array): v
       'set the key text',
     );
   });
+}
+
+const escapeByte = 0x1b;
+
+const sharedControlBytes = new Map([
+  ['i', 0x09],
+  ['m', 0x0d],
+  ['[', escapeByte],
+]);
+
+// Without the kitty protocol, the library encodes ctrl with one of these keys as nothing, and with
+// alt held as the plain letter, where a terminal sends the shared byte.
+function pickKeyBytes(key: KeyInput, encoded: Uint8Array): Uint8Array {
+  const shared = sharedControlBytes.get(key.key);
+
+  if (shared === undefined || !key.mods.ctrl || key.mods.shift || key.mods.super) {
+    return encoded;
+  }
+
+  if (!key.mods.alt) {
+    return encoded.length === 0 ? Uint8Array.of(shared) : encoded;
+  }
+
+  const isPlainLetter = encoded.length === 2 && encoded[1] === key.key.codePointAt(0);
+
+  return isPlainLetter || encoded.length === 0 ? Uint8Array.of(escapeByte, shared) : encoded;
 }
 
 // Far longer than any key sequence.

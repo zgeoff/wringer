@@ -7,13 +7,15 @@ import { createBrowserPageMachine } from './create-browser-page-machine.ts';
 import type { PageActionResult } from './create-browser-page-machine.ts';
 import { createTabSet } from './create-tab-set.ts';
 import type { TabSet } from './create-tab-set.ts';
-import { locateElement, refuseUnlistedOrigin, waitForEnabledControl } from './locate-element.ts';
+import { refuseRedirectedText } from './granted-input/refuse-redirected-text.ts';
+import { runGrantedInput } from './granted-input/run-granted-input.ts';
+import { focusGrantedControl, locateElement } from './locate-element.ts';
 import { pickReopenURL } from './pick-reopen-url.ts';
 import { readPageState } from './read-page-state.ts';
 import { registerTextEngine } from './register-text-engine.ts';
 import { resetTabs } from './reset-tabs.ts';
 import { runTracked } from './run-tracked.ts';
-import { FORCED_ACTION_TIMEOUT_MS, setChecked } from './set-checked.ts';
+import { GRANTED_ACTION_TIMEOUT_MS, setChecked } from './set-checked.ts';
 import { toPageServiceMethods } from './to-page-service-methods.ts';
 
 export interface BrowserPageOptions {
@@ -114,19 +116,18 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
           runTracked(tabSet, markLanded, async (page) => {
             const locator = await locateElement(page, args);
 
-            if (args.origins === undefined) {
+            if (args.guard === undefined) {
               await locator.click();
 
               return;
             }
 
-            // Every wait of the click runs in the trial, so nothing waits between the origin check
-            // and the forced click.
+            // The long waits of the click run in the trial, before the checks.
             await locator.click({ trial: true });
 
-            refuseUnlistedOrigin(page, args.origins);
-
-            await locator.click({ force: true, timeout: FORCED_ACTION_TIMEOUT_MS });
+            await runGrantedInput(page, locator, args.guard, (target) =>
+              target.click({ timeout: GRANTED_ACTION_TIMEOUT_MS }),
+            );
           }),
         ),
       type: (args, signal) =>
@@ -135,14 +136,15 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
 
           const locator = await locateElement(page, args.element);
 
-          if (args.element.origins === undefined) {
+          if (args.element.guard === undefined) {
             await locator.fill(args.value);
           } else {
-            await waitForEnabledControl(page, locator, 'visible');
+            await focusGrantedControl(page, locator, 'visible', args.element.guard.origins);
+            await refuseRedirectedText(locator);
 
-            refuseUnlistedOrigin(page, args.element.origins);
-
-            await locator.fill(args.value, { force: true, timeout: FORCED_ACTION_TIMEOUT_MS });
+            await runGrantedInput(page, locator, args.element.guard, (target) =>
+              target.fill(args.value, { force: true, timeout: GRANTED_ACTION_TIMEOUT_MS }),
+            );
           }
 
           markLanded();
@@ -168,17 +170,17 @@ export async function startBrowserPage(options: BrowserPageOptions): Promise<Ser
 
             const locator = await locateElement(page, args.element, 'attached');
 
-            if (args.element.origins === undefined) {
+            if (args.element.guard === undefined) {
               await locator.press(args.key);
 
               return;
             }
 
-            await waitForEnabledControl(page, locator, 'attached');
+            await focusGrantedControl(page, locator, 'attached', args.element.guard.origins);
 
-            refuseUnlistedOrigin(page, args.element.origins);
-
-            await locator.press(args.key, { timeout: FORCED_ACTION_TIMEOUT_MS });
+            await runGrantedInput(page, locator, args.element.guard, (target) =>
+              target.press(args.key, { timeout: GRANTED_ACTION_TIMEOUT_MS }),
+            );
           }),
         ),
       hover: (args, signal) =>
