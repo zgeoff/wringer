@@ -101,6 +101,8 @@ export async function createTerminalSession(
     await Promise.race([drained.promise, Bun.sleep(drainMs)]);
 
     ended = true;
+
+    wake();
   };
 
   const ending = markEnded();
@@ -153,7 +155,7 @@ export async function createTerminalSession(
           return { match, screen };
         }
 
-        await waitForChange(listeners, ending, deadline);
+        await waitForChange(listeners, deadline);
       }
     },
     stop: async () => {
@@ -178,6 +180,11 @@ export async function createTerminalSession(
       return readExitCode(subprocess);
     },
     dispose: async () => {
+      // The program has exited by now, so nothing is left to wait for in its output.
+      drained.resolve();
+
+      await ending;
+
       options.engine.dispose();
 
       await rawLog.close();
@@ -212,11 +219,7 @@ function getKey(name: string): KeyInput {
   return key;
 }
 
-async function waitForChange(
-  listeners: Set<() => void>,
-  ending: Promise<void>,
-  deadline: AbortSignal,
-): Promise<void> {
+async function waitForChange(listeners: Set<() => void>, deadline: AbortSignal): Promise<void> {
   const changed = Promise.withResolvers<void>();
 
   const listener = (): void => {
@@ -226,7 +229,7 @@ async function waitForChange(
   listeners.add(listener);
   deadline.addEventListener('abort', listener, { once: true });
 
-  await Promise.race([changed.promise, ending]);
+  await changed.promise;
 
   listeners.delete(listener);
   deadline.removeEventListener('abort', listener);
