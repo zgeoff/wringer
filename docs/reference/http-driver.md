@@ -22,6 +22,13 @@ use `route.endpoint` to choose the session. Add the session only when `route.aut
 set `healthAuth: false` for any endpoint, declare the route parameter in your custom transport even
 for authenticated requests on that target.
 
+The built-in transport refuses a compressed response that was cut short or damaged, or that has
+extra bytes after its end. The request fails with an `environment` error that says so, and you get
+no evidence file for it. Wringer can't check this for a custom transport, because the `Response` you
+return no longer holds the bytes the server sent. On Bun 1.5, `fetch` returns the first part of a
+cut-short body with no error. To refuse one in a custom transport, call `fetch` with
+`decompress: false` and decode the body yourself.
+
 Forward `redirect: 'manual'` because following a redirect can send the same method and body to a
 path wringer did not check. Forward the abort signal so the transport can stop when the request
 budget runs out.
@@ -36,8 +43,9 @@ driver's copy of the request excludes that credential. See
 
 ## After a request fails
 
-The app can apply a change before the response body stalls or the evidence write fails. The app can
-keep processing the request after a timeout. Retrying can repeat the change.
+The app can apply a change before the response body stalls or arrives damaged, or before the
+evidence write fails. The app can keep processing the request after a timeout. Retrying can repeat
+the change.
 
 1. Check the app's state with a separate read.
 2. Retry only if the first attempt ended without applying the change or if repeating it is safe.
