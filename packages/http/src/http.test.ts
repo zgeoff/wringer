@@ -907,6 +907,24 @@ test('it returns the word an app says after a cookie holds the same word', async
   expect(result.envelope.data).toMatchObject({ json: { status: 'active' } });
 });
 
+test('it masks a token in the path of a URL when the run knows it as a secret', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runOnServer(['attach']);
+
+  await ctx.runOnServer(['http', 'request'], {
+    path: '/reset/planted-path-token',
+    header: ['x-auth: planted-path-token'],
+  });
+
+  const sinks = await ctx.readSinks(ctx.serverRoot);
+
+  expect({
+    leaks: sinks.includes('planted-path-token'),
+    isShown: sinks.includes('/reset/[redacted:http.header.x-auth]'),
+  }).toStrictEqual({ leaks: false, isShown: true });
+});
+
 test('it keeps the token in the fragment of a redirect out of every sink', async () => {
   const ctx = await setupTest();
 

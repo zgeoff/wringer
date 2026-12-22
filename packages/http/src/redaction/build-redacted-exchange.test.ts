@@ -58,6 +58,8 @@ test.each([
   'x-db-password',
   'x-shop-secret',
   'x-apikey',
+  'x-auth',
+  'x-csrf',
 ])('it redacts the %s header in the request and the response', (name) => {
   const ctx = setupTest();
 
@@ -271,6 +273,17 @@ test.each([
     name: 'location',
     value: '/callback#access_token=planted-value',
     expected: '/callback#access_token=[redacted:http.query.access_token]',
+  },
+  {
+    name: 'x-original-url',
+    value: '/login?token=planted-value',
+    expected: '/login?token=[redacted:http.query.token]',
+  },
+  {
+    name: 'content-security-policy',
+    value: "default-src 'self'; report-uri https://log.example/csp?token=planted-value",
+    expected:
+      "default-src 'self'; report-uri https://log.example/csp?token=[redacted:http.query.token]",
   },
   {
     name: 'content-location',

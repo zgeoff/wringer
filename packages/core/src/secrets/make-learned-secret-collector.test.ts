@@ -26,6 +26,8 @@ test.each([
   { name: 'a feature', value: 'checkout' },
   { name: 'a target', value: 'local' },
   { name: 'part of a command', value: 'publish' },
+  { name: 'part of the state folder', value: 'wringer' },
+  { name: 'a folder of a run', value: 'features' },
 ])('it drops a value that is $name', (row) => {
   const ctx = setupTest();
 

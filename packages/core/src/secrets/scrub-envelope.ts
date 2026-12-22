@@ -3,8 +3,8 @@ import { WringerError } from '../wringer-error.ts';
 import type { SecretSet } from './create-secret-set.ts';
 
 // The version, the error code and the hashes stay as they are: the envelope schema constrains them.
-// So does an evidence path, which must still name its file: the evidence writer keeps every known
-// secret out of the file name. Every other string and object key passes through the set.
+// So does the file name of an evidence path, which the evidence writer checks before it writes the
+// file. Every other string and object key passes through the set.
 export function scrubEnvelope(envelope: Envelope, secrets: SecretSet): Envelope {
   const scrubNullable = (text: string | null): string | null =>
     text === null ? null : secrets.scrubText(text);
@@ -20,10 +20,14 @@ export function scrubEnvelope(envelope: Envelope, secrets: SecretSet): Envelope 
     evidence: envelope.evidence.map((item) => ({
       ...item,
       kind: secrets.scrubText(item.kind),
+      path: scrubFolder(item.path, secrets),
     })),
     cursors: Object.fromEntries(
       Object.entries(envelope.cursors).map(([key, value]) => [secrets.scrubText(key), value]),
     ),
+    ...(envelope.truncatedPath === undefined
+      ? {}
+      : { truncatedPath: scrubFolder(envelope.truncatedPath, secrets) }),
     error:
       envelope.error === null
         ? null
@@ -41,6 +45,12 @@ export function scrubEnvelope(envelope: Envelope, secrets: SecretSet): Envelope 
       hint: secrets.scrubText(warning.hint),
     })),
   };
+}
+
+function scrubFolder(path: string, secrets: SecretSet): string {
+  const nameStart = path.lastIndexOf('/') + 1;
+
+  return `${secrets.scrubText(path.slice(0, nameStart))}${path.slice(nameStart)}`;
 }
 
 // An issue quotes the words the caller typed: a flag, a value in its message, or a key of a path.

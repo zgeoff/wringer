@@ -1,5 +1,5 @@
+import { isSecretName } from '@wringer/core';
 import type { Redaction } from './build-redaction.ts';
-import { isSecretName } from './is-secret-name.ts';
 
 export interface RedactedSecret {
   readonly name: string;
@@ -11,7 +11,7 @@ export interface URLRedaction {
   readonly secrets: readonly RedactedSecret[];
 }
 
-// Replaces the value of each redacted parameter in the query and the fragment of a URL or a path,
+// Replaces the value of each redacted parameter in the path, the query and the fragment of a URL,
 // and in a URL that another parameter holds. It keeps every other character as it was: a
 // `URLSearchParams` rewrite would encode the placeholder's brackets.
 export function redactURLParams(text: string, redaction: Redaction): URLRedaction {
@@ -22,22 +22,22 @@ function redactParamsAt(text: string, redaction: Redaction, depth: number): URLR
   const hash = text.indexOf('#');
   const beforeHash = hash === -1 ? text : text.slice(0, hash);
   const mark = beforeHash.indexOf('?');
+  const path = mark === -1 ? beforeHash : beforeHash.slice(0, mark);
   const secrets: RedactedSecret[] = [];
+  const context = { redaction, secrets, depth };
 
   const redactPairs = (pairs: string): string =>
     pairs
       .split('&')
-      .map((pair) => redactPair(pair, { redaction, secrets, depth }))
+      .map((pair) => redactPairList(pair, context))
       .join('&');
 
-  const query =
-    mark === -1
-      ? beforeHash
-      : `${beforeHash.slice(0, mark + 1)}${redactPairs(beforeHash.slice(mark + 1))}`;
-
+  // A path segment may hold parameters too, such as `/cart;jsessionid=…/items`.
+  const shownPath = path.replaceAll(/(?<=;)[^;/]+/gu, (pair) => redactPair(pair, context));
+  const query = mark === -1 ? '' : `?${redactPairs(beforeHash.slice(mark + 1))}`;
   const fragment = hash === -1 ? '' : `#${redactPairs(text.slice(hash + 1))}`;
 
-  return { text: `${query}${fragment}`, secrets };
+  return { text: `${shownPath}${query}${fragment}`, secrets };
 }
 
 interface PairContext {
@@ -48,11 +48,43 @@ interface PairContext {
   readonly depth: number;
 }
 
-// A URL nested deeper than this loses its whole value, so a hostile one can't exhaust the stack.
-const maxDepth = 5;
+// Some servers also split parameters at `;`. A secret's own value may hold one, so everything after
+// the secret's name goes.
+function redactPairList(text: string, context: PairContext): string {
+  const pairs = text.split(';');
+  const first = pairs.findIndex((pair) => isRedactedName(getName(pair), context.redaction));
+  const plain = first === -1 ? pairs : pairs.slice(0, first);
+  const shown = plain.map((pair) => redactPair(pair, context));
+
+  return first === -1
+    ? shown.join(';')
+    : [...shown, redactPair(pairs.slice(first).join(';'), context)].join(';');
+}
+
+function isRedactedName(name: string, redaction: Redaction): boolean {
+  return redaction.query.has(name.toLowerCase()) || isSecretName(name);
+}
 
 // A single-page app puts a route before the parameters of its fragment, such as `#/callback?token=`.
 const routePattern = /^.*[?#]/su;
+
+function getName(pair: string): string {
+  const equals = pair.indexOf('=');
+
+  return decodeQueryText(pair.slice(0, Math.max(0, equals)).replace(routePattern, ''));
+}
+
+// A bad escape decodes to a replacement character, so it hides no parameter.
+function decodeQueryText(text: string): string {
+  return text
+    .replaceAll('+', ' ')
+    .replaceAll(/(?:%[0-9a-f]{2})+/giu, (escapes) =>
+      Buffer.from(escapes.replaceAll('%', ''), 'hex').toString('utf8'),
+    );
+}
+
+// A URL nested deeper than this loses its whole value, so a hostile one can't exhaust the stack.
+const maxDepth = 5;
 
 function redactPair(pair: string, context: PairContext): string {
   const equals = pair.indexOf('=');
@@ -61,7 +93,7 @@ function redactPair(pair: string, context: PairContext): string {
     return pair;
   }
 
-  const name = decodeQueryText(pair.slice(0, equals).replace(routePattern, '')).toLowerCase();
+  const name = getName(pair);
   const raw = pair.slice(equals + 1);
 
   if (raw === '') {
@@ -70,8 +102,8 @@ function redactPair(pair: string, context: PairContext): string {
 
   const value = decodeQueryText(raw);
 
-  if (!context.redaction.query.has(name) && !isSecretName(name)) {
-    if (!/[?#]/u.test(value)) {
+  if (!isRedactedName(name, context.redaction)) {
+    if (!/[?#;]/u.test(value)) {
       return pair;
     }
 
@@ -94,31 +126,24 @@ function redactPair(pair: string, context: PairContext): string {
     return `${pair.slice(0, equals + 1)}${shown}`;
   }
 
-  const placeholderName = `http.query.${name.replaceAll(/[^\w.-]/gu, '-')}`;
+  const placeholderName = `http.query.${name.toLowerCase().replaceAll(/[^\w.-]/gu, '-')}`;
 
-  for (const form of new Set([value, raw])) {
+  // The app may show the value without what a list of parameters or of URLs put after it.
+  const [alone = ''] = value.split(/[;,]/u);
+
+  for (const form of new Set([value, raw, alone])) {
     context.secrets.push({ name: placeholderName, value: form });
   }
 
   return `${pair.slice(0, equals + 1)}[redacted:${placeholderName}]`;
 }
 
-// A bad escape decodes to a replacement character, so it hides no parameter.
-function decodeQueryText(text: string): string {
-  return text
-    .replaceAll('+', ' ')
-    .replaceAll(/(?:%[0-9a-f]{2})+/giu, (escapes) =>
-      Buffer.from(escapes.replaceAll('%', ''), 'hex').toString('utf8'),
-    );
-}
-
 // The secrets of a URL nested too deep to walk, read without its structure.
 function collectFlatSecrets(value: string, redaction: Redaction): RedactedSecret[] {
-  return value.split(/[?#&]/u).flatMap((pair) => {
+  return value.split(/[?#&;]/u).flatMap((pair) => {
     const equals = pair.indexOf('=');
-    const name = decodeQueryText(pair.slice(0, Math.max(0, equals))).toLowerCase();
 
-    return redaction.query.has(name) || isSecretName(name)
+    return isRedactedName(getName(pair), redaction)
       ? [{ name: 'http.query', value: decodeQueryText(pair.slice(equals + 1)) }]
       : [];
   });

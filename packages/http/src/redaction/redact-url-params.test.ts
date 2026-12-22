@@ -47,6 +47,21 @@ test.each([
     text: '/login?next=%2Freset%3F%FF%26token%3Dplanted-value',
     expected: '/login?next=%2Freset%3F%EF%BF%BD%26token%3D[redacted:http.query.token]',
   },
+  ...['pwd', 'pass', 'otp', 'ticket', 'sig'].map((name) => ({
+    name: `the parameter ${name}`,
+    text: `/login?${name}=planted-value`,
+    expected: `/login?${name}=[redacted:http.query.${name}]`,
+  })),
+  {
+    name: 'a parameter after a semicolon in the query',
+    text: '/login?page=2;token=planted-value',
+    expected: '/login?page=2;token=[redacted:http.query.token]',
+  },
+  {
+    name: 'a parameter of a path segment',
+    text: '/cart;jsessionid=planted-value/items?page=2',
+    expected: '/cart;jsessionid=[redacted:http.query.jsessionid]/items?page=2',
+  },
   {
     name: 'a parameter whose name holds a slash',
     text: '/login?api%2Ftoken=planted-value',
@@ -70,6 +85,18 @@ test.each(['/orders?page=2#top', '/orders?next=%2Fcart%3Fpage%3D2', '/#/orders?p
     expect(redactURLParams(text, ctx.redaction)).toStrictEqual({ text, secrets: [] });
   },
 );
+
+test('it redacts a secret that holds a semicolon whole, and learns it with and without its end', () => {
+  const ctx = setupTest();
+
+  expect(redactURLParams('/login?token=planted-value;page=2', ctx.redaction)).toStrictEqual({
+    text: '/login?token=[redacted:http.query.token]',
+    secrets: [
+      { name: 'http.query.token', value: 'planted-value;page=2' },
+      { name: 'http.query.token', value: 'planted-value' },
+    ],
+  });
+});
 
 test('it redacts the whole value of a URL nested too deep to read', () => {
   const ctx = setupTest();

@@ -20,9 +20,14 @@ export function makeLearnedSecretCollector(
   };
 }
 
+// The folders of a run that hold its evidence.
+const folderNames = ['runs', 'features', 'payloads', 'unassigned'];
+
 function collectOwnNames(wringer: Wringer): string[] {
   return [
     wringer.name,
+    wringer.stateDir,
+    ...folderNames,
     ...wringer.targets.keys(),
     ...wringer.features.map((feature) => feature.name),
     ...wringer.commands.keys(),

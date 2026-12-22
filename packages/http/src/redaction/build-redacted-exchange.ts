@@ -1,6 +1,6 @@
+import { hasSecretWord, isSecretName } from '@wringer/core';
 import type { Redaction } from './build-redaction.ts';
 import { isOrdinaryValue } from './is-ordinary-value.ts';
-import { isSecretName } from './is-secret-name.ts';
 import { redactBodyPaths } from './redact-body-paths.ts';
 import { redactURLParams } from './redact-url-params.ts';
 import type { RedactedSecret } from './redact-url-params.ts';
@@ -84,8 +84,6 @@ interface HeaderRedaction {
   readonly secrets: RedactedSecret[];
 }
 
-const redactedHeaderPattern = /token|secret|api-?key|session|passw/iu;
-
 function redactHeaders(
   headers: Readonly<Record<string, string>>,
   redaction: Redaction,
@@ -97,12 +95,12 @@ function redactHeaders(
 
     if (lower === 'cookie' || lower === 'set-cookie') {
       result.headers[name] = redactCookies(lower, value, result.secrets);
-    } else if (redaction.headers.has(lower) || redactedHeaderPattern.test(lower)) {
+    } else if (redaction.headers.has(lower) || hasSecretWord(name)) {
       const redacted = redactWhole(lower, value);
 
       result.headers[name] = redacted.text;
 
-      if (redaction.headers.has(lower) || isSecretName(lower) || !isOrdinaryValue(value)) {
+      if (redaction.headers.has(lower) || isSecretName(name) || !isOrdinaryValue(value)) {
         result.secrets.push(...redacted.secrets);
       }
     } else {
@@ -184,8 +182,8 @@ function redactWhole(name: string, value: string): HeaderValueRedaction {
   return { text: `[redacted:${placeholderName}]`, secrets };
 }
 
-// Where each header holds its URLs. A `refresh` header may quote its URL, and a `link` header holds
-// each one between angle brackets.
+// Where a header holds its URLs. A `refresh` header may quote its URL, and a `link` header holds each
+// one between angle brackets.
 const urlPatterns: ReadonlyMap<string, RegExp> = new Map([
   ['location', /^.*$/gsu],
   ['content-location', /^.*$/gsu],
@@ -194,19 +192,16 @@ const urlPatterns: ReadonlyMap<string, RegExp> = new Map([
   ['link', /(?<=<)[^<>]*(?=>)/gu],
 ]);
 
+// In any other header, such as `x-original-url`, each word may be a URL.
+const wordPattern = /[^\s"'<>]+/gu;
+
 function redactURLs(
   header: string,
   value: string,
   redaction: Redaction,
   secrets: RedactedSecret[],
 ): string {
-  const pattern = urlPatterns.get(header);
-
-  if (pattern === undefined) {
-    return value;
-  }
-
-  return value.replaceAll(pattern, (url) => {
+  return value.replaceAll(urlPatterns.get(header) ?? wordPattern, (url) => {
     const redacted = redactURLParams(url, redaction);
 
     secrets.push(...redacted.secrets);

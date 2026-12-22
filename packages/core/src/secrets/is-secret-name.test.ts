@@ -12,6 +12,16 @@ test.each([
   'connect.sid',
   'auth',
   'csrftoken',
+  'pwd',
+  'userPwd',
+  'pass',
+  'db_pass',
+  'otp',
+  'userOtp',
+  'ticket',
+  'x-auth',
+  'x-csrf',
+  'sig',
   'X-Amz-Signature',
 ])('it takes %s for the name of a secret', (name) => {
   expect(isSecretName(name)).toBe(true);
@@ -24,6 +34,10 @@ test.each([
   'theme',
   'sidebar',
   'author',
+  'footprint',
+  'compass',
+  'passenger',
+  'design',
 ])('it takes %s for the name of a plain value', (name) => {
   expect(isSecretName(name)).toBe(false);
 });

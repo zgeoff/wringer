@@ -28,7 +28,7 @@ function setupTest() {
   return { secrets, envelope };
 }
 
-test('#scrubEnvelope scrubs the kind of an evidence item and keeps its path', () => {
+test('#scrubEnvelope scrubs the kind and the folder of an evidence item and keeps its file name', () => {
   const ctx = setupTest();
 
   const scrubbed = scrubEnvelope(
@@ -37,7 +37,7 @@ test('#scrubEnvelope scrubs the kind of an evidence item and keeps its path', ()
       evidence: [
         {
           kind: 'planted-shop-token',
-          path: '.wringer/planted-shop-token.txt',
+          path: '.planted-shop-token/planted-shop-token.txt',
           sha256: 'a'.repeat(64),
           scrub: 'text',
         },
@@ -49,7 +49,7 @@ test('#scrubEnvelope scrubs the kind of an evidence item and keeps its path', ()
   expect(scrubbed.evidence).toStrictEqual([
     {
       kind: '[redacted:SHOP_API_TOKEN]',
-      path: '.wringer/planted-shop-token.txt',
+      path: '.[redacted:SHOP_API_TOKEN]/planted-shop-token.txt',
       sha256: 'a'.repeat(64),
       scrub: 'text',
     },
@@ -91,7 +91,7 @@ test('#scrubEnvelope scrubs the command, target, instance, feature and sha', () 
   ]).toStrictEqual(Array.from({ length: 5 }, () => '[redacted:SHOP_API_TOKEN]'));
 });
 
-test('#scrubEnvelope scrubs the data and the error text, and keeps the truncated path', () => {
+test('#scrubEnvelope scrubs the data, the folder of the truncated path and the error text', () => {
   const ctx = setupTest();
 
   const scrubbed = scrubEnvelope(
@@ -100,7 +100,7 @@ test('#scrubEnvelope scrubs the data and the error text, and keeps the truncated
       ok: false,
       data: { 'planted-shop-token': ['planted-shop-token'] },
       truncated: true,
-      truncatedPath: 'planted-shop-token.json',
+      truncatedPath: 'planted-shop-token/payload.json',
       error: { code: 'internal', message: 'planted-shop-token', hint: 'planted-shop-token' },
     },
     ctx.secrets,
@@ -112,7 +112,7 @@ test('#scrubEnvelope scrubs the data and the error text, and keeps the truncated
     error: scrubbed.error,
   }).toStrictEqual({
     data: { '[redacted:SHOP_API_TOKEN]': ['[redacted:SHOP_API_TOKEN]'] },
-    truncatedPath: 'planted-shop-token.json',
+    truncatedPath: '[redacted:SHOP_API_TOKEN]/payload.json',
     error: {
       code: 'internal',
       message: '[redacted:SHOP_API_TOKEN]',
