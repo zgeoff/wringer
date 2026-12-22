@@ -112,6 +112,37 @@ test('#scrubText replaces URL credentials with no known secret', () => {
   );
 });
 
+test('#scrubText masks a URL password whole when a known secret is part of it', () => {
+  const ctx = setupTest('planted-value');
+
+  expect(ctx.secrets.scrubText('postgres://shop:planted-value@tail@db.example/shop')).toBe(
+    'postgres://[redacted:url-credentials]@db.example/shop',
+  );
+});
+
+test('it counts no secret in a placeholder that it wrote', () => {
+  const secrets = createSecretSet();
+
+  secrets.add({ name: 'http.cookie.auth', value: 'session', origin: 'collected' });
+  secrets.add({ name: 'http.cookie.session', value: 'planted-value', origin: 'collected' });
+
+  const once = secrets.scrubText('session planted-value');
+
+  expect({ once, twice: secrets.scrubText(once), found: secrets.findSecret(once) }).toStrictEqual({
+    once: '[redacted:http.cookie.auth] [redacted:http.cookie.session]',
+    twice: once,
+    found: null,
+  });
+});
+
+test('#scrubText masks a secret in a text that only looks like a placeholder', () => {
+  const ctx = setupTest();
+
+  expect(ctx.secrets.scrubText(`[redacted:${ctx.value}]`)).toBe(
+    '[redacted:[redacted:SHOP_API_TOKEN]]',
+  );
+});
+
 test('#scrubText leaves a URL with a port and no credentials alone', () => {
   const ctx = setupTest();
 

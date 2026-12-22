@@ -1,4 +1,5 @@
 import { WringerError } from '../wringer-error.ts';
+import { collectURLCredentialSpans } from './collect-url-credential-spans.ts';
 
 const minimumSecretLength = 8;
 
@@ -20,8 +21,8 @@ export interface SecretSet {
   // value of 4 to 7 characters matches only as a whole token; one under 4, or empty, is skipped.
   readonly add: (secret: Secret) => void;
 
-  // Every spelling of every secret anywhere in the text becomes `[redacted:<name>]`, then every
-  // `scheme://user:password@` becomes `scheme://[redacted:url-credentials]@`.
+  // Every spelling of every secret anywhere in the text becomes `[redacted:<name>]`, and the user
+  // and password of every URL become `[redacted:url-credentials]`.
   readonly scrubText: (text: string) => string;
 
   // A copy with `scrubText` applied to every string and every object key, at any depth.
@@ -44,6 +45,7 @@ interface Spelling {
 // One set per command, and one per supervisor: a command and a supervisor never share one.
 export function createSecretSet(): SecretSet {
   const spellings: Spelling[] = [];
+  let isSorted = true;
 
   const seen = new Set<string>();
 
@@ -73,13 +75,33 @@ export function createSecretSet(): SecretSet {
       spellings.push({ text, name: secret.name, origin: secret.origin, isToken });
     }
 
-    spellings.sort((first, second) => second.text.length - first.text.length);
+    isSorted = false;
+  };
+
+  // Longest first. One sort serves every secret added since the last read.
+  const listSorted = (): readonly Spelling[] => {
+    if (!isSorted) {
+      spellings.sort((first, second) => second.text.length - first.text.length);
+
+      isSorted = true;
+    }
+
+    return spellings;
   };
 
   const scrubText = (text: string): string => {
-    const matches = collectMatches(text, spellings, undefined);
+    const urlMatches = collectURLCredentialSpans(text).map((span) => ({
+      start: span.start,
+      end: span.end,
+      name: 'url-credentials',
+    }));
 
-    return scrubURLCredentials(replaceMatches(text, matches));
+    const matches = [...urlMatches, ...collectMatches(text, listSorted(), undefined)];
+
+    return replaceMatches(
+      text,
+      matches.toSorted((first, second) => first.start - second.start),
+    );
   };
 
   return {
@@ -87,7 +109,7 @@ export function createSecretSet(): SecretSet {
     scrubText,
     scrubValue: (value) => scrubAny(value, scrubText, []),
     findSecret: (text, origin) => {
-      const [first] = collectMatches(text, spellings, origin);
+      const [first] = collectMatches(text, listSorted(), origin);
 
       return first?.name ?? null;
     },
@@ -190,17 +212,50 @@ function collectMatches(
     }
   }
 
-  return matches.toSorted((first, second) => first.start - second.start);
+  return dropPlaceholderMatches(
+    text,
+    matches.toSorted((first, second) => first.start - second.start),
+    new Set(['url-credentials', ...spellings.map((spelling) => spelling.name)]),
+  );
 }
 
 function isWordCharacter(character: string | undefined): boolean {
   return character !== undefined && /^[A-Za-z0-9]$/u.test(character);
 }
 
-const urlCredentialsPattern = /(?<scheme>[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]*:[^\s/@]*@/giu;
+const placeholderPattern = /\[redacted:(?<name>[^[\]]*)\]/gu;
 
-function scrubURLCredentials(text: string): string {
-  return text.replaceAll(urlCredentialsPattern, '$<scheme>[redacted:url-credentials]@');
+// A secret such as `session` is also a word of the placeholders. Only a placeholder that names a
+// secret of the set counts as one, so other text in its shape can't hide a secret.
+function dropPlaceholderMatches(
+  text: string,
+  matches: readonly Match[],
+  names: ReadonlySet<string>,
+): Match[] {
+  if (matches.length === 0) {
+    return [];
+  }
+
+  const ends = new Map<number, number>();
+
+  for (const placeholder of text.matchAll(placeholderPattern)) {
+    if (names.has(placeholder.groups?.['name'] ?? '')) {
+      ends.set(placeholder.index, placeholder.index + placeholder[0].length);
+    }
+  }
+
+  const starts = [...ends.keys()];
+  let index = 0;
+
+  return matches.filter((match) => {
+    while ((starts[index + 1] ?? Infinity) <= match.start) {
+      index += 1;
+    }
+
+    const start = starts[index];
+
+    return start === undefined || start > match.start || match.end > (ends.get(start) ?? 0);
+  });
 }
 
 // Overlapping matches merge into one span, named for the longest match in it, so a shorter secret

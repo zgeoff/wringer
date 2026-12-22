@@ -58,6 +58,8 @@ test.each([
   'x-db-password',
   'x-shop-secret',
   'x-apikey',
+  'x-auth',
+  'x-csrf',
 ])('it redacts the %s header in the request and the response', (name) => {
   const ctx = setupTest();
 
@@ -174,6 +176,11 @@ test.each([
     redacted: 'sid=[redacted:http.cookie.sid], cart=[redacted:http.cookie.cart]; Path=/',
   },
   {
+    name: 'two cookies joined with no space',
+    value: 'plan=active; Path=/,sid=planted-sid-value',
+    redacted: 'plan=[redacted:http.cookie.plan]; Path=/, sid=[redacted:http.cookie.sid]',
+  },
+  {
     name: 'an expires attribute with a comma',
     value: 'sid=planted-sid-value; Expires=Wed, 21 Oct 2026 07:28:00 GMT',
     redacted: 'sid=[redacted:http.cookie.sid]; Expires=Wed, 21 Oct 2026 07:28:00 GMT',
@@ -261,6 +268,108 @@ test('it redacts the query of a location header', () => {
   });
 });
 
+test.each([
+  {
+    name: 'location',
+    value: '/callback#access_token=planted-value',
+    expected: '/callback#access_token=[redacted:http.query.access_token]',
+  },
+  {
+    name: 'x-original-url',
+    value: '/login?token=planted-value',
+    expected: '/login?token=[redacted:http.query.token]',
+  },
+  {
+    name: 'content-security-policy',
+    value: "default-src 'self'; report-uri https://log.example/csp?token=planted-value",
+    expected:
+      "default-src 'self'; report-uri https://log.example/csp?token=[redacted:http.query.token]",
+  },
+  {
+    name: 'content-location',
+    value: '/file?token=planted-value',
+    expected: '/file?token=[redacted:http.query.token]',
+  },
+  {
+    name: 'refresh',
+    value: '0; url=/home?token=planted-value',
+    expected: '0; url=/home?token=[redacted:http.query.token]',
+  },
+  {
+    name: 'refresh',
+    value: "0; url='/home?token=planted-value'",
+    expected: "0; url='/home?token=[redacted:http.query.token]'",
+  },
+  {
+    name: 'refresh',
+    value: '0; url="/home#access_token=planted-value"',
+    expected: '0; url="/home#access_token=[redacted:http.query.access_token]"',
+  },
+  {
+    name: 'link',
+    value: '</docs>; anchor="/login?token=planted-value"; rel="next"',
+    expected: '</docs>; anchor="/login?token=[redacted:http.query.token]"; rel="next"',
+  },
+  {
+    name: 'link',
+    value: '</a?page=2>; rel="next", </b?token=planted-value>; rel="last"',
+    expected: '</a?page=2>; rel="next", </b?token=[redacted:http.query.token]>; rel="last"',
+  },
+])('it redacts the token in the URL of a $name header', (row) => {
+  const ctx = setupTest();
+
+  const result = buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { [row.name]: row.value } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect({
+    headers: result.response.headers,
+    values: result.secrets.map((secret) => secret.value),
+  }).toStrictEqual({ headers: { [row.name]: row.expected }, values: ['planted-value'] });
+});
+
+test('it masks an ordinary cookie value in the header and learns no secret from it', () => {
+  const ctx = setupTest();
+
+  const result = buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { 'set-cookie': 'plan=active; Path=/' } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect({ headers: result.response.headers, secrets: result.secrets }).toStrictEqual({
+    headers: { 'set-cookie': 'plan=[redacted:http.cookie.plan]; Path=/' },
+    secrets: [],
+  });
+});
+
+test('it learns an ordinary word as a secret from a cookie that is named for one', () => {
+  const ctx = setupTest();
+
+  const result = buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { 'set-cookie': 'session=sunflower' } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect(result.secrets).toStrictEqual([{ name: 'http.cookie.session', value: 'sunflower' }]);
+});
+
+test('it masks a header that states a fact about tokens and learns no secret from it', () => {
+  const ctx = setupTest();
+
+  const result = buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { 'x-ratelimit-remaining-tokens': '4999' } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect({ headers: result.response.headers, secrets: result.secrets }).toStrictEqual({
+    headers: {
+      'x-ratelimit-remaining-tokens': '[redacted:http.header.x-ratelimit-remaining-tokens]',
+    },
+    secrets: [],
+  });
+});
+
 test('it redacts $.customer.card in request and response JSON', () => {
   const ctx = setupTest();
 
@@ -342,4 +451,42 @@ test('it adds each string under an object that a body path reaches', () => {
       { name: 'http.body', value: 'planted-cvc' },
     ],
   });
+});
+
+test('it redacts a token with a quote whole in the URL of a link header', () => {
+  const ctx = setupTest();
+
+  const result = buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { link: '</login?token=planted"value>; rel="next"' } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect(result.response.headers).toStrictEqual({
+    link: '</login?token=[redacted:http.query.token]>; rel="next"',
+  });
+});
+
+test('it leaves the first value of a repeated key out of the response body', () => {
+  const ctx = setupTest();
+  const exchange = ctx.buildExchange({ responseJSON: { token: null } });
+  const body = '{"token":"planted-value","token":null}';
+
+  const result = buildRedactedExchange(
+    { ...exchange, response: { ...exchange.response, body } },
+    ctx.buildRedaction({}),
+  );
+
+  expect(result.response.body).toBe('{"token":null}');
+});
+
+test('it reads a refresh header with 400,000 spaces in under a second', () => {
+  const ctx = setupTest();
+  const startMs = performance.now();
+
+  buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { refresh: `0;${' '.repeat(400_000)}x` } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect(performance.now() - startMs).toBeLessThan(1000);
 });

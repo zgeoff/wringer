@@ -121,6 +121,7 @@ async function setupTest() {
     server,
     runOnServer: (path: readonly string[], args: unknown = {}) =>
       serverShop.dispatch(serverWringer, path, args, { ...serverShop.session, target: 'local' }),
+    serverRoot: serverShop.repo.root,
     answerRaw,
     runOnRawApp: (path: readonly string[], args: unknown = {}) =>
       rawShop.dispatch(rawWringer, path, args, { ...rawShop.session, target: 'local' }),
@@ -890,6 +891,110 @@ test('it returns a compressed redirect with each cookie, without following it', 
     },
     paths: ['/api/cart'],
   });
+});
+
+test('it returns the word an app says after a cookie holds the same word', async () => {
+  const ctx = await setupTest();
+
+  ctx.answer.mockImplementation(() =>
+    Response.json({ status: 'active' }, { headers: { 'set-cookie': 'plan=active; Path=/' } }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+
+  expect(result.envelope.data).toMatchObject({ json: { status: 'active' } });
+});
+
+test('it gives an action the real token of a login, and keeps the login out of every sink', async () => {
+  const ctx = await setupTest();
+
+  ctx.answer.mockImplementation((request) => {
+    if (request.method === 'POST') {
+      return Response.json({ access_token: 'planted-access-4f7a', token_type: 'bearer' });
+    }
+
+    const isLoggedIn = request.headers.get('authorization') === 'Bearer planted-access-4f7a';
+
+    return new Response(null, { status: isLoggedIn ? 200 : 401 });
+  });
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['action', 'log-in'], {
+    email: 'ada@mail.example',
+    password: 'planted-password-4f7a',
+  });
+
+  const sinks = await ctx.readSinks(ctx.serverRoot);
+
+  expect({
+    data: result.envelope.data,
+    evidence: result.envelope.evidence.length,
+    leaked: sinks.match(/planted-\w+/gu),
+    keepsEmail: sinks.includes('ada@mail.example'),
+  }).toStrictEqual({ data: { status: 200 }, evidence: 2, leaked: null, keepsEmail: true });
+});
+
+test('it keeps the token of a form body out of the evidence and the output', async () => {
+  const ctx = await setupTest();
+
+  ctx.answer.mockImplementation(
+    () => new Response('access_token=planted-access-4f7a&token_type=bearer'),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/oauth/token' });
+  const sinks = await ctx.readSinks(ctx.serverRoot);
+
+  expect({
+    data: result.envelope.data,
+    leaked: sinks.match(/planted-\w+/gu),
+  }).toStrictEqual({
+    data: expect.objectContaining({
+      body: 'access_token=[redacted:http.query.access_token]&token_type=bearer',
+    }),
+    leaked: null,
+  });
+});
+
+test('it masks a token in the path of a URL when the run knows it as a secret', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runOnServer(['attach']);
+
+  await ctx.runOnServer(['http', 'request'], {
+    path: '/reset/planted-path-token',
+    header: ['x-auth: planted-path-token'],
+  });
+
+  const sinks = await ctx.readSinks(ctx.serverRoot);
+
+  expect({
+    leaks: sinks.includes('planted-path-token'),
+    isShown: sinks.includes('/reset/[redacted:http.header.x-auth]'),
+  }).toStrictEqual({ leaks: false, isShown: true });
+});
+
+test('it keeps the token in the fragment of a redirect out of every sink', async () => {
+  const ctx = await setupTest();
+
+  ctx.answer.mockImplementation(
+    () =>
+      new Response(null, {
+        status: 302,
+        headers: { location: '/callback#access_token=planted-redirect-token' },
+      }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/login' });
+  const sinks = await ctx.readSinks(ctx.serverRoot);
+
+  expect(`${JSON.stringify(result.envelope)}${sinks}`).not.toContain('planted-redirect-token');
 });
 
 test.each(bodyEncoders)('it refuses a $name response that was cut short', async (encoder) => {

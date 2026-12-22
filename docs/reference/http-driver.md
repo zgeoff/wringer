@@ -34,10 +34,15 @@ budget runs out.
 
 ## Redaction
 
-Use `redact.bodyPaths` to redact secrets at known JSON paths. In an action, you receive the original
-response. In the CLI and evidence, you get a redacted copy. If you add a credential in the
-transport, register the credential as a declared secret when the app or transport can echo it. The
-driver's copy of the request excludes that credential. See
+Wringer masks a bare token in a URL path, such as `/reset/<token>`, only when its value is a known
+secret of the run. It does not catch any other bare token in a path.
+
+Wringer masks a JSON or form field that is named for a secret, such as `access_token`, `password` or
+`sessionID`. If a secret's field has any other name, add its JSON path to `redact.bodyPaths`. In an
+action, you receive the original response, so read a masked value there when a later request needs
+it. In the CLI and evidence, you get a redacted copy. If you add a credential in the transport,
+register the credential as a declared secret when the app or transport can echo it. The driver's
+copy of the request excludes that credential. See
 [Secret handling](../architecture/secret-handling.md) for how wringer collects and scrubs values.
 
 ## After a request fails

@@ -1,6 +1,7 @@
 import { evidenceSchema } from '../envelope/envelope.ts';
 import type { Evidence } from '../envelope/envelope.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
+import { hasSecretWord } from '../secrets/has-secret-word.ts';
 
 const maxCodePoints = 2000;
 
@@ -56,13 +57,12 @@ function isEvidenceOf(data: unknown, files: readonly Evidence[]): boolean {
   );
 }
 
-const secretKey = /token|secret|api-?key|session|passw|authorization|cookie/iu;
-const urlCredentials = /(?<scheme>[a-z][a-z0-9+.-]*:\/\/)[^\s/?#]*@/giu;
+const urlCredentials = /(?<=:\/\/)[^\s/?#]*@/gu;
 const redacted = '[redacted]';
 
 function redactData(data: unknown): unknown {
   if (typeof data === 'string') {
-    return data.replaceAll(urlCredentials, '$<scheme>');
+    return data.replaceAll(urlCredentials, '');
   }
 
   if (Array.isArray(data)) {
@@ -73,7 +73,7 @@ function redactData(data: unknown): unknown {
     return Object.fromEntries(
       Object.entries(data).map(([key, value]) => [
         key,
-        secretKey.test(key) ? redacted : redactData(value),
+        hasSecretWord(key) || /cookie/iu.test(key) ? redacted : redactData(value),
       ]),
     );
   }

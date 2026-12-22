@@ -8,6 +8,7 @@ import { makeRepoExec } from '../host/make-repo-exec.ts';
 import { buildServiceKey } from '../launch/build-service-key.ts';
 import { collectDriverConfigs } from '../registry/collect-driver-configs.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
+import { makeLearnedSecretCollector } from '../secrets/make-learned-secret-collector.ts';
 import type { RunView } from '../state/build-run-view.ts';
 import type {
   Drive,
@@ -83,6 +84,8 @@ export function openDrive(request: DriveRequest): Drive {
     }
   }
 
+  const collectLearned = makeLearnedSecretCollector(request.wringer, request.collectSecret);
+
   const drivers = new Map<string, OpenedDriver>(
     entries.map((entry) => [
       entry.name,
@@ -97,7 +100,7 @@ export function openDrive(request: DriveRequest): Drive {
         signal: request.signal,
         timeLeftMs: () => Math.max(0, request.deadlineAt - request.now().getTime()),
         fence,
-        secrets: { add: request.collectSecret },
+        secrets: { add: collectLearned },
         service: (service) => ({
           call: (method, args) =>
             request.callSupervisor({

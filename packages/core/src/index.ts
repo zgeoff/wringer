@@ -25,6 +25,8 @@ export { createNodeStateFileSystem } from './state/create-node-state-file-system
 export { createRepoState } from './state/create-repo-state.ts';
 export type { StateFileSystem } from './state/create-node-state-file-system.ts';
 export { createSecretSet } from './secrets/create-secret-set.ts';
+export { hasSecretWord } from './secrets/has-secret-word.ts';
+export { isSecretName } from './secrets/is-secret-name.ts';
 export { createHostUploader } from './evidence/create-host-uploader.ts';
 
 export type {
