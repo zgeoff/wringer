@@ -1,7 +1,7 @@
 import { hasSecretWord, isSecretName } from '@wringer/core';
 import type { Redaction } from './build-redaction.ts';
 import { isOrdinaryValue } from './is-ordinary-value.ts';
-import { redactBodyPaths } from './redact-body-paths.ts';
+import { redactBody } from './redact-body.ts';
 import { redactURLParams } from './redact-url-params.ts';
 import type { RedactedSecret } from './redact-url-params.ts';
 
@@ -43,17 +43,17 @@ export function buildRedactedExchange(
 ): RedactedExchange {
   const request = buildRedactedRequest(exchange.request, redaction);
   const headers = redactHeaders(exchange.response.headers, redaction);
-  const json = redactBodyPaths(exchange.response.json, redaction.bodyPaths);
+  const response = redactResponseBody(exchange.response, redaction);
 
   return {
     request: request.request,
     response: {
       status: exchange.response.status,
       headers: headers.headers,
-      body: json.isChanged ? JSON.stringify(json.value) : exchange.response.body,
-      json: json.value,
+      body: response.body,
+      json: response.json,
     },
-    secrets: [...request.secrets, ...headers.secrets, ...json.secrets],
+    secrets: [...request.secrets, ...headers.secrets, ...response.secrets],
   };
 }
 
@@ -65,7 +65,7 @@ export function buildRedactedRequest(
   const path = redactURLParams(request.path, redaction);
   const url = redactURLParams(request.url, redaction);
   const headers = redactHeaders(request.headers, redaction);
-  const json = redactBodyPaths(request.json, redaction.bodyPaths);
+  const json = redactBody(request.json, redaction);
 
   return {
     request: {
@@ -208,4 +208,29 @@ function redactURLs(
 
     return redacted.text;
   });
+}
+
+interface ResponseBodyRedaction {
+  readonly body: string;
+  readonly json: unknown;
+  readonly secrets: readonly RedactedSecret[];
+}
+
+function redactResponseBody(
+  response: ExchangeResponse,
+  redaction: Redaction,
+): ResponseBodyRedaction {
+  if (response.json === null) {
+    const text = redactBody(response.body, redaction);
+
+    return { body: String(text.value), json: null, secrets: text.secrets };
+  }
+
+  const json = redactBody(response.json, redaction);
+
+  return {
+    body: json.isChanged ? JSON.stringify(json.value) : response.body,
+    json: json.value,
+    secrets: json.secrets,
+  };
 }

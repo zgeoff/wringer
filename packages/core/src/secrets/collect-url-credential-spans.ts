@@ -3,16 +3,41 @@ export interface TextSpan {
   readonly end: number;
 }
 
-// Where the user and password of each URL in the text sit, without the `@` after them. A password
-// may hold a raw `@`, `/`, `://` or space, so a span runs to the last `@` that the URL can reach. A
-// user with no password counts too, since a token is often sent as one.
+// Where the user and password of each URL sit, percent-encoded or not, without the `@` after them. A
+// password may hold a raw `@`, `/`, `://` or space, so a span runs to the last `@` that the URL can
+// reach. A user with no password counts too, since a token is often sent as one.
 export function collectURLCredentialSpans(text: string): TextSpan[] {
-  return [...text.matchAll(/[^\r\n]+/gu)].flatMap((line) =>
+  return mergeSpans(collectSpansAt(text, 0));
+}
+
+function mergeSpans(spans: readonly TextSpan[]): TextSpan[] {
+  const merged: TextSpan[] = [];
+
+  for (const span of spans.toSorted((first, second) => first.start - second.start)) {
+    const last = merged.at(-1);
+
+    if (last !== undefined && span.start < last.end) {
+      merged[merged.length - 1] = { start: last.start, end: Math.max(last.end, span.end) };
+    } else {
+      merged.push(span);
+    }
+  }
+
+  return merged;
+}
+
+// A URL encoded more often than this is left alone, so a hostile text can't repeat the scan.
+const maxDecodes = 2;
+
+function collectSpansAt(text: string, decodes: number): TextSpan[] {
+  const spans = [...text.matchAll(/[^\r\n]+/gu)].flatMap((line) =>
     collectLineSpans(line[0]).map((span) => ({
       start: line.index + span.start,
       end: line.index + span.end,
     })),
   );
+
+  return decodes === maxDecodes ? spans : [...spans, ...collectEncodedSpans(text, decodes)];
 }
 
 // Some JSON writers escape each `/`. A URL with no scheme follows no character of a path.
@@ -121,4 +146,34 @@ function findCredentialsEnd(line: string, start: number, bounds: Bounds): number
   return bounds.nextAt < bounds.nextQuote
     ? line.lastIndexOf('@', Math.min(bounds.nextQuote, getIndex(line, spacePattern, bounds.nextAt)))
     : null;
+}
+
+const encodedPattern = /[\w.~!*()+,;$%-]+/gu;
+
+function collectEncodedSpans(text: string, decodes: number): TextSpan[] {
+  return [...text.matchAll(encodedPattern)].flatMap((run) => {
+    if (!/%(?:25)*3a%(?:25)*2f%(?:25)*2f/iu.test(run[0]) || !/%(?:25)*40/u.test(run[0])) {
+      return [];
+    }
+
+    const parts = [...run[0].matchAll(/%[\da-f]{2}|[^]/giu)];
+    const decoded = parts.map((part) => decodePart(part[0])).join('');
+
+    return collectSpansAt(decoded, decodes + 1).map((span) => ({
+      start: run.index + (parts[span.start]?.index ?? 0),
+      end: run.index + (parts[span.end]?.index ?? run[0].length),
+    }));
+  });
+}
+
+// One character for each part, so an index in the decoded text finds its part. Only ASCII matters to
+// the scan.
+function decodePart(part: string): string {
+  if (part.length === 1) {
+    return part;
+  }
+
+  const code = Number.parseInt(part.slice(1), 16);
+
+  return code < 0x80 ? String.fromCodePoint(code) : 'x';
 }

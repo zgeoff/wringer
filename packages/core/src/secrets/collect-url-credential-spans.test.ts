@@ -55,6 +55,21 @@ test.each([
   },
   { name: 'a lone user with a comma', text: 'x://one,two@db.example/x', found: ['one,two'] },
   { name: 'a lone user with a brace', text: 'x://one{two}@db.example/x', found: ['one{two}'] },
+  {
+    name: 'a percent-encoded URL',
+    text: '/login?next=x%3A%2F%2Fshop%3Aone%2540two%40db.example%2Fx&page=2',
+    found: ['shop%3Aone%2540two'],
+  },
+  {
+    name: 'a URL encoded twice',
+    text: 'next=x%253A%252F%252Fshop%253Aone%2540db.example',
+    found: ['shop%253Aone'],
+  },
+  {
+    name: 'an encoded URL in the password of another',
+    text: 'x://shop:a%3A%2F%2Fb%3Ac%40d@db.example',
+    found: ['shop:a%3A%2F%2Fb%3Ac%40d'],
+  },
   { name: 'an empty user', text: 'redis://:pass@db.example', found: [':pass'] },
   {
     name: 'a token sent as the user',
@@ -107,6 +122,7 @@ test.each([
   'http://localhost:3000. Then ask ada@mail.example',
   'https://shop.example: one\nada@mail.example',
   'postgres://[redacted]@db.example/x',
+  '/share?url=https%3A%2F%2Fshop.example%2F%3Femail%3Dada%40mail.example',
   'no URL here, ada@mail.example',
 ])('it finds nothing in %s', (text) => {
   expect(collectURLCredentialSpans(text)).toStrictEqual([]);
@@ -120,6 +136,8 @@ test.each([
   { name: 'quoted schemes before one @', text: `${'a://b:c/"'.repeat(90_000)}@` },
   { name: 'schemes with a password and a space', text: 'a://b:c '.repeat(100_000) },
   { name: 'schemes, spaces and one @', text: `${'a://b:c '.repeat(100_000)}@` },
+  { name: 'encoded URLs', text: `${'a%3A%2F%2Fb%3Ac'.repeat(50_000)}%40` },
+  { name: 'escapes', text: `%253A%252F%252F${'%25'.repeat(260_000)}%2540` },
   { name: 'colons', text: `a://${':'.repeat(800_000)}` },
 ])('it reads 800,000 characters of $name in under a second', (row) => {
   const startMs = performance.now();
