@@ -95,8 +95,8 @@ value stays in state.
 - When a driver learns a value that is part of a registry, target, feature or command name, wringer
   skips it. Later commands find verdicts and evidence by those names.
 - Wringer scrubs the name of an evidence file before writing the file, and refuses an existing file
-  whose name holds a known secret. The path in the envelope then stays as it is, so it still names
-  the file.
+  whose name holds a known secret. The envelope keeps the file name as it is. If a folder in the
+  path holds a known secret, the envelope masks that secret, and the path no longer opens the file.
 - If an attach target's `revision` matches a known declared or collected secret, wringer rejects the
   value before it can reach Git. The caller warns and continues without that revision, so the
   rejected value never becomes the stored revision.

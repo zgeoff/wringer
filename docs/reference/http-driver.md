@@ -34,6 +34,9 @@ budget runs out.
 
 ## Redaction
 
+Wringer masks a bare token in a URL path, such as `/reset/<token>`, only when its value is a known
+secret of the run. It does not catch any other bare token in a path.
+
 Use `redact.bodyPaths` to redact secrets at known JSON paths. In an action, you receive the original
 response. In the CLI and evidence, you get a redacted copy. If you add a credential in the
 transport, register the credential as a declared secret when the app or transport can echo it. The

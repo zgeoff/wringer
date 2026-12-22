@@ -3,7 +3,7 @@ import { buildRedaction } from './build-redaction.ts';
 import { redactURLParams } from './redact-url-params.ts';
 
 function setupTest() {
-  return { redaction: buildRedaction({ headers: [], query: ['ticket'], bodyPaths: [] }) };
+  return { redaction: buildRedaction({ headers: [], query: ['coupon'], bodyPaths: [] }) };
 }
 
 test.each([
@@ -29,8 +29,8 @@ test.each([
   },
   {
     name: 'a configured parameter in the fragment',
-    text: '/callback#Ticket=planted-value',
-    expected: '/callback#Ticket=[redacted:http.query.ticket]',
+    text: '/callback#Coupon=planted-value',
+    expected: '/callback#Coupon=[redacted:http.query.coupon]',
   },
   {
     name: 'a URL inside a parameter',
@@ -86,17 +86,49 @@ test.each(['/orders?page=2#top', '/orders?next=%2Fcart%3Fpage%3D2', '/#/orders?p
   },
 );
 
-test('it redacts a secret that holds a semicolon whole, and learns it with and without its end', () => {
+test.each([
+  { text: '/login?token=;value', expected: '/login?token=[redacted:http.query.token]' },
+  {
+    text: '/login?next=/reset?token=;value',
+    expected: '/login?next=/reset?token=[redacted:http.query.token]',
+  },
+  { text: '/login?token=;', expected: '/login?token=[redacted:http.query.token]' },
+])('it redacts a secret that starts with a semicolon in $text', (row) => {
   const ctx = setupTest();
 
-  expect(redactURLParams('/login?token=planted-value;page=2', ctx.redaction)).toStrictEqual({
-    text: '/login?token=[redacted:http.query.token]',
-    secrets: [
-      { name: 'http.query.token', value: 'planted-value;page=2' },
-      { name: 'http.query.token', value: 'planted-value' },
-    ],
-  });
+  expect(redactURLParams(row.text, ctx.redaction).text).toBe(row.expected);
 });
+
+test.each([
+  {
+    place: 'the query',
+    text: '/login?token=planted;value',
+    expected: '/login?token=[redacted:http.query.token]',
+  },
+  {
+    place: 'a URL inside a parameter',
+    text: '/login?next=/reset?token=planted;value',
+    expected: '/login?next=/reset?token=[redacted:http.query.token]',
+  },
+  {
+    place: 'a path segment',
+    text: '/cart;token=planted;value/items',
+    expected: '/cart;token=[redacted:http.query.token]/items',
+  },
+])(
+  'it redacts a secret with a semicolon whole in $place, and learns it with and without its end',
+  (row) => {
+    const ctx = setupTest();
+
+    expect(redactURLParams(row.text, ctx.redaction)).toStrictEqual({
+      text: row.expected,
+      secrets: [
+        { name: 'http.query.token', value: 'planted;value' },
+        { name: 'http.query.token', value: 'planted' },
+      ],
+    });
+  },
+);
 
 test('it redacts the whole value of a URL nested too deep to read', () => {
   const ctx = setupTest();

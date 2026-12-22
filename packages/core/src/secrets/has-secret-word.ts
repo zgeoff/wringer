@@ -8,6 +8,8 @@ const wordPattern = /(?:^|[^a-z])(?:auth|otp|pass|sess|sid|sig|ticket|totp)(?:$|
 // Whether a name holds a word for a secret, in any letter case, such as `refresh_token` or `userOtp`.
 export function hasSecretWord(name: string): boolean {
   return (
-    secretPattern.test(name) || wordPattern.test(name.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, '_'))
+    secretPattern.test(name) ||
+    wordPattern.test(name) ||
+    wordPattern.test(name.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, '_'))
   );
 }

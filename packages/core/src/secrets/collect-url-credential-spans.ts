@@ -26,13 +26,12 @@ const spacePattern = /\s/gu;
 // Each search starts where the last one stopped, so the time grows with the length of the line.
 function collectLineSpans(line: string): TextSpan[] {
   const spans: TextSpan[] = [];
-  const marks = [...line.matchAll(markPattern)];
   let cursor = 0;
   let nextAt = 0;
   let nextQuote = 0;
   let nextSpace = 0;
 
-  for (const [index, mark] of marks.entries()) {
+  for (const mark of line.matchAll(markPattern)) {
     const start = mark.index + mark[0].length;
 
     if (mark.index < cursor) {
@@ -52,7 +51,6 @@ function collectLineSpans(line: string): TextSpan[] {
       nextAt,
       nextQuote,
       nextSpace,
-      nextMark: marks[index + 1]?.index ?? line.length,
     });
 
     if (end !== null) {
@@ -77,7 +75,6 @@ interface Bounds {
   readonly nextAt: number;
   readonly nextQuote: number;
   readonly nextSpace: number;
-  readonly nextMark: number;
 }
 
 const authorityPattern = /[^/\s]*/uy;
@@ -88,7 +85,7 @@ const lonePattern = /^(?!\[redacted\]$)[^:?#"'`\\<>]+$/u;
 
 // Digits alone before a delimiter are a port, and a `[` starts an IPv6 host.
 const passwordPattern =
-  /^(?!\[)[^:@?#"'`\\<>]*:(?!\d+(?:[/?#"'`\\<>,;&(){}[\]]|[.!:]*(?:\s|$))|[\s"'`\\<>]|$)/u;
+  /^(?!\[)[^:@?#"'`\\<>]*:(?!\d+(?:[/?#"'`\\<>,;&(){}[\]]|[.!:]*(?:\s|$))|["'`\\<>]|$)/u;
 
 function findCredentialsEnd(line: string, start: number, bounds: Bounds): number | null {
   authorityPattern.lastIndex = start;
@@ -120,8 +117,8 @@ function findCredentialsEnd(line: string, start: number, bounds: Bounds): number
     return start + lastInAuthority;
   }
 
-  // The password holds a space. A URL that starts before the `@` owns it instead.
-  return bounds.nextAt < Math.min(bounds.nextQuote, bounds.nextMark)
+  // The password holds a space, or the text only reads as one: `https://a.example: ask b@c.example`.
+  return bounds.nextAt < bounds.nextQuote
     ? line.lastIndexOf('@', Math.min(bounds.nextQuote, getIndex(line, spacePattern, bounds.nextAt)))
     : null;
 }

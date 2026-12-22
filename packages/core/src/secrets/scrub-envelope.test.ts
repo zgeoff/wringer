@@ -67,6 +67,17 @@ test('#scrubEnvelope scrubs a cursor key and keeps its value', () => {
   expect(scrubbed.cursors).toStrictEqual({ '[redacted:SHOP_API_TOKEN]': 3 });
 });
 
+test('#scrubEnvelope scrubs the folder of a path with backslashes', () => {
+  const ctx = setupTest();
+
+  const scrubbed = scrubEnvelope(
+    { ...ctx.envelope, truncatedPath: String.raw`planted-shop-token\payload.json` },
+    ctx.secrets,
+  );
+
+  expect(scrubbed.truncatedPath).toBe(String.raw`[redacted:SHOP_API_TOKEN]\payload.json`);
+});
+
 test('#scrubEnvelope scrubs the command, target, instance, feature and sha', () => {
   const ctx = setupTest();
 

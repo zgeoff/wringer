@@ -183,13 +183,13 @@ function redactWhole(name: string, value: string): HeaderValueRedaction {
 }
 
 // Where a header holds its URLs. A `refresh` header may quote its URL, and a `link` header holds each
-// one between angle brackets.
+// one between angle brackets or in a parameter such as `anchor`.
 const urlPatterns: ReadonlyMap<string, RegExp> = new Map([
   ['location', /^.*$/gsu],
   ['content-location', /^.*$/gsu],
   ['referer', /^.*$/gsu],
-  ['refresh', /(?<==\s*")[^"]+|(?<==\s*')[^']+|(?<==\s*)[^\s"'].*$/gsu],
-  ['link', /(?<=<)[^<>]*(?=>)/gu],
+  ['refresh', /(?<==\s*")[^"]+|(?<==\s*')[^']+|(?=[^\s"'])(?<==\s*).+$/gsu],
+  ['link', /(?<=<)[^<>]*(?=>)|[^<>"]+/gu],
 ]);
 
 // In any other header, such as `x-original-url`, each word may be a URL.

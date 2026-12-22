@@ -34,6 +34,16 @@ test.each([
     found: ['shop:one two three'],
   },
   {
+    name: 'a password that starts with a space',
+    text: 'x://shop: one@db.example/x',
+    found: ['shop: one'],
+  },
+  {
+    name: 'a password with a scheme mark and a space',
+    text: 'x://shop:one://two three@db.example/x',
+    found: ['shop:one://two three'],
+  },
+  {
     name: 'a password that starts with a slash',
     text: 'x://shop:/one@db.example/x',
     found: ['shop:/one'],
@@ -95,7 +105,6 @@ test.each([
   'https://shop.example, then ada@mail.example',
   'src//cart@2x.png',
   'http://localhost:3000. Then ask ada@mail.example',
-  'https://db.example: refused, so ask ada@mail.example',
   'https://shop.example: one\nada@mail.example',
   'postgres://[redacted]@db.example/x',
   'no URL here, ada@mail.example',

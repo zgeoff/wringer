@@ -307,6 +307,11 @@ test.each([
   },
   {
     name: 'link',
+    value: '</docs>; anchor="/login?token=planted-value"; rel="next"',
+    expected: '</docs>; anchor="/login?token=[redacted:http.query.token]"; rel="next"',
+  },
+  {
+    name: 'link',
     value: '</a?page=2>; rel="next", </b?token=planted-value>; rel="last"',
     expected: '</a?page=2>; rel="next", </b?token=[redacted:http.query.token]>; rel="last"',
   },
@@ -446,4 +451,29 @@ test('it adds each string under an object that a body path reaches', () => {
       { name: 'http.body', value: 'planted-cvc' },
     ],
   });
+});
+
+test('it redacts a token with a quote whole in the URL of a link header', () => {
+  const ctx = setupTest();
+
+  const result = buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { link: '</login?token=planted"value>; rel="next"' } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect(result.response.headers).toStrictEqual({
+    link: '</login?token=[redacted:http.query.token]>; rel="next"',
+  });
+});
+
+test('it reads a refresh header with 400,000 spaces in under a second', () => {
+  const ctx = setupTest();
+  const startMs = performance.now();
+
+  buildRedactedExchange(
+    ctx.buildExchange({ responseHeaders: { refresh: `0;${' '.repeat(400_000)}x` } }),
+    ctx.buildRedaction({}),
+  );
+
+  expect(performance.now() - startMs).toBeLessThan(1000);
 });

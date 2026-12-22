@@ -20,6 +20,8 @@ test.each([
   'userOtp',
   'ticket',
   'x-auth',
+  'aUth',
+  'sIg',
   'x-csrf',
   'sig',
   'X-Amz-Signature',

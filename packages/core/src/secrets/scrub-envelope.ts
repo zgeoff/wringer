@@ -48,7 +48,7 @@ export function scrubEnvelope(envelope: Envelope, secrets: SecretSet): Envelope 
 }
 
 function scrubFolder(path: string, secrets: SecretSet): string {
-  const nameStart = path.lastIndexOf('/') + 1;
+  const nameStart = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
 
   return `${secrets.scrubText(path.slice(0, nameStart))}${path.slice(nameStart)}`;
 }
