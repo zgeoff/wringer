@@ -16,11 +16,3 @@ export function pickElementTarget(args: LocatorArgs): ElementTarget {
 
   return { role: args.role ?? '', name: args.name ?? '' };
 }
-
-export function pickOptionalElementTarget(args: LocatorArgs): ElementTarget | undefined {
-  const hasLocator = [args.ref, args.role, args.label, args.text].some(
-    (flag) => flag !== undefined,
-  );
-
-  return hasLocator ? pickElementTarget(args) : undefined;
-}

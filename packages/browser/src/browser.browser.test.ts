@@ -258,7 +258,10 @@ test('it never clicks a button by ref that is renamed while the click waits, on 
     hover: 'Rename',
   });
 
-  expect({ ok: result.envelope.ok, posts: ctx.posts }).toStrictEqual({ ok: false, posts: [] });
+  expect({ code: result.envelope.error?.code, posts: ctx.posts }).toStrictEqual({
+    code: 'timeout',
+    posts: [],
+  });
 });
 
 test('it refuses a click by ref in a frame of an unlisted origin, on a read-only target', async () => {
@@ -314,6 +317,66 @@ test('it clicks a granted button by ref in a frame that the page itself wrote', 
   expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
     error: null,
     posts: ['/api/search'],
+  });
+});
+
+test('it clicks a granted button by ref whose hidden icon is not in its name', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('prod', ['attach']);
+  await ctx.run('prod', ['doctor']);
+
+  const result = await ctx.run('prod', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/icon',
+  });
+
+  expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
+    error: null,
+    posts: ['/api/search'],
+  });
+});
+
+test.each([
+  {
+    case: 'press a key on a granted button that the focus renames',
+    command: 'press',
+    args: { role: 'button', name: 'Search', key: 'Enter' },
+  },
+  {
+    case: 'type into a granted field that passes the focus on',
+    command: 'type',
+    args: { role: 'textbox', name: 'Search terms', value: 'mugs' },
+  },
+])('it refuses to $case, on a read-only target', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.open('prod');
+  await ctx.run('prod', ['browser', 'goto'], { path: '/focus' });
+
+  const result = await ctx.run('prod', ['browser', row.command], row.args);
+
+  expect({ code: result.envelope.error?.code, posts: ctx.posts }).toStrictEqual({
+    code: 'read-only',
+    posts: [],
+  });
+});
+
+test('it refuses a granted label that is only part of the name of its control', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('tour');
+  await ctx.run('tour', ['browser', 'goto'], { path: '/focus' });
+
+  const result = await ctx.run('tour', ['browser', 'type'], {
+    label: 'Email',
+    role: 'textbox',
+    value: 'buyer@shop.example',
+  });
+
+  expect({ code: result.envelope.error?.code, posts: ctx.posts }).toStrictEqual({
+    code: 'check-failed',
+    posts: [],
   });
 });
 

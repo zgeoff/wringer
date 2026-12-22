@@ -8,7 +8,7 @@ import { buildTextSelector } from './build-text-selector.ts';
 
 // An element that carries origins is a granted write. The wait for it to be shown (or attached)
 // happens here. The caller then runs every other wait, the enabled wait included, in a trial or in
-// `waitForEnabledControl`, and `refuseUnlistedOrigin` before it acts.
+// `focusGrantedControl`, and `refuseUnlistedOrigin` before it acts.
 export async function locateElement(
   page: Page,
   element: ElementTarget,
@@ -28,14 +28,32 @@ export async function locateElement(
   return locator;
 }
 
-// For a write that has no trial, such as a fill or a key press: the wait for an enabled control
-// runs here, and the origin check follows at once.
-export async function waitForEnabledControl(
+// For a write that goes to the keyboard, such as a fill or a key press: every wait runs here, then
+// the origin check. The control takes the focus first, because the page can rename it or move the
+// focus when it does, and the input would then reach a control that no grant covers.
+export async function focusGrantedControl(
   page: Page,
   locator: Locator,
   readyState: 'visible' | 'attached',
+  origins: readonly string[],
 ): Promise<void> {
   await locator.and(page.locator(':not(:disabled)')).waitFor({ state: readyState });
+
+  refuseUnlistedOrigin(page, origins);
+
+  await locator.focus();
+
+  const focused = await locator.and(page.locator(':focus')).count();
+
+  if (focused === 0) {
+    throw new WringerError('read-only', {
+      message:
+        'The granted control did not keep the focus and its name, so the driver sent it no input.',
+      hint: 'Run `browser snapshot` to see the page as it is now.',
+    });
+  }
+
+  refuseUnlistedOrigin(page, origins);
 }
 
 // The tab can navigate while an action waits, so a granted write checks the tab's origin after
@@ -55,7 +73,7 @@ function findLocator(page: Page, element: ElementTarget): Promise<Locator> {
   }
 
   if ('label' in element) {
-    return locateLabel(page, element.label, element.role);
+    return locateLabel(page, element.label, element.role, element.origins !== undefined);
   }
 
   if ('text' in element) {
@@ -81,7 +99,6 @@ function locateRef(page: Page, element: RefTarget): Locator {
   const byRole = page.getByRole(toAriaRole(element.granted.role), {
     name: element.granted.name,
     exact: true,
-    includeHidden: true,
   });
 
   return byRef.and(byRole);
@@ -96,10 +113,19 @@ function toAriaRole(role: string): AriaRole {
 }
 
 // No control with the label waits out the action timeout, like a missing role and name, and fails
-// as a check; more than one fails at once, since waiting cannot pick between them.
-async function locateLabel(page: Page, label: string, role: string | undefined): Promise<Locator> {
+// as a check; more than one fails at once. A granted write also needs the accessible name to be
+// the label, since a control can have more labels than one.
+async function locateLabel(
+  page: Page,
+  label: string,
+  role: string | undefined,
+  isGranted: boolean,
+): Promise<Locator> {
   const byLabel = page.getByLabel(label, { exact: true });
-  const locator = role === undefined ? byLabel : byLabel.and(page.getByRole(toAriaRole(role)));
+  const roleOptions = isGranted ? { name: label, exact: true } : {};
+
+  const locator =
+    role === undefined ? byLabel : byLabel.and(page.getByRole(toAriaRole(role), roleOptions));
 
   try {
     await locator.first().waitFor({ state: 'attached' });

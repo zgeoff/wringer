@@ -16,7 +16,8 @@ import {
   typeArgsSchema,
 } from './locators/element-args-schema.ts';
 import { pickCommandEffect } from './locators/pick-command-effect.ts';
-import { pickElementTarget, pickOptionalElementTarget } from './locators/pick-element-target.ts';
+import { pickElementTarget } from './locators/pick-element-target.ts';
+import { pickOptionalElementTarget } from './locators/pick-optional-element-target.ts';
 import {
   actionStateSchema,
   checkStateSchema,

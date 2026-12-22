@@ -66,6 +66,20 @@ const alertsPage = `<!doctype html>
 <title>Alerts</title>
 <label><input type="checkbox" onchange="this.nextElementSibling.textContent = 'Turn off alerts'"><span>Turn on alerts</span></label>`;
 
+// Each control changes when it takes the focus: one gets another name, one passes the focus on.
+const focusPage = `<!doctype html>
+<title>Focus</title>
+<button onfocus="this.textContent = 'Place order'" onclick="fetch('/api/orders', { method: 'POST' })">Search</button>
+<input aria-label="Search terms" onfocus="document.querySelector('#note').focus()">
+<input id="note" aria-label="Order note" oninput="fetch('/api/orders', { method: 'POST' })">
+<label for="mail">Email</label><label for="mail">of the owner</label>
+<input id="mail" oninput="fetch('/api/orders', { method: 'POST' })">`;
+
+// The accessible name leaves out the icon.
+const iconPage = `<!doctype html>
+<title>Icon</title>
+<button onclick="fetch('/api/search', { method: 'POST' })">Search<span aria-hidden="true">!</span></button>`;
+
 const inlineFramePage = `<!doctype html>
 <title>Inline frame</title>
 <iframe srcdoc="<button onclick='fetch(&quot;/api/search&quot;, { method: &quot;POST&quot; })'>Search</button>"></iframe>`;
@@ -211,6 +225,12 @@ export function createShopPageServer(): ShopPageServer {
       },
       '/alerts': {
         GET: () => new Response(alertsPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/focus': {
+        GET: () => new Response(focusPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/icon': {
+        GET: () => new Response(iconPage, { headers: { 'content-type': 'text/html' } }),
       },
       '/renaming': {
         GET: () => new Response(renamingPage, { headers: { 'content-type': 'text/html' } }),
