@@ -6,7 +6,7 @@ import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
 import { createFakeSSH } from '../test-utils/create-fake-ssh.ts';
 import { probeProcess } from './probe-process.ts';
-import { ssh } from './ssh.ts';
+import { makeSSHHost, ssh } from './ssh.ts';
 
 // The stack stops the remote process groups before it removes the folder their logs sit in.
 async function setupTest() {
@@ -78,7 +78,7 @@ test('it passes stdin through to the remote command', async () => {
 test('it stops the remote command and every process it started when the run times out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'app-host', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'app-host', binary: ctx.fake.binary }, 100);
   const pidPath = join(ctx.directory, 'remote.pid');
 
   const controller = new AbortController();
@@ -145,7 +145,7 @@ test('it stops a remote command whose process group starts only after the run ti
 test('it stops a background process that outlived the remote command when the run times out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'app-host', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'app-host', binary: ctx.fake.binary }, 100);
   const pidPath = join(ctx.directory, 'remote.pid');
 
   const controller = new AbortController();
@@ -187,7 +187,7 @@ test('it stops a background process that outlived the remote command when the ru
 test('it kills a remote command that ignores SIGINT and SIGTERM when the run times out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'app-host', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'app-host', binary: ctx.fake.binary }, 100);
   const pidPath = join(ctx.directory, 'remote.pid');
 
   const controller = new AbortController();
