@@ -1,0 +1,192 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { createTestSession } from '@wringer/core/test-utils/create-test-session.ts';
+import { createBrowserWringer } from '../../test-utils/create-browser-wringer.ts';
+import { createShopPageServer } from '../../test-utils/create-shop-page-server.ts';
+
+async function setupTest() {
+  const server = createShopPageServer();
+
+  onTestFinished(() => server.stop());
+
+  const wringer = createBrowserWringer(server.url, {
+    adminURL: server.adminURL,
+    actionTimeoutMs: 1500,
+  });
+
+  const shop = await createTestSession({ wringer });
+
+  const run = (target: string, path: readonly string[], args: unknown = {}) =>
+    shop.dispatch(wringer, path, args, { ...shop.session, target });
+
+  return {
+    posts: server.posts,
+    run,
+    open: async (target: string, page: string) => {
+      await run(target, ['attach']);
+      await run(target, ['doctor']);
+      await run(target, ['browser', 'goto'], { path: `/read-only/${page}` });
+    },
+  };
+}
+
+test('it refuses Enter in a granted field whose form an ungranted button submits', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('prod', 'order-form');
+
+  const result = await ctx.run('prod', ['browser', 'press'], {
+    role: 'textbox',
+    name: 'Search terms',
+    key: 'Enter',
+  });
+
+  expect({
+    exitCode: result.exitCode,
+    error: result.envelope.error,
+    posts: ctx.posts,
+  }).toStrictEqual({
+    exitCode: 3,
+    error: {
+      code: 'read-only',
+      message:
+        'The input would also act on the button "Place order", which no grant covers, so the driver stopped it there.',
+      hint: 'Add { role: "button", name: "Place order" } to `readOnly.allow` in the browser config of the target, or use a target that may write.',
+    },
+    posts: [],
+  });
+});
+
+test.each([
+  {
+    page: 'closed-shadow',
+    reason: 'closed shadow root',
+    command: 'press',
+    args: { role: 'button', name: 'Search', key: 'a' },
+  },
+  {
+    page: 'closed-shadow',
+    reason: 'closed shadow root',
+    command: 'click',
+    args: { role: 'button', name: 'Search' },
+  },
+  {
+    page: 'holds-frame',
+    reason: 'holds a frame',
+    command: 'click',
+    args: { role: 'button', name: 'Search' },
+  },
+  {
+    page: 'nested',
+    reason: 'button "Place order"',
+    command: 'click',
+    args: { role: 'button', name: 'Search' },
+  },
+  {
+    page: 'pressed-early',
+    reason: 'button "Place order"',
+    command: 'click',
+    args: { role: 'button', name: 'Search' },
+  },
+  {
+    page: 'in-link',
+    reason: 'link "Search"',
+    command: 'click',
+    args: { role: 'button', name: 'Search' },
+  },
+  {
+    page: 'label',
+    reason: 'checkbox "Gift wrap"',
+    command: 'click',
+    args: { role: 'button', name: 'Search' },
+  },
+  {
+    page: 'moves-focus',
+    reason: 'button "Place order"',
+    command: 'press',
+    args: { role: 'textbox', name: 'Search terms', key: 'Enter' },
+  },
+  {
+    page: 'label-field',
+    reason: 'takes no text itself',
+    command: 'type',
+    args: { role: 'textbox', name: 'Search terms', value: 'mugs' },
+  },
+])(
+  'it refuses to $command on a granted control when it would reach another one: $page',
+  async (row) => {
+    const ctx = await setupTest();
+
+    await ctx.open('prod', row.page);
+
+    const result = await ctx.run('prod', ['browser', row.command], row.args);
+    const page = await ctx.run('prod', ['browser', 'snapshot']);
+
+    expect({
+      code: result.envelope.error?.code,
+      message: result.envelope.error?.message,
+      posts: ctx.posts,
+      page: page.envelope.data,
+    }).toStrictEqual({
+      code: 'read-only',
+      message: expect.stringContaining(row.reason),
+      posts: [],
+      page: expect.objectContaining({ url: expect.stringContaining(row.page) }),
+    });
+  },
+);
+
+test('it refuses a click by ref that lands on an ungranted button inside the granted one', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('prod', ['attach']);
+  await ctx.run('prod', ['doctor']);
+
+  const result = await ctx.run('prod', ['action', 'click-by-ref'], {
+    button: 'Search',
+    path: '/read-only/nested',
+  });
+
+  expect({ message: result.envelope.error?.message, posts: ctx.posts }).toStrictEqual({
+    message: expect.stringContaining('button "Place order"'),
+    posts: [],
+  });
+});
+
+test('it refuses an arrow key on a granted radio button that would pick an ungranted one', async () => {
+  const ctx = await setupTest();
+
+  await ctx.open('wide', 'radios');
+
+  const result = await ctx.run('wide', ['browser', 'press'], {
+    role: 'radio',
+    name: 'Standard post',
+    key: 'ArrowDown',
+  });
+
+  expect({ message: result.envelope.error?.message, posts: ctx.posts }).toStrictEqual({
+    message: expect.stringContaining('radio "Courier"'),
+    posts: [],
+  });
+});
+
+test.each([
+  {
+    page: 'search-form',
+    command: 'press',
+    args: { role: 'textbox', name: 'Search terms', key: 'Enter' },
+  },
+  { page: 'search-form', command: 'press', args: { role: 'button', name: 'Search', key: 'Space' } },
+  { page: 'search-form', command: 'click', args: { role: 'button', name: 'Search' } },
+  { page: 'closed-icon', command: 'click', args: { role: 'button', name: 'Search' } },
+])('it lets a granted $command reach only granted controls: $page', async (row) => {
+  const ctx = await setupTest();
+
+  await ctx.open('prod', row.page);
+
+  const result = await ctx.run('prod', ['browser', row.command], row.args);
+
+  expect({ error: result.envelope.error, posts: ctx.posts }).toStrictEqual({
+    error: null,
+    posts: ['/api/search'],
+  });
+});

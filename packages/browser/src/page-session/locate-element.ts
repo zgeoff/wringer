@@ -6,9 +6,9 @@ import { isListedOrigin } from '../is-listed-origin.ts';
 import type { ElementTarget } from '../page-service-contract.ts';
 import { buildTextSelector } from './build-text-selector.ts';
 
-// An element that carries origins is a granted write. The wait for it to be shown (or attached)
+// An element that carries a guard is a granted write. The wait for it to be shown (or attached)
 // happens here. The caller then runs every other wait, the enabled wait included, in a trial or in
-// `focusGrantedControl`, and `refuseUnlistedOrigin` before it acts.
+// `focusGrantedControl`, and acts through `runGrantedInput`.
 export async function locateElement(
   page: Page,
   element: ElementTarget,
@@ -16,10 +16,10 @@ export async function locateElement(
 ): Promise<Locator> {
   const locator = await findLocator(page, element);
 
-  if (element.origins !== undefined) {
+  if (element.guard !== undefined) {
     if ('ref' in element) {
       await refuseChangedRef(element, locator);
-      await refuseUnlistedFrame(page.getByRef(element.ref), element.origins);
+      await refuseUnlistedFrame(page.getByRef(element.ref), element.guard.origins);
     }
 
     await locator.waitFor({ state: readyState });
@@ -28,8 +28,8 @@ export async function locateElement(
   return locator;
 }
 
-// For a write that goes to the keyboard, such as a fill or a key press: every wait runs here, then
-// the origin check. The control takes the focus first, because the page can rename it or move the
+// For a write that goes to the keyboard, such as a fill or a key press: every wait runs here. The
+// control takes the focus first, because the page can rename it or move the
 // focus when it does, and the input would then reach a control that no grant covers.
 export async function focusGrantedControl(
   page: Page,
@@ -52,8 +52,6 @@ export async function focusGrantedControl(
       hint: 'Run `browser snapshot` to see the page as it is now.',
     });
   }
-
-  refuseUnlistedOrigin(page, origins);
 }
 
 // The tab can navigate while an action waits, so a granted write checks the tab's origin after
@@ -86,11 +84,11 @@ function findLocator(page: Page, element: ElementTarget): Promise<Locator> {
   }
 
   if ('label' in element) {
-    return locateLabel(page, element.label, element.role, element.origins !== undefined);
+    return locateLabel(page, element.label, element.role, element.guard !== undefined);
   }
 
   if ('text' in element) {
-    return locateText(page, element.text, element.role, element.origins !== undefined);
+    return locateText(page, element.text, element.role, element.guard !== undefined);
   }
 
   return Promise.resolve(
@@ -121,7 +119,7 @@ type AriaRole = Parameters<Page['getByRole']>[0];
 
 const ariaRoleSchema = z.custom<AriaRole>((value) => typeof value === 'string');
 
-function toAriaRole(role: string): AriaRole {
+export function toAriaRole(role: string): AriaRole {
   return ariaRoleSchema.parse(role);
 }
 

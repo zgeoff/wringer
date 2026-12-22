@@ -1,3 +1,5 @@
+import { readOnlyPages } from './read-only-pages.ts';
+
 export interface ShopPageServer {
   readonly url: string;
 
@@ -259,6 +261,12 @@ export function createShopPageServer(): ShopPageServer {
       },
       '/inline-frame': {
         GET: () => new Response(inlineFramePage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/read-only/:page': {
+        GET: (request) =>
+          new Response(readOnlyPages[`/${request.params.page}`] ?? '', {
+            headers: { 'content-type': 'text/html' },
+          }),
       },
       '/downloads': {
         GET: () => new Response(downloadsPage, { headers: { 'content-type': 'text/html' } }),

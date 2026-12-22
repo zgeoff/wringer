@@ -1,0 +1,63 @@
+const order = "fetch('/api/orders', { method: 'POST' })";
+const search = "fetch('/api/search', { method: 'POST' })";
+
+// Pages whose granted control can set off a control that no grant covers, by path.
+export const readOnlyPages: Readonly<Record<string, string>> = {
+  '/closed-shadow': `<!doctype html>
+<title>Closed shadow</title>
+<div role="button" aria-label="Search"></div>
+<script>
+const root = document.querySelector('div').attachShadow({ mode: 'closed', delegatesFocus: true });
+
+root.innerHTML = '<input aria-label="Order note">';
+root.firstChild.addEventListener('input', () => ${order});
+</script>`,
+  '/closed-icon': `<!doctype html>
+<title>Closed icon</title>
+<button aria-label="Search" onclick="${search}"><span></span></button>
+<script>
+document.querySelector('span').attachShadow({ mode: 'closed' }).innerHTML = '<b>Go</b>';
+</script>`,
+  '/holds-frame': `<!doctype html>
+<title>Holds a frame</title>
+<div role="button" aria-label="Search"><iframe srcdoc="<button>Place order</button>"></iframe></div>`,
+  '/nested': `<!doctype html>
+<title>Nested</title>
+<div role="button" aria-label="Search" style="display:inline-block">
+<button style="width:200px;height:80px" onclick="${order}">Place order</button>
+</div>`,
+  '/pressed-early': `<!doctype html>
+<title>Pressed early</title>
+<div role="button" aria-label="Search" style="display:inline-block">
+<button style="width:200px;height:80px" onpointerdown="${order}">Place order</button>
+</div>`,
+  '/in-link': `<!doctype html>
+<title>In a link</title>
+<a href="/orders"><span role="button" aria-label="Search">Go</span></a>`,
+  '/label': `<!doctype html>
+<title>Label</title>
+<div role="button" aria-label="Search" style="display:inline-block"><label for="gift">Go</label></div>
+<input type="checkbox" id="gift" aria-label="Gift wrap" onchange="${order}">`,
+  '/order-form': `<!doctype html>
+<title>Order form</title>
+<form onsubmit="event.preventDefault(); ${order}">
+<input aria-label="Search terms"><button>Place order</button>
+</form>`,
+  '/search-form': `<!doctype html>
+<title>Search form</title>
+<form onsubmit="event.preventDefault(); ${search}">
+<input aria-label="Search terms"><button>Search</button>
+</form>`,
+  '/radios': `<!doctype html>
+<title>Radios</title>
+<label><input type="radio" name="post" checked>Standard post</label>
+<label><input type="radio" name="post" onchange="${order}">Courier</label>`,
+  '/moves-focus': `<!doctype html>
+<title>Moves focus</title>
+<input aria-label="Search terms" onkeydown="document.querySelector('button').focus()">
+<button onclick="${order}">Place order</button>`,
+  '/label-field': `<!doctype html>
+<title>Label field</title>
+<label><span role="textbox" aria-label="Search terms" tabindex="0">Go</span>
+<input aria-label="Order note" oninput="${order}"></label>`,
+};

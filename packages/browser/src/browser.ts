@@ -535,15 +535,19 @@ function collectAllowedOrigins(session: BrowserSession): string[] {
   });
 }
 
-// A target that grants no write lists no origins, since the fence refuses its writes.
 function guardElement(
   session: BrowserSession,
   element: ElementTarget,
   described: SnapshotElement | null,
 ): ElementTarget {
-  return session.config.readOnly === undefined
+  const readOnly = session.config.readOnly;
+
+  return readOnly === undefined
     ? element
-    : buildGrantedElement(element, described, collectAllowedOrigins(session));
+    : buildGrantedElement(element, described, {
+        origins: collectAllowedOrigins(session),
+        grants: readOnly.allow,
+      });
 }
 
 function getEndpointURL(session: BrowserSession, endpoint: string | undefined): string {

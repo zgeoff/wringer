@@ -99,6 +99,7 @@ export function createBrowserWringer(url: string, options: BrowserWringerOptions
               allow: [
                 { role: 'button', name: 'Search' },
                 { role: 'checkbox', name: 'Turn on alerts' },
+                { role: 'radio', name: 'Standard post' },
                 { role: 'link', name: 'Open admin' },
               ],
             },
