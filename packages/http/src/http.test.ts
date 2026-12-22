@@ -18,6 +18,7 @@ import { buildChunkedBody } from './test-utils/build-chunked-body.ts';
 import { buildStalledBody } from './test-utils/build-stalled-body.ts';
 import { createHttpWringer } from './test-utils/create-http-wringer.ts';
 import { createLoopbackApp } from './test-utils/create-loopback-app.ts';
+import { createRawApp } from './test-utils/create-raw-app.ts';
 import { network } from './test-utils/network.ts';
 import { ADMIN_API_URL, SHOP_API_URL, shopRequests } from './test-utils/shop-handlers.ts';
 
@@ -47,6 +48,14 @@ async function setupTest() {
 
   const serverShop = await createTestSession({
     wringer: serverWringer,
+  });
+
+  const answerRaw = mock<() => string>(() => 'HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n');
+  const rawApp = createRawApp(() => answerRaw());
+  const rawWringer = createHttpWringer(rawApp.url);
+
+  const rawShop = await createTestSession({
+    wringer: rawWringer,
   });
 
   const failing = mock<HttpTransport>((url, init) =>
@@ -112,6 +121,9 @@ async function setupTest() {
     server,
     runOnServer: (path: readonly string[], args: unknown = {}) =>
       serverShop.dispatch(serverWringer, path, args, { ...serverShop.session, target: 'local' }),
+    answerRaw,
+    runOnRawApp: (path: readonly string[], args: unknown = {}) =>
+      rawShop.dispatch(rawWringer, path, args, { ...rawShop.session, target: 'local' }),
     routed,
     twoParamCalls,
     runRouted: (target: string, path: readonly string[], args: unknown = {}) =>
@@ -715,7 +727,16 @@ test('it returns a sound compressed response that the app sends in chunks', asyn
 
   const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
 
-  expect(result.envelope.data).toMatchObject({ status: 200, body: '{"item":"mug"}' });
+  expect(result.envelope.data).toStrictEqual({
+    status: 200,
+    headers: {
+      'content-encoding': 'gzip',
+      date: expect.any(String),
+      'transfer-encoding': 'chunked',
+    },
+    body: '{"item":"mug"}',
+    json: { item: 'mug' },
+  });
 });
 
 test('it decodes every member of a gzip body', async () => {
@@ -731,7 +752,17 @@ test('it decodes every member of a gzip body', async () => {
 
   const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
 
-  expect(result.envelope.data).toMatchObject({ status: 200, body: '{"item":"mug"}' });
+  expect(result.envelope.data).toStrictEqual({
+    status: 200,
+    headers: {
+      'content-encoding': 'gzip',
+      'content-length': String(encoded.length),
+      'content-type': 'application/octet-stream',
+      date: expect.any(String),
+    },
+    body: '{"item":"mug"}',
+    json: { item: 'mug' },
+  });
 });
 
 test.each(['compress', 'gzip, compress', 'constructor'])(
@@ -747,37 +778,68 @@ test.each(['compress', 'gzip, compress', 'constructor'])(
 
     const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
 
-    expect(result.envelope.data).toMatchObject({
+    expect(result.envelope.data).toStrictEqual({
       status: 200,
-      headers: { 'content-encoding': encoding, 'content-length': '10' },
+      headers: {
+        'content-encoding': encoding,
+        'content-length': '10',
+        'content-type': 'text/plain;charset=utf-8',
+        date: expect.any(String),
+      },
       body: 'as it came',
+      json: null,
     });
   },
 );
 
 test.each([
-  { name: 'HEAD', method: 'HEAD', status: 200, body: gzipSync('mug') },
-  { name: '204', method: 'GET', status: 204, body: null },
-  { name: '304', method: 'GET', status: 304, body: null },
-  { name: 'zero-length', method: 'GET', status: 200, body: '' },
+  {
+    name: 'HEAD',
+    method: 'HEAD',
+    statusLine: '200 OK',
+    status: 200,
+    headers: { 'content-encoding': 'gzip', 'content-length': '23' },
+  },
+  {
+    name: '204',
+    method: 'GET',
+    statusLine: '204 No Content',
+    status: 204,
+    headers: { 'content-encoding': 'gzip' },
+  },
+  {
+    name: '304',
+    method: 'GET',
+    statusLine: '304 Not Modified',
+    status: 304,
+    headers: { 'content-encoding': 'gzip' },
+  },
+  {
+    name: 'zero-length',
+    method: 'GET',
+    statusLine: '200 OK',
+    status: 200,
+    headers: { 'content-encoding': 'gzip', 'content-length': '0' },
+  },
 ])('it returns a $name response that has an encoding and no body', async (row) => {
   const ctx = await setupTest();
 
-  ctx.answer.mockImplementation(
-    () => new Response(row.body, { status: row.status, headers: { 'content-encoding': 'gzip' } }),
-  );
+  const headerLines = Object.entries(row.headers).map(([name, value]) => `${name}: ${value}\r\n`);
 
-  await ctx.runOnServer(['attach']);
+  ctx.answerRaw.mockReturnValue(`HTTP/1.1 ${row.statusLine}\r\n${headerLines.join('')}\r\n`);
 
-  const result = await ctx.runOnServer(['http', 'request'], {
+  await ctx.runOnRawApp(['attach']);
+
+  const result = await ctx.runOnRawApp(['http', 'request'], {
     method: row.method,
     path: '/api/cart',
   });
 
-  expect(result.envelope.data).toMatchObject({
+  expect(result.envelope.data).toStrictEqual({
     status: row.status,
-    headers: { 'content-encoding': 'gzip' },
+    headers: row.headers,
     body: '',
+    json: null,
   });
 });
 
@@ -936,10 +998,16 @@ test('it decodes a response with a list of encodings', async () => {
 
   const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
 
-  expect(result.envelope.data).toMatchObject({
+  expect(result.envelope.data).toStrictEqual({
     status: 200,
-    headers: { 'content-encoding': 'gzip, br', 'content-length': String(encoded.length) },
+    headers: {
+      'content-encoding': 'gzip, br',
+      'content-length': String(encoded.length),
+      'content-type': 'application/octet-stream',
+      date: expect.any(String),
+    },
     body: '{"item":"mug"}',
+    json: { item: 'mug' },
   });
 });
 
