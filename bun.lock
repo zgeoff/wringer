@@ -85,7 +85,7 @@
     },
     "packages/gunshi": {
       "name": "@wringer/gunshi",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "bin": {
         "wringer-gunshi": "./src/wringer-gunshi.ts",
       },
@@ -108,7 +108,7 @@
     },
     "packages/http": {
       "name": "@wringer/http",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@mswjs/interceptors": "catalog:",
         "@wringer/core": "workspace:*",
