@@ -14,7 +14,8 @@ it as evidence.
 - damaged-response: a compressed response that was cut short, or that has extra bytes after its end,
   fails with `environment` and keeps no evidence. Can't be driven: the shop example never compresses
   a response.
-- evidence: each request keeps one file as evidence, with credentials left out.
+- evidence: each request that returns `ok: true` keeps one file as evidence, with credentials left
+  out.
 - read-only: on a read-only target, the driver refuses a method that writes, with `read-only`.
 
 ## How a user reaches it
