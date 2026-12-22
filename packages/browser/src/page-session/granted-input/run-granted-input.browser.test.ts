@@ -1,7 +1,9 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createTestSession } from '@wringer/core/test-utils/create-test-session.ts';
+import { chromium } from 'playwright-core';
 import { createBrowserWringer } from '../../test-utils/create-browser-wringer.ts';
 import { createShopPageServer } from '../../test-utils/create-shop-page-server.ts';
+import { runGrantedInput } from './run-granted-input.ts';
 
 async function setupTest() {
   const server = createShopPageServer();
@@ -215,5 +217,32 @@ test('it refuses to tick a granted checkbox whose label ticks an ungranted one',
   expect({ message: result.envelope.error?.message, posts: ctx.posts }).toStrictEqual({
     message: expect.stringContaining('checkbox "Gift wrap"'),
     posts: [],
+  });
+});
+
+test('it sets no value on a slider that no grant names any more', async () => {
+  const browser = await chromium.launch();
+
+  onTestFinished(() => browser.close());
+
+  const page = await browser.newPage();
+
+  await page.setContent('<input type="range" aria-label="Orders" value="1">');
+
+  const slider = page.locator('input');
+  const guard = { origins: ['null'], grants: [{ role: 'slider', name: 'Volume' }] };
+
+  const [outcome] = await Promise.allSettled([
+    runGrantedInput(page, slider, guard, (target) => target.fill('9')),
+  ]);
+
+  const value = await slider.inputValue();
+
+  expect({ outcome, value }).toStrictEqual({
+    outcome: {
+      status: 'rejected',
+      reason: expect.objectContaining({ message: expect.stringContaining('slider "Orders"') }),
+    },
+    value: '1',
   });
 });

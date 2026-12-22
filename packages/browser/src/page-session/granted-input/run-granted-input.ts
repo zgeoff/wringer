@@ -42,7 +42,11 @@ export async function runGrantedInput(
     (async () => {
       refuseUnlistedOrigin(page, guard.origins);
 
-      await act(element);
+      const canAct = await inputGuard.evaluate((made) => made.isOpen());
+
+      if (canAct) {
+        await act(element);
+      }
     })(),
   );
 
@@ -65,6 +69,8 @@ async function refuseHiddenControl(page: Page, element: ElementHandle): Promise<
   const node = await readPageNode(page, element);
 
   if (node === null || hasHiddenControl(node)) {
+    await element.dispose();
+
     throw new WringerError('read-only', {
       message:
         'The granted element holds a frame, or a control in a closed shadow root, and the driver cannot check where the input lands there, so it sent none.',
@@ -101,7 +107,8 @@ async function finishGuard(
       return null;
     }
   } catch {
-    // The input took the page elsewhere, and the guard went with it, so it had stopped nothing.
+    // The page went elsewhere and took the guard along. No ungranted control got the input, whether
+    // or not the guard had stopped some of it.
     return null;
   }
 

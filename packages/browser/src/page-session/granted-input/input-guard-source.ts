@@ -1,6 +1,9 @@
 import { controlRoles } from './constants.ts';
 
 export interface InputGuard {
+  // False when the element itself has no grant any more, so nothing may act on it.
+  readonly isOpen: () => boolean;
+
   // Marks the control that the input stopped at with the attribute.
   readonly finish: (attribute: string) => boolean;
   readonly forget: (attribute: string) => void;
@@ -78,6 +81,7 @@ export const INPUT_GUARD_SOURCE = String.raw`(acted, granted) => {
   }
 
   return {
+    isOpen: () => stopped === null,
     finish: (attribute) => {
       for (const type of types) {
         window.removeEventListener(type, onEvent, { capture: true });
