@@ -5,7 +5,6 @@ export async function runUntilAbort<T>(
   signal: AbortSignal,
   buildError: () => Error,
 ): Promise<T> {
-  const settled = Promise.allSettled([promise]);
   const aborted = Promise.withResolvers<never>();
 
   const onAbort = (): void => {
@@ -22,6 +21,5 @@ export async function runUntilAbort<T>(
     return await Promise.race([promise, aborted.promise]);
   } finally {
     signal.removeEventListener('abort', onAbort);
-    void settled;
   }
 }
