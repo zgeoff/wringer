@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.13](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.12...@wringer/browser@0.3.13) (2026-12-22)
+
+
+### Bug Fixes
+
+* stop drivers from reporting wrong results ([#425](https://github.com/zgeoff/wringer/issues/425)) ([3fa0f6a](https://github.com/zgeoff/wringer/commit/3fa0f6a6816b05e002c190336ead958c34cdba3c))
+
 ## [0.3.12](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.11...@wringer/browser@0.3.12) (2026-12-22)
 
 ### Dependencies
