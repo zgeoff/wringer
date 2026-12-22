@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
@@ -20,16 +20,19 @@ function setupTest() {
   const unfinished: string[] = [];
 
   return {
-    listen: async (answerRequest: SupervisorRequestHandler) => {
+    listen: async (
+      answerRequest: SupervisorRequestHandler,
+      onUnfinished = (labels: readonly string[]): void => {
+        unfinished.push(...labels);
+      },
+    ) => {
       const server = await listenSupervisorSocket({
         path: socket,
         answerRequest,
         onTransportError: (error) => {
           transportErrors.push(error);
         },
-        onUnfinished: (labels) => {
-          unfinished.push(...labels);
-        },
+        onUnfinished,
       });
 
       stack.defer(async () => {
@@ -64,6 +67,33 @@ test('it reports an answer still running at the close deadline', async () => {
   await calling;
 
   expect(ctx.unfinished).toStrictEqual(['answer a supervisor connection']);
+});
+
+test('it closes each connection when the report of an unfinished answer fails', async () => {
+  const ctx = setupTest();
+  const started = Promise.withResolvers<undefined>();
+  const answer = Promise.withResolvers<null>();
+
+  const server = await ctx.listen(
+    () => {
+      started.resolve(undefined);
+
+      return answer.promise;
+    },
+    mock<(labels: readonly string[]) => void>().mockImplementationOnce(() => {
+      throw new Error('the run log is full');
+    }),
+  );
+
+  const calling = Promise.allSettled([ctx.call('restock', new AbortController().signal)]);
+
+  await started.promise;
+
+  await expect(server.close(20)).rejects.toThrow('the run log is full');
+
+  const calls = await calling;
+
+  expect(calls).toMatchObject([{ status: 'rejected' }]);
 });
 
 test('it answers a request with the result of its handler', async () => {

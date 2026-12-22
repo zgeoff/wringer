@@ -65,12 +65,14 @@ export async function listenSupervisorSocket(
 
       const stopped = await answers.stop(graceMs);
 
-      if (stopped.unfinished.length > 0) {
-        options.onUnfinished(stopped.unfinished);
-      }
-
-      for (const connection of connections) {
-        connection.destroy();
+      try {
+        if (stopped.unfinished.length > 0) {
+          options.onUnfinished(stopped.unfinished);
+        }
+      } finally {
+        for (const connection of connections) {
+          connection.destroy();
+        }
       }
     },
   };
