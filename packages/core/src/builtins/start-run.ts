@@ -16,6 +16,7 @@ import { toWringerError } from '../to-wringer-error.ts';
 import type { BuiltinContext, SupervisorExit } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { callRunSupervisor, isSupervisorGone } from './call-run-supervisor.ts';
+import { formatStartCrash } from './format-start-crash.ts';
 import { pickReadyTimeoutMs } from './pick-ready-timeout-ms.ts';
 import { pickStartAction } from './pick-start-action.ts';
 import type { StartFacts } from './pick-start-action.ts';
@@ -301,7 +302,7 @@ async function waitForReady(
 
     if (view?.status === 'crashed' || view?.status === 'ended') {
       throw new WringerError('environment', {
-        message: `Run ${runID} stopped while it started: ${view.crashReason ?? 'it ended'}.`,
+        message: formatStartCrash(runID, view.crashReason),
         hint: `Read .wringer/runs/${runID}/children/app.log and supervisor.log.`,
       });
     }
