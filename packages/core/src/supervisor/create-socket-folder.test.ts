@@ -82,6 +82,7 @@ test('it moves to a socket the supervisor listens on and answers when the temp f
     path: socket,
     answerRequest: (request) => Promise.resolve({ method: request.method }),
     onTransportError: () => {},
+    onUnfinished: () => {},
   });
 
   onTestFinished(() => server.close(1000));

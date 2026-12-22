@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock, runClockUntil } from '@zgeoff/testing/clock';
 import { createTempDir } from '@zgeoff/testing/fs';
@@ -467,7 +468,10 @@ test('it ends a cancel attempt against a server that never answers within its bo
   const controller = new AbortController();
 
   // The sleep ends only when the server stops, so the test leaves it running.
-  void Promise.allSettled([ctx.runWithStalledCancel('select pg_sleep(60)', controller.signal)]);
+  ignoreRejection(
+    ctx.runWithStalledCancel('select pg_sleep(60)', controller.signal),
+    'the query fails when the server stops, after the test has its answer',
+  );
 
   await waitFor(() => {
     invariant(
@@ -509,7 +513,10 @@ test('it starts a second cancel attempt within the attempt and close bounds', as
 
   const controller = new AbortController();
 
-  void Promise.allSettled([ctx.runWithStalledCancel('select pg_sleep(60)', controller.signal)]);
+  ignoreRejection(
+    ctx.runWithStalledCancel('select pg_sleep(60)', controller.signal),
+    'the query fails when the server stops, after the test has its answer',
+  );
 
   await waitFor(() => {
     invariant(

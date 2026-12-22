@@ -7,16 +7,15 @@ export async function readBodyChunks<Chunk>(
   signal.throwIfAborted();
 
   const reader = stream.getReader();
+  const cancelled = Promise.withResolvers<void>();
 
-  // `fetch` errors the body on the same abort, and cancelling an errored body rejects. The read
-  // below throws that error, so the cancel's copy of it is ignored.
   const cancel = (): void => {
-    void Promise.allSettled([reader.cancel(signal.reason)]);
+    cancelled.resolve(reader.cancel(signal.reason));
   };
 
   signal.addEventListener('abort', cancel, { once: true });
 
-  try {
+  const readChunks = async (): Promise<Chunk[]> => {
     const chunks: Chunk[] = [];
 
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
@@ -26,6 +25,17 @@ export async function readBodyChunks<Chunk>(
     signal.throwIfAborted();
 
     return chunks;
+  };
+
+  try {
+    const reading = readChunks();
+
+    // `fetch` errors the body on the same abort, and cancelling an errored body rejects with that
+    // error too. A source can also leave its cancel pending, so nothing waits for the cancel alone.
+    await Promise.race([reading, cancelled.promise]);
+
+    // An abort that comes after the last chunk was read leaves the whole body, so the read decides.
+    return await reading;
   } finally {
     signal.removeEventListener('abort', cancel);
   }

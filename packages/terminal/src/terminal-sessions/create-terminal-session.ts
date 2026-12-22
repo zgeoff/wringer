@@ -105,7 +105,7 @@ export async function createTerminalSession(
     wake();
   };
 
-  void markEnded();
+  const ending = markEnded();
 
   const readScreen = (): Screen => ({
     text: options.engine.unwrappedText(),
@@ -180,6 +180,11 @@ export async function createTerminalSession(
       return readExitCode(subprocess);
     },
     dispose: async () => {
+      // The program has exited by now, so nothing is left to wait for in its output.
+      drained.resolve();
+
+      await ending;
+
       options.engine.dispose();
 
       await rawLog.close();

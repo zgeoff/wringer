@@ -1,3 +1,5 @@
+import { ignoreRejection } from '@zgeoff/std';
+
 // Keeps a call in `cancelled` only when the command's deadline fires while the call still runs. A
 // call that failed earlier, such as at a doctor check's own deadline, never answers for the timeout.
 export function keepCancelledCall(
@@ -17,5 +19,5 @@ export function keepCancelledCall(
     signal.removeEventListener('abort', onAbort);
   };
 
-  void forget();
+  ignoreRejection(forget(), 'the caller gets the failure from the call itself');
 }

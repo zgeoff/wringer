@@ -34,6 +34,7 @@ interface AppContext extends AppMachineInput {
 type AppEvent =
   | { readonly type: 'ready'; readonly endpoints: Endpoints }
   | { readonly type: 'exited'; readonly exitCode: number }
+  | { readonly type: 'exit.lost'; readonly reason: string }
   | { readonly type: 'log.failed'; readonly reason: string }
   | { readonly type: 'abort' }
   | { readonly type: 'stop' };
@@ -102,6 +103,7 @@ export const appMachine = setup({
       on: {
         ready: { target: 'running', actions: 'keepEndpoints' },
         exited: { target: 'failingStart', actions: ['killGroup', 'failStart', 'reportCrash'] },
+        'exit.lost': { target: 'failingStart', actions: ['failStart', 'reportCrash'] },
 
         // The start failure names this log failure; only a later one fails the stop as well.
         'log.failed': { target: 'failingStart', actions: ['failStart', 'reportCrash'] },
@@ -128,6 +130,7 @@ export const appMachine = setup({
       tags: ['settled'],
       on: {
         exited: { target: 'crashed', actions: ['killGroup', 'reportCrash'] },
+        'exit.lost': { target: 'crashed', actions: 'reportCrash' },
         'log.failed': { target: 'crashed', actions: ['keepLogFailure', 'reportCrash'] },
         stop: 'stopping',
       },
@@ -163,6 +166,7 @@ export const appMachine = setup({
 function describeFailure(event: AppEvent): string {
   return match(event)
     .with({ type: 'exited' }, (exited) => `The app exited with code ${exited.exitCode}.`)
+    .with({ type: 'exit.lost' }, (lost) => `The app's exit could not be watched: ${lost.reason}`)
     .with(
       { type: 'log.failed' },
       (failed) => `The app's output could not be logged: ${failed.reason}`,

@@ -1,3 +1,5 @@
+import { ignoreRejection } from '@zgeoff/std';
+
 export const streamLineCapChars = 64 * 1024;
 
 // Yields the whole lines of each chunk together, so a caller can handle a chunk's lines in one
@@ -22,7 +24,7 @@ export async function* readStreamLineBatches(
   };
 
   const onAbort = (): void => {
-    void cancel();
+    ignoreRejection(cancel(), 'cancel drops its own failure, since a closed stream holds nothing');
   };
 
   signal?.addEventListener('abort', onAbort, { once: true });

@@ -547,6 +547,49 @@ test('it reports a crash with the exit code when a ready app exits', async () =>
   expect(onCrash.mock.calls).toStrictEqual([['The app exited with code 7.']]);
 });
 
+test('it reports a crash when it loses sight of the exit of a ready app', async () => {
+  const ctx = await setupTest();
+
+  const exited = Promise.withResolvers<number>();
+  const real = readLaunchHost();
+
+  const host: LaunchHost = {
+    ...real,
+    spawnApp: (argv, options) => {
+      const child = real.spawnApp(argv, options);
+
+      return { pid: child.pid, stdout: child.stdout, stderr: child.stderr, exited: exited.promise };
+    },
+  };
+
+  const onCrash = mock<(reason: string) => void>();
+
+  await ctx.startAppOn(host, {
+    plan: {
+      command: ['sh', '-c', 'echo \'{"port":4100}\'; exec sleep 60'],
+      ready: () => ({}),
+    },
+    logPath: ctx.logPath,
+    readyTimeoutMs: 10_000,
+    signal: new AbortController().signal,
+    onCrash,
+    onStopFailed: mock<(reason: string) => void>(),
+    stopGraceMs: 5000,
+  });
+
+  exited.reject(new WringerError('environment', { message: 'the process table is gone' }));
+
+  const crashes = await waitFor(() => {
+    invariant(onCrash.mock.calls.length > 0, 'No crash is reported yet.');
+
+    return onCrash.mock.calls;
+  });
+
+  expect(crashes).toStrictEqual([
+    ["The app's exit could not be watched: the process table is gone"],
+  ]);
+});
+
 test('it starts the app in the host folder with the host environment and the plan’s own', async () => {
   const ctx = await setupTest();
 

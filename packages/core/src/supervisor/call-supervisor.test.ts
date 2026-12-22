@@ -17,6 +17,7 @@ async function setupTest() {
     onTransportError: (error) => {
       throw error;
     },
+    onUnfinished: () => {},
   });
 
   onTestFinished(() => server.close(1000));

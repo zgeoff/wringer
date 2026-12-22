@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { setImmediate } from 'node:timers/promises';
+import { ignoreRejection } from '@zgeoff/std';
 import { createFakeClock, runClockUntil } from '@zgeoff/testing/clock';
 import type { DbResult } from './db-result-schema.ts';
 import { waitForExpectedData } from './wait-for-expected-data.ts';
@@ -47,8 +48,7 @@ function setupTest(queries: readonly PlannedQuery[], deadlineMs = 120_000) {
         }
       })();
 
-      // Handles a failure that lands while the clock runs; the caller still reads it from `work`.
-      void Promise.allSettled([work]);
+      ignoreRejection(work, 'the caller gets the failure from the returned work');
 
       // Lets the first query and the first sleep start, so the clock has a timer to step to.
       await setImmediate();

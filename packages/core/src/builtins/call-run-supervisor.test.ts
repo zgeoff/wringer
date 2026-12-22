@@ -66,6 +66,7 @@ test('it rejects a call that a live supervisor answers too late', async () => {
     onTransportError: (error) => {
       transportErrors.push(error);
     },
+    onUnfinished: () => {},
   });
 
   onTestFinished(() => {

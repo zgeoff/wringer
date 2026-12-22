@@ -516,7 +516,7 @@ test('#runSupervisor answers a call to a method every object inherits with a usa
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run');
+  const supervising = ctx.runSupervisor('shelf-run');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -526,13 +526,19 @@ test('#runSupervisor answers a call to a method every object inherits with a usa
     return view;
   });
 
+  const socket = ready.supervisor?.socket ?? '';
+
   const called = callSupervisor({
-    socket: ready.supervisor?.socket ?? '',
+    socket,
     request: { service: 'leaky/store', method: 'constructor', args: null },
     signal: AbortSignal.timeout(5000),
   });
 
   await expect(called).rejects.toMatchObject({ code: 'usage' });
+
+  ctx.openStopGate();
+
+  await Promise.all([ctx.stopThenRead(socket, 'shelf-run'), supervising]);
 });
 
 test('#runSupervisor ends the run as crashed and still stops the other services when a stop throws at once', async () => {
@@ -764,9 +770,16 @@ test('#runSupervisor ends the run and frees its socket when a service call never
 
   const [held] = await holding;
 
-  expect({ removed: ctx.removeDirectory.mock.calls, held: held.status }).toStrictEqual({
+  expect({
+    removed: ctx.removeDirectory.mock.calls,
+    held: held.status,
+    reports: ctx.reports,
+  }).toStrictEqual({
     removed: [[dirname(socket)]],
     held: 'rejected',
+    reports: [
+      'The supervisor closed its socket before this work ended: answer a supervisor connection',
+    ],
   });
 });
 
@@ -775,7 +788,7 @@ test('#runSupervisor cancels a service call a second before its deadline while t
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run', undefined, 'stuck-box');
+  const supervising = ctx.runSupervisor('shelf-run', undefined, 'stuck-box');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -786,8 +799,11 @@ test('#runSupervisor cancels a service call a second before its deadline while t
   });
 
   const deadlineAt = Date.now() + 1500;
+  const socket = ready.supervisor?.socket ?? '';
 
-  const watched = await ctx.callWatch(ready.supervisor?.socket ?? '', deadlineAt);
+  const watched = await ctx.callWatch(socket, deadlineAt);
+
+  await Promise.all([ctx.callStop(socket), supervising]);
 
   expect(watched).toStrictEqual({
     cancelledAtMs: expect.toBeWithin(deadlineAt - 1000, deadlineAt - 500),
@@ -799,7 +815,7 @@ test('#runSupervisor listens on its socket through the launch host', async () =>
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run');
+  const supervising = ctx.runSupervisor('shelf-run');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -809,8 +825,14 @@ test('#runSupervisor listens on its socket through the launch host', async () =>
     return view;
   });
 
+  const socket = ready.supervisor?.socket ?? '';
+
+  ctx.openStopGate();
+
+  await Promise.all([ctx.stopThenRead(socket, 'shelf-run'), supervising]);
+
   expect(ctx.listenSocket).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ path: ready.supervisor?.socket }),
+    expect.objectContaining({ path: socket }),
   );
 });
 
@@ -825,7 +847,7 @@ test('#runSupervisor lets only its owner reach the socket, whatever the umask', 
 
   await ctx.seed.run('shelf-run');
 
-  void ctx.runSupervisor('shelf-run');
+  const supervising = ctx.runSupervisor('shelf-run');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -838,6 +860,10 @@ test('#runSupervisor lets only its owner reach the socket, whatever the umask', 
   const socket = ready.supervisor?.socket ?? '';
 
   const [folderInfo, socketInfo] = await Promise.all([stat(dirname(socket)), stat(socket)]);
+
+  ctx.openStopGate();
+
+  await Promise.all([ctx.stopThenRead(socket, 'shelf-run'), supervising]);
 
   expect({
     folder: folderInfo.mode & 0o777,

@@ -1,6 +1,7 @@
 import type { Database, SQLQueryBindings } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
 import { WringerError } from '@wringer/core';
+import { ignoreRejection } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import type { SQL } from 'bun';
 import { match } from 'ts-pattern';
@@ -130,7 +131,10 @@ async function runPostgresQuery(input: SQLQueryInput, clients: SQLClients): Prom
   let connected = false;
 
   const cancel = (): void => {
-    void runCancelLoop(clients, input.url, sessionName, progress);
+    ignoreRejection(
+      runCancelLoop(clients, input.url, sessionName, progress),
+      'the loop reports each cancel and close that fails',
+    );
   };
 
   try {
@@ -180,7 +184,10 @@ async function runPostgresQuery(input: SQLQueryInput, clients: SQLClients): Prom
     } else {
       // A graceful close waits on the server that stalled the connect and leaves the socket open,
       // so a force close destroys it, and the close runs on without the caller.
-      void Promise.allSettled([client.close(forceClose)]);
+      ignoreRejection(
+        client.close(forceClose),
+        'the caller already has the error that ended the connect',
+      );
     }
   }
 }
@@ -257,7 +264,11 @@ async function closeSession(clients: SQLClients, session: SQL | null): Promise<v
     );
   } catch (error) {
     // The graceful close that timed out leaves the socket open, so this one destroys it.
-    void Promise.allSettled([session.close(forceClose)]);
+    ignoreRejection(
+      session.close(forceClose),
+      'the query is over, and a socket left open ends with the process',
+    );
+
     clients.reportCancelFailure(`The cancel session could not be closed: ${String(error)}`);
   }
 }

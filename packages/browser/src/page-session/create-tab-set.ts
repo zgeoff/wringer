@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import type { BrowserContext, Download, Page } from 'playwright-core';
 import type { DownloadInfo } from './types.ts';
 
@@ -69,7 +70,7 @@ export async function createTabSet(
       }
     }
 
-    void discardDownload(download);
+    ignoreRejection(discardDownload(download), 'a download that is already gone needs no removal');
   };
 
   const register = (page: Page): void => {
@@ -77,7 +78,11 @@ export async function createTabSet(
       page.setDefaultTimeout(actionTimeoutMs);
       pages.push(page);
       page.on('download', recordDownload);
-      void recordOpener(page, openers);
+
+      ignoreRejection(
+        recordOpener(page, openers),
+        'a page with no known opener goes back to a neighbour when it closes',
+      );
     }
   };
 
@@ -204,23 +209,15 @@ export async function createTabSet(
 }
 
 async function discardDownload(download: Download): Promise<void> {
-  try {
-    await download.cancel();
-    await download.delete();
-  } catch {
-    // A download that is already gone needs no removal.
-  }
+  await download.cancel();
+  await download.delete();
 }
 
 // A popup's opener is known once the popup exists. A page that closed first has none to record.
 async function recordOpener(page: Page, openers: WeakMap<Page, Page>): Promise<void> {
-  try {
-    const opener = await page.opener();
+  const opener = await page.opener();
 
-    if (opener !== null) {
-      openers.set(page, opener);
-    }
-  } catch {
-    // A page with no known opener goes back to a neighbour when it closes.
+  if (opener !== null) {
+    openers.set(page, opener);
   }
 }

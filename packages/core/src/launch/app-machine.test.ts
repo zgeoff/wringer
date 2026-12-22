@@ -87,6 +87,27 @@ test('it fails the start of an app that exits before it is ready, after it stops
   });
 });
 
+test('it fails the start of an app whose exit it can no longer watch', async () => {
+  const ctx = setupTest();
+
+  ctx.actor.send({ type: 'exit.lost', reason: 'the process table is gone' });
+  ctx.finishStop();
+
+  const done = await ctx.waitForTag('settled');
+
+  const message = "The app's exit could not be watched: the process table is gone";
+
+  expect({
+    start: done.context.start,
+    crashes: ctx.reportCrash.mock.calls,
+    stops: ctx.stopApp.mock.calls.length,
+  }).toStrictEqual({
+    start: { kind: 'failed', failure: expect.objectContaining({ code: 'environment', message }) },
+    crashes: [[message]],
+    stops: 1,
+  });
+});
+
 test('it fails the start with a timeout when no ready line comes in time', async () => {
   const ctx = setupTest();
 

@@ -1,4 +1,5 @@
 import { WringerError } from '@wringer/core';
+import { ignoreRejection } from '@zgeoff/std';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import type { PageResult } from '../page-service-contract.ts';
 import type { TabSet } from './create-tab-set.ts';
@@ -52,7 +53,11 @@ async function openFreshContext(browser: Browser, signal: AbortSignal): Promise<
     const fresh = await Promise.race([opening, aborted.promise]);
 
     if (fresh === null) {
-      void closeLateContext(opening);
+      ignoreRejection(
+        closeLateContext(opening),
+        'a context that failed to open or closed already has nothing to close',
+      );
+
       throw cancelledReset();
     }
 
@@ -62,15 +67,10 @@ async function openFreshContext(browser: Browser, signal: AbortSignal): Promise<
   }
 }
 
-// A context that fails to open has nothing to close.
 async function closeLateContext(opening: Promise<BrowserContext>): Promise<void> {
-  try {
-    const late = await opening;
+  const late = await opening;
 
-    await late.close();
-  } catch {
-    // Nothing opened, or it closed already.
-  }
+  await late.close();
 }
 
 function cancelledReset(): WringerError {
