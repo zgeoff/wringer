@@ -69,7 +69,7 @@ export const envelopeSchema = z
 
     // JSON drops a field that is undefined, so a logged envelope with no data would not read back.
     data: z.unknown().refine((value) => value !== undefined, {
-      message: 'an envelope holds its data, or null for none',
+      error: 'an envelope holds its data, or null for none',
     }),
     evidence: z.array(evidenceSchema),
     cursors: z.record(z.string(), z.number().int().nonnegative()),
@@ -79,11 +79,11 @@ export const envelopeSchema = z
     warnings: z.array(warningSchema),
   })
   .refine((envelope) => envelope.ok === (envelope.error === null), {
-    message: 'an envelope has an error exactly when it is not ok',
+    error: 'an envelope has an error exactly when it is not ok',
     path: ['error'],
   })
   .refine((envelope) => (envelope.truncated === true) === (envelope.truncatedPath !== undefined), {
-    message: 'a truncated envelope names the path of its full data',
+    error: 'a truncated envelope names the path of its full data',
     path: ['truncatedPath'],
   });
 

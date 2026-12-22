@@ -106,7 +106,7 @@ test.each([-1, -(2 ** 53)])(
 
     const args = z
       .strictObject({ samples: z.array(z.number()) })
-      .refine(() => false, { path: ['samples', index], message: 'Sample index is out of bounds' });
+      .refine(() => false, { path: ['samples', index], error: 'Sample index is out of bounds' });
 
     const registry = createWringer({ name: 'shop' })
       .target('local', { mode: 'attach', access: 'read-write', host: local() })
