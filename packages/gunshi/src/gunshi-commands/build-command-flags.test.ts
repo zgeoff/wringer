@@ -38,18 +38,23 @@ test('it gives each command of the registry its fields, by the words of its path
   ]);
 });
 
-test.each(['get', 'expectData', 'expect-data', 'human', 'brief'])(
-  'it refuses a command with an argument named %p, which a global flag keeps',
-  (name) => {
-    const ctx = setupTest();
+test.each([
+  { name: 'get', flag: 'get' },
+  { name: 'expectData', flag: 'expect-data' },
+  { name: 'expect-data', flag: 'expect-data' },
+  { name: 'human', flag: 'human' },
+  { name: 'noHuman', flag: 'no-human' },
+  { name: 'brief', flag: 'brief' },
+  { name: 'noBrief', flag: 'no-brief' },
+])('it refuses a command with an argument named $name, which a global flag keeps', (row) => {
+  const ctx = setupTest();
 
-    expect(() => ctx.buildSampleFlags(z.strictObject({ [name]: z.string().optional() }))).toThrow(
-      new WringerError('usage', {
-        message: `The command \`shelf sample\` declares an argument \`${name}\`, and every command takes the global flag \`--${name.startsWith('expect') ? 'expect-data' : name}\`.`,
-      }),
-    );
-  },
-);
+  expect(() => ctx.buildSampleFlags(z.strictObject({ [row.name]: z.string().optional() }))).toThrow(
+    new WringerError('usage', {
+      message: `The command \`shelf sample\` declares an argument \`${row.name}\`, and every command takes the global flag \`--${row.flag}\`.`,
+    }),
+  );
+});
 
 test.each(['target', 'feature', 'timeoutMs', 'json'])(
   'it takes a command with an argument named %p, which replaces the global flag',
