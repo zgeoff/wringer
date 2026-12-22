@@ -340,11 +340,19 @@ test('it clicks a granted button by ref whose hidden icon is not in its name', a
 test.each([
   {
     case: 'press a key on a granted button that the focus renames',
+    path: '/focus',
     command: 'press',
     args: { role: 'button', name: 'Search', key: 'Enter' },
   },
   {
+    case: 'press a key on a granted button that holds another control with the focus',
+    path: '/shadow',
+    command: 'press',
+    args: { role: 'button', name: 'Search', key: 'a' },
+  },
+  {
     case: 'type into a granted field that passes the focus on',
+    path: '/focus',
     command: 'type',
     args: { role: 'textbox', name: 'Search terms', value: 'mugs' },
   },
@@ -352,7 +360,7 @@ test.each([
   const ctx = await setupTest();
 
   await ctx.open('prod');
-  await ctx.run('prod', ['browser', 'goto'], { path: '/focus' });
+  await ctx.run('prod', ['browser', 'goto'], { path: row.path });
 
   const result = await ctx.run('prod', ['browser', row.command], row.args);
 

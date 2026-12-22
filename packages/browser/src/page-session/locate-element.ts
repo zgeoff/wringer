@@ -43,9 +43,9 @@ export async function focusGrantedControl(
 
   await locator.focus();
 
-  const focused = await locator.and(page.locator(':focus')).count();
+  const hasFocus = await locator.evaluateAll(isHoldingFocus);
 
-  if (focused === 0) {
+  if (!hasFocus) {
     throw new WringerError('read-only', {
       message:
         'The granted control did not keep the focus and its name, so the driver sent it no input.',
@@ -65,6 +65,19 @@ export function refuseUnlistedOrigin(page: Page, origins: readonly string[]): vo
       hint: 'Run `browser tabs`, then `browser tab` to return to a tab of the app.',
     });
   }
+}
+
+// Runs in the page, so it can use only what the page has.
+interface FocusableElement {
+  readonly matches: (selector: string) => boolean;
+  readonly shadowRoot: { readonly activeElement: unknown } | null;
+}
+
+// The host of a shadow tree matches `:focus` when a control inside it has the focus.
+function isHoldingFocus(elements: readonly FocusableElement[]): boolean {
+  return elements.some(
+    (element) => element.matches(':focus') && (element.shadowRoot?.activeElement ?? null) === null,
+  );
 }
 
 function findLocator(page: Page, element: ElementTarget): Promise<Locator> {
@@ -132,7 +145,7 @@ async function locateLabel(
   } catch (error) {
     if (error instanceof errors.TimeoutError) {
       throw new WringerError('check-failed', {
-        message: `No control has the label "${label}"${role === undefined ? '' : ` and the role ${role}`}.`,
+        message: `No control has the label "${label}"${isGranted ? ' as its whole name' : ''}${role === undefined ? '' : ` and the role ${role}`}.`,
         hint: 'Run `browser snapshot` to see the controls of the page.',
       });
     }

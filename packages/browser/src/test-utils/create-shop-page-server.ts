@@ -75,7 +75,16 @@ const focusPage = `<!doctype html>
 <label for="mail">Email</label><label for="mail">of the owner</label>
 <input id="mail" oninput="fetch('/api/orders', { method: 'POST' })">`;
 
-// The accessible name leaves out the icon.
+const shadowPage = `<!doctype html>
+<title>Shadow</title>
+<div role="button" aria-label="Search"></div>
+<script>
+const root = document.querySelector('div').attachShadow({ mode: 'open', delegatesFocus: true });
+
+root.innerHTML = '<input aria-label="Order note">';
+root.firstChild.addEventListener('input', () => fetch('/api/orders', { method: 'POST' }));
+</script>`;
+
 const iconPage = `<!doctype html>
 <title>Icon</title>
 <button onclick="fetch('/api/search', { method: 'POST' })">Search<span aria-hidden="true">!</span></button>`;
@@ -228,6 +237,9 @@ export function createShopPageServer(): ShopPageServer {
       },
       '/focus': {
         GET: () => new Response(focusPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/shadow': {
+        GET: () => new Response(shadowPage, { headers: { 'content-type': 'text/html' } }),
       },
       '/icon': {
         GET: () => new Response(iconPage, { headers: { 'content-type': 'text/html' } }),
