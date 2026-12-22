@@ -155,6 +155,17 @@ async function setupTest() {
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4006' } : null),
       }),
     })
+    .target('cracked', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      launch: () => ({
+        command: ['sh', '-c', `echo '{"event":"listening","port":4007}'; exec sleep 60`],
+        ready: () => {
+          throw new Error('The glaze is not mixed.');
+        },
+      }),
+    })
     .feature({ name: 'firing', summary: 'Fire a pot', area: 'Kiln' })
     .build();
 
@@ -860,6 +871,15 @@ test('#up keeps the secrets file of the run it would replace when its deadline p
   expect(secrets).toStrictEqual([
     { name: 'notes.session', value: 'planted-crashed-value', origin: 'collected' },
   ]);
+});
+
+test('#up ends the error with one period when the run crashes for a reason that ends in one', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWorkshop('cracked');
+
+  expect(result.envelope.error?.message).toEndWith(
+    "stopped while it started: The app's output could not be logged: wringer failed with an internal error: The glaze is not mixed.",
+  );
 });
 
 test('#up marks the new run crashed when its supervisor cannot start', async () => {
