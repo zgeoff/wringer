@@ -45,7 +45,7 @@ test('it stops a child the command started when the signal aborts', async () => 
   const startedMs = performance.now();
 
   const failed = await runProcess({
-    argv: ['sh', '-c', 'sleep 3; echo late'],
+    argv: ['sh', '-c', 'sleep 30; echo late'],
     signal: AbortSignal.timeout(50),
   }).catch((error: unknown) => error);
 

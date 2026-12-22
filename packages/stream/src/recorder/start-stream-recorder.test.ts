@@ -442,15 +442,18 @@ test('it reports a source as running again once a write succeeds after one that 
 
   await mkdir(ctx.streamPath('app'), { recursive: true });
 
-  const recorder = await ctx.start({
-    app: { command: ['sh', '-c', 'while true; do echo tick; sleep 0.1; done'] },
-  });
+  const feed = join(ctx.directory, 'feed.log');
+
+  await writeFile(feed, 'tick\n');
+
+  const recorder = await ctx.start({ app: { command: ['tail', '-n', '+1', '-f', feed] } });
 
   await waitFor(() => {
     invariant(recorder.status()[0]?.state === 'failed', 'The source has not failed yet.');
   });
 
   await rm(ctx.streamPath('app'), { recursive: true });
+  await appendFile(feed, 'tick\n');
 
   const status = await waitFor(() => {
     const [current] = recorder.status();

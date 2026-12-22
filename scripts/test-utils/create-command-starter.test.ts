@@ -1,4 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { open } from 'node:fs/promises';
+import { join } from 'node:path';
 import { createTempDir, readRunFolderPrefix } from '@zgeoff/testing/fs';
 import type { CommandResult } from '../ci/run-command.ts';
 import { runCommand } from '../ci/run-command.ts';
@@ -19,7 +21,7 @@ function setupTest() {
     folder.remove();
   });
 
-  return { starter };
+  return { directory, starter };
 }
 
 test('it runs a command in the given folder and returns its result', async () => {
@@ -53,12 +55,31 @@ test('it stops only the command whose own signal aborts', async () => {
 
   const stopping = new AbortController();
 
+  const feedPath = join(ctx.directory, 'feed');
+
+  await runCommand(['mkfifo', feedPath], { cwd: ctx.directory, env: {} });
+
+  // Opened for reading too, so neither this open nor the write below waits for the command.
+  const feed = await open(feedPath, 'r+');
+
+  onTestFinished(() => feed.close());
+
   const stopped = ctx.starter.startCommand(['sh', '-c', 'exec sleep 30'], stopping.signal);
-  const finishing = ctx.starter.startCommand(['sh', '-c', 'sleep 0.2; echo boiled']);
+
+  const finishing = ctx.starter.startCommand([
+    'sh',
+    '-c',
+    'read -r line < "$0"; echo "$line"',
+    feedPath,
+  ]);
 
   stopping.abort();
 
-  const [stoppedResult, finishedResult] = await Promise.all([stopped, finishing]);
+  const stoppedResult = await stopped;
+
+  await feed.write('boiled\n');
+
+  const finishedResult = await finishing;
 
   expect(stoppedResult.exitCode).toBe(143);
   expect([finishedResult.exitCode, finishedResult.stdout]).toStrictEqual([0, 'boiled\n']);

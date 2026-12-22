@@ -87,7 +87,7 @@ test('it forks first when it leads a group, and -w then waits for the child', as
 
   // The outer shim makes the inner one a group leader, so the inner one has to fork.
   const waited = Bun.spawnSync([setsid, '-w', setsid, '-w', 'sh', '-c', 'exit 7']);
-  const detached = Bun.spawnSync([setsid, setsid, 'sh', '-c', 'sleep 0.2; exit 7']);
+  const detached = Bun.spawnSync([setsid, setsid, 'sh', '-c', 'exit 7']);
 
   expect({ waited: waited.exitCode, detached: detached.exitCode }).toStrictEqual({
     waited: 7,

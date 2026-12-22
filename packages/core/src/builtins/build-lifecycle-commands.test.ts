@@ -73,7 +73,13 @@ async function setupTest() {
       host: local(),
       readyTimeoutMs: 3_600_000,
       launch: () => ({
-        command: ['sh', '-c', `sleep 0.5; echo '{"event":"listening","port":4004}'; exec sleep 60`],
+        command: [
+          'sh',
+          '-c',
+          `sleep "$1"; echo '{"event":"listening","port":4004}'; exec sleep 60`,
+          'sh',
+          '0.5',
+        ],
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4004' } : null),
       }),
     })

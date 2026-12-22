@@ -109,7 +109,7 @@ test('it stops a remote command whose process group starts only after the run ti
 
   await Promise.allSettled([
     host.run({
-      argv: ['sh', '-c', 'sleep 3; echo late > "$0"', latePath],
+      argv: ['sh', '-c', 'sleep 30; echo late > "$0"', latePath],
       access: 'read-write',
       signal: AbortSignal.timeout(150),
     }),

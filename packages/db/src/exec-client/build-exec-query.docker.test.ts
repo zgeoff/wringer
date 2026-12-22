@@ -42,7 +42,7 @@ async function setupTest() {
   const slowHost = ssh({
     destination: postgres.destination,
     binary: postgres.sshBinary,
-    prefix: [{ argv: ['sh', '-c', 'sleep 1; exec "$0" "$@"'], shell: false }],
+    prefix: [{ argv: ['sh', '-c', 'sleep "$1"; shift; exec "$@"', 'sh', '1'], shell: false }],
   });
 
   return {
