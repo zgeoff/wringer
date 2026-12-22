@@ -126,12 +126,16 @@ export async function startLaunch(request: LaunchRequest): Promise<Launch> {
   );
 
   const watchExit = async (): Promise<void> => {
-    const exitCode = await child.exited;
+    try {
+      const exitCode = await child.exited;
 
-    app.send({ type: 'exited', exitCode });
+      app.send({ type: 'exited', exitCode });
+    } catch (error) {
+      app.send({ type: 'exit.lost', reason: toWringerError(error).message });
+    }
   };
 
-  ignoreRejection(watchExit(), 'a stop awaits the same exit and reports its failure');
+  ignoreRejection(watchExit(), 'watchExit reports a failed wait as a crash of the app');
 
   const started = await waitForStart(app, request.signal, onAbort);
 
