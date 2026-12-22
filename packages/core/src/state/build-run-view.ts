@@ -27,8 +27,6 @@ export interface RunView {
   readonly startedAt: string;
   readonly endedAt: string | null;
   readonly crashReason: string | null;
-
-  // What the crash's error says to do, or null when it says nothing.
   readonly crashHint: string | null;
   readonly endpoints: Endpoints;
   readonly services: readonly string[];

@@ -81,8 +81,6 @@ export const runEventSchema = z.discriminatedUnion('type', [
     type: z.literal('crashed'),
     at,
     reason: z.string(),
-
-    // What the error that crashed the run says to do about it, when it says so.
     hint: z.string().optional(),
   }),
   z.strictObject({ type: z.literal('run-ended'), at }),

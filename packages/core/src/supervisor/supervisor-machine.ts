@@ -4,8 +4,6 @@ import type { WringerError } from '../wringer-error.ts';
 
 export interface ShutDownPlan {
   readonly crashReason: string | null;
-
-  // What the startup's error says to do; null for any other stop.
   readonly crashHint: string | null;
 
   // True when the stop stopped waiting for a startup that ignored the abort.

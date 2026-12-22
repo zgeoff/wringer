@@ -58,7 +58,7 @@ test.each([
   },
 );
 
-test('#buildShutDownSteps keeps the hint of the crash beside a reason that also names a failed cleanup', () => {
+test('#buildShutDownSteps says to stop the parts still up before the hint of the crash', () => {
   const steps = buildShutDownSteps({
     crashReason: 'The kiln is not installed.',
     crashHint: 'Run `kiln-install`.',
@@ -72,7 +72,7 @@ test('#buildShutDownSteps keeps the hint of the crash beside a reason that also 
       type: 'crashed',
       at: '2026-11-04T10:00:00.000Z',
       reason: 'The kiln is not installed.; cleanup failed for leaky/store: locked',
-      hint: 'Run `kiln-install`.',
+      hint: 'Stop each part the message names by hand before the next `up`. Run `kiln-install`.',
     },
   ]);
 });

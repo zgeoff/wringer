@@ -2,10 +2,16 @@ import { expect, test } from 'bun:test';
 import { createSecretSet } from './create-secret-set.ts';
 import { scrubRunEvent } from './scrub-run-event.ts';
 
-test('it scrubs the reason and the hint of a crash', () => {
+function setupTest() {
   const secrets = createSecretSet();
 
   secrets.add({ name: 'SHOP_API_TOKEN', value: 'planted-shop-token', origin: 'declared' });
+
+  return { secrets };
+}
+
+test('it scrubs the reason and the hint of a crash', () => {
+  const ctx = setupTest();
 
   const event = scrubRunEvent(
     {
@@ -14,7 +20,7 @@ test('it scrubs the reason and the hint of a crash', () => {
       reason: 'The till refused planted-shop-token.',
       hint: 'Replace planted-shop-token, then run `up` again.',
     },
-    secrets,
+    ctx.secrets,
   );
 
   expect(event).toStrictEqual({

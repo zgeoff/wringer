@@ -37,8 +37,8 @@ function setupTest() {
     finishStartup: () => {
       startup.resolve(undefined);
     },
-    failStartup: (message: string) => {
-      startup.reject(new WringerError('environment', { message }));
+    failStartup: (message: string, hint: string) => {
+      startup.reject(new WringerError('environment', { message, hint }));
     },
     waitForState: (state: 'running' | 'waitingForStartup' | 'closed' | 'ended') =>
       waitFor(actor, (snapshot) => snapshot.matches(state), { timeout: 2000 }),
@@ -69,7 +69,7 @@ test('it aborts a startup that a stop interrupts and shuts down once the startup
 
   await ctx.waitForState('waitingForStartup');
 
-  ctx.failStartup('The launch was aborted.');
+  ctx.failStartup('The launch was aborted.', 'Run `up` again.');
 
   await ctx.waitForState('ended');
 
@@ -82,15 +82,21 @@ test('it aborts a startup that a stop interrupts and shuts down once the startup
   });
 });
 
-test('it shuts down with the reason of a startup that failed on its own', async () => {
+test('it shuts down with the reason and the hint of a startup that failed on its own', async () => {
   const ctx = setupTest();
 
-  ctx.failStartup('The app never listened.');
+  ctx.failStartup('The app never listened.', 'Check its port.');
 
   await ctx.waitForState('ended');
 
   expect(ctx.shutDown.mock.calls).toStrictEqual([
-    [{ crashReason: 'The app never listened.', crashHint: null, gaveUpOnStartup: false }],
+    [
+      {
+        crashReason: 'The app never listened.',
+        crashHint: 'Check its port.',
+        gaveUpOnStartup: false,
+      },
+    ],
   ]);
 });
 
