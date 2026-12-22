@@ -108,6 +108,19 @@ test('it decodes a raw deflate body whose first byte looks like a zlib header', 
   expect(decoded.toString()).toBe('mug');
 });
 
+test('it decodes a raw deflate body whose first byte asks for a window zlib does not allow', async () => {
+  const ctx = setupTest();
+
+  // A stored block whose first two bytes pass the zlib header's checksum: its header, both lengths,
+  // then its text.
+  const stored = Buffer.concat([Buffer.from([0x88, 0x1c, 0, 0xe3, 0xff]), Buffer.alloc(28, 'A')]);
+  const encoded = Buffer.concat([stored, deflateRawSync('')]);
+
+  const decoded = await decodeBody(encoded, ['deflate'], ctx.signal);
+
+  expect(decoded.toString()).toBe('A'.repeat(28));
+});
+
 test('it undoes a list of encodings last one first', async () => {
   const ctx = setupTest();
   const encoded = zstdCompressSync(brotliCompressSync(gzipSync('blue mug')));

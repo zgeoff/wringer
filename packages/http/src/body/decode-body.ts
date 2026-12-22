@@ -71,11 +71,12 @@ function readDecoded(decoder: Decoder, body: Buffer, signal: AbortSignal): Promi
 }
 
 // Servers send both forms under the one name. A raw stream can also start with a byte whose low half
-// is 8, so this checks both bytes of the zlib header (RFC 1950, section 2.2), as `fetch` does.
+// is 8, so this checks both bytes of the zlib header, and that its window size, the high half of the
+// first byte, is one that zlib allows (RFC 1950, section 2.2).
 function hasZlibHeader(body: Buffer): boolean {
   const [first = 0, second = 0] = body;
 
-  return (first & 15) === 8 && (first * 256 + second) % 31 === 0;
+  return (first & 15) === 8 && first >> 4 <= 7 && (first * 256 + second) % 31 === 0;
 }
 
 // One decoder reads every frame, except in Bun 1.3, where it stops after each one. A decoder per
