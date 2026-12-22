@@ -39,9 +39,10 @@ export async function decodeBody(
 
       const reason = error instanceof Error ? error.message : String(error);
 
-      throw new Error(`the compressed body was cut short or damaged (${encoding}: ${reason})`, {
-        cause: error,
-      });
+      throw new Error(
+        `the compressed body was cut short or damaged, or has extra bytes after its end (${encoding}: ${reason})`,
+        { cause: error },
+      );
     }
   }
 

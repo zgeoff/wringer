@@ -848,7 +848,7 @@ test.each(bodyEncoders)('it refuses a $name response that was cut short', async 
     error: {
       code: 'environment',
       message: expect.stringContaining(
-        `GET ${ctx.server.url}/api/cart?token=[redacted:http.query.token] failed: Error: the compressed body was cut short or damaged (${encoder.encoding}: `,
+        `GET ${ctx.server.url}/api/cart?token=[redacted:http.query.token] failed: Error: the compressed body was cut short or damaged, or has extra bytes after its end (${encoder.encoding}: `,
       ),
       hint: 'Check that the app is up, then run `status`.',
     },

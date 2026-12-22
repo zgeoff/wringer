@@ -42,7 +42,7 @@ test.each(
   const cut = encoded.subarray(0, row.end(encoded.length));
 
   await expect(decodeBody(cut, [row.encoding], ctx.signal)).rejects.toThrow(
-    `the compressed body was cut short or damaged (${row.encoding}: `,
+    `the compressed body was cut short or damaged, or has extra bytes after its end (${row.encoding}: `,
   );
 });
 
@@ -62,7 +62,7 @@ test.each(
   const encoded = Buffer.concat([row.encode(ctx.text), row.bytes]);
 
   await expect(decodeBody(encoded, [row.encoding], ctx.signal)).rejects.toThrow(
-    `the compressed body was cut short or damaged (${row.encoding}: `,
+    `the compressed body was cut short or damaged, or has extra bytes after its end (${row.encoding}: `,
   );
 });
 
@@ -100,7 +100,7 @@ test('it refuses a body whose inner encoding is cut short', async () => {
   const encoded = brotliCompressSync(gzipSync('blue mug').subarray(0, -1));
 
   await expect(decodeBody(encoded, ['gzip', 'br'], ctx.signal)).rejects.toThrow(
-    'the compressed body was cut short or damaged (gzip: ',
+    'the compressed body was cut short or damaged, or has extra bytes after its end (gzip: ',
   );
 });
 
