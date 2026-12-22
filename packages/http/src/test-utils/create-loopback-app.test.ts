@@ -9,13 +9,30 @@ test('it answers a request with a 200 while it runs', async () => {
   expect(response.status).toBe(200);
 });
 
-test('it sends the start of a body on its stalled path, then nothing', async () => {
+test('it sends the start of a body on its stalled path', async () => {
   const app = createLoopbackApp();
 
   const response = await fetch(`${app.url}/stalled`);
   const chunk = await response.body?.getReader().read();
 
   expect(new TextDecoder().decode(chunk?.value)).toBe('{"items":[');
+});
+
+test('it has not ended the stalled body when it stops', async () => {
+  const app = createLoopbackApp();
+
+  const response = await fetch(`${app.url}/stalled`);
+
+  const reader = response.body?.getReader();
+
+  await reader?.read();
+
+  // A body the app had ended would resolve as done here, and only an open one is cut off.
+  const rest = reader?.read();
+
+  await app.stop();
+
+  await expect(rest).rejects.toMatchObject({ code: 'ECONNRESET' });
 });
 
 test('it stops the app in the cleanup it registers, so a later cleanup finds the port refused', () => {
