@@ -63,12 +63,12 @@ log without scrubbing.
 
 Collect a value before it can appear in output. The HTTP driver redacts by structure and registers
 request secrets before sending, so the scrubber can catch them in transport errors. Unless the
-cookie or header is named for a secret, it redacts an ordinary word or a short number, such as a
-`theme` cookie's `dark`, only in the header that holds it. Registering such a value would mask it in
-everything the app says. It refuses credentials in a request URL before sending. The terminal driver
-registers the value before typing it with `--secret-env`. The MCP service scrubs messages when
-converting caught errors and returns learned secrets with successful replies so the command can
-scrub its output and share the values with later commands.
+cookie or header is named for a secret, the driver redacts an ordinary word or a short number, such
+as a `theme` cookie's `dark`, only in the header that holds it. Registering such a value would mask
+it in everything the app says. The HTTP driver refuses credentials in a request URL before sending.
+The terminal driver registers the value before typing it with `--secret-env`. The MCP service scrubs
+messages when converting caught errors and returns learned secrets with successful replies so the
+command can scrub its output and share the values with later commands.
 
 Scrub the whole text evidence file before writing it, so you can catch matches that span chunks. The
 writer refuses invalid UTF-8 bytes under a text name and strings under an image or video name.
