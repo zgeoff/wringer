@@ -148,7 +148,7 @@ function findCredentialsEnd(line: string, start: number, bounds: Bounds): number
     : null;
 }
 
-const encodedPattern = /[\w.~!*()+,;$%-]+/gu;
+const encodedPattern = /[\w.~!*'():+,;$%-]+/gu;
 
 function collectEncodedSpans(text: string, decodes: number): TextSpan[] {
   return [...text.matchAll(encodedPattern)].flatMap((run) => {

@@ -228,9 +228,16 @@ function redactResponseBody(
 
   const json = redactBody(response.json, redaction);
 
+  if (json.isChanged) {
+    return { body: JSON.stringify(json.value), json: json.value, secrets: json.secrets };
+  }
+
+  // The parsed JSON lacks the first value of a key that comes twice, and the text still holds it.
+  const text = redactBody(response.body, redaction);
+
   return {
-    body: json.isChanged ? JSON.stringify(json.value) : response.body,
+    body: String(text.value),
     json: json.value,
-    secrets: json.secrets,
+    secrets: [...json.secrets, ...text.secrets],
   };
 }

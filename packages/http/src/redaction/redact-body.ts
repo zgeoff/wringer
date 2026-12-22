@@ -66,7 +66,7 @@ function redactValue(value: unknown, context: BodyContext): unknown {
   );
 }
 
-const formPattern = /^[^\s=&?#/:<>{}"]+=\S*$/u;
+const formPattern = /^[^\s=?#/:<>{}"]+=\S*$/u;
 
 function redactText(text: string, context: BodyContext): string {
   if (/^\s*[{[]/u.test(text)) {
@@ -76,7 +76,7 @@ function redactText(text: string, context: BodyContext): string {
       const value = redactValue(parsed, { ...context, isInSecret: false });
       const shown = JSON.stringify(value);
 
-      return shown === JSON.stringify(parsed) ? text : shown;
+      return shown === JSON.stringify(parsed) ? redactLooseFields(text, context) : shown;
     }
   }
 
@@ -95,6 +95,34 @@ function parseJSON(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+// The string fields of JSON that doesn't parse whole: a body cut short, a line of a stream, or a
+// script in a page.
+const looseFieldPattern =
+  /"(?<name>(?:[^"\\]|\\.){1,100})"(?<colon>\s*:\s*)"(?<value>[^"\\]*(?:\\.[^"\\]*)*)/gsu;
+
+function redactLooseFields(text: string, context: BodyContext): string {
+  return text.replaceAll(looseFieldPattern, (match, name: string, colon: string, value: string) => {
+    if (!isField(readJSONText(name)) || value === '' || value === bodyPlaceholder) {
+      return match;
+    }
+
+    context.secrets.push({ name: 'http.body', value: readJSONText(value) });
+
+    return `"${name}"${colon}"${bodyPlaceholder}`;
+  });
+}
+
+function isField(name: string): boolean {
+  return isSecretName(name) || /cookie/iu.test(name);
+}
+
+// The text without its JSON escapes. A text cut inside an escape stays as it is.
+function readJSONText(text: string): string {
+  const parsed = parseJSON(`"${text}"`);
+
+  return typeof parsed === 'string' ? parsed : text;
 }
 
 function redactForm(text: string, context: BodyContext): string {
@@ -119,29 +147,6 @@ function redactURLWords(text: string, context: BodyContext): string {
 
     return redacted.text;
   });
-}
-
-// The string fields of JSON that doesn't parse whole: a body cut short, a line of a stream, or a
-// script in a page.
-const looseFieldPattern =
-  /"(?<name>[^"\\]{1,100})"(?<colon>\s*:\s*)"(?<value>[^"\\]*(?:\\.[^"\\]*)*)/gsu;
-
-function redactLooseFields(text: string, context: BodyContext): string {
-  return text.replaceAll(looseFieldPattern, (match, name: string, colon: string, value: string) => {
-    if (!isField(name) || value === '' || value === bodyPlaceholder) {
-      return match;
-    }
-
-    const parsed = parseJSON(`"${value}"`);
-
-    context.secrets.push({ name: 'http.body', value: typeof parsed === 'string' ? parsed : value });
-
-    return `"${name}"${colon}"${bodyPlaceholder}`;
-  });
-}
-
-function isField(name: string): boolean {
-  return isSecretName(name) || /cookie/iu.test(name);
 }
 
 function redactField(name: string, value: unknown, context: BodyContext): unknown {
@@ -185,12 +190,18 @@ function redactAll(value: unknown, context: BodyContext): unknown {
     );
   }
 
-  if (typeof value !== 'string' || value === '' || value === bodyPlaceholder) {
+  if (
+    (typeof value !== 'string' && typeof value !== 'number') ||
+    value === '' ||
+    value === bodyPlaceholder
+  ) {
     return value;
   }
 
-  if (!isOrdinaryValue(value)) {
-    context.secrets.push({ name: 'http.body', value });
+  const text = String(value);
+
+  if (!isOrdinaryValue(text)) {
+    context.secrets.push({ name: 'http.body', value: text });
   }
 
   return bodyPlaceholder;

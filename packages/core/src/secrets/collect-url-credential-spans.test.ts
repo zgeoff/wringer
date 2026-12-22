@@ -61,6 +61,11 @@ test.each([
     found: ['shop%3Aone%2540two'],
   },
   {
+    name: 'an encoded URL with a raw quote and a raw colon in it',
+    text: "next=x%3A%2F%2Fshop:one'two%40db.example",
+    found: ["shop:one'two"],
+  },
+  {
     name: 'a URL encoded twice',
     text: 'next=x%253A%252F%252Fshop%253Aone%2540db.example',
     found: ['shop%253Aone'],

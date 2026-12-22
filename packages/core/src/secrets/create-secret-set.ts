@@ -45,6 +45,7 @@ interface Spelling {
 // One set per command, and one per supervisor: a command and a supervisor never share one.
 export function createSecretSet(): SecretSet {
   const spellings: Spelling[] = [];
+  let isSorted = true;
 
   const seen = new Set<string>();
 
@@ -74,7 +75,18 @@ export function createSecretSet(): SecretSet {
       spellings.push({ text, name: secret.name, origin: secret.origin, isToken });
     }
 
-    spellings.sort((first, second) => second.text.length - first.text.length);
+    isSorted = false;
+  };
+
+  // Longest first. One sort serves every secret added since the last read.
+  const listSorted = (): readonly Spelling[] => {
+    if (!isSorted) {
+      spellings.sort((first, second) => second.text.length - first.text.length);
+
+      isSorted = true;
+    }
+
+    return spellings;
   };
 
   const scrubText = (text: string): string => {
@@ -84,7 +96,7 @@ export function createSecretSet(): SecretSet {
       name: 'url-credentials',
     }));
 
-    const matches = [...urlMatches, ...collectMatches(text, spellings, undefined)];
+    const matches = [...urlMatches, ...collectMatches(text, listSorted(), undefined)];
 
     return replaceMatches(
       text,
@@ -97,7 +109,7 @@ export function createSecretSet(): SecretSet {
     scrubText,
     scrubValue: (value) => scrubAny(value, scrubText, []),
     findSecret: (text, origin) => {
-      const [first] = collectMatches(text, spellings, origin);
+      const [first] = collectMatches(text, listSorted(), origin);
 
       return first?.name ?? null;
     },

@@ -466,6 +466,19 @@ test('it redacts a token with a quote whole in the URL of a link header', () => 
   });
 });
 
+test('it redacts the first value of a key that comes twice in the response body', () => {
+  const ctx = setupTest();
+  const exchange = ctx.buildExchange({ responseJSON: { token: null } });
+  const body = '{"token":"planted-value","token":null}';
+
+  const result = buildRedactedExchange(
+    { ...exchange, response: { ...exchange.response, body } },
+    ctx.buildRedaction({}),
+  );
+
+  expect(result.response.body).toBe('{"token":"[redacted:http.body]","token":null}');
+});
+
 test('it reads a refresh header with 400,000 spaces in under a second', () => {
   const ctx = setupTest();
   const startMs = performance.now();

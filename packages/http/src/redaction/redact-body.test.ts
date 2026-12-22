@@ -39,6 +39,21 @@ test.each([
     expected: '{"page":2,"password": "[redacted:http.body]',
   },
   {
+    name: 'a field name with an escape in JSON that was cut short',
+    body: String.raw`{"pass\u0077ord":"planted-value`,
+    expected: String.raw`{"pass\u0077ord":"[redacted:http.body]`,
+  },
+  {
+    name: 'the first value of a key that comes twice',
+    body: '{"token":"planted-value","token":null}',
+    expected: '{"token":"[redacted:http.body]","token":null}',
+  },
+  {
+    name: 'a form that starts with a separator',
+    body: '&password=planted-value',
+    expected: '&password=[redacted:http.query.password]',
+  },
+  {
     name: 'a line of a stream',
     body: 'event: login\ndata: {"token":"planted-value"}\n',
     expected: 'event: login\ndata: {"token":"[redacted:http.body]"}\n',
@@ -84,13 +99,22 @@ test.each([
 
 test('it redacts each value of a map of cookies, and learns the ones that are no plain word', () => {
   const result = redactBody(
-    { cookies: { sid: 'planted-4f7a21c9', theme: 'dark' } },
+    { cookies: { sid: 'planted-4f7a21c9', theme: 'dark', cart: 481_516 } },
     buildRedaction({ headers: [], query: [], bodyPaths: [] }),
   );
 
   expect(result).toStrictEqual({
-    value: { cookies: { sid: '[redacted:http.body]', theme: '[redacted:http.body]' } },
-    secrets: [{ name: 'http.body', value: 'planted-4f7a21c9' }],
+    value: {
+      cookies: {
+        sid: '[redacted:http.body]',
+        theme: '[redacted:http.body]',
+        cart: '[redacted:http.body]',
+      },
+    },
+    secrets: [
+      { name: 'http.body', value: 'planted-4f7a21c9' },
+      { name: 'http.body', value: '481516' },
+    ],
     isChanged: true,
   });
 });
