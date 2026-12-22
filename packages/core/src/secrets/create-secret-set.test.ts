@@ -112,6 +112,14 @@ test('#scrubText replaces URL credentials with no known secret', () => {
   );
 });
 
+test('#scrubText masks a URL password whole when a known secret is part of it', () => {
+  const ctx = setupTest('planted-value');
+
+  expect(ctx.secrets.scrubText('postgres://shop:planted-value@tail@db.example/shop')).toBe(
+    'postgres://[redacted:url-credentials]@db.example/shop',
+  );
+});
+
 test('#scrubText leaves a URL with a port and no credentials alone', () => {
   const ctx = setupTest();
 

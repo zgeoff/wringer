@@ -27,6 +27,8 @@ test.each([
   { name: 'a target', value: 'local' },
   { name: 'part of a command', value: 'publish' },
   { name: 'part of the state folder', value: 'wringer' },
+  { name: 'part of its own placeholder', value: 'session' },
+  { name: 'part of every placeholder', value: 'redacted' },
 ])('it drops a value that is $name', (row) => {
   const ctx = setupTest();
 

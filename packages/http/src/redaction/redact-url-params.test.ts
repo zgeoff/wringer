@@ -35,7 +35,17 @@ test.each([
   {
     name: 'a URL inside a parameter',
     text: '/login?next=%2Freset%3Ftoken%3Dplanted-value&page=2',
-    expected: '/login?next=/reset?token=[redacted:http.query.token]&page=2',
+    expected: '/login?next=%2Freset%3Ftoken%3D[redacted:http.query.token]&page=2',
+  },
+  {
+    name: 'a URL inside a parameter that holds a stray %',
+    text: '/login?next=%2Freset%3Ftoken%3Dplanted-value%26off%3D5%',
+    expected: '/login?next=%2Freset%3Ftoken%3D[redacted:http.query.token]%26off%3D5%25',
+  },
+  {
+    name: 'a parameter whose name holds a slash',
+    text: '/login?api%2Ftoken=planted-value',
+    expected: '/login?api%2Ftoken=[redacted:http.query.api-token]',
   },
 ])('it redacts $name', (row) => {
   const ctx = setupTest();
@@ -59,6 +69,10 @@ test.each(['/orders?page=2#top', '/orders?next=%2Fcart%3Fpage%3D2', '/#/orders?p
 test('it redacts the whole value of a URL nested too deep to read', () => {
   const ctx = setupTest();
   const text = `/${'?a=/'.repeat(5000)}?token=planted-value`;
+  const result = redactURLParams(text, ctx.redaction);
 
-  expect(redactURLParams(text, ctx.redaction).text).not.toContain('planted-value');
+  expect({ leaks: result.text.includes('planted-value'), secrets: result.secrets }).toStrictEqual({
+    leaks: false,
+    secrets: [{ name: 'http.query', value: 'planted-value' }],
+  });
 });

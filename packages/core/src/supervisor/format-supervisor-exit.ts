@@ -1,4 +1,4 @@
-import { replaceURLCredentials } from '../secrets/replace-url-credentials.ts';
+import { collectURLCredentialSpans } from '../secrets/collect-url-credential-spans.ts';
 import type { SupervisorExit } from '../types.ts';
 import { describeSupervisorExit } from './describe-supervisor-exit.ts';
 
@@ -14,7 +14,7 @@ export function formatSupervisorExit(exit: SupervisorExit, logText: string): str
     .split('\n')
     .filter((line) => line.trim() !== '')
     .slice(-tailLines)
-    .map((line) => cutLine(replaceURLCredentials(line, '[redacted]')));
+    .map((line) => cutLine(redactURLCredentials(line)));
 
   if (lines.length === 0) {
     return `${reason}; its log is empty`;
@@ -27,6 +27,14 @@ const maxLineChars = 300;
 
 function cutLine(line: string): string {
   return line.length > maxLineChars ? `${line.slice(0, maxLineChars)}...` : line;
+}
+
+function redactURLCredentials(line: string): string {
+  // From the end, so each replacement leaves the earlier spans in place.
+  return collectURLCredentialSpans(line).reduceRight(
+    (text, span) => `${text.slice(0, span.start)}[redacted]${text.slice(span.end)}`,
+    line,
+  );
 }
 
 const maxTailChars = 2000;

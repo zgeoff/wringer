@@ -177,8 +177,8 @@ test('it keeps a known secret out of the name of a file it writes', async () => 
   const evidence = await ctx.evidence.writer.writeFile('note', 'planted-shop-token.txt', 'paid');
   const text = await ctx.readText(evidence.path);
 
-  expect({ leaks: evidence.path.includes('planted-shop-token'), text }).toStrictEqual({
-    leaks: false,
+  expect({ path: evidence.path, text }).toStrictEqual({
+    path: '.wringer/evidence/1970-01-01T00-00-00-000Z-redacted.txt',
     text: 'paid',
   });
 });

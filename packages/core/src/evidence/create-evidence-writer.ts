@@ -1,4 +1,4 @@
-import { basename, isAbsolute, join, relative } from 'node:path';
+import { basename, extname, isAbsolute, join, relative } from 'node:path';
 import type { Evidence } from '../envelope/envelope.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
 import type { EvidenceFiles, EvidenceWriter } from '../types.ts';
@@ -61,7 +61,7 @@ export function createEvidenceWriter(options: EvidenceWriterOptions): Collecting
         const path = await writeNumberedFile(
           options.files,
           options.directory,
-          `${formatStamp(options.now())}-${options.secrets.scrubText(basename(name))}`,
+          `${formatStamp(options.now())}-${pickFileName(basename(name), options.secrets)}`,
           bytes,
         );
 
@@ -100,6 +100,17 @@ async function writeNumberedFile(
 
 function formatStamp(date: Date): string {
   return date.toISOString().replaceAll(/[:.]/gu, '-');
+}
+
+// The name of a placeholder can hold a `/`, so a name that holds a secret gets a fixed one.
+function pickFileName(name: string, secrets: SecretSet): string {
+  if (secrets.findSecret(name) === null) {
+    return name;
+  }
+
+  const extension = extname(name);
+
+  return secrets.findSecret(extension) === null ? `redacted${extension}` : 'redacted';
 }
 
 // A tool wrote the file, and wringer never rewrites it, so it must be a plain file in the writer's

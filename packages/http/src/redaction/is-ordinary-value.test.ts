@@ -9,7 +9,8 @@ test.each([
   'last_page',
   'TRUE',
   '1',
-  '4100000',
+  '-480',
+  '1.25',
   '2026-03-01',
 ])('it takes %s for an ordinary value', (value) => {
   expect(isOrdinaryValue(value)).toBe(true);
@@ -19,6 +20,7 @@ test.each([
   '',
   'kq7mz2',
   'aZbKwQxR',
+  '482913',
   '48151623',
   'planted-dark-theme',
   'abcdefghijklmnop',

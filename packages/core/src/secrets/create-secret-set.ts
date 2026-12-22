@@ -1,5 +1,5 @@
 import { WringerError } from '../wringer-error.ts';
-import { replaceURLCredentials } from './replace-url-credentials.ts';
+import { collectURLCredentialSpans } from './collect-url-credential-spans.ts';
 
 const minimumSecretLength = 8;
 
@@ -21,7 +21,7 @@ export interface SecretSet {
   // value of 4 to 7 characters matches only as a whole token; one under 4, or empty, is skipped.
   readonly add: (secret: Secret) => void;
 
-  // Every spelling of every secret anywhere in the text becomes `[redacted:<name>]`, then the user
+  // Every spelling of every secret anywhere in the text becomes `[redacted:<name>]`, and the user
   // and password of every URL become `[redacted:url-credentials]`.
   readonly scrubText: (text: string) => string;
 
@@ -78,9 +78,18 @@ export function createSecretSet(): SecretSet {
   };
 
   const scrubText = (text: string): string => {
-    const matches = collectMatches(text, spellings, undefined);
+    const urlMatches = collectURLCredentialSpans(text).map((span) => ({
+      start: span.start,
+      end: span.end,
+      name: 'url-credentials',
+    }));
 
-    return replaceURLCredentials(replaceMatches(text, matches), '[redacted:url-credentials]');
+    const matches = [...urlMatches, ...collectMatches(text, spellings, undefined)];
+
+    return replaceMatches(
+      text,
+      matches.toSorted((first, second) => first.start - second.start),
+    );
   };
 
   return {

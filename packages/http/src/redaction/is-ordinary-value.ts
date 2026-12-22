@@ -4,8 +4,8 @@ const maxWordsLength = 15;
 // as a random token.
 const wordsPattern = /^(?:[A-Z]?[a-z]+|[A-Z]+)(?:[-_./ ](?:[A-Z]?[a-z]+|[A-Z]+))*$/u;
 
-// Up to 7 digits, or a date.
-const numberPattern = /^(?:\d{1,7}|\d{4}-\d{2}-\d{2})$/u;
+// Such as `-480`, `1.25` and `2026-03-01`. A longer number can be a login code.
+const numberPattern = /^(?:-?\d{1,4}(?:\.\d{1,2})?|\d{4}-\d{2}-\d{2})$/u;
 
 // Whether a value is a short word or number that an app also shows elsewhere. Masking it everywhere
 // would hide what the app said.

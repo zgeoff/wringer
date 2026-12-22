@@ -86,11 +86,6 @@ interface HeaderRedaction {
 
 const redactedHeaderPattern = /token|secret|api-?key|session|passw/iu;
 
-const urlHeaders = new Set(['location', 'content-location', 'referer', 'refresh']);
-
-// A URL in a `link` header sits between angle brackets.
-const linkTargetPattern = /(?<=<)[^>]*(?=>)/gu;
-
 function redactHeaders(
   headers: Readonly<Record<string, string>>,
   redaction: Redaction,
@@ -110,22 +105,8 @@ function redactHeaders(
       if (redaction.headers.has(lower) || isSecretName(lower) || !isOrdinaryValue(value)) {
         result.secrets.push(...redacted.secrets);
       }
-    } else if (lower === 'link') {
-      result.headers[name] = value.replaceAll(linkTargetPattern, (url) => {
-        const target = redactURLParams(url, redaction);
-
-        result.secrets.push(...target.secrets);
-
-        return target.text;
-      });
-    } else if (urlHeaders.has(lower)) {
-      const url = redactURLParams(value, redaction);
-
-      result.headers[name] = url.text;
-
-      result.secrets.push(...url.secrets);
     } else {
-      result.headers[name] = value;
+      result.headers[name] = redactURLs(lower, value, redaction, result.secrets);
     }
   }
 
@@ -133,7 +114,7 @@ function redactHeaders(
 }
 
 // A comma that starts a new cookie, not one inside an `Expires` date.
-const setCookieSeparator = /,\s(?=[^=;,\s]+=)/u;
+const setCookieSeparator = /,\s*(?=[^=;,\s]+=)/u;
 
 // Each cookie keeps its name and loses its value; the attributes of a `set-cookie` stay.
 function redactCookies(header: string, value: string, secrets: RedactedSecret[]): string {
@@ -201,4 +182,35 @@ function redactWhole(name: string, value: string): HeaderValueRedaction {
   }
 
   return { text: `[redacted:${placeholderName}]`, secrets };
+}
+
+// Where each header holds its URLs. A `refresh` header may quote its URL, and a `link` header holds
+// each one between angle brackets.
+const urlPatterns: ReadonlyMap<string, RegExp> = new Map([
+  ['location', /^.*$/gsu],
+  ['content-location', /^.*$/gsu],
+  ['referer', /^.*$/gsu],
+  ['refresh', /(?<==\s*["']?)[^\s"'][^"']*/gu],
+  ['link', /(?<=<)[^<>]*(?=>)/gu],
+]);
+
+function redactURLs(
+  header: string,
+  value: string,
+  redaction: Redaction,
+  secrets: RedactedSecret[],
+): string {
+  const pattern = urlPatterns.get(header);
+
+  if (pattern === undefined) {
+    return value;
+  }
+
+  return value.replaceAll(pattern, (url) => {
+    const redacted = redactURLParams(url, redaction);
+
+    secrets.push(...redacted.secrets);
+
+    return redacted.text;
+  });
 }

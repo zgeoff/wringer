@@ -174,6 +174,11 @@ test.each([
     redacted: 'sid=[redacted:http.cookie.sid], cart=[redacted:http.cookie.cart]; Path=/',
   },
   {
+    name: 'two cookies joined with no space',
+    value: 'plan=active; Path=/,sid=planted-sid-value',
+    redacted: 'plan=[redacted:http.cookie.plan]; Path=/, sid=[redacted:http.cookie.sid]',
+  },
+  {
     name: 'an expires attribute with a comma',
     value: 'sid=planted-sid-value; Expires=Wed, 21 Oct 2026 07:28:00 GMT',
     redacted: 'sid=[redacted:http.cookie.sid]; Expires=Wed, 21 Oct 2026 07:28:00 GMT',
@@ -276,6 +281,11 @@ test.each([
     name: 'refresh',
     value: '0; url=/home?token=planted-value',
     expected: '0; url=/home?token=[redacted:http.query.token]',
+  },
+  {
+    name: 'refresh',
+    value: '0; url="/home#access_token=planted-value"',
+    expected: '0; url="/home#access_token=[redacted:http.query.access_token]"',
   },
   {
     name: 'link',

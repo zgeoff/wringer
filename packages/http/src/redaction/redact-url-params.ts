@@ -71,18 +71,30 @@ function redactPair(pair: string, context: PairContext): string {
   const value = decodeQueryText(raw);
 
   if (!context.redaction.query.has(name) && !isSecretName(name)) {
+    if (!/[?#]/u.test(value)) {
+      return pair;
+    }
+
     if (context.depth === maxDepth) {
-      return /[?#]/u.test(value) ? `${pair.slice(0, equals + 1)}[redacted:http.query]` : pair;
+      context.secrets.push(...collectFlatSecrets(value, context.redaction));
+
+      return `${pair.slice(0, equals + 1)}[redacted:http.query]`;
     }
 
     const nested = redactParamsAt(value, context.redaction, context.depth + 1);
 
     context.secrets.push(...nested.secrets);
 
-    return nested.text === value ? pair : `${pair.slice(0, equals + 1)}${nested.text}`;
+    if (nested.text === value) {
+      return pair;
+    }
+
+    const shown = raw === value ? nested.text : encodeAroundPlaceholders(nested.text);
+
+    return `${pair.slice(0, equals + 1)}${shown}`;
   }
 
-  const placeholderName = `http.query.${name}`;
+  const placeholderName = `http.query.${name.replaceAll(/[^\w.-]/gu, '-')}`;
 
   for (const form of new Set([value, raw])) {
     context.secrets.push({ name: placeholderName, value: form });
@@ -91,10 +103,33 @@ function redactPair(pair: string, context: PairContext): string {
   return `${pair.slice(0, equals + 1)}[redacted:${placeholderName}]`;
 }
 
+// A stray `%` stays as it is, so one bad escape hides no parameter.
 function decodeQueryText(text: string): string {
-  try {
-    return decodeURIComponent(text.replaceAll('+', ' '));
-  } catch {
-    return text;
-  }
+  return text.replaceAll('+', ' ').replaceAll(/(?:%[0-9a-f]{2})+/giu, (escapes) => {
+    try {
+      return decodeURIComponent(escapes);
+    } catch {
+      return escapes;
+    }
+  });
+}
+
+// The secrets of a URL nested too deep to walk, read without its structure.
+function collectFlatSecrets(value: string, redaction: Redaction): RedactedSecret[] {
+  return value.split(/[?#&]/u).flatMap((pair) => {
+    const equals = pair.indexOf('=');
+    const name = pair.slice(0, Math.max(0, equals)).toLowerCase();
+
+    return redaction.query.has(name) || isSecretName(name)
+      ? [{ name: 'http.query', value: decodeQueryText(pair.slice(equals + 1)) }]
+      : [];
+  });
+}
+
+// A nested URL that was encoded stays one parameter of its parent.
+function encodeAroundPlaceholders(text: string): string {
+  return text
+    .split(/(?<placeholder>\[redacted:[^\]]*\])/u)
+    .map((part, index) => (index % 2 === 1 ? part : encodeURIComponent(part)))
+    .join('');
 }

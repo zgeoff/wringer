@@ -4,6 +4,8 @@ import { isSecretName } from './is-secret-name.ts';
 test.each([
   'refresh_token',
   'client_secret',
+  'client_assertion',
+  'session_state',
   'x-api-key',
   'JSESSIONID',
   'PHPSESSID',
@@ -17,7 +19,6 @@ test.each([
 
 test.each([
   'token_type',
-  'session-state',
   'x-ratelimit-remaining-tokens',
   'token_expires_in',
   'theme',
