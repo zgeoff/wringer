@@ -16,7 +16,6 @@ import { toWringerError } from '../to-wringer-error.ts';
 import type { BuiltinContext, SupervisorExit } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { callRunSupervisor, isSupervisorGone } from './call-run-supervisor.ts';
-import type { SupervisorReach } from './call-run-supervisor.ts';
 import { pickReadyTimeoutMs } from './pick-ready-timeout-ms.ts';
 import { pickStartAction } from './pick-start-action.ts';
 import type { StartFacts } from './pick-start-action.ts';
@@ -203,10 +202,7 @@ async function settleCurrentRun(
           }
         : {
             ...facts,
-            stop:
-              action === 'wait-for-stop'
-                ? await waitForStop(ctx, current)
-                : await callRunSupervisor(ctx.session.supervisor, current, 'stop', ctx.signal),
+            stop: await callRunSupervisor(ctx.session.supervisor, current, 'stop', ctx.signal),
           };
   }
 }
@@ -215,22 +211,6 @@ const pingTimeoutMs = 2000;
 
 function makePingSignal(ctx: BuiltinContext): AbortSignal {
   return AbortSignal.any([ctx.signal, AbortSignal.timeout(pingTimeoutMs)]);
-}
-
-// Joins a stop that already began, such as after the app crashed. A cleanup that failed belongs to
-// that run, whose log tells of it, so it doesn't fail this start once the log is closed.
-async function waitForStop(ctx: BuiltinContext, current: RunView): Promise<SupervisorReach> {
-  try {
-    return await callRunSupervisor(ctx.session.supervisor, current, 'stop', ctx.signal);
-  } catch (error) {
-    const view = await ctx.state.readRun(current.runID);
-
-    if (view?.status === 'crashed' || view?.status === 'ended') {
-      return 'answered';
-    }
-
-    throw error;
-  }
 }
 
 function toRunData(view: RunView, reused: boolean): RunData {

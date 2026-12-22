@@ -9,7 +9,7 @@ export interface StartFacts {
   readonly stop: SupervisorReach | null;
 }
 
-export type StartAction = 'ping' | 'stop' | 'wait-for-stop' | 'reuse' | 'mark-crashed' | 'start';
+export type StartAction = 'ping' | 'stop' | 'reuse' | 'mark-crashed' | 'start';
 
 // `up` calls this after each step until it reuses the run or starts a new one. A run still starting,
 // which an earlier `up` gave up on, and one already stopping, such as after its app crashed, are
@@ -28,7 +28,7 @@ export function pickStartAction(facts: StartFacts): StartAction {
   }
 
   if (facts.ping === 'stopping') {
-    return facts.stop === null ? 'wait-for-stop' : 'start';
+    return facts.stop === null ? 'stop' : 'start';
   }
 
   if (facts.status === 'running' && !facts.restart) {

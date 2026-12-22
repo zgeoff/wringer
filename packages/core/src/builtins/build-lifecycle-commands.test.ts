@@ -471,12 +471,13 @@ test('#up keeps a live run and its pointer when its supervisor answers the ping 
   });
 });
 
-test('#up starts a new run once a run that is already stopping has stopped, though its cleanup failed', async () => {
+test('#up starts a new run once a run that is already stopping has stopped', async () => {
   const ctx = await setupTest();
 
   const socket = join(ctx.root, 'stopping.sock');
 
-  // As a supervisor whose app crashed: it still answers, and its stop ends with a failed cleanup.
+  // As a supervisor whose app crashed: it still answers, and its log tells of the crash only once
+  // its cleanup is over.
   const server = await listenSupervisorSocket({
     path: socket,
     answerRequest: async (request) => {
@@ -490,7 +491,7 @@ test('#up starts a new run once a run that is already stopping has stopped, thou
         reason: 'The app exited with code 7.',
       });
 
-      throw new WringerError('environment', { message: 'The app kept its log open.' });
+      return { pid: process.pid };
     },
     onTransportError: () => {},
     onUnfinished: () => {},
@@ -526,6 +527,60 @@ test('#up starts a new run once a run that is already stopping has stopped, thou
     data: expect.objectContaining({ status: 'running', reused: false }),
     fresh: true,
     crashReason: 'The app exited with code 7.',
+  });
+});
+
+test('#up reports the failed cleanup of a run that is already stopping, and the next #up starts a new run', async () => {
+  const ctx = await setupTest();
+
+  const socket = join(ctx.root, 'stopping.sock');
+
+  // As a supervisor whose app crashed: it still answers, and its log tells of the crash only once
+  // its cleanup is over.
+  const server = await listenSupervisorSocket({
+    path: socket,
+    answerRequest: async (request) => {
+      if (request.method === 'ping') {
+        return { pid: process.pid, stopping: true };
+      }
+
+      await ctx.state.appendEvent('dying-run', {
+        type: 'crashed',
+        at: '2026-11-04T10:00:03.000Z',
+        reason: 'The app exited with code 7.',
+      });
+
+      throw new WringerError('environment', { message: 'The till may still be up.' });
+    },
+    onTransportError: () => {},
+    onUnfinished: () => {},
+  });
+
+  onTestFinished(() => server.close(1000));
+
+  await ctx.state.appendEvent('dying-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('dying-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: process.pid,
+    socket,
+  });
+
+  await ctx.state.appendEvent('dying-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'dying-run' } }));
+
+  const failed = await ctx.run('local', ['up']);
+  const next = await ctx.run('local', ['up']);
+
+  expect({ failure: failed.envelope.error?.message, next: next.envelope.data }).toStrictEqual({
+    failure: 'The till may still be up.',
+    next: expect.objectContaining({ status: 'running', reused: false }),
   });
 });
 
