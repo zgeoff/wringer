@@ -129,19 +129,19 @@ test('it records the sha256 of the scrubbed bytes', async () => {
 
 test.each(['page.png', 'clip.webm', 'photo.JPG'])(
   'it refuses a string named %s with an internal error',
-  (name) => {
+  async (name) => {
     const ctx = setupTest();
 
-    expect(ctx.evidence.writer.writeFile('screenshot', name, 'not an image')).rejects.toMatchObject(
-      { code: 'internal' },
-    );
+    await expect(
+      ctx.evidence.writer.writeFile('screenshot', name, 'not an image'),
+    ).rejects.toMatchObject({ code: 'internal' });
   },
 );
 
-test('it refuses bytes that are not valid UTF-8 under a text name', () => {
+test('it refuses bytes that are not valid UTF-8 under a text name', async () => {
   const ctx = setupTest();
 
-  expect(
+  await expect(
     ctx.evidence.writer.writeFile('note', 'data.json', Uint8Array.of(0xff, 0xfe, 0x00)),
   ).rejects.toMatchObject({ code: 'internal' });
 });
@@ -179,7 +179,7 @@ test('it refuses to add a symlink', async () => {
   await writeFile(join(ctx.root, 'outside.txt'), 'outside');
   await symlink(join(ctx.root, 'outside.txt'), join(ctx.root, '.wringer', 'evidence', 'link.png'));
 
-  expect(
+  await expect(
     ctx.evidence.writer.addFile('screenshot', join(ctx.root, '.wringer', 'evidence', 'link.png')),
   ).rejects.toMatchObject({ code: 'internal' });
 });
@@ -191,7 +191,7 @@ test('it refuses to add a file outside its folder', async () => {
 
   await writeFile(join(ctx.root, 'receipt.png'), 'receipt bytes');
 
-  expect(
+  await expect(
     ctx.evidence.writer.addFile('screenshot', join(ctx.root, 'receipt.png')),
   ).rejects.toMatchObject({ code: 'internal' });
 });
@@ -201,7 +201,7 @@ test('it refuses to add a file that does not exist', async () => {
 
   await ctx.seed.evidenceFolder();
 
-  expect(
+  await expect(
     ctx.evidence.writer.addFile('screenshot', join(ctx.root, '.wringer', 'evidence', 'gone.png')),
   ).rejects.toMatchObject({ code: 'internal' });
 });

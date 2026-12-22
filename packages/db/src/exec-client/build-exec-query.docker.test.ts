@@ -130,7 +130,7 @@ test('it names the columns of a psql read that returns no rows and ends in a com
 test('it keeps the SQLSTATE psql prints for a failed read', async () => {
   const ctx = await setupTest();
 
-  expect(ctx.runRead('select id from orders')).rejects.toMatchObject({
+  await expect(ctx.runRead('select id from orders')).rejects.toMatchObject({
     errno: '42P01',
     message: expect.stringContaining('relation "orders" does not exist'),
   });

@@ -489,7 +489,8 @@ test('#runSupervisor ends and frees its socket when its final log write fails', 
   ]);
 
   expect(stopFailure).toBeInstanceOf(WringerError);
-  expect(readdir(dirname(socket))).rejects.toMatchObject({ code: 'ENOENT' });
+
+  await expect(readdir(dirname(socket))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
 test('#runSupervisor ends and closes its socket when its first log write fails', async () => {
@@ -506,8 +507,8 @@ test('#runSupervisor ends and closes its socket when its first log write fails',
     event.type === 'supervisor-ready' ? [event.socket] : [],
   );
 
-  expect(readdir(dirname(socket))).rejects.toMatchObject({ code: 'ENOENT' });
-  expect(ctx.callStatus(socket)).rejects.toThrow();
+  await expect(readdir(dirname(socket))).rejects.toMatchObject({ code: 'ENOENT' });
+  await expect(ctx.callStatus(socket)).rejects.toThrow();
 });
 
 test('#runSupervisor answers a call to a method every object inherits with a usage error', async () => {
@@ -531,7 +532,7 @@ test('#runSupervisor answers a call to a method every object inherits with a usa
     signal: AbortSignal.timeout(5000),
   });
 
-  expect(called).rejects.toMatchObject({ code: 'usage' });
+  await expect(called).rejects.toMatchObject({ code: 'usage' });
 });
 
 test('#runSupervisor ends the run as crashed and still stops the other services when a stop throws at once', async () => {
@@ -868,7 +869,8 @@ test('#runSupervisor ends the run and frees its socket when a startup step ignor
   const view = await ctx.readRun('queue-run');
 
   expect(view?.status).toBe('crashed');
-  expect(readdir(dirname(supervisor.socket))).rejects.toMatchObject({ code: 'ENOENT' });
+
+  await expect(readdir(dirname(supervisor.socket))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
 test('#runSupervisor stops a service that came up after the stop stopped waiting for it', async () => {

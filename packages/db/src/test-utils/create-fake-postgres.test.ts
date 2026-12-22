@@ -44,7 +44,7 @@ test('it runs a pg_sleep statement until pg_cancel_backend names its application
   await ctx.client.unsafe('select pg_cancel_backend(pid) where name = $1', ['shop-other']);
   await ctx.client.unsafe('select pg_cancel_backend(pid) where name = $1', ['shop-sleeper']);
 
-  expect(sleeping).rejects.toMatchObject({ errno: '57014' });
+  await expect(sleeping).rejects.toMatchObject({ errno: '57014' });
 });
 
 test('it refuses the first connection a cancel loop opens, then lets the next one in', async () => {

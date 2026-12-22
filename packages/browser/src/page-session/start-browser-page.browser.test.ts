@@ -69,7 +69,9 @@ test('it closes a browser that no command used at its stop', async () => {
 
   await service.stop();
 
-  expect(service.methods['status']?.(null, new AbortController().signal)).resolves.toStrictEqual({
+  await expect(
+    service.methods['status']?.(null, new AbortController().signal),
+  ).resolves.toStrictEqual({
     connected: false,
   });
 });
@@ -88,7 +90,9 @@ test('it answers a command after a stopped command and a closed browser with an 
   await snapshot?.catch(() => null);
   await service.stop();
 
-  expect(service.methods['snapshot']?.(null, new AbortController().signal)).rejects.toMatchObject({
+  await expect(
+    service.methods['snapshot']?.(null, new AbortController().signal),
+  ).rejects.toMatchObject({
     code: 'environment',
   });
 });
@@ -98,7 +102,7 @@ test('it refuses an action whose deadline passed before the browser started it',
 
   const service = await ctx.startPage();
 
-  expect(service.methods['snapshot']?.(null, AbortSignal.abort())).rejects.toMatchObject({
+  await expect(service.methods['snapshot']?.(null, AbortSignal.abort())).rejects.toMatchObject({
     code: 'timeout',
   });
 });
@@ -115,7 +119,7 @@ test('it answers an element that never appears within the action timeout with a 
     AbortSignal.timeout(5000),
   );
 
-  expect(click).rejects.toMatchObject({
+  await expect(click).rejects.toMatchObject({
     code: 'timeout',
     hint: 'Run `browser snapshot` to see the page as it is now.',
   });
@@ -128,7 +132,9 @@ test('it answers a command after the browser closed with an environment error', 
 
   await service.stop();
 
-  expect(service.methods['snapshot']?.(null, new AbortController().signal)).rejects.toMatchObject({
+  await expect(
+    service.methods['snapshot']?.(null, new AbortController().signal),
+  ).rejects.toMatchObject({
     code: 'environment',
   });
 });

@@ -9,7 +9,7 @@ function setupTest() {
   };
 }
 
-test('it keeps the original launch error when the chosen executable does not exist', () => {
+test('it keeps the original launch error when the chosen executable does not exist', async () => {
   const ctx = setupTest();
 
   const launch = makeChromiumLauncher(
@@ -18,15 +18,15 @@ test('it keeps the original launch error when the chosen executable does not exi
     'bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell',
   );
 
-  expect(launch()).rejects.toThrowWithMessage(
+  await expect(launch()).rejects.toThrowWithMessage(
     Error,
     /Executable doesn't exist at \/cache\/chrome/u,
   );
 
-  expect(launch()).rejects.not.toBeInstanceOf(WringerError);
+  await expect(launch()).rejects.not.toBeInstanceOf(WringerError);
 });
 
-test('it gives the install hint when no executable is chosen and the browser is missing', () => {
+test('it gives the install hint when no executable is chosen and the browser is missing', async () => {
   const ctx = setupTest();
 
   const launch = makeChromiumLauncher(
@@ -35,5 +35,5 @@ test('it gives the install hint when no executable is chosen and the browser is 
     'bun /opt/shop/node_modules/playwright-core/cli.js install chromium-headless-shell',
   );
 
-  expect(launch()).rejects.toBeInstanceOf(WringerError);
+  await expect(launch()).rejects.toBeInstanceOf(WringerError);
 });

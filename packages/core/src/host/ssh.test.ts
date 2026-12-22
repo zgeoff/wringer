@@ -224,7 +224,7 @@ test('it fails with an environment error when ssh cannot connect', async () => {
 
   const host = ssh({ destination: 'unreachable', binary: ctx.fake.binary });
 
-  expect(host.run({ argv: ['true'], access: 'read-write' })).rejects.toMatchObject({
+  await expect(host.run({ argv: ['true'], access: 'read-write' })).rejects.toMatchObject({
     code: 'environment',
   });
 });
@@ -265,7 +265,7 @@ test('it fails a follow that ssh cannot connect for with an environment error an
     onLine: () => {},
   });
 
-  expect(following).rejects.toMatchObject({
+  await expect(following).rejects.toMatchObject({
     code: 'environment',
     message:
       'ssh could not reach unreachable: ssh: connect to host unreachable port 22: Connection refused',

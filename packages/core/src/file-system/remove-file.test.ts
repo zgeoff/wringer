@@ -21,8 +21,8 @@ test('it removes the file', async () => {
   expect(names).toStrictEqual([]);
 });
 
-test('it accepts a file that does not exist', () => {
+test('it accepts a file that does not exist', async () => {
   const ctx = setupTest();
 
-  expect(removeFile(join(ctx.directory, 'seeds.txt'))).resolves.toBeUndefined();
+  await expect(removeFile(join(ctx.directory, 'seeds.txt'))).resolves.toBeUndefined();
 });

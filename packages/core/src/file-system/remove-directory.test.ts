@@ -22,8 +22,8 @@ test('it removes the folder and the files in it', async () => {
   expect(names).toStrictEqual([]);
 });
 
-test('it accepts a folder that does not exist', () => {
+test('it accepts a folder that does not exist', async () => {
   const ctx = setupTest();
 
-  expect(removeDirectory(join(ctx.directory, 'shed'))).resolves.toBeUndefined();
+  await expect(removeDirectory(join(ctx.directory, 'shed'))).resolves.toBeUndefined();
 });

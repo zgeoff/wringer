@@ -659,7 +659,7 @@ test.each(['get', 'expectData', 'human', 'brief'])(
       })
       .build();
 
-    expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
+    await expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
       `The command \`shelf sample\` declares an argument \`${name}\``,
     );
   },
@@ -679,7 +679,7 @@ test('it throws at start-up for a command with two arguments of one flag name', 
     })
     .build();
 
-  expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
+  await expect(ctx.runOn(registry, ['status'])).rejects.toThrow(
     'The command `shelf sample` has arguments that make no flags: Two fields map to the flag name `wait-ms`.',
   );
 });

@@ -25,5 +25,5 @@ test('it accepts a folder that exists', async () => {
 
   await mkdir(join(ctx.directory, 'garden'));
 
-  expect(createDirectory(join(ctx.directory, 'garden'))).resolves.toBeUndefined();
+  await expect(createDirectory(join(ctx.directory, 'garden'))).resolves.toBeUndefined();
 });

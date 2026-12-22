@@ -13,8 +13,8 @@ test('it stops the app in the cleanup it registers, so a later cleanup finds the
   const app = createLoopbackApp();
 
   // This hook runs after the helper's own, which the helper registered first.
-  onTestFinished(() => {
-    expect(fetch(`${app.url}/api/cart`)).rejects.toThrow(/ECONNREFUSED/u);
+  onTestFinished(async () => {
+    await expect(fetch(`${app.url}/api/cart`)).rejects.toThrow(/ECONNREFUSED/u);
   });
 });
 
@@ -23,5 +23,5 @@ test('it refuses a connection once the test stops it', async () => {
 
   await app.stop();
 
-  expect(fetch(`${app.url}/api/cart`)).rejects.toThrow(/ECONNREFUSED/u);
+  await expect(fetch(`${app.url}/api/cart`)).rejects.toThrow(/ECONNREFUSED/u);
 });

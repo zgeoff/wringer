@@ -20,8 +20,8 @@ test('it appends text under 2 KiB and exits 0', async () => {
   expect({ exitCode, text }).toStrictEqual({ exitCode: 0, text: '{"line":"up"}\n' });
 });
 
-test('it exits 3 for an append past 2 KiB', () => {
+test('it exits 3 for an append past 2 KiB', async () => {
   const ctx = setupTest();
 
-  expect(runAppendUnderSizeLimit(ctx.path, 'x'.repeat(4000))).resolves.toBe(3);
+  await expect(runAppendUnderSizeLimit(ctx.path, 'x'.repeat(4000))).resolves.toBe(3);
 });

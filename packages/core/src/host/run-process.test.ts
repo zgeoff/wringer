@@ -23,20 +23,20 @@ test('it finds a relative command in the folder it runs in', async () => {
   expect(result).toStrictEqual({ exitCode: 0, stdout: 'hello\n', stderr: '' });
 });
 
-test('it fails with an environment error when the folder to run in does not exist', () => {
-  expect(
+test('it fails with an environment error when the folder to run in does not exist', async () => {
+  await expect(
     runProcess({ argv: ['true'], cwd: join(import.meta.dir, 'no-such-folder') }),
   ).rejects.toMatchObject({ code: 'environment' });
 });
 
-test('it fails with an environment error for a command that is not on the PATH', () => {
-  expect(runProcess({ argv: ['wringer-no-such-command'] })).rejects.toMatchObject({
+test('it fails with an environment error for a command that is not on the PATH', async () => {
+  await expect(runProcess({ argv: ['wringer-no-such-command'] })).rejects.toMatchObject({
     code: 'environment',
   });
 });
 
-test('it fails with a timeout error when the signal aborts the command', () => {
-  expect(
+test('it fails with a timeout error when the signal aborts the command', async () => {
+  await expect(
     runProcess({ argv: ['sleep', '5'], signal: AbortSignal.timeout(50) }),
   ).rejects.toMatchObject({ code: 'timeout' });
 });
@@ -55,12 +55,12 @@ test('it stops a child the command started when the signal aborts', async () => 
   });
 });
 
-test('it fails with a timeout error when the signal fired before the command started', () => {
-  expect(runProcess({ argv: ['true'], signal: AbortSignal.abort() })).rejects.toMatchObject({
+test('it fails with a timeout error when the signal fired before the command started', async () => {
+  await expect(runProcess({ argv: ['true'], signal: AbortSignal.abort() })).rejects.toMatchObject({
     code: 'timeout',
   });
 });
 
-test('it fails with a usage error for an empty argv', () => {
-  expect(runProcess({ argv: [] })).rejects.toMatchObject({ code: 'usage' });
+test('it fails with a usage error for an empty argv', async () => {
+  await expect(runProcess({ argv: [] })).rejects.toMatchObject({ code: 'usage' });
 });

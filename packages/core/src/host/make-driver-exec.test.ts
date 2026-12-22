@@ -15,7 +15,7 @@ test("it runs a driver's read on a read-only target", async () => {
   expect(result.stdout).toBe('ok');
 });
 
-test("it refuses a driver's write on a read-only target", () => {
+test("it refuses a driver's write on a read-only target", async () => {
   const exec = makeDriverExec({
     host: local(),
     access: 'read-only',
@@ -23,5 +23,5 @@ test("it refuses a driver's write on a read-only target", () => {
     signal: AbortSignal.timeout(5000),
   });
 
-  expect(exec(['touch', 'x'], 'write')).rejects.toMatchObject({ code: 'read-only' });
+  await expect(exec(['touch', 'x'], 'write')).rejects.toMatchObject({ code: 'read-only' });
 });

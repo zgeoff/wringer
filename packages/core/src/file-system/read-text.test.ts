@@ -15,11 +15,11 @@ test('it reads a file as UTF-8 text', async () => {
 
   await writeFile(join(ctx.directory, 'menu.txt'), 'crème brûlée');
 
-  expect(readText(join(ctx.directory, 'menu.txt'))).resolves.toBe('crème brûlée');
+  await expect(readText(join(ctx.directory, 'menu.txt'))).resolves.toBe('crème brûlée');
 });
 
-test('it rejects a missing file with ENOENT', () => {
+test('it rejects a missing file with ENOENT', async () => {
   const ctx = setupTest();
 
-  expect(readText(join(ctx.directory, 'menu.txt'))).rejects.toMatchObject({ code: 'ENOENT' });
+  await expect(readText(join(ctx.directory, 'menu.txt'))).rejects.toMatchObject({ code: 'ENOENT' });
 });

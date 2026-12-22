@@ -79,5 +79,5 @@ test('it rejects a call that a live supervisor answers too late', async () => {
     AbortSignal.timeout(50),
   );
 
-  expect(calling).rejects.toMatchObject({ code: 'timeout' });
+  await expect(calling).rejects.toMatchObject({ code: 'timeout' });
 });
