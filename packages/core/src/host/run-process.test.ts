@@ -67,7 +67,7 @@ test('it lets the calling process exit at the deadline though a daemon the comma
   const argv = [
     'sh',
     '-c',
-    `"$1" sh -c 'echo $$ > "$1"; exec sleep 30' daemon "$0" &`,
+    `"$1" sh -c 'echo $$ > "$1"; exec sleep 10' daemon "$0" &`,
     pidPath,
     setsid,
   ];
@@ -83,7 +83,7 @@ test('it lets the calling process exit at the deadline though a daemon the comma
     stdout: 'pipe',
     stderr: 'inherit',
 
-    // The daemon sleeps 30 s, so a caller that exits before this limit let go of its pipes.
+    // The daemon sleeps 10 s, so a caller that exits before this limit let go of its pipes.
     timeout: 4000,
   });
 

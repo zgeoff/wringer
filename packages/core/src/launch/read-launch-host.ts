@@ -66,7 +66,7 @@ export function readLaunchHost(): LaunchHost {
     removeDirectory,
     listenSupervisorSocket,
     killProcessGroup,
-    probeProcessGroup: (pid) => probeProcessGroup(pid),
+    probeProcessGroup,
     runProcess,
   };
 }

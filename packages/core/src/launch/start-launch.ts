@@ -230,9 +230,9 @@ async function signalApp(stop: AppStop): Promise<void> {
     await Promise.allSettled([raceDeadline(stopping, AbortSignal.timeout(stop.stopGraceMs))]);
   }
 
-  const graceOver = AbortSignal.timeout(stop.stopGraceMs);
-
   stop.host.killProcessGroup(stop.child.pid, 'SIGTERM');
+
+  const graceOver = AbortSignal.timeout(stop.stopGraceMs);
 
   const forced = setTimeout(() => {
     stop.host.killProcessGroup(stop.child.pid);

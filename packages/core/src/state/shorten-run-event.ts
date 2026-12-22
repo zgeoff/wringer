@@ -1,9 +1,9 @@
 import { match } from 'ts-pattern';
 import type { RunEvent } from './run-event.ts';
 
-// The most characters a text keeps, longest first. The shortest still fits a doctor with hundreds
-// of failed checks.
-const textLimits = [16_384, 4096, 1024, 256, 64];
+// The most characters a text keeps, longest first. At 0 only a mark is left, so a doctor with
+// hundreds of failed checks still counts as failed.
+const textLimits = [16_384, 4096, 1024, 256, 64, 0];
 
 // Cuts the free text of an event, such as an error message, until the event fits the log. An event
 // that fits comes back as it is, and one that no cut can fit comes back at its shortest. The text
@@ -46,16 +46,24 @@ function cutEventText(event: RunEvent, limit: number): RunEvent {
         message: result.message === null ? null : cutText(result.message, limit),
       })),
     }))
-    .with({ type: 'envelope' }, (logged) => ({
-      ...logged,
-      envelope: {
-        ...logged.envelope,
-        error:
-          logged.envelope.error === null
-            ? null
-            : { ...logged.envelope.error, message: cutText(logged.envelope.error.message, limit) },
-      },
-    }))
+    .with({ type: 'envelope' }, (logged) => {
+      const error = logged.envelope.error;
+
+      return {
+        ...logged,
+        envelope: {
+          ...logged.envelope,
+          error:
+            error === null
+              ? null
+              : {
+                  ...error,
+                  message: cutText(error.message, limit),
+                  hint: error.hint === null ? null : cutText(error.hint, limit),
+                },
+        },
+      };
+    })
     .with(
       { type: 'run-started' },
       { type: 'supervisor-ready' },
@@ -70,6 +78,10 @@ function cutEventText(event: RunEvent, limit: number): RunEvent {
 }
 
 function cutText(text: string, limit: number): string {
+  if (limit === 0) {
+    return '…';
+  }
+
   return text.length <= limit
     ? text
     : `${text.slice(0, limit)}… [${text.length - limit} more characters did not fit the run log]`;

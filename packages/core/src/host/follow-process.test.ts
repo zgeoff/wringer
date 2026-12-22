@@ -149,7 +149,7 @@ test('it ends when the command exits, though a daemon it left holds stdout and s
     argv: [
       'sh',
       '-c',
-      `"$1" sh -c 'echo $$ > "$1"; exec sleep 30' daemon "$0" & while [ ! -s "$0" ]; do sleep 0.01; done`,
+      `"$1" sh -c 'echo $$ > "$1"; exec sleep 10' daemon "$0" & while [ ! -s "$0" ]; do sleep 0.01; done`,
       ctx.pidPath,
       setsid,
     ],

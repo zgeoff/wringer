@@ -46,6 +46,20 @@ test.each<{ name: string; event: RunEvent }>([
     },
   },
   {
+    name: 'a doctor with so many failed checks that only a mark of each message fits',
+    event: {
+      type: 'doctor-failed',
+      at: '2026-11-04T10:00:01.000Z',
+      results: Array.from({ length: 35 }, (_, index) => ({
+        name: `shelf-${index}`,
+        status: 'failed' as const,
+        durationMs: 1,
+        code: 'check-failed',
+        message: 'x'.repeat(1000),
+      })),
+    },
+  },
+  {
     name: 'a message whose characters grow in JSON',
     event: {
       type: 'late-failure',
@@ -65,14 +79,14 @@ test.each<{ name: string; event: RunEvent }>([
     },
   },
   {
-    name: 'an envelope with a long error message',
+    name: 'an envelope with a long error message and hint',
     event: {
       type: 'envelope',
       at: '2026-11-04T10:00:01.000Z',
       drive: true,
       envelope: buildMockEnvelope({
         ok: false,
-        error: { code: 'environment', message: 'x'.repeat(5000), hint: null },
+        error: { code: 'environment', message: 'x'.repeat(5000), hint: 'x'.repeat(5000) },
       }),
     },
   },

@@ -566,6 +566,36 @@ test('#runSupervisor ends the run as crashed and still stops the other services 
   });
 });
 
+test('#runSupervisor scrubs the failure it answers a stop with', async () => {
+  const ctx = await setupTest();
+
+  await ctx.seed.run('shelf-run');
+  await ctx.keepSecret('shelf-run', { name: 'till.state', value: 'till jammed' });
+
+  const supervising = ctx.runSupervisor('shelf-run', undefined, 'brittle-box');
+
+  const ready = await waitFor(async () => {
+    const view = await ctx.readRun('shelf-run');
+
+    invariant(view?.status === 'running', 'The run is not running yet.');
+
+    return view;
+  });
+
+  const [stop] = await Promise.allSettled([
+    ctx.callStop(ready.supervisor?.socket ?? ''),
+    supervising,
+  ]);
+
+  expect(stop).toStrictEqual({
+    status: 'rejected',
+    reason: expect.objectContaining({
+      code: 'environment',
+      message: expect.stringContaining('The [redacted:till.state].'),
+    }),
+  });
+});
+
 test('#runSupervisor stops the app before the services, so a service sees what the app logged as it stopped', async () => {
   const ctx = await setupTest();
 
