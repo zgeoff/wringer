@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { constants, zstdCompressSync } from 'node:zlib';
-import { parseZstdFrames } from './parse-zstd-frames.ts';
+import { hasWholeZstdFrames } from './has-whole-zstd-frames.ts';
 
 test.each([
   { name: 'an empty frame', frame: zstdCompressSync('') },
@@ -18,14 +18,14 @@ test.each([
 ])('it finds the end of a frame with $name', (row) => {
   const next = zstdCompressSync('next');
 
-  expect(parseZstdFrames(Buffer.concat([row.frame, next]))).toStrictEqual([row.frame, next]);
+  expect(hasWholeZstdFrames(Buffer.concat([row.frame, next]))).toBeTrue();
 });
 
-test('it leaves out a frame that holds no data', () => {
+test('it accepts a frame that holds no data', () => {
   const skippable = Buffer.from([0x5a, 0x2a, 0x4d, 0x18, 3, 0, 0, 0, 1, 2, 3]);
   const frame = zstdCompressSync('mug');
 
-  expect(parseZstdFrames(Buffer.concat([skippable, frame]))).toStrictEqual([frame]);
+  expect(hasWholeZstdFrames(Buffer.concat([skippable, frame]))).toBeTrue();
 });
 
 test.each([
@@ -44,6 +44,6 @@ test.each([
   { name: 'a skippable frame with no length', body: Buffer.from([0x50, 0x2a, 0x4d, 0x18, 3]) },
   { name: 'a reserved block', body: Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 32, 0, 7, 0, 0]) },
   { name: 'text', body: Buffer.from('plain text') },
-])('it returns null for $name', (row) => {
-  expect(parseZstdFrames(row.body)).toBeNull();
+])('it refuses $name', (row) => {
+  expect(hasWholeZstdFrames(row.body)).toBeFalse();
 });

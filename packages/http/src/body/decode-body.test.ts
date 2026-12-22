@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { brotliCompressSync, gzipSync, zstdCompressSync } from 'node:zlib';
+import { brotliCompressSync, deflateRawSync, gzipSync, zstdCompressSync } from 'node:zlib';
 import { bodyEncoders } from '../test-utils/body-encoders.ts';
 import { decodeBody } from './decode-body.ts';
 
@@ -84,6 +84,28 @@ test.each([
   const decoded = await decodeBody(encoded, [row.encoding], ctx.signal);
 
   expect(decoded.toString()).toBe('blue mug');
+});
+
+test('it decodes a zstd body with a frame that holds no data between two parts', async () => {
+  const ctx = setupTest();
+  const skippable = Buffer.from([0x5a, 0x2a, 0x4d, 0x18, 3, 0, 0, 0, 1, 2, 3]);
+  const encoded = Buffer.concat([zstdCompressSync('blue '), skippable, zstdCompressSync('mug')]);
+
+  const decoded = await decodeBody(encoded, ['zstd'], ctx.signal);
+
+  expect(decoded.toString()).toBe('blue mug');
+});
+
+test('it decodes a raw deflate body whose first byte looks like a zlib header', async () => {
+  const ctx = setupTest();
+
+  // A stored block whose padding bits are not zero: its header, both lengths, then its text.
+  const stored = Buffer.concat([Buffer.from([0x08, 3, 0, 0xfc, 0xff]), Buffer.from('mug')]);
+  const encoded = Buffer.concat([stored, deflateRawSync('')]);
+
+  const decoded = await decodeBody(encoded, ['deflate'], ctx.signal);
+
+  expect(decoded.toString()).toBe('mug');
 });
 
 test('it undoes a list of encodings last one first', async () => {

@@ -821,6 +821,13 @@ test.each([
     status: 200,
     headers: { 'content-encoding': 'gzip', 'content-length': '0' },
   },
+  {
+    name: 'zero-length, written 00,',
+    method: 'GET',
+    statusLine: '200 OK',
+    status: 200,
+    headers: { 'content-encoding': 'gzip', 'content-length': '00' },
+  },
 ])('it returns a $name response that has an encoding and no body', async (row) => {
   const ctx = await setupTest();
 

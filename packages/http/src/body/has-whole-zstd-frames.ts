@@ -4,41 +4,35 @@ const DATA_FRAME_MAGIC = 0xfd_2f_b5_28;
 // The last hex digit of a skippable frame's magic number is free.
 const SKIPPABLE_FRAME_MAGIC = 0x1_84_d2_a5;
 
-// The frames of a zstd body that hold data, or null when the body is not a run of whole frames.
 // The zstd stream of `node:zlib` ends without an error on a cut frame before Bun 1.5, and in 1.5 on
 // a second frame cut in its first bytes. So this reads the frame lengths (RFC 8878, section 3.1).
-export function parseZstdFrames(body: Buffer): readonly Buffer[] | null {
-  const frames: Buffer[] = [];
+export function hasWholeZstdFrames(body: Buffer): boolean {
   let start = 0;
 
   while (start < body.length) {
     const rest = new DataView(body.buffer, body.byteOffset + start, body.length - start);
 
     if (rest.byteLength < MAGIC_BYTES) {
-      return null;
+      return false;
     }
 
     const magic = rest.getUint32(0, true);
     const isData = magic === DATA_FRAME_MAGIC;
 
     if (!isData && magic >>> 4 !== SKIPPABLE_FRAME_MAGIC) {
-      return null;
+      return false;
     }
 
     const length = isData ? findDataFrameLength(rest) : findSkippableFrameLength(rest);
 
     if (length === null || length > rest.byteLength) {
-      return null;
-    }
-
-    if (isData) {
-      frames.push(body.subarray(start, start + length));
+      return false;
     }
 
     start += length;
   }
 
-  return start === 0 ? null : frames;
+  return start > 0;
 }
 
 const BLOCK_HEADER_BYTES = 3;

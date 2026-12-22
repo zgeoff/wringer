@@ -8,7 +8,7 @@ import {
   createInflateRaw,
   createZstdDecompress,
 } from 'node:zlib';
-import { parseZstdFrames } from './parse-zstd-frames.ts';
+import { hasWholeZstdFrames } from './has-whole-zstd-frames.ts';
 import type { BodyEncoding } from './types.ts';
 
 const decoders: Record<BodyEncoding, (body: Buffer, signal: AbortSignal) => Promise<Buffer>> = {
@@ -52,11 +52,7 @@ export async function decodeBody(
 type Decoder = Transform & { readonly bytesWritten: number };
 
 async function runDecoder(decoder: Decoder, body: Buffer, signal: AbortSignal): Promise<Buffer> {
-  addAbortSignal(signal, decoder);
-
-  decoder.end(body);
-
-  const decoded = await buffer(decoder);
+  const decoded = await readDecoded(decoder, body, signal);
 
   // The decoder stops at the end of the compressed data, and ignores what follows it.
   if (decoder.bytesWritten !== body.length) {
@@ -66,26 +62,40 @@ async function runDecoder(decoder: Decoder, body: Buffer, signal: AbortSignal): 
   return decoded;
 }
 
-// Servers send both forms under the one name. The low half of a zlib header's first byte is 8, which
-// no raw deflate encoder starts a stream with.
-function hasZlibHeader(body: Buffer): boolean {
-  return ((body[0] ?? 0) & 15) === 8;
+function readDecoded(decoder: Decoder, body: Buffer, signal: AbortSignal): Promise<Buffer> {
+  addAbortSignal(signal, decoder);
+
+  decoder.end(body);
+
+  return buffer(decoder);
 }
 
-// Each frame gets its own decoder, because the one in Bun 1.3 stops after the first frame.
-async function decodeZstd(body: Buffer, signal: AbortSignal): Promise<Buffer> {
-  const frames = parseZstdFrames(body);
+// Servers send both forms under the one name. A raw stream can also start with a byte whose low half
+// is 8, so this checks both bytes of the zlib header (RFC 1950, section 2.2), as `fetch` does.
+function hasZlibHeader(body: Buffer): boolean {
+  const [first = 0, second = 0] = body;
 
-  if (frames === null) {
+  return (first & 15) === 8 && (first * 256 + second) % 31 === 0;
+}
+
+// One decoder reads every frame, except in Bun 1.3, where it stops after each one. A decoder per
+// frame takes seconds on a body of a few thousand frames.
+async function decodeZstd(body: Buffer, signal: AbortSignal): Promise<Buffer> {
+  if (!hasWholeZstdFrames(body)) {
     throw new Error('it does not end where a frame ends');
   }
 
   const chunks: Buffer[] = [];
+  let rest = body;
 
-  for (const frame of frames) {
-    const chunk = await runDecoder(createZstdDecompress(), frame, signal);
+  while (rest.length > 0) {
+    const decoder = createZstdDecompress();
+
+    const chunk = await readDecoded(decoder, rest, signal);
 
     chunks.push(chunk);
+
+    rest = rest.subarray(decoder.bytesWritten);
   }
 
   return Buffer.concat(chunks);

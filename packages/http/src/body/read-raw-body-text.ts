@@ -34,6 +34,6 @@ function isBodiless(response: Response, method: string): boolean {
   return (
     method === 'HEAD' ||
     BODILESS_STATUSES.has(response.status) ||
-    response.headers.get('content-length') === '0'
+    /^0+$/u.test(response.headers.get('content-length') ?? '')
   );
 }
