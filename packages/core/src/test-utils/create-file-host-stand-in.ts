@@ -56,8 +56,6 @@ export function createFileHostStandIn(options: FileHostStandInOptions): FileHost
         return Response.json({ message: 'Bad credentials' }, { status: 401 });
       }
 
-      // The body comes from this repo's own client, so the buffering the warning names is safe.
-      // oxlint-disable-next-line typescript/no-deprecated
       const form = await request.formData();
 
       const file = form.get('file');
