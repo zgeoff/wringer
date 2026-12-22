@@ -2,10 +2,11 @@
 
 ## [0.8.3](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.2...@wringer/core@0.8.3) (2026-12-22)
 
-
 ### Bug Fixes
 
-* close leaks and over-masking in the secret scrubber ([#428](https://github.com/zgeoff/wringer/issues/428)) ([124d117](https://github.com/zgeoff/wringer/commit/124d117685aa387859fa4bf67268e20a7cae3552))
+- close leaks and over-masking in the secret scrubber
+  ([#428](https://github.com/zgeoff/wringer/issues/428))
+  ([124d117](https://github.com/zgeoff/wringer/commit/124d117685aa387859fa4bf67268e20a7cae3552))
 
 ## [0.8.2](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.1...@wringer/core@0.8.2) (2026-12-22)
 

@@ -2,14 +2,13 @@
 
 ## [0.1.24](https://github.com/zgeoff/wringer/compare/@wringer/db@0.1.23...@wringer/db@0.1.24) (2026-12-22)
 
-
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.8.3
-  * peerDependencies
-    * @wringer/core bumped to 0.8.3
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.8.3
+  - peerDependencies
+    - @wringer/core bumped to 0.8.3
 
 ## [0.1.23](https://github.com/zgeoff/wringer/compare/@wringer/db@0.1.22...@wringer/db@0.1.23) (2026-12-22)
 
