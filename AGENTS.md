@@ -90,7 +90,8 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 - [`@zgeoff/rig`](https://www.npmjs.com/package/@zgeoff/rig) runs the tests, with each lane as
   `rig.config.ts` resolves it. `bun run test` runs the unit lane in parallel workers,
   `bun run test:browser` the `*.browser.test.ts` files and `bun run test:docker` the
-  `*.docker.test.ts` files. Rig runs only the files git tracks, so `git add` a new test file first.
+  `*.docker.test.ts` files. Rig finds a file you name only once git tracks it, so `git add` a new
+  test file first.
 - Rerun the test files you're working on by naming them, as in `bun run test <file>`. The pre-push
   hook runs the related tests of the files you push, so don't run `bun run test:related` by hand
   first. Leave folders, lanes and whole suites to CI, because on a small host they are slow and can

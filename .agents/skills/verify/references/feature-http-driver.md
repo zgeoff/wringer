@@ -42,6 +42,6 @@ bun verify orders count
   `http request` itself when your change touches the command.
 - When your change touches how the driver decodes a compressed response, name that path in
   `--not-reached`, and send a `GET` to the shop's API to check an uncompressed one. Run the driver's
-  own tests, `bun test packages/http/src/http.test.ts`, for the compressed ones.
+  own tests, `bun run test packages/http/src/http.test.ts`, for the compressed ones.
 - To see the refusal on a read-only target, attach to `demo`, as "Drive this app" in `SKILL.md`
   says. Never send a write to an app you did not start.
