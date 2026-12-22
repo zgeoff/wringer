@@ -101,11 +101,9 @@ export async function createTerminalSession(
     await Promise.race([drained.promise, Bun.sleep(drainMs)]);
 
     ended = true;
-
-    wake();
   };
 
-  void markEnded();
+  const ending = markEnded();
 
   const readScreen = (): Screen => ({
     text: options.engine.unwrappedText(),
@@ -155,7 +153,7 @@ export async function createTerminalSession(
           return { match, screen };
         }
 
-        await waitForChange(listeners, deadline);
+        await waitForChange(listeners, ending, deadline);
       }
     },
     stop: async () => {
@@ -214,7 +212,11 @@ function getKey(name: string): KeyInput {
   return key;
 }
 
-async function waitForChange(listeners: Set<() => void>, deadline: AbortSignal): Promise<void> {
+async function waitForChange(
+  listeners: Set<() => void>,
+  ending: Promise<void>,
+  deadline: AbortSignal,
+): Promise<void> {
   const changed = Promise.withResolvers<void>();
 
   const listener = (): void => {
@@ -224,7 +226,7 @@ async function waitForChange(listeners: Set<() => void>, deadline: AbortSignal):
   listeners.add(listener);
   deadline.addEventListener('abort', listener, { once: true });
 
-  await changed.promise;
+  await Promise.race([changed.promise, ending]);
 
   listeners.delete(listener);
   deadline.removeEventListener('abort', listener);

@@ -1,4 +1,4 @@
-import { toSettledResult } from '@zgeoff/std';
+import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import { ordersSchema } from '../shop-contract.ts';
 
 // The example shop's terminal screen: it lists the orders from the shop's API, redraws them when
@@ -43,7 +43,8 @@ process.stdin.on('data', (chunk: Buffer) => {
 
   if (key === 'r') {
     refreshes += 1;
-    void drawRefresh();
+
+    ignoreRejection(drawRefresh(), 'drawRefresh shows a failed refresh on the screen');
   }
 });
 

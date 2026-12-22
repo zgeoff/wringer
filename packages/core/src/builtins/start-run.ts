@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { z } from 'zod';
 import { buildOutdatedRunRefusal } from '../dispatch/pick-command-plan.ts';
 import { writeLateFailure } from '../dispatch/write-late-failure.ts';
@@ -361,16 +362,12 @@ function trackExit(ctx: BuiltinContext, runID: string): ExitTracker {
   let exit: SupervisorExit | null = null;
 
   const watch = async (): Promise<void> => {
-    try {
-      const found = await ctx.session.supervisor.watchExit?.(runID);
+    const found = await ctx.session.supervisor.watchExit?.(runID);
 
-      exit = found ?? null;
-    } catch {
-      // A watch that fails leaves the readiness loop on the run's log alone.
-    }
+    exit = found ?? null;
   };
 
-  void watch();
+  ignoreRejection(watch(), "a failed watch leaves the readiness loop on the run's log alone");
 
   return { read: () => exit };
 }

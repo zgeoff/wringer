@@ -2,7 +2,7 @@
 import { createORPCClient } from '@orpc/client';
 import type { ContractRouterClient } from '@orpc/contract';
 import { OpenAPILink } from '@orpc/openapi-client/fetch';
-import { toSettledResult } from '@zgeoff/std';
+import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import { shopContract } from './shop-contract.ts';
 
 // The page's script: it places an order through a client built from the contract the app serves,
@@ -27,5 +27,5 @@ async function placeOrder(): Promise<void> {
 }
 
 document.querySelector('button')?.addEventListener('click', () => {
-  void placeOrder();
+  ignoreRejection(placeOrder(), 'placeOrder shows a failed order in the heading');
 });

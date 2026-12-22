@@ -1,4 +1,5 @@
 import { dirname } from 'node:path';
+import { ignoreRejection } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import type { Actor } from 'xstate';
 import { createActor, waitFor } from 'xstate';
@@ -130,7 +131,7 @@ export async function startLaunch(request: LaunchRequest): Promise<Launch> {
     app.send({ type: 'exited', exitCode });
   };
 
-  void watchExit();
+  ignoreRejection(watchExit(), 'a stop awaits the same exit and reports its failure');
 
   const started = await waitForStart(app, request.signal, onAbort);
 
