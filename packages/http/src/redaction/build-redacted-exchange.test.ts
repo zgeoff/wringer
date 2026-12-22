@@ -466,7 +466,7 @@ test('it redacts a token with a quote whole in the URL of a link header', () => 
   });
 });
 
-test('it redacts the first value of a key that comes twice in the response body', () => {
+test('it leaves the first value of a repeated key out of the response body', () => {
   const ctx = setupTest();
   const exchange = ctx.buildExchange({ responseJSON: { token: null } });
   const body = '{"token":"planted-value","token":null}';
@@ -476,7 +476,7 @@ test('it redacts the first value of a key that comes twice in the response body'
     ctx.buildRedaction({}),
   );
 
-  expect(result.response.body).toBe('{"token":"[redacted:http.body]","token":null}');
+  expect(result.response.body).toBe('{"token":null}');
 });
 
 test('it reads a refresh header with 400,000 spaces in under a second', () => {

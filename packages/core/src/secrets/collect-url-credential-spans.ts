@@ -167,10 +167,10 @@ function collectEncodedSpans(text: string, decodes: number): TextSpan[] {
 }
 
 // One character for each part, so an index in the decoded text finds its part. Only ASCII matters to
-// the scan.
+// the scan. An encoder leaves `'` as it is, so one here is part of the URL and ends nothing.
 function decodePart(part: string): string {
   if (part.length === 1) {
-    return part;
+    return part === "'" ? 'x' : part;
   }
 
   const code = Number.parseInt(part.slice(1), 16);

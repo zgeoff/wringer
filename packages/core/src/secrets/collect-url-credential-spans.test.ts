@@ -66,6 +66,11 @@ test.each([
     found: ["shop:one'two"],
   },
   {
+    name: 'an encoded lone user with a quote',
+    text: "next=x%3A%2F%2Fone'two%40db.example",
+    found: ["one'two"],
+  },
+  {
     name: 'a URL encoded twice',
     text: 'next=x%253A%252F%252Fshop%253Aone%2540db.example',
     found: ['shop%253Aone'],

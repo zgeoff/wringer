@@ -44,11 +44,6 @@ test.each([
     expected: String.raw`{"pass\u0077ord":"[redacted:http.body]`,
   },
   {
-    name: 'the first value of a key that comes twice',
-    body: '{"token":"planted-value","token":null}',
-    expected: '{"token":"[redacted:http.body]","token":null}',
-  },
-  {
     name: 'a form that starts with a separator',
     body: '&password=planted-value',
     expected: '&password=[redacted:http.query.password]',
@@ -117,6 +112,16 @@ test('it redacts each value of a map of cookies, and learns the ones that are no
     ],
     isChanged: true,
   });
+});
+
+test.each([
+  { body: '{"token":"planted-value","token":null}', expected: '{"token":null}' },
+  { body: '{"otp":481516,"otp":null}', expected: '{"otp":null}' },
+  { body: '{"cookies":{"sid":"planted"},"cookies":null}', expected: '{"cookies":null}' },
+])('it shows only the last value of a repeated key in $body', (row) => {
+  const result = redactBody(row.body, buildRedaction({ headers: [], query: [], bodyPaths: [] }));
+
+  expect(result).toStrictEqual({ value: row.expected, secrets: [], isChanged: true });
 });
 
 test('it redacts a numeric passcode and learns it as text', () => {

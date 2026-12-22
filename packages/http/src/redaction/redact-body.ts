@@ -1,6 +1,7 @@
 import { isSecretName } from '@wringer/core';
 import type { Redaction } from './build-redaction.ts';
 import { bodyPlaceholder } from './constants.ts';
+import { hasRepeatedKey } from './has-repeated-key.ts';
 import { isOrdinaryValue } from './is-ordinary-value.ts';
 import { redactBodyPaths } from './redact-body-paths.ts';
 import type { BodyRedaction } from './redact-body-paths.ts';
@@ -76,7 +77,7 @@ function redactText(text: string, context: BodyContext): string {
       const value = redactValue(parsed, { ...context, isInSecret: false });
       const shown = JSON.stringify(value);
 
-      return shown === JSON.stringify(parsed) ? redactLooseFields(text, context) : shown;
+      return shown === JSON.stringify(parsed) && !hasRepeatedKey(text, parsed) ? text : shown;
     }
   }
 
@@ -95,6 +96,30 @@ function parseJSON(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+function redactForm(text: string, context: BodyContext): string {
+  // A form has no fragment, so a raw `#` belongs to its value.
+  const query = `?${text.replaceAll('#', '%23')}`;
+  const redacted = redactURLParams(query, context.redaction);
+
+  context.secrets.push(...redacted.secrets);
+
+  return redacted.text === query ? text : redacted.text.slice(1);
+}
+
+function redactURLWords(text: string, context: BodyContext): string {
+  return text.replaceAll(/[^\s"'<>]+/gu, (word) => {
+    if (!word.includes('://') && !word.startsWith('/')) {
+      return word;
+    }
+
+    const redacted = redactURLParams(word, context.redaction);
+
+    context.secrets.push(...redacted.secrets);
+
+    return redacted.text;
+  });
 }
 
 // The string fields of JSON that doesn't parse whole: a body cut short, a line of a stream, or a
@@ -123,30 +148,6 @@ function readJSONText(text: string): string {
   const parsed = parseJSON(`"${text}"`);
 
   return typeof parsed === 'string' ? parsed : text;
-}
-
-function redactForm(text: string, context: BodyContext): string {
-  // A form has no fragment, so a raw `#` belongs to its value.
-  const query = `?${text.replaceAll('#', '%23')}`;
-  const redacted = redactURLParams(query, context.redaction);
-
-  context.secrets.push(...redacted.secrets);
-
-  return redacted.text === query ? text : redacted.text.slice(1);
-}
-
-function redactURLWords(text: string, context: BodyContext): string {
-  return text.replaceAll(/[^\s"'<>]+/gu, (word) => {
-    if (!word.includes('://') && !word.startsWith('/')) {
-      return word;
-    }
-
-    const redacted = redactURLParams(word, context.redaction);
-
-    context.secrets.push(...redacted.secrets);
-
-    return redacted.text;
-  });
 }
 
 function redactField(name: string, value: unknown, context: BodyContext): unknown {
