@@ -1,7 +1,9 @@
 import type { Redaction } from './build-redaction.ts';
+import { isOrdinaryValue } from './is-ordinary-value.ts';
+import { isSecretName } from './is-secret-name.ts';
 import { redactBodyPaths } from './redact-body-paths.ts';
-import { redactQuery } from './redact-query.ts';
-import type { RedactedSecret } from './redact-query.ts';
+import { redactURLParams } from './redact-url-params.ts';
+import type { RedactedSecret } from './redact-url-params.ts';
 
 export interface ExchangeRequest {
   readonly method: string;
@@ -60,8 +62,8 @@ export function buildRedactedRequest(
   request: ExchangeRequest,
   redaction: Redaction,
 ): RedactedRequest {
-  const path = redactQuery(request.path, redaction);
-  const url = redactQuery(request.url, redaction);
+  const path = redactURLParams(request.path, redaction);
+  const url = redactURLParams(request.url, redaction);
   const headers = redactHeaders(request.headers, redaction);
   const json = redactBodyPaths(request.json, redaction.bodyPaths);
 
@@ -84,7 +86,10 @@ interface HeaderRedaction {
 
 const redactedHeaderPattern = /token|secret|api-?key|session|passw/iu;
 
-const urlHeaders = new Set(['location', 'referer']);
+const urlHeaders = new Set(['location', 'content-location', 'referer', 'refresh']);
+
+// A URL in a `link` header sits between angle brackets.
+const linkTargetPattern = /(?<=<)[^>]*(?=>)/gu;
 
 function redactHeaders(
   headers: Readonly<Record<string, string>>,
@@ -98,13 +103,27 @@ function redactHeaders(
     if (lower === 'cookie' || lower === 'set-cookie') {
       result.headers[name] = redactCookies(lower, value, result.secrets);
     } else if (redaction.headers.has(lower) || redactedHeaderPattern.test(lower)) {
-      result.headers[name] = redactWhole(lower, value, result.secrets);
+      const redacted = redactWhole(lower, value);
+
+      result.headers[name] = redacted.text;
+
+      if (redaction.headers.has(lower) || isSecretName(lower) || !isOrdinaryValue(value)) {
+        result.secrets.push(...redacted.secrets);
+      }
+    } else if (lower === 'link') {
+      result.headers[name] = value.replaceAll(linkTargetPattern, (url) => {
+        const target = redactURLParams(url, redaction);
+
+        result.secrets.push(...target.secrets);
+
+        return target.text;
+      });
     } else if (urlHeaders.has(lower)) {
-      const query = redactQuery(value, redaction);
+      const url = redactURLParams(value, redaction);
 
-      result.headers[name] = query.text;
+      result.headers[name] = url.text;
 
-      result.secrets.push(...query.secrets);
+      result.secrets.push(...url.secrets);
     } else {
       result.headers[name] = value;
     }
@@ -146,33 +165,40 @@ function redactCookiePair(pair: string, secrets: RedactedSecret[]): string {
   const value = pair.slice(equals + 1).trim();
   const unquoted = /^"(?<inner>.*)"$/u.exec(value)?.groups?.['inner'];
 
-  // A server may echo the value without the quotes it was sent in.
-  for (const form of new Set([
-    value,
-    ...(unquoted === undefined || unquoted === '' ? [] : [unquoted]),
-  ])) {
-    secrets.push({ name: `http.cookie.${name}`, value: form });
+  // An ordinary value, such as `theme=dark`, is masked in the header only: as a secret of the run, it
+  // would mask the same word in everything the app says.
+  if (isSecretName(name) || !isOrdinaryValue(unquoted ?? value)) {
+    // A server may echo the value without the quotes it was sent in.
+    for (const form of new Set([
+      value,
+      ...(unquoted === undefined || unquoted === '' ? [] : [unquoted]),
+    ])) {
+      secrets.push({ name: `http.cookie.${name}`, value: form });
+    }
   }
 
   return `${pair.slice(0, equals + 1)}[redacted:http.cookie.${name}]`;
 }
 
+interface HeaderValueRedaction {
+  readonly text: string;
+  readonly secrets: readonly RedactedSecret[];
+}
+
 const authSchemePattern = /^[A-Za-z][A-Za-z0-9-]*\s+(?<token>\S.*)$/u;
 
-function redactWhole(name: string, value: string, secrets: RedactedSecret[]): string {
+function redactWhole(name: string, value: string): HeaderValueRedaction {
   if (value === '') {
-    return value;
+    return { text: value, secrets: [] };
   }
 
   const placeholderName = `http.header.${name}`;
-
-  secrets.push({ name: placeholderName, value });
-
+  const secrets = [{ name: placeholderName, value }];
   const token = authSchemePattern.exec(value)?.groups?.['token'];
 
   if (token !== undefined && (name === 'authorization' || name === 'proxy-authorization')) {
     secrets.push({ name: placeholderName, value: token });
   }
 
-  return `[redacted:${placeholderName}]`;
+  return { text: `[redacted:${placeholderName}]`, secrets };
 }

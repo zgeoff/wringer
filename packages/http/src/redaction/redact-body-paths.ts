@@ -1,4 +1,4 @@
-import type { RedactedSecret } from './redact-query.ts';
+import type { RedactedSecret } from './redact-url-params.ts';
 
 export interface BodyRedaction {
   readonly value: unknown;

@@ -57,12 +57,12 @@ function isEvidenceOf(data: unknown, files: readonly Evidence[]): boolean {
 }
 
 const secretKey = /token|secret|api-?key|session|passw|authorization|cookie/iu;
-const urlCredentials = /(?<scheme>[a-z][a-z0-9+.-]*:\/\/)[^\s/?#]*@/giu;
+const urlCredentials = /(?<=:\/\/)[^\s/?#]*@/gu;
 const redacted = '[redacted]';
 
 function redactData(data: unknown): unknown {
   if (typeof data === 'string') {
-    return data.replaceAll(urlCredentials, '$<scheme>');
+    return data.replaceAll(urlCredentials, '');
   }
 
   if (Array.isArray(data)) {

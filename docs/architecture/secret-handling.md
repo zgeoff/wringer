@@ -50,7 +50,7 @@ run's secrets file. Under the run lock, wringer skips writes to runs recorded as
 
 Scrub while the text is whole. Wringer matches known values in forms such as JSON escapes, URL
 encodings, Base64 prefixes and Bash traces. It joins overlapping matches so it can mask both matches
-in full. It masks user-and-password URL syntax even without a known value. The secret set refuses
+in full. It masks the user and password in a URL even without a known value. The secret set refuses
 short declared values with `usage`, skips the shortest collected values and matches the remaining
 short values at token boundaries to avoid masking parts of ordinary words.
 
@@ -62,11 +62,13 @@ fields in the run and late-failure logs on append. It writes the launched app's 
 log without scrubbing.
 
 Collect a value before it can appear in output. The HTTP driver redacts by structure and registers
-request secrets before sending, so the scrubber can catch them in transport errors. It refuses
-credentials in a request URL before sending. The terminal driver registers the value before typing
-it with `--secret-env`. The MCP service scrubs messages when converting caught errors and returns
-learned secrets with successful replies so the command can scrub its output and share the values
-with later commands.
+request secrets before sending, so the scrubber can catch them in transport errors. It redacts an
+ordinary word or a short number, such as a `theme` cookie's `dark`, only in the header that holds
+it. As a known secret, that word would be masked in everything the app says. It refuses credentials
+in a request URL before sending. The terminal driver registers the value before typing it with
+`--secret-env`. The MCP service scrubs messages when converting caught errors and returns learned
+secrets with successful replies so the command can scrub its output and share the values with later
+commands.
 
 Scrub the whole text evidence file before writing it, so you can catch matches that span chunks. The
 writer refuses invalid UTF-8 bytes under a text name and strings under an image or video name.
@@ -90,6 +92,11 @@ value stays in state.
   to the starter, including one learned from the `env` source. Later commands match verdicts by the
   original feature name. In the error, you get the feature's position and the secret's name. Wringer
   omits the secret's value.
+- When a driver learns a value that is part of a registry, target, feature or command name, wringer
+  skips it. Later commands find verdicts and evidence by those names.
+- Wringer scrubs the name of an evidence file before writing the file, and refuses an existing file
+  whose name holds a known secret. The path in the envelope then stays as it is, so it still names
+  the file.
 - If an attach target's `revision` matches a known declared or collected secret, wringer rejects the
   value before it can reach Git. The caller warns and continues without that revision, so the
   rejected value never becomes the stored revision.

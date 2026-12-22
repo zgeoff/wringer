@@ -61,7 +61,7 @@ export function createEvidenceWriter(options: EvidenceWriterOptions): Collecting
         const path = await writeNumberedFile(
           options.files,
           options.directory,
-          `${formatStamp(options.now())}-${basename(name)}`,
+          `${formatStamp(options.now())}-${options.secrets.scrubText(basename(name))}`,
           bytes,
         );
 
@@ -105,6 +105,15 @@ function formatStamp(date: Date): string {
 // A tool wrote the file, and wringer never rewrites it, so it must be a plain file in the writer's
 // own folder: a symlink could point at any file on the machine.
 async function refuseUnsafeFile(options: EvidenceWriterOptions, path: string): Promise<void> {
+  const secret = options.secrets.findSecret(basename(path));
+
+  if (secret !== null) {
+    throw new WringerError('usage', {
+      message: `The name of an evidence file holds the secret ${secret}.`,
+      hint: 'Give the file a name without the secret, then add it again.',
+    });
+  }
+
   const facts = await options.files.inspectFile(path);
   const folder = await options.files.inspectFile(options.directory);
 

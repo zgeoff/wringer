@@ -1,4 +1,5 @@
 import { WringerError } from '../wringer-error.ts';
+import { replaceURLCredentials } from './replace-url-credentials.ts';
 
 const minimumSecretLength = 8;
 
@@ -20,8 +21,8 @@ export interface SecretSet {
   // value of 4 to 7 characters matches only as a whole token; one under 4, or empty, is skipped.
   readonly add: (secret: Secret) => void;
 
-  // Every spelling of every secret anywhere in the text becomes `[redacted:<name>]`, then every
-  // `scheme://user:password@` becomes `scheme://[redacted:url-credentials]@`.
+  // Every spelling of every secret anywhere in the text becomes `[redacted:<name>]`, then the user
+  // and password of every URL become `[redacted:url-credentials]`.
   readonly scrubText: (text: string) => string;
 
   // A copy with `scrubText` applied to every string and every object key, at any depth.
@@ -79,7 +80,7 @@ export function createSecretSet(): SecretSet {
   const scrubText = (text: string): string => {
     const matches = collectMatches(text, spellings, undefined);
 
-    return scrubURLCredentials(replaceMatches(text, matches));
+    return replaceURLCredentials(replaceMatches(text, matches), '[redacted:url-credentials]');
   };
 
   return {
@@ -195,12 +196,6 @@ function collectMatches(
 
 function isWordCharacter(character: string | undefined): boolean {
   return character !== undefined && /^[A-Za-z0-9]$/u.test(character);
-}
-
-const urlCredentialsPattern = /(?<scheme>[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]*:[^\s/@]*@/giu;
-
-function scrubURLCredentials(text: string): string {
-  return text.replaceAll(urlCredentialsPattern, '$<scheme>[redacted:url-credentials]@');
 }
 
 // Overlapping matches merge into one span, named for the longest match in it, so a shorter secret

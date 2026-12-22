@@ -121,6 +121,7 @@ async function setupTest() {
     server,
     runOnServer: (path: readonly string[], args: unknown = {}) =>
       serverShop.dispatch(serverWringer, path, args, { ...serverShop.session, target: 'local' }),
+    serverRoot: serverShop.repo.root,
     answerRaw,
     runOnRawApp: (path: readonly string[], args: unknown = {}) =>
       rawShop.dispatch(rawWringer, path, args, { ...rawShop.session, target: 'local' }),
@@ -890,6 +891,39 @@ test('it returns a compressed redirect with each cookie, without following it', 
     },
     paths: ['/api/cart'],
   });
+});
+
+test('it returns the word an app says after a cookie holds the same word', async () => {
+  const ctx = await setupTest();
+
+  ctx.answer.mockImplementation(() =>
+    Response.json({ status: 'active' }, { headers: { 'set-cookie': 'plan=active; Path=/' } }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+
+  expect(result.envelope.data).toMatchObject({ json: { status: 'active' } });
+});
+
+test('it keeps the token in the fragment of a redirect out of every sink', async () => {
+  const ctx = await setupTest();
+
+  ctx.answer.mockImplementation(
+    () =>
+      new Response(null, {
+        status: 302,
+        headers: { location: '/callback#access_token=planted-redirect-token' },
+      }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/login' });
+  const sinks = await ctx.readSinks(ctx.serverRoot);
+
+  expect(`${JSON.stringify(result.envelope)}${sinks}`).not.toContain('planted-redirect-token');
 });
 
 test.each(bodyEncoders)('it refuses a $name response that was cut short', async (encoder) => {

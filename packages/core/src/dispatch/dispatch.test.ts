@@ -1122,6 +1122,25 @@ test('it scrubs a value a driver collects at runtime in a later command', async 
   expect(later.envelope.data).toStrictEqual({ text: 'session [redacted:notes.session] ok' });
 });
 
+test('it files a verdict and its evidence under the feature after a driver learns the same word', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('local', ['up']);
+  await ctx.run('local', ['use'], { feature: 'checkout' });
+  await ctx.run('local', ['action', 'learn'], { text: 'checkout' });
+
+  const echoed = await ctx.run('local', ['action', 'echo'], { text: 'the cart' });
+
+  const [evidence] = echoed.envelope.evidence;
+
+  const isKept = await Bun.file(join(ctx.root, evidence?.path ?? '')).exists();
+
+  expect({ feature: echoed.envelope.feature, isKept }).toStrictEqual({
+    feature: 'checkout',
+    isKept: true,
+  });
+});
+
 test('it keeps a collected value in a file of mode 0600 until down removes it', async () => {
   const ctx = await setupTest();
   const up = await ctx.run('local', ['up']);

@@ -171,6 +171,33 @@ test('it records a file that already exists as opaque and adds it to the collect
   });
 });
 
+test('it keeps a known secret out of the name of a file it writes', async () => {
+  const ctx = setupTest();
+
+  const evidence = await ctx.evidence.writer.writeFile('note', 'planted-shop-token.txt', 'paid');
+  const text = await ctx.readText(evidence.path);
+
+  expect({ leaks: evidence.path.includes('planted-shop-token'), text }).toStrictEqual({
+    leaks: false,
+    text: 'paid',
+  });
+});
+
+test('it refuses to add a file whose name holds a known secret', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed.evidenceFolder();
+
+  const path = join(ctx.root, '.wringer', 'evidence', 'planted-shop-token.png');
+
+  await writeFile(path, 'receipt bytes');
+
+  await expect(ctx.evidence.writer.addFile('screenshot', path)).rejects.toMatchObject({
+    code: 'usage',
+    message: 'The name of an evidence file holds the secret SHOP_API_TOKEN.',
+  });
+});
+
 test('it refuses to add a symlink', async () => {
   const ctx = setupTest();
 
