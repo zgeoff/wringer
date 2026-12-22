@@ -12,7 +12,9 @@ import { createTestSession } from '@wringer/core/test-utils/create-test-session.
 import { startStubServer } from '@zgeoff/testing/server';
 import { HttpResponse, delay, http } from 'msw';
 import type { HttpTransport, HttpTransportRoute } from './http.ts';
+import { bodyEncoders } from './test-utils/body-encoders.ts';
 import { buildBrokenBody } from './test-utils/build-broken-body.ts';
+import { buildChunkedBody } from './test-utils/build-chunked-body.ts';
 import { buildStalledBody } from './test-utils/build-stalled-body.ts';
 import { createHttpWringer } from './test-utils/create-http-wringer.ts';
 import { createLoopbackApp } from './test-utils/create-loopback-app.ts';
@@ -704,16 +706,9 @@ test('it returns a sound compressed response that the app sends in chunks', asyn
 
   ctx.answer.mockImplementation(
     () =>
-      new Response(
-        new ReadableStream({
-          start: (controller) => {
-            controller.enqueue(encoded.subarray(0, 12));
-            controller.enqueue(encoded.subarray(12));
-            controller.close();
-          },
-        }),
-        { headers: { 'content-encoding': 'gzip' } },
-      ),
+      new Response(buildChunkedBody([encoded.subarray(0, 12), encoded.subarray(12)]), {
+        headers: { 'content-encoding': 'gzip' },
+      }),
   );
 
   await ctx.runOnServer(['attach']);
@@ -825,6 +820,145 @@ test('it returns a compressed redirect with each cookie, without following it', 
       json: null,
     },
     paths: ['/api/cart'],
+  });
+});
+
+test.each(bodyEncoders)('it refuses a $name response that was cut short', async (encoder) => {
+  const ctx = await setupTest();
+
+  const encoded = encoder.encode('{"items":["blue mug","red mug"]}');
+  const cut = encoded.subarray(0, encoded.length / 2);
+
+  ctx.answer.mockImplementation(
+    () => new Response(cut, { headers: { 'content-encoding': encoder.encoding } }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], {
+    path: '/api/cart?token=blue-kettle-7',
+  });
+
+  expect({
+    exitCode: result.exitCode,
+    error: result.envelope.error,
+    evidence: result.envelope.evidence,
+  }).toStrictEqual({
+    exitCode: 4,
+    error: {
+      code: 'environment',
+      message: expect.stringContaining(
+        `GET ${ctx.server.url}/api/cart?token=[redacted:http.query.token] failed: Error: the compressed body was cut short or damaged (${encoder.encoding}: `,
+      ),
+      hint: 'Check that the app is up, then run `status`.',
+    },
+    evidence: [],
+  });
+});
+
+test.each(bodyEncoders)(
+  'it refuses a $name response that the app cuts short in chunks',
+  async (encoder) => {
+    const ctx = await setupTest();
+
+    const encoded = encoder.encode('{"items":["blue mug","red mug"]}');
+
+    ctx.answer.mockImplementation(
+      () =>
+        new Response(buildChunkedBody([encoded.subarray(0, -1)]), {
+          headers: { 'content-encoding': encoder.encoding },
+        }),
+    );
+
+    await ctx.runOnServer(['attach']);
+
+    const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+
+    expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+      exitCode: 4,
+      code: 'environment',
+    });
+  },
+);
+
+test.each(bodyEncoders)(
+  'it refuses a $name response with extra bytes after its end',
+  async (encoder) => {
+    const ctx = await setupTest();
+
+    const encoded = Buffer.concat([encoder.encode('{"item":"mug"}'), Buffer.from('extra')]);
+
+    ctx.answer.mockImplementation(
+      () => new Response(encoded, { headers: { 'content-encoding': encoder.encoding } }),
+    );
+
+    await ctx.runOnServer(['attach']);
+
+    const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+
+    expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+      exitCode: 4,
+      code: 'environment',
+    });
+  },
+);
+
+test('it refuses a compressed response that ends before its first byte', async () => {
+  const ctx = await setupTest();
+
+  ctx.answer.mockImplementation(
+    () =>
+      new Response(buildChunkedBody([]), {
+        headers: { 'content-encoding': 'gzip' },
+      }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+
+  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+    exitCode: 4,
+    code: 'environment',
+  });
+});
+
+test('it decodes a response with a list of encodings', async () => {
+  const ctx = await setupTest();
+
+  const encoded = brotliCompressSync(gzipSync('{"item":"mug"}'));
+
+  ctx.answer.mockImplementation(
+    () => new Response(encoded, { headers: { 'content-encoding': 'gzip, br' } }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+
+  expect(result.envelope.data).toMatchObject({
+    status: 200,
+    headers: { 'content-encoding': 'gzip, br', 'content-length': String(encoded.length) },
+    body: '{"item":"mug"}',
+  });
+});
+
+test('it answers a compressed body that stalls with a timeout error', async () => {
+  const ctx = await setupTest();
+
+  const start = gzipSync('{"item":"mug"}').subarray(0, 12);
+
+  ctx.answer.mockImplementation(
+    () => new Response(buildStalledBody(start), { headers: { 'content-encoding': 'gzip' } }),
+  );
+
+  await ctx.runOnServer(['attach']);
+
+  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+
+  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+    exitCode: 5,
+    code: 'timeout',
   });
 });
 

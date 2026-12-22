@@ -1,0 +1,114 @@
+import { expect, test } from 'bun:test';
+import { brotliCompressSync, gzipSync, zstdCompressSync } from 'node:zlib';
+import { bodyEncoders } from '../test-utils/body-encoders.ts';
+import { decodeBody } from './decode-body.ts';
+
+function setupTest() {
+  return {
+    controller: new AbortController(),
+    signal: new AbortController().signal,
+
+    // Text that compresses to several kilobytes, so a cut lands inside the data.
+    text: Array.from({ length: 3000 }, (_, index) => `mug-${(index * 7919) % 10_007}`).join(','),
+  };
+}
+
+test.each(bodyEncoders)('it decodes a sound $name body', async (row) => {
+  const ctx = setupTest();
+
+  const decoded = await decodeBody(row.encode(ctx.text), [row.encoding], ctx.signal);
+
+  expect(decoded.toString()).toBe(ctx.text);
+});
+
+test.each(bodyEncoders)('it decodes a $name body that holds no text', async (row) => {
+  const ctx = setupTest();
+
+  const decoded = await decodeBody(row.encode(''), [row.encoding], ctx.signal);
+
+  expect(decoded.toString()).toBe('');
+});
+
+test.each(
+  bodyEncoders.flatMap((encoder) => [
+    { ...encoder, cut: 'half of', end: (length: number) => length / 2 },
+    { ...encoder, cut: 'all but the last byte of', end: (length: number) => length - 1 },
+    { ...encoder, cut: 'the first byte of', end: () => 1 },
+    { ...encoder, cut: 'nothing of', end: () => 0 },
+  ]),
+)('it refuses $cut a $name body', async (row) => {
+  const ctx = setupTest();
+  const encoded = row.encode(ctx.text);
+  const cut = encoded.subarray(0, row.end(encoded.length));
+
+  await expect(decodeBody(cut, [row.encoding], ctx.signal)).rejects.toThrow(
+    `the compressed body was cut short or damaged (${row.encoding}: `,
+  );
+});
+
+test.each(
+  bodyEncoders.flatMap((encoder) => [
+    { ...encoder, extra: 'one letter', bytes: Buffer.from('j') },
+    { ...encoder, extra: 'a word', bytes: Buffer.from('junk') },
+    { ...encoder, extra: 'zeros', bytes: Buffer.alloc(9) },
+    {
+      ...encoder,
+      extra: 'the start of a second body',
+      bytes: encoder.encode('mug').subarray(0, 2),
+    },
+  ]),
+)('it refuses $extra after the end of a $name body', async (row) => {
+  const ctx = setupTest();
+  const encoded = Buffer.concat([row.encode(ctx.text), row.bytes]);
+
+  await expect(decodeBody(encoded, [row.encoding], ctx.signal)).rejects.toThrow(
+    `the compressed body was cut short or damaged (${row.encoding}: `,
+  );
+});
+
+test.each(bodyEncoders)('it refuses plain text sent as a $name body', async (row) => {
+  const ctx = setupTest();
+
+  await expect(decodeBody(Buffer.from('plain text'), [row.encoding], ctx.signal)).rejects.toThrow(
+    'the compressed body was cut short or damaged',
+  );
+});
+
+test.each([
+  { encoding: 'gzip', first: gzipSync('blue '), second: gzipSync('mug') },
+  { encoding: 'zstd', first: zstdCompressSync('blue '), second: zstdCompressSync('mug') },
+] as const)('it decodes a $encoding body made of two parts', async (row) => {
+  const ctx = setupTest();
+  const encoded = Buffer.concat([row.first, row.second]);
+
+  const decoded = await decodeBody(encoded, [row.encoding], ctx.signal);
+
+  expect(decoded.toString()).toBe('blue mug');
+});
+
+test('it undoes a list of encodings last one first', async () => {
+  const ctx = setupTest();
+  const encoded = zstdCompressSync(brotliCompressSync(gzipSync('blue mug')));
+
+  const decoded = await decodeBody(encoded, ['gzip', 'br', 'zstd'], ctx.signal);
+
+  expect(decoded.toString()).toBe('blue mug');
+});
+
+test('it refuses a body whose inner encoding is cut short', async () => {
+  const ctx = setupTest();
+  const encoded = brotliCompressSync(gzipSync('blue mug').subarray(0, -1));
+
+  await expect(decodeBody(encoded, ['gzip', 'br'], ctx.signal)).rejects.toThrow(
+    'the compressed body was cut short or damaged (gzip: ',
+  );
+});
+
+test.each(bodyEncoders)('it stops decoding a $name body on an abort', async (row) => {
+  const ctx = setupTest();
+  const decoding = decodeBody(row.encode(ctx.text), [row.encoding], ctx.controller.signal);
+
+  ctx.controller.abort(new Error('the command ended'));
+
+  await expect(decoding).rejects.toThrowWithMessage(Error, 'the command ended');
+});
