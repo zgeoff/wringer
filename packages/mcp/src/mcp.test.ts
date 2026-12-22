@@ -17,8 +17,8 @@ function setupTest() {
 
       return server;
     },
-    startSession: async (servers: MCPServers) => {
-      const wringer = createMCPWringer(servers);
+    startSession: async (servers: MCPServers, sessionEndTimeoutMs?: number) => {
+      const wringer = createMCPWringer(servers, sessionEndTimeoutMs);
 
       const shop = await createTestSession({ wringer });
 
@@ -694,9 +694,10 @@ test('it detaches while the server never answers the session DELETE', async () =
 
   const server = await ctx.startHTTPServer({ auth: { kind: 'none' }, holdDelete: true });
 
-  const session = await ctx.startSession({
-    shop: { transport: 'http', url: `${server.url}/mcp`, readTools: [] },
-  });
+  const session = await ctx.startSession(
+    { shop: { transport: 'http', url: `${server.url}/mcp`, readTools: [] } },
+    200,
+  );
 
   await session.start('local');
   await session.run('local', ['mcp', 'call'], { tool: 'echo', args: '{"text":"hi there"}' });

@@ -24,6 +24,9 @@ export interface MCPConnectionRequest {
 
   // Called with each secret the moment it is known, before the first request that could echo it.
   readonly noteSecret: (secret: CollectedSecret) => void;
+
+  // How long closing an HTTP session waits for the server's answer, when not the default.
+  readonly sessionEndTimeoutMs?: number | undefined;
 }
 
 export interface MCPConnection {
@@ -33,7 +36,7 @@ export interface MCPConnection {
   readonly close: () => Promise<void>;
 }
 
-const SESSION_END_TIMEOUT_MS = 1000;
+const defaultSessionEndTimeoutMs = 1000;
 
 // Connects one client to the server the target names. A missing variable fails as a usage error,
 // before anything is sent.
@@ -64,6 +67,8 @@ export async function createMCPConnection(request: MCPConnectionRequest): Promis
       ? new StreamableHTTPClientTransport(url)
       : new StreamableHTTPClientTransport(url, { authProvider: auth.provider });
 
+  const sessionEndTimeoutMs = request.sessionEndTimeoutMs ?? defaultSessionEndTimeoutMs;
+
   const connection: MCPConnection = {
     client,
     close: async () => {
@@ -73,7 +78,7 @@ export async function createMCPConnection(request: MCPConnectionRequest): Promis
         // A server that never answers the DELETE must not keep the client open.
         await Promise.race([
           transport.terminateSession().catch(() => null),
-          sleep(SESSION_END_TIMEOUT_MS, null, { signal: abandon.signal }).catch(() => null),
+          sleep(sessionEndTimeoutMs, null, { signal: abandon.signal }).catch(() => null),
         ]);
       } finally {
         abandon.abort();
