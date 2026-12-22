@@ -3,7 +3,6 @@ import { once } from 'node:events';
 import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
-import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
@@ -517,7 +516,7 @@ test('#runSupervisor answers a call to a method every object inherits with a usa
 
   await ctx.seed.run('shelf-run');
 
-  ignoreRejection(ctx.runSupervisor('shelf-run'), "the test's cleanup waits for the supervisor");
+  const supervising = ctx.runSupervisor('shelf-run');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -527,13 +526,19 @@ test('#runSupervisor answers a call to a method every object inherits with a usa
     return view;
   });
 
+  const socket = ready.supervisor?.socket ?? '';
+
   const called = callSupervisor({
-    socket: ready.supervisor?.socket ?? '',
+    socket,
     request: { service: 'leaky/store', method: 'constructor', args: null },
     signal: AbortSignal.timeout(5000),
   });
 
   await expect(called).rejects.toMatchObject({ code: 'usage' });
+
+  ctx.openStopGate();
+
+  await Promise.all([ctx.stopThenRead(socket, 'shelf-run'), supervising]);
 });
 
 test('#runSupervisor ends the run as crashed and still stops the other services when a stop throws at once', async () => {
@@ -783,10 +788,7 @@ test('#runSupervisor cancels a service call a second before its deadline while t
 
   await ctx.seed.run('shelf-run');
 
-  ignoreRejection(
-    ctx.runSupervisor('shelf-run', undefined, 'stuck-box'),
-    "the test's cleanup waits for the supervisor",
-  );
+  const supervising = ctx.runSupervisor('shelf-run', undefined, 'stuck-box');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -797,8 +799,11 @@ test('#runSupervisor cancels a service call a second before its deadline while t
   });
 
   const deadlineAt = Date.now() + 1500;
+  const socket = ready.supervisor?.socket ?? '';
 
-  const watched = await ctx.callWatch(ready.supervisor?.socket ?? '', deadlineAt);
+  const watched = await ctx.callWatch(socket, deadlineAt);
+
+  await Promise.all([ctx.callStop(socket), supervising]);
 
   expect(watched).toStrictEqual({
     cancelledAtMs: expect.toBeWithin(deadlineAt - 1000, deadlineAt - 500),
@@ -810,7 +815,7 @@ test('#runSupervisor listens on its socket through the launch host', async () =>
 
   await ctx.seed.run('shelf-run');
 
-  ignoreRejection(ctx.runSupervisor('shelf-run'), "the test's cleanup waits for the supervisor");
+  const supervising = ctx.runSupervisor('shelf-run');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -820,8 +825,14 @@ test('#runSupervisor listens on its socket through the launch host', async () =>
     return view;
   });
 
+  const socket = ready.supervisor?.socket ?? '';
+
+  ctx.openStopGate();
+
+  await Promise.all([ctx.stopThenRead(socket, 'shelf-run'), supervising]);
+
   expect(ctx.listenSocket).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ path: ready.supervisor?.socket }),
+    expect.objectContaining({ path: socket }),
   );
 });
 
@@ -836,7 +847,7 @@ test('#runSupervisor lets only its owner reach the socket, whatever the umask', 
 
   await ctx.seed.run('shelf-run');
 
-  ignoreRejection(ctx.runSupervisor('shelf-run'), "the test's cleanup waits for the supervisor");
+  const supervising = ctx.runSupervisor('shelf-run');
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -849,6 +860,10 @@ test('#runSupervisor lets only its owner reach the socket, whatever the umask', 
   const socket = ready.supervisor?.socket ?? '';
 
   const [folderInfo, socketInfo] = await Promise.all([stat(dirname(socket)), stat(socket)]);
+
+  ctx.openStopGate();
+
+  await Promise.all([ctx.stopThenRead(socket, 'shelf-run'), supervising]);
 
   expect({
     folder: folderInfo.mode & 0o777,
