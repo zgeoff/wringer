@@ -201,12 +201,11 @@ export function createShopPageServer(): ShopPageServer {
       },
       '/basket/fill': {
         GET: () => {
-          const headers = new Headers({ 'content-type': 'text/html' });
+          const headers: Record<string, string> = { 'content-type': 'text/html' };
 
           if (!basketFilled) {
             basketFilled = true;
-
-            headers.set('set-cookie', 'basket=mugs; Path=/');
+            headers['set-cookie'] = 'basket=mugs; Path=/';
           }
 
           return new Response('<!doctype html><title>Basket filled</title>', { headers });
