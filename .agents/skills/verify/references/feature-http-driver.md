@@ -11,11 +11,11 @@ it as evidence.
   is JSON.
 - any-status: a response with an error status, such as 404, still returns `ok: true`. The status is
   in the data.
-- damaged-response: a compressed response that was cut short, or that has extra bytes after its end,
-  fails with `environment` and keeps no evidence. Can't be driven: the shop example never compresses
-  a response.
-- evidence: each request that returns `ok: true` keeps one file as evidence, with credentials left
-  out.
+- damaged-response: when a compressed response was cut short or damaged, or has extra bytes after
+  its end, the request fails with `environment` and the driver keeps no evidence. Can't be driven:
+  the shop example never compresses a response.
+- evidence: the driver keeps one file as evidence for each request that returns `ok: true`, with
+  credentials left out.
 - read-only: on a read-only target, the driver refuses a method that writes, with `read-only`.
 
 ## How a user reaches it
