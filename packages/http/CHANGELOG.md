@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.3](https://github.com/zgeoff/wringer/compare/@wringer/http@0.2.2...@wringer/http@0.2.3) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.8.2
+  * peerDependencies
+    * @wringer/core bumped to 0.8.2
+
 ## [0.2.2](https://github.com/zgeoff/wringer/compare/@wringer/http@0.2.1...@wringer/http@0.2.2) (2026-12-22)
 
 ### Dependencies
