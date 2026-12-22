@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { createEvidenceWriter } from '../evidence/create-evidence-writer.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import type { Access } from '../host/host.ts';
 import { makeDriverExec } from '../host/make-driver-exec.ts';
 import { makeFence } from '../host/make-fence.ts';
@@ -11,7 +12,6 @@ import type { RunView } from '../state/build-run-view.ts';
 import type {
   Drive,
   Emit,
-  EvidenceFiles,
   OpenedDriver,
   SecretCollector,
   SupervisorPort,

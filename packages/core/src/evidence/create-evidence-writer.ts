@@ -1,7 +1,8 @@
 import { basename, isAbsolute, join, relative } from 'node:path';
 import type { Evidence } from '../envelope/envelope.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
-import type { EvidenceFiles, EvidenceWriter } from '../types.ts';
+import type { EvidenceWriter } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { pickEvidenceScrub } from './pick-evidence-scrub.ts';
 

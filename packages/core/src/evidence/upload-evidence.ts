@@ -1,7 +1,7 @@
 import type { Evidence } from '../envelope/envelope.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
 import type { StatePort } from '../state/create-file-state.ts';
-import type { EvidenceFiles } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { buildUploadNames } from './build-upload-names.ts';
 import type { EvidenceUploader, UploadedLink } from './evidence-uploader.ts';

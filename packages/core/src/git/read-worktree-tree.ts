@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import type { EvidenceFiles } from '../types.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import { buildSubmoduleAdds } from './build-submodule-adds.ts';
 import type { GitHost } from './git-host.ts';
 import { pickSubmoduleRefusal } from './pick-submodule-refusal.ts';
@@ -37,10 +37,16 @@ export async function readWorktreeTree(host: TreeHost, request: TreeRequest): Pr
     await host.createDirectory(join(scratch, 'objects'));
 
     // A repo with no index yet has staged nothing, and git builds the copy from empty.
-    if ((await host.inspectFile(index)) !== null) {
+    const indexFacts = await host.inspectFile(index);
+
+    if (indexFacts !== null) {
       const bytes = await host.readBytes(index);
 
-      await host.writeNewFile(join(scratch, 'index'), bytes);
+      // git rehashes a file that is no older than its index, as an edit may have followed in the
+      // same instant. A copy with a later time would turn that check off.
+      await host.writeNewFile(join(scratch, 'index'), bytes, {
+        modifiedAtMs: indexFacts.modifiedAtMs,
+      });
     }
 
     const env = {

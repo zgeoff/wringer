@@ -1,6 +1,7 @@
 import { WringerError } from '../wringer-error.ts';
 import { buildSpawnError } from './build-spawn-error.ts';
 import { killProcessGroup } from './kill-process-group.ts';
+import { readStreamChunks } from './read-stream-chunks.ts';
 
 export interface ProcessRequest {
   readonly argv: readonly string[];
@@ -53,9 +54,11 @@ export async function runProcessBytes(request: ProcessRequest): Promise<ProcessB
 
   request.signal?.addEventListener('abort', killGroup, { once: true });
 
+  // A process that left the group, such as a daemon, can hold the pipes open past the kill, so the
+  // reads end at the abort too.
   const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).bytes(),
-    new Response(child.stderr).text(),
+    readStreamBytes(child.stdout, request.signal),
+    readStreamBytes(child.stderr, request.signal),
     child.exited,
   ]);
 
@@ -64,7 +67,7 @@ export async function runProcessBytes(request: ProcessRequest): Promise<ProcessB
   const outcome = pickProcessOutcome({
     command: plan.command,
     aborted: hasAborted(request.signal),
-    result: { exitCode, stdout, stderr },
+    result: { exitCode, stdout, stderr: new TextDecoder().decode(stderr) },
   });
 
   if (outcome instanceof WringerError) {
@@ -149,6 +152,19 @@ function startProcess(plan: ProcessPlan, options: StartOptions) {
   } catch (error) {
     throw buildSpawnError(plan.command, error);
   }
+}
+
+async function readStreamBytes(
+  stream: ReadableStream<Uint8Array>,
+  signal: AbortSignal | undefined,
+): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = [];
+
+  for await (const chunk of readStreamChunks(stream, signal)) {
+    chunks.push(chunk);
+  }
+
+  return new Uint8Array(Buffer.concat(chunks));
 }
 
 interface ProcessOutcomeInput {

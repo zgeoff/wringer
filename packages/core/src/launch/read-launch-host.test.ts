@@ -18,6 +18,7 @@ test('it reads the launch guard, the folder and the environment of this process'
     removeDirectory: expect.any(Function),
     listenSupervisorSocket: expect.any(Function),
     killProcessGroup: expect.any(Function),
+    probeProcessGroup: expect.any(Function),
     runProcess: expect.any(Function),
   });
 });

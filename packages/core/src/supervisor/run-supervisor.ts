@@ -73,7 +73,11 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
   });
 
   if (options.readsDeclaredFromRun === true && options.wringer.secrets.length > 0) {
-    await readRequiredRunSecrets(options.state, secrets, options.runID);
+    await readRequiredRunSecrets(options.state, secrets, {
+      runID: options.runID,
+      target: options.target,
+      mode: target.mode,
+    });
   }
 
   for (const secret of options.wringer.hooks.upload?.readSecrets?.() ?? []) {
@@ -285,7 +289,14 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
 
         return { pid: process.pid };
       })
-      .with({ kind: 'status' }, () => Promise.resolve({ pid: process.pid }))
+      .with({ kind: 'status' }, () => {
+        const snapshot = lifecycle.getSnapshot();
+
+        return Promise.resolve({
+          pid: process.pid,
+          stopping: !snapshot.matches('starting') && !snapshot.matches('running'),
+        });
+      })
       .with({ kind: 'call' }, (operation) => {
         const timeouts = operation.cancelAfterMs.map((delayMs) => AbortSignal.timeout(delayMs));
 

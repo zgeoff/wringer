@@ -2,6 +2,7 @@ import { createConnection } from 'node:net';
 import { createInterface } from 'node:readline';
 import { isErrorCode } from '../is-error-code.ts';
 import { WringerError } from '../wringer-error.ts';
+import { formatSocketLine } from './format-socket-line.ts';
 import { supervisorResponseSchema } from './supervisor-request.ts';
 import type { SupervisorRequest } from './supervisor-request.ts';
 
@@ -72,7 +73,7 @@ async function exchangeLine(call: SupervisorCall): Promise<string> {
     reply.reject(new WringerError('environment', { message: 'The supervisor closed the socket.' }));
   });
 
-  connection.write(`${JSON.stringify(call.request)}\n`);
+  connection.write(`${formatSocketLine(call.request)}\n`);
 
   try {
     return await reply.promise;

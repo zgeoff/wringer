@@ -16,11 +16,13 @@ import { toWringerError } from '../to-wringer-error.ts';
 import type { BuiltinContext, SupervisorExit } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { callRunSupervisor, isSupervisorGone } from './call-run-supervisor.ts';
+import type { SupervisorReach } from './call-run-supervisor.ts';
 import { pickReadyTimeoutMs } from './pick-ready-timeout-ms.ts';
 import { pickStartAction } from './pick-start-action.ts';
 import type { StartFacts } from './pick-start-action.ts';
 import { readDeployedCommit } from './read-deployed-commit.ts';
 import { readLaunchTree } from './read-launch-tree.ts';
+import { writeRunCrash } from './write-run-crash.ts';
 
 export const runDataSchema = z.strictObject({
   run: z.string(),
@@ -104,6 +106,13 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       ...(tree === undefined ? {} : { tree }),
     });
 
+    // With a source, the file exists even when it holds no value, so a lost file is told apart. It
+    // comes before the pointer, so a start killed here never leaves a current run without it. The
+    // values come after, so no value stays behind in a run that no pointer names.
+    if (ctx.session.declaredSecrets !== undefined && ctx.wringer.secrets.length > 0) {
+      await ctx.state.createSecrets(runID);
+    }
+
     await ctx.state.writePointers((latest) => ({
       ...latest,
       currentRun: { ...latest.currentRun, [ctx.targetName]: runID },
@@ -113,11 +122,6 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     // scrubbed as they wrote it.
     if (current !== undefined) {
       await ctx.state.removeSecrets(current.runID);
-    }
-
-    // With a source, the file exists even when it holds no value, so a lost file is told apart.
-    if (ctx.session.declaredSecrets !== undefined && ctx.wringer.secrets.length > 0) {
-      await ctx.state.createSecrets(runID);
     }
 
     for (const secret of declared) {
@@ -133,11 +137,11 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
       await ctx.session.supervisor.start({ runID, target: ctx.targetName, readyTimeoutMs });
     } catch (error) {
       // A run whose supervisor never started can never finish starting, so it ends here.
-      await ctx.state.appendEvent(runID, {
-        type: 'crashed',
-        at: ctx.now().toISOString(),
-        reason: `the supervisor could not start: ${toWringerError(error).message}`,
-      });
+      await writeRunCrash(
+        ctx,
+        runID,
+        `the supervisor could not start: ${toWringerError(error).message}`,
+      );
 
       throw error;
     }
@@ -181,11 +185,7 @@ async function settleCurrentRun(
     }
 
     if (action === 'mark-crashed') {
-      await ctx.state.appendEvent(current.runID, {
-        type: 'crashed',
-        at: ctx.now().toISOString(),
-        reason: "the run's supervisor stopped answering",
-      });
+      await writeRunCrash(ctx, current.runID, "the run's supervisor stopped answering");
 
       return null;
     }
@@ -203,7 +203,10 @@ async function settleCurrentRun(
           }
         : {
             ...facts,
-            stop: await callRunSupervisor(ctx.session.supervisor, current, 'stop', ctx.signal),
+            stop:
+              action === 'wait-for-stop'
+                ? await waitForStop(ctx, current)
+                : await callRunSupervisor(ctx.session.supervisor, current, 'stop', ctx.signal),
           };
   }
 }
@@ -212,6 +215,22 @@ const pingTimeoutMs = 2000;
 
 function makePingSignal(ctx: BuiltinContext): AbortSignal {
   return AbortSignal.any([ctx.signal, AbortSignal.timeout(pingTimeoutMs)]);
+}
+
+// Joins a stop that already began, such as after the app crashed. A cleanup that failed belongs to
+// that run, whose log tells of it, so it doesn't fail this start once the log is closed.
+async function waitForStop(ctx: BuiltinContext, current: RunView): Promise<SupervisorReach> {
+  try {
+    return await callRunSupervisor(ctx.session.supervisor, current, 'stop', ctx.signal);
+  } catch (error) {
+    const view = await ctx.state.readRun(current.runID);
+
+    if (view?.status === 'crashed' || view?.status === 'ended') {
+      return 'answered';
+    }
+
+    throw error;
+  }
 }
 
 function toRunData(view: RunView, reused: boolean): RunData {
@@ -309,11 +328,7 @@ async function waitForReady(
     if (exit !== null) {
       const reason = `the supervisor exited with ${describeSupervisorExit(exit)} before the run was ready`;
 
-      await ctx.state.appendEvent(runID, {
-        type: 'crashed',
-        at: ctx.now().toISOString(),
-        reason,
-      });
+      await writeRunCrash(ctx, runID, reason);
 
       const logText = await readLogTail(buildRunPaths(ctx.stateDir, runID).supervisorLog);
 
@@ -392,6 +407,8 @@ async function writeDeployedRevision(ctx: BuiltinContext, run: RunView): Promise
     at: ctx.now().toISOString(),
     revision: deployed.commit,
   });
+
+  await ctx.state.writeManifest(run.runID);
 }
 
 // A run that missed its deadline must not keep its app and services up behind the error. The stop

@@ -1,7 +1,9 @@
-import { expect, test } from 'bun:test';
-import { writeFile } from 'node:fs/promises';
+import { expect, onTestFinished, test } from 'bun:test';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
+import { createSetsid } from '../test-utils/create-setsid.ts';
+import { killProcessGroup } from './kill-process-group.ts';
 import { runProcess } from './run-process.ts';
 
 test('it returns the exit code and output of a command, with stdin passed in', async () => {
@@ -52,6 +54,51 @@ test('it stops a child the command started when the signal aborts', async () => 
   expect({ failed, fast: performance.now() - startedMs < 2000 }).toStrictEqual({
     failed: expect.objectContaining({ code: 'timeout' }),
     fast: true,
+  });
+});
+
+test('it lets the calling process exit at the deadline though a daemon the command left holds its output', async () => {
+  const folder = createTempDir('run-process').path;
+
+  const setsid = await createSetsid(folder);
+
+  const pidPath = join(folder, 'daemon.pid');
+
+  const argv = [
+    'sh',
+    '-c',
+    `"$1" sh -c 'echo $$ > "$1"; exec sleep 30' daemon "$0" &`,
+    pidPath,
+    setsid,
+  ];
+
+  const script = [
+    "import { runProcess } from './run-process.ts';",
+    `const request = { argv: ${JSON.stringify(argv)}, signal: AbortSignal.timeout(500) };`,
+    'await runProcess(request).catch((error) => console.log(error.code));',
+  ].join('\n');
+
+  const caller = Bun.spawn([process.execPath, '--eval', script], {
+    cwd: import.meta.dir,
+    stdout: 'pipe',
+    stderr: 'inherit',
+
+    // The daemon sleeps 30 s, so a caller that exits before this limit let go of its pipes.
+    timeout: 4000,
+  });
+
+  onTestFinished(() => {
+    caller.kill();
+  });
+
+  const [output] = await Promise.all([new Response(caller.stdout).text(), caller.exited]);
+  const pidText = await readFile(pidPath, 'utf8');
+
+  killProcessGroup(Number(pidText));
+
+  expect({ output, signal: caller.signalCode }).toStrictEqual({
+    output: 'timeout\n',
+    signal: null,
   });
 });
 

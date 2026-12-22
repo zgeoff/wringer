@@ -9,11 +9,11 @@ export interface StartFacts {
   readonly stop: SupervisorReach | null;
 }
 
-export type StartAction = 'ping' | 'stop' | 'reuse' | 'mark-crashed' | 'start';
+export type StartAction = 'ping' | 'stop' | 'wait-for-stop' | 'reuse' | 'mark-crashed' | 'start';
 
-// `up` calls this after each step until it reuses the run or starts a new one. A run still
-// starting is one an earlier `up` gave up waiting for; it is replaced, never reused, so its app and
-// services are stopped first. A run whose supervisor is gone is marked crashed before the new start.
+// `up` calls this after each step until it reuses the run or starts a new one. A run still starting,
+// which an earlier `up` gave up on, and one already stopping, such as after its app crashed, are
+// replaced once they have stopped. A run whose supervisor is gone is marked crashed first.
 export function pickStartAction(facts: StartFacts): StartAction {
   if (facts.status !== 'running' && facts.status !== 'starting') {
     return 'start';
@@ -25,6 +25,10 @@ export function pickStartAction(facts: StartFacts): StartAction {
 
   if (facts.ping === 'gone' || facts.stop === 'gone') {
     return 'mark-crashed';
+  }
+
+  if (facts.ping === 'stopping') {
+    return facts.stop === null ? 'wait-for-stop' : 'start';
   }
 
   if (facts.status === 'running' && !facts.restart) {

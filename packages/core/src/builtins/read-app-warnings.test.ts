@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { buildRunPaths } from '../state/build-state-paths.ts';
 import { createShopWringer } from '../test-utils/create-shop-wringer.ts';
 import { createTestSession } from '../test-utils/create-test-session.ts';
 import type { Wringer } from '../types.ts';
@@ -32,6 +33,8 @@ async function setupTest() {
     state: shop.state,
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
+    readManifest: (runID: string): Promise<unknown> =>
+      Bun.file(buildRunPaths(join(shop.repo.root, wringer.stateDir), runID).manifest).json(),
     readHead: async () => {
       const head = await shop.repo.git('rev-parse', 'HEAD');
 
@@ -157,11 +160,18 @@ test('#attach stores the commit the deployment runs as the revision of the run',
 
   const result = await ctx.run('prod', ['attach']);
   const view = await ctx.state.readRun(result.envelope.instance ?? '');
+  const manifest = await ctx.readManifest(result.envelope.instance ?? '');
 
-  expect({ ok: result.envelope.ok, revision: view?.revision, tree: view?.tree }).toStrictEqual({
+  expect({
+    ok: result.envelope.ok,
+    revision: view?.revision,
+    tree: view?.tree,
+    manifest,
+  }).toStrictEqual({
     ok: true,
     revision: head,
     tree: null,
+    manifest: expect.objectContaining({ revision: head, status: 'running' }),
   });
 });
 

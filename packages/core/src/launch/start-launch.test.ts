@@ -114,6 +114,67 @@ test('it stops a server that the app started when the run stops', async () => {
   expect(exited).toBeTrue();
 });
 
+test('it gives a server time to save its state after the shell that started it has ended', async () => {
+  const ctx = await setupTest();
+
+  const savedPath = join(ctx.directory, 'saved');
+
+  const launch = await ctx.startApp({
+    plan: {
+      command: [
+        'sh',
+        '-c',
+        `(trap 'sleep 0.3; echo tills > "$0"; exit 0' TERM; echo '{"port":4100}'; while :; do sleep 0.05; done) & wait`,
+        savedPath,
+      ],
+      ready: (line) => (line['port'] === 4100 ? { web: 'http://127.0.0.1:4100' } : null),
+    },
+    logPath: ctx.logPath,
+    readyTimeoutMs: 10_000,
+    signal: new AbortController().signal,
+    onCrash: mock<(reason: string) => void>(),
+    onStopFailed: mock<(reason: string) => void>(),
+    stopGraceMs: 5000,
+  });
+
+  await launch.stop();
+
+  const saved = await readFile(savedPath, 'utf8');
+
+  expect(saved).toBe('tills\n');
+});
+
+test('it kills a server that ignores SIGTERM once the grace is over, after its shell has ended', async () => {
+  const ctx = await setupTest();
+
+  const pidPath = join(ctx.directory, 'server.pid');
+
+  const launch = await ctx.startApp({
+    plan: {
+      command: [
+        'sh',
+        '-c',
+        `sh -c 'trap "" TERM; echo $$ > "$0"; echo "{\\"port\\":4100}"; while :; do sleep 0.05; done' "$0" & wait`,
+        pidPath,
+      ],
+      ready: (line) => (line['port'] === 4100 ? { web: 'http://127.0.0.1:4100' } : null),
+    },
+    logPath: ctx.logPath,
+    readyTimeoutMs: 10_000,
+    signal: new AbortController().signal,
+    onCrash: mock<(reason: string) => void>(),
+    onStopFailed: mock<(reason: string) => void>(),
+    stopGraceMs: 300,
+  });
+
+  await launch.stop();
+
+  const pid = await ctx.readPID(pidPath);
+  const exited = await ctx.waitForExit(pid);
+
+  expect(exited).toBeTrue();
+});
+
 test('it ends a stop only once the lines the app printed as it stopped are in its log', async () => {
   const ctx = await setupTest();
 

@@ -1,10 +1,11 @@
 import type { Envelope } from '../envelope/envelope.ts';
 import { pickUploadRefusal } from '../evidence/pick-upload-refusal.ts';
 import { readUploadCandidate } from '../evidence/read-upload-candidate.ts';
+import type { EvidenceFiles } from '../file-system/types.ts';
 import type { SecretSet } from '../secrets/create-secret-set.ts';
 import type { StatePort } from '../state/create-file-state.ts';
 import { runIDSchema } from '../state/run-event.ts';
-import type { EvidenceFiles, Wringer } from '../types.ts';
+import type { Wringer } from '../types.ts';
 import { collectCoveredCommands } from '../verdict/collect-covered-commands.ts';
 import type { Report, ReportEntry, Verdict } from '../verdict/report-schema.ts';
 import { pickSectionEvidence } from './pick-section-evidence.ts';

@@ -744,6 +744,53 @@ test('#runSupervisor ends a connection whose client keeps its side open after th
   expect(closed).toBeTrue();
 });
 
+test('#runSupervisor tells a ping whether the run is stopping', async () => {
+  const ctx = await setupTest();
+
+  await ctx.seed.run('shelf-run');
+
+  const supervising = ctx.runSupervisor('shelf-run');
+
+  const ready = await waitFor(async () => {
+    const view = await ctx.readRun('shelf-run');
+
+    invariant(view?.status === 'running', 'The run is not running yet.');
+
+    return view;
+  });
+
+  const socket = ready.supervisor?.socket ?? '';
+
+  const ping = () =>
+    callSupervisor({
+      socket,
+      request: { service: supervisorServiceName, method: 'ping', args: null },
+      signal: AbortSignal.timeout(5000),
+    });
+
+  const running = await ping();
+
+  const stop = ctx.callStop(socket);
+
+  // The store's stop waits for the gate, so the run is still stopping when the second ping comes.
+  const stopping = await waitFor(async () => {
+    const answer = await ping();
+
+    expect(answer).toStrictEqual({ pid: process.pid, stopping: true });
+
+    return answer;
+  });
+
+  ctx.openStopGate();
+
+  await Promise.allSettled([stop, supervising]);
+
+  expect({ running, stopping }).toStrictEqual({
+    running: { pid: process.pid, stopping: false },
+    stopping: { pid: process.pid, stopping: true },
+  });
+});
+
 test('#runSupervisor ends the run and frees its socket when a service call never settles', async () => {
   const ctx = await setupTest();
 

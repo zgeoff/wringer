@@ -2,6 +2,7 @@ import { appendFile } from 'node:fs/promises';
 import { createDirectory } from '../file-system/create-directory.ts';
 import { removeDirectory } from '../file-system/remove-directory.ts';
 import { killProcessGroup } from '../host/kill-process-group.ts';
+import { probeProcessGroup } from '../host/probe-process-group.ts';
 import { runProcess } from '../host/run-process.ts';
 import type { ProcessRequest, ProcessResult } from '../host/run-process.ts';
 import { createSocketFolder } from '../supervisor/create-socket-folder.ts';
@@ -38,6 +39,9 @@ export interface LaunchHost {
   readonly removeDirectory: (path: string) => Promise<void>;
   readonly listenSupervisorSocket: (options: SupervisorSocketOptions) => Promise<SupervisorSocket>;
   readonly killProcessGroup: (pid: number, signal?: NodeJS.Signals) => void;
+
+  // True while a process of the group exists.
+  readonly probeProcessGroup: (pid: number) => boolean;
   readonly runProcess: (request: ProcessRequest) => Promise<ProcessResult>;
 }
 
@@ -62,6 +66,7 @@ export function readLaunchHost(): LaunchHost {
     removeDirectory,
     listenSupervisorSocket,
     killProcessGroup,
+    probeProcessGroup: (pid) => probeProcessGroup(pid),
     runProcess,
   };
 }

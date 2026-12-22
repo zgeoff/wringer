@@ -31,6 +31,22 @@ async function setupTest(options: SetupOptions) {
     lines: shop.lines,
     run: (path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target: 'local' }),
+    runOnProd: (path: readonly string[]) =>
+      shop.dispatch(wringer, path, {}, { ...shop.session, target: 'prod' }),
+    attachWithFailingSecretsFile: () =>
+      shop.dispatch(
+        wringer,
+        ['attach'],
+        {},
+        {
+          ...shop.session,
+          target: 'prod',
+          state: {
+            ...shop.state,
+            createSecrets: () => Promise.reject(new WringerError('environment')),
+          },
+        },
+      ),
     runWithEnv: (env: Readonly<Record<string, string>>, path: readonly string[]) =>
       shop.dispatch(wringer, path, {}, { ...shop.session, env, target: 'local' }),
     readSecretsFile: (runID: string) =>
@@ -305,6 +321,46 @@ test('it lets down stop a run whose secrets file is gone', async () => {
   const down = await ctx.run(['down']);
 
   expect(down.envelope.error).toBeNull();
+});
+
+test('it lets detach stop a run whose secrets file is gone', async () => {
+  const ctx = await setupTest({ declaredSecrets: { SHOP_API_TOKEN: 'planted-lost-token' } });
+  const attached = await ctx.runOnProd(['attach']);
+
+  await ctx.removeSecretsFile(attached.envelope.instance ?? '');
+
+  const detach = await ctx.runOnProd(['detach']);
+  const pointers = await ctx.state.readPointers();
+
+  expect({ error: detach.envelope.error, currentRun: pointers.currentRun }).toStrictEqual({
+    error: null,
+    currentRun: {},
+  });
+});
+
+test('#attach on a run whose secrets file is gone names detach as the way out', async () => {
+  const ctx = await setupTest({ declaredSecrets: { SHOP_API_TOKEN: 'planted-lost-token' } });
+  const attached = await ctx.runOnProd(['attach']);
+
+  await ctx.removeSecretsFile(attached.envelope.instance ?? '');
+
+  const again = await ctx.runOnProd(['attach']);
+
+  expect(again.envelope.error).toStrictEqual({
+    code: 'environment',
+    message: expect.stringContaining('is missing or unreadable'),
+    hint: 'Run `detach --target prod`, then `attach --target prod` again.',
+  });
+});
+
+test('#attach makes no run current before the run has its secrets file', async () => {
+  const ctx = await setupTest({ declaredSecrets: { SHOP_API_TOKEN: 'planted-early-token' } });
+
+  await ctx.attachWithFailingSecretsFile();
+
+  const pointers = await ctx.state.readPointers();
+
+  expect(pointers.currentRun).toStrictEqual({});
 });
 
 test('#up keeps a secrets file for a source that gives no value, so a later command still runs', async () => {

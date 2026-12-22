@@ -230,6 +230,8 @@ async function signalApp(stop: AppStop): Promise<void> {
     await Promise.allSettled([raceDeadline(stopping, AbortSignal.timeout(stop.stopGraceMs))]);
   }
 
+  const graceOver = AbortSignal.timeout(stop.stopGraceMs);
+
   stop.host.killProcessGroup(stop.child.pid, 'SIGTERM');
 
   const forced = setTimeout(() => {
@@ -237,6 +239,7 @@ async function signalApp(stop: AppStop): Promise<void> {
   }, stop.stopGraceMs);
 
   await stop.child.exited;
+  await waitForGroupExit(stop, graceOver);
 
   clearTimeout(forced);
 
@@ -263,6 +266,16 @@ async function runStopCommand(host: LaunchHost, request: ProcessRequest): Promis
     await host.runProcess(request);
   } catch {
     // Dropped on purpose; see above.
+  }
+}
+
+const groupPollMs = 20;
+
+// A shell or a script runner ends at SIGTERM while the server it started still saves its state, so
+// the rest of the group gets what is left of the grace.
+async function waitForGroupExit(stop: AppStop, graceOver: AbortSignal): Promise<void> {
+  while (!graceOver.aborted && stop.host.probeProcessGroup(stop.child.pid)) {
+    await Bun.sleep(groupPollMs);
   }
 }
 

@@ -155,14 +155,51 @@ test('#appendLateFailure keeps each late failure on its own line of the state fo
   expect(commands.toSorted()).toStrictEqual(['recount', 'tally']);
 });
 
-test('it refuses an event over the size cap with an internal error', async () => {
+test('it records a failed doctor whose message is over the size cap, with the start of the message', async () => {
+  const ctx = setupTest();
+  const runID = runIDSchema.parse('mf3k2a-7q1z');
+
+  await ctx.state.appendEvent(runID, {
+    type: 'doctor-failed',
+    at: '2026-11-04T10:00:01.000Z',
+    results: [
+      {
+        name: 'till',
+        status: 'failed',
+        durationMs: 3,
+        code: 'check-failed',
+        message: `The till answered 500: ${'x'.repeat(70 * 1024)}`,
+      },
+    ],
+  });
+
+  const events = await ctx.state.readRunEvents(runID);
+
+  expect(events).toStrictEqual([
+    {
+      type: 'doctor-failed',
+      at: '2026-11-04T10:00:01.000Z',
+      results: [
+        {
+          name: 'till',
+          status: 'failed',
+          durationMs: 3,
+          code: 'check-failed',
+          message: expect.stringMatching(/^The till answered 500: x+… \[\d+ more characters/u),
+        },
+      ],
+    },
+  ]);
+});
+
+test('it refuses an event that no cut brings under the size cap with an internal error', async () => {
   const ctx = setupTest();
 
   await expect(
     ctx.state.appendEvent(runIDSchema.parse('mf3k2a-7q1z'), {
-      type: 'crashed',
+      type: 'launch-ready',
       at: '2026-11-04T10:00:01.000Z',
-      reason: 'x'.repeat(70 * 1024),
+      endpoints: { web: `http://127.0.0.1:4100/${'x'.repeat(70 * 1024)}` },
     }),
   ).rejects.toMatchObject({ code: 'internal' });
 });

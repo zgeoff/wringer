@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline';
 import type { Duplex } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import { toWringerError } from '../to-wringer-error.ts';
+import { formatSocketLine } from './format-socket-line.ts';
 import { supervisorRequestSchema } from './supervisor-request.ts';
 import type { SupervisorRequest, SupervisorResponse } from './supervisor-request.ts';
 
@@ -103,7 +104,7 @@ async function answerLine(
 
     const response: SupervisorResponse = { ok: true, result: result ?? null };
 
-    return JSON.stringify(response);
+    return formatSocketLine(response);
   } catch (error) {
     const failure = toWringerError(error);
 
@@ -112,6 +113,6 @@ async function answerLine(
       error: { code: failure.code, message: failure.message, hint: failure.hint ?? null },
     };
 
-    return JSON.stringify(response);
+    return formatSocketLine(response);
   }
 }

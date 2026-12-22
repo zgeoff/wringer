@@ -189,6 +189,8 @@ async function setupTest() {
     readWorkshopLines: () => workshopShop.lines,
     readWorkshopPointers: () => workshopShop.state.readPointers(),
     readInstalls: () => installs,
+    readManifest: (runID: string): Promise<unknown> =>
+      Bun.file(buildRunPaths(join(shop.repo.root, wringer.stateDir), runID).manifest).json(),
     run: (target: string, path: readonly string[], args: unknown = {}) =>
       shop.dispatch(wringer, path, args, { ...shop.session, target }),
 
@@ -469,6 +471,64 @@ test('#up keeps a live run and its pointer when its supervisor answers the ping 
   });
 });
 
+test('#up starts a new run once a run that is already stopping has stopped, though its cleanup failed', async () => {
+  const ctx = await setupTest();
+
+  const socket = join(ctx.root, 'stopping.sock');
+
+  // As a supervisor whose app crashed: it still answers, and its stop ends with a failed cleanup.
+  const server = await listenSupervisorSocket({
+    path: socket,
+    answerRequest: async (request) => {
+      if (request.method === 'ping') {
+        return { pid: process.pid, stopping: true };
+      }
+
+      await ctx.state.appendEvent('dying-run', {
+        type: 'crashed',
+        at: '2026-11-04T10:00:03.000Z',
+        reason: 'The app exited with code 7.',
+      });
+
+      throw new WringerError('environment', { message: 'The app kept its log open.' });
+    },
+    onTransportError: () => {},
+    onUnfinished: () => {},
+  });
+
+  onTestFinished(() => server.close(1000));
+
+  await ctx.state.appendEvent('dying-run', {
+    type: 'run-started',
+    at: '2026-11-04T10:00:00.000Z',
+    target: 'local',
+    mode: 'launch',
+  });
+
+  await ctx.state.appendEvent('dying-run', {
+    type: 'supervisor-ready',
+    at: '2026-11-04T10:00:01.000Z',
+    pid: process.pid,
+    socket,
+  });
+
+  await ctx.state.appendEvent('dying-run', { type: 'run-ready', at: '2026-11-04T10:00:02.000Z' });
+  await ctx.state.writePointers((current) => ({ ...current, currentRun: { local: 'dying-run' } }));
+
+  const result = await ctx.run('local', ['up']);
+  const old = await ctx.state.readRun('dying-run');
+
+  expect({
+    data: result.envelope.data,
+    fresh: result.envelope.instance !== 'dying-run',
+    crashReason: old?.crashReason,
+  }).toStrictEqual({
+    data: expect.objectContaining({ status: 'running', reused: false }),
+    fresh: true,
+    crashReason: 'The app exited with code 7.',
+  });
+});
+
 test('#up --restart ends the current run and starts a new one', async () => {
   const ctx = await setupTest();
   const first = await ctx.run('local', ['up']);
@@ -506,8 +566,12 @@ test('#up marks a run whose supervisor is gone as crashed, then starts a new run
   await ctx.run('local', ['up']);
 
   const old = await ctx.state.readRun('gone-run');
+  const manifest = await ctx.readManifest('gone-run');
 
-  expect(old?.status).toBe('crashed');
+  expect({ log: old?.status, manifest }).toStrictEqual({
+    log: 'crashed',
+    manifest: expect.objectContaining({ status: 'crashed' }),
+  });
 });
 
 test('#up keeps the secrets file of the run it reuses', async () => {

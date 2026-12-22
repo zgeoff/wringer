@@ -18,6 +18,7 @@ import { parseRunLog } from './parse-run-log.ts';
 import type { RunLog } from './parse-run-log.ts';
 import { lateFailureEventSchema, runEventSchema, runIDSchema } from './run-event.ts';
 import type { LateFailureEvent, RunEvent, RunID } from './run-event.ts';
+import { formatEventLine, getEventLineBytes, shortenRunEvent } from './shorten-run-event.ts';
 
 export const pointersSchema = z.strictObject({
   currentRun: z.record(z.string(), runIDSchema),
@@ -127,9 +128,8 @@ export function createFileState(options: FileStateOptions): StatePort {
   };
 
   const appendEvent = async (runID: RunID, event: RunEvent): Promise<void> => {
-    const parsed = runEventSchema.parse(event);
-    const line = `${JSON.stringify(parsed)}\n`;
-    const lineBytes = Buffer.byteLength(line);
+    const parsed = shortenRunEvent(runEventSchema.parse(event), eventSizeCapBytes);
+    const lineBytes = getEventLineBytes(parsed);
 
     if (lineBytes > eventSizeCapBytes) {
       throw new WringerError('internal', {
@@ -146,7 +146,7 @@ export function createFileState(options: FileStateOptions): StatePort {
       logPath: runPaths.log,
       lockPath: runPaths.lock,
       lockTimeoutMs: options.lockTimeoutMs,
-      line,
+      line: formatEventLine(parsed),
       event: parsed,
     });
   };
