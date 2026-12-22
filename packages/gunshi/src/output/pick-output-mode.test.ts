@@ -12,7 +12,7 @@ test.each([
   { name: 'json for --brief=false', argv: ['--brief=false'], mode: 'json' },
   { name: 'json for --no-brief', argv: ['status', '--no-brief'], mode: 'json' },
   { name: 'human for --human and --no-brief', argv: ['--human', '--no-brief'], mode: 'human' },
-  { name: 'brief for --no-human and --brief', argv: ['--no-human', '--brief'], mode: 'brief' },
+  { name: 'json for --no-human', argv: ['status', '--no-human'], mode: 'json' },
   { name: "json for a command's own --json", argv: ['request', '--json'], mode: 'json' },
   { name: 'json for --brief after `--`', argv: ['exec', '--', 'tool', '--brief'], mode: 'json' },
   { name: 'json for --human after `--`', argv: ['exec', '--', 'tool', '--human'], mode: 'json' },

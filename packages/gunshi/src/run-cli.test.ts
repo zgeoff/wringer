@@ -786,12 +786,20 @@ test.each(['--no-brief', '--no-human'])('it prints the JSON envelope with %s', a
   const ctx = await setupTest();
   const result = await ctx.run(['use', '--feature', 'greeting', flag]);
 
-  expect(result).toStrictEqual({
+  const envelope = ctx.parseEnvelope(result.stdout);
+
+  expect({
+    exitCode: result.exitCode,
+    stderr: result.stderr,
+    ok: envelope.ok,
+    command: envelope.command,
+    data: envelope.data,
+  }).toStrictEqual({
     exitCode: 0,
-    stdout: expect.stringMatching(
-      /^\{"wringer":2,"ok":true,"command":"use",.*"feature":"greeting".*\}\n$/u,
-    ),
     stderr: '',
+    ok: true,
+    command: 'use',
+    data: { target: null, feature: 'greeting', cursors: {} },
   });
 });
 
@@ -801,9 +809,7 @@ test('it prints text for a person with --human and --no-brief', async () => {
 
   expect(result).toStrictEqual({
     exitCode: 0,
-    stdout: expect.stringMatching(
-      /^use passed\n\{\n {2}"target": null,\n {2}"feature": "greeting",/u,
-    ),
+    stdout: 'use passed\n{\n  "target": null,\n  "feature": "greeting",\n  "cursors": {}\n}\n',
     stderr: '',
   });
 });
