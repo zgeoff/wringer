@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.0...@wringer/core@0.8.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **core:** end the stopped while it started message with one period ([#426](https://github.com/zgeoff/wringer/issues/426)) ([4f131f5](https://github.com/zgeoff/wringer/commit/4f131f5f3783337b183e0956749d5dcd4b2be812))
+
 ## [0.8.0](https://github.com/zgeoff/wringer/compare/@wringer/core@0.7.4...@wringer/core@0.8.0) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES
