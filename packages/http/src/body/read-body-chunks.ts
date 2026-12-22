@@ -15,22 +15,27 @@ export async function readBodyChunks<Chunk>(
 
   signal.addEventListener('abort', cancel, { once: true });
 
-  const chunks: Chunk[] = [];
+  const readChunks = async (): Promise<Chunk[]> => {
+    const chunks: Chunk[] = [];
 
-  const readChunks = async (): Promise<void> => {
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
       chunks.push(chunk.value);
     }
-  };
-
-  try {
-    // `fetch` errors the body on the same abort, and cancelling an errored body rejects with that
-    // error too. A source can also leave its cancel pending, so nothing waits for the cancel alone.
-    await Promise.race([readChunks(), cancelled.promise]);
 
     signal.throwIfAborted();
 
     return chunks;
+  };
+
+  try {
+    const reading = readChunks();
+
+    // `fetch` errors the body on the same abort, and cancelling an errored body rejects with that
+    // error too. A source can also leave its cancel pending, so nothing waits for the cancel alone.
+    await Promise.race([reading, cancelled.promise]);
+
+    // An abort that comes after the last chunk was read leaves the whole body, so the read decides.
+    return await reading;
   } finally {
     signal.removeEventListener('abort', cancel);
   }
