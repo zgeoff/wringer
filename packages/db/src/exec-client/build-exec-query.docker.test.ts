@@ -38,11 +38,16 @@ async function setupTest() {
 
   const host = ssh({ destination: postgres.destination, binary: postgres.sshBinary });
 
-  // A transport that takes 1 s to start the client, as a container runtime can.
-  const slowHost = ssh({
+  // A transport that starts the client only once the test lets it, as a slow container runtime does.
+  const heldHost = ssh({
     destination: postgres.destination,
     binary: postgres.sshBinary,
-    prefix: [{ argv: ['sh', '-c', 'sleep "$1"; shift; exec "$@"', 'sh', '1'], shell: false }],
+    prefix: [
+      {
+        argv: ['sh', '-c', 'while [ ! -e /tmp/start ]; do sleep 0.05; done; exec "$@"', 'sh'],
+        shell: false,
+      },
+    ],
   });
 
   return {
@@ -91,7 +96,14 @@ async function setupTest() {
 
       return parseExecResult({ result, output: query.output, write: false });
     },
-    runSlowStartWrite: (sql: string, deadlineAtMs: number) => {
+    startHeldClient: () => host.run({ argv: ['touch', '/tmp/start'], access: 'read-write' }),
+    readDatabaseTimeMs: async () => {
+      const rows: { nowMs: number }[] =
+        await admin`select (extract(epoch from clock_timestamp()) * 1000)::float8 as "nowMs"`;
+
+      return rows[0]?.nowMs ?? 0;
+    },
+    runHeldWrite: (sql: string, deadlineAtMs: number) => {
       const query = buildExecQuery({
         dialect: 'postgres',
         program: ['psql'],
@@ -102,7 +114,7 @@ async function setupTest() {
         deadlineAtMs,
       });
 
-      return slowHost.run({ argv: query.argv, stdin: query.stdin, access: 'read-write' });
+      return heldHost.run({ argv: query.argv, stdin: query.stdin, access: 'read-write' });
     },
   };
 }
@@ -189,11 +201,26 @@ test('it has postgres stop a psql write at a deadline its transport startup used
 
   await ctx.createNotes();
 
-  const result = await ctx.runSlowStartWrite(
-    "insert into notes (text) select 'late' from pg_sleep(1)",
-    Date.now() + 1500,
+  const deadlineAtMs = Date.now() + 4000;
+
+  const writing = ctx.runHeldWrite(
+    "insert into notes (text) select 'late' from pg_sleep(3)",
+    deadlineAtMs,
   );
 
+  // Less is left than the statement sleeps, though the whole 4 s would have covered it.
+  await waitFor(
+    async () => {
+      const nowMs = await ctx.readDatabaseTimeMs();
+
+      invariant(nowMs >= deadlineAtMs - 2000, 'The deadline is still more than 2 s away.');
+    },
+    { timeoutMs: 5000 },
+  );
+
+  await ctx.startHeldClient();
+
+  const result = await writing;
   const notes = await ctx.readNotes();
 
   expect({ exitCode: result.exitCode, stderr: result.stderr, notes }).toStrictEqual({
