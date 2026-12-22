@@ -96,7 +96,11 @@ async function setupTest() {
 
       return parseExecResult({ result, output: query.output, write: false });
     },
-    startHeldClient: () => host.run({ argv: ['touch', '/tmp/start'], access: 'read-write' }),
+    startHeldClient: async () => {
+      const opened = await host.run({ argv: ['touch', '/tmp/start'], access: 'read-write' });
+
+      invariant(opened.exitCode === 0, `The gate did not open: ${opened.stderr}`);
+    },
     readDatabaseTimeMs: async () => {
       const rows: { nowMs: number }[] =
         await admin`select (extract(epoch from clock_timestamp()) * 1000)::float8 as "nowMs"`;
