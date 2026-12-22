@@ -10,7 +10,7 @@ command's result as a JSON envelope, as text, or as one short line.
 - flags: each argument of a command's schema is a flag or a positional. A wrong flag or value fails
   with `usage` and exit code 2.
 - output: a command prints one JSON envelope as its last line, text with `--human`, or one short
-  line with `--brief`. `--no-human` and `--no-brief` turn each flag off.
+  line with `--brief`. `--no-human` turns `--human` off, and `--no-brief` turns `--brief` off.
 - get: `--get <path>` prints the value at a path of the data, such as `rows[0].id`.
 - check-flags: `--expect-data` fails the command with `check-failed` when the data differs from the
   JSON it is given.
@@ -45,7 +45,7 @@ bun verify status --get endpoints.web
 
 - `--brief` cuts each field at 200 characters and leaves out `error.hint`. It prints each warning in
   the `data.warnings` of `lint` whole.
-- Give each boolean flag once: `--brief --no-brief` fails with `usage`.
+- Give each boolean flag once, in one of its two forms: `--brief --no-brief` fails with `usage`.
 - Write a negative number with `=`, as in `--timeout-ms=-1`, or the CLI reads it as a flag.
 - `lint` parses each command of this skill with the same parser. After a change to parsing, run
   `bun verify lint` as well.
