@@ -43,6 +43,11 @@ test.each([
   { name: 'one blank row', text: 'ab\n\ncdefg\nh', line: `ab${' '.repeat(8)}cdefgh` },
   { name: 'two blank rows', text: 'ab\n\n\ncdefg\nh', line: `ab${' '.repeat(13)}cdefgh` },
   { name: 'a blank first row', text: '\ncdefg\nh', line: `${' '.repeat(5)}cdefgh` },
+  {
+    name: 'a blank row to a no-break space',
+    text: 'ab\n\n \u{A0}',
+    line: `ab${' '.repeat(9)}\u{A0}`,
+  },
   { name: 'a blank row before an indent', text: 'ab\n\n  cde\nh', line: `ab${' '.repeat(10)}cdeh` },
 ])('#pickUnwrappedText keeps the text of a line that wraps over $name', (row) => {
   expect(

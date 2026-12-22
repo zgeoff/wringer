@@ -71,7 +71,6 @@ function writeKeyText(bridge: WasmBridge, keyEvent: number, text: Uint8Array): v
 
 const escapeByte = 0x1b;
 
-// The control byte that each of these keys shares with tab, enter or escape.
 const sharedControlBytes = new Map([
   ['i', 0x09],
   ['m', 0x0d],
