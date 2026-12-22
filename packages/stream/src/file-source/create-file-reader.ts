@@ -1,3 +1,4 @@
+import type { Stats } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import { isErrorCode } from '@wringer/core';
 import type { OpenFile } from '../types.ts';
@@ -28,6 +29,7 @@ export interface FileReader {
 // moves on to the new file at the path. What a writer adds to the old file after that is not read.
 export function createFileReader(path: string, openFile: OpenFile): FileReader {
   let current: FileHandle | null = null;
+  let next: FileHandle | null = null;
 
   return {
     read: async (from, limitBytes) => {
@@ -43,16 +45,10 @@ export function createFileReader(path: string, openFile: OpenFile): FileReader {
         return chunk;
       }
 
-      const latest = await openExisting(path, openFile);
+      if (next === null) {
+        next = await openReplacement(path, chunk.identity, openFile);
 
-      if (latest === null) {
-        return chunk;
-      }
-
-      let unused = latest;
-
-      try {
-        if ((await readIdentity(latest)) === chunk.identity) {
+        if (next === null) {
           return chunk;
         }
 
@@ -62,19 +58,22 @@ export function createFileReader(path: string, openFile: OpenFile): FileReader {
         if (rest.bytes.length > 0) {
           return rest;
         }
-
-        unused = current;
-        current = latest;
-      } finally {
-        await unused.close();
       }
+
+      const finished = current;
+
+      current = next;
+      next = null;
+
+      await finished.close();
 
       return readChunk(current, from, limitBytes);
     },
     close: async () => {
-      await current?.close();
+      await Promise.all([current?.close(), next?.close()]);
 
       current = null;
+      next = null;
     },
   };
 }
@@ -98,7 +97,7 @@ async function readChunk(
 ): Promise<FileChunk> {
   const stats = await handle.stat();
 
-  const identity = `${stats.dev}:${stats.ino}`;
+  const identity = toIdentity(stats);
   const plan = pickFileRead({ size: stats.size, identity }, from, limitBytes);
 
   const bytes = new Uint8Array(plan.length);
@@ -109,8 +108,29 @@ async function readChunk(
   return { start: plan.start, identity, bytes: bytes.subarray(0, read.bytesRead) };
 }
 
-async function readIdentity(handle: FileHandle): Promise<string> {
-  const stats = await handle.stat();
-
+function toIdentity(stats: Stats): string {
   return `${stats.dev}:${stats.ino}`;
+}
+
+// The file at the path, or null when it is the one with this identity or there is none.
+async function openReplacement(
+  path: string,
+  identity: string | null,
+  openFile: OpenFile,
+): Promise<FileHandle | null> {
+  const latest = await openExisting(path, openFile);
+
+  if (latest === null) {
+    return null;
+  }
+
+  const stats = await latest.stat();
+
+  if (toIdentity(stats) !== identity) {
+    return latest;
+  }
+
+  await latest.close();
+
+  return null;
 }

@@ -47,7 +47,14 @@ test('it waits for a tool that answers after more than a minute', async () => {
   jest.advanceTimersByTime(10 * 60_000);
   ctx.release();
 
-  await expect(call).resolves.toMatchObject({ content: [{ type: 'text', text: 'released' }] });
+  await expect(call).resolves.toStrictEqual({
+    server: 'shop',
+    tool: 'hold',
+    isError: false,
+    content: [{ type: 'text', text: 'released' }],
+    structuredContent: null,
+    secrets: [],
+  });
 });
 
 test('it ends a call with a timeout once the signal aborts', async () => {

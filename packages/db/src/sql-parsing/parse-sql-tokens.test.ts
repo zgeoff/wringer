@@ -62,7 +62,11 @@ test.each([
     tokens: [{ kind: 'word', text: 'price$usd' }],
   },
 ] as const)('it reads $name on postgres', (row) => {
-  expect(parseSQLTokens('postgres', row.sql)).toStrictEqual({ tokens: row.tokens, closed: true });
+  expect(parseSQLTokens('postgres', row.sql)).toStrictEqual({
+    tokens: row.tokens,
+    starts: expect.any(Array),
+    closed: true,
+  });
 });
 
 test.each([
@@ -88,7 +92,11 @@ test.each([
     ],
   },
 ] as const)('it reads $name on sqlite', (row) => {
-  expect(parseSQLTokens('sqlite', row.sql)).toStrictEqual({ tokens: row.tokens, closed: true });
+  expect(parseSQLTokens('sqlite', row.sql)).toStrictEqual({
+    tokens: row.tokens,
+    starts: expect.any(Array),
+    closed: true,
+  });
 });
 
 test.each([
@@ -174,7 +182,11 @@ test.each([
     ],
   },
 ] as const)('it reads $name on $dialect', (row) => {
-  expect(parseSQLTokens(row.dialect, row.sql)).toStrictEqual({ tokens: row.tokens, closed: true });
+  expect(parseSQLTokens(row.dialect, row.sql)).toStrictEqual({
+    tokens: row.tokens,
+    starts: expect.any(Array),
+    closed: true,
+  });
 });
 
 test.each([
@@ -185,4 +197,16 @@ test.each([
   { dialect: 'sqlite', sql: 'select [name' },
 ] as const)('it marks `$sql` on $dialect as not closed', (row) => {
   expect(parseSQLTokens(row.dialect, row.sql).closed).toBe(false);
+});
+
+test('it gives where each token starts in the SQL', () => {
+  expect(parseSQLTokens('sqlite', "select 'a;b' /* ; */ ;")).toStrictEqual({
+    tokens: [
+      { kind: 'word', text: 'select' },
+      { kind: 'string', text: 'a;b' },
+      { kind: 'symbol', text: ';' },
+    ],
+    starts: [0, 7, 21],
+    closed: true,
+  });
 });

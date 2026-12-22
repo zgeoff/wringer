@@ -12,6 +12,13 @@ test.each([
   { dialect: 'postgres', sql: "select 'unclosed", body: null },
   { dialect: 'sqlite', sql: 'select text from notes; -- done', body: 'select text from notes' },
   { dialect: 'sqlite', sql: 'begin; delete from orders; commit', body: null },
+  { dialect: 'sqlite', sql: '; select text from notes;', body: 'select text from notes' },
+  { dialect: 'sqlite', sql: ';', body: null },
+  {
+    dialect: 'sqlite',
+    sql: 'explain query plan create trigger t after insert on orders begin select 1; end;',
+    body: 'explain query plan create trigger t after insert on orders begin select 1; end',
+  },
   {
     dialect: 'sqlite',
     sql: 'create trigger t after insert on orders begin delete from carts; end;',

@@ -7,7 +7,6 @@ export interface WasmBridge {
   readonly layout: GhosttyLayout;
   readonly memory: WebAssembly.Memory;
 
-  // A 64-bit argument is a bigint.
   readonly call: (name: string, ...args: (number | bigint)[]) => number;
 
   // Runs `use` with a buffer of `size` bytes in the library's memory, and frees it after.

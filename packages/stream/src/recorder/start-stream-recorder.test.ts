@@ -251,7 +251,7 @@ test('it records the rest of a file source after a read that stopped short of it
   );
 });
 
-test('it ends its stop when a file source never reaches its end', async () => {
+test('it ends its stop, and records that it stopped early, when a file source never reaches its end', async () => {
   const ctx = setupTest();
   const log = join(ctx.directory, 'app.log');
 
@@ -259,7 +259,13 @@ test('it ends its stop when a file source never reaches its end', async () => {
 
   const recorder = await ctx.start({ app: { file: log } });
 
-  await expect(recorder.stop()).resolves.toBeUndefined();
+  await recorder.stop();
+
+  const recorded = await ctx.readStream('app');
+
+  expect(recorded.split('\n').at(-2)).toInclude(
+    '"line":"[wringer] the recorder stopped before it reached the end of the log"',
+  );
 });
 
 test('it records a longer file that replaced a file source from its start, without the old unfinished line', async () => {

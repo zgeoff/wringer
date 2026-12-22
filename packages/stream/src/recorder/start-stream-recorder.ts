@@ -306,7 +306,8 @@ async function followFile(
 
   let state: FileFollowState = { position: { offset: 0, identity: null }, carry: '' };
 
-  const readNew = async (): Promise<void> => {
+  // Answers whether the file held more than one pass reads.
+  const readNew = async (): Promise<boolean> => {
     let more = true;
 
     for (let reads = 0; more && reads < fileReadsPerPass; reads += 1) {
@@ -333,7 +334,11 @@ async function followFile(
         onLine(line);
       }
     }
+
+    return more;
   };
+
+  let isCut = false;
 
   try {
     while (!request.signal.aborted) {
@@ -343,13 +348,17 @@ async function followFile(
       await request.wait(filePollMs, request.signal);
     }
 
-    await readNew();
+    isCut = await readNew();
   } finally {
     await reader.close();
   }
 
   if (state.carry !== '') {
     onLine(state.carry);
+  }
+
+  if (isCut) {
+    onLine('[wringer] the recorder stopped before it reached the end of the log');
   }
 
   return 0;

@@ -1169,10 +1169,24 @@ test.each(['Send "now"', `Reply: "it's late"`, String.raw`"Later" is at C:\order
     await ctx.run('local', ['doctor']);
     await ctx.run('local', ['browser', 'goto'], { path: '/quoted' });
 
-    const shown = await ctx.run('local', ['browser', 'snapshot'], { untilText: [text] });
-    const gone = await ctx.run('local', ['browser', 'snapshot'], { untilNoText: [text] });
+    const result = await ctx.run('local', ['browser', 'snapshot'], { untilText: [text] });
 
-    expect([shown.envelope.ok, gone.envelope.ok]).toStrictEqual([true, false]);
+    expect(result.exitCode).toBe(0);
+  },
+);
+
+test.each(['Send "now"', `Reply: "it's late"`, String.raw`"Later" is at C:\orders`])(
+  'it does not call the shown text %s gone, though the snapshot escapes it',
+  async (text) => {
+    const ctx = await setupTest();
+
+    await ctx.run('local', ['attach']);
+    await ctx.run('local', ['doctor']);
+    await ctx.run('local', ['browser', 'goto'], { path: '/quoted' });
+
+    const result = await ctx.run('local', ['browser', 'snapshot'], { untilNoText: [text] });
+
+    expect(result.exitCode).toBe(1);
   },
 );
 

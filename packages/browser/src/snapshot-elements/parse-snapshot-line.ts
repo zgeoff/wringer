@@ -3,10 +3,10 @@ export interface SnapshotLine {
   // property such as `/url`. The name keeps its JSON escapes.
   readonly key: string;
 
-  // The element's name, without its quotes and escapes, or an empty string.
+  // As the page shows it, or an empty string.
   readonly name: string;
 
-  // The text after the key, without its quotes and escapes, or an empty string.
+  // The text after the key, as the page shows it, or an empty string.
   readonly value: string;
 }
 

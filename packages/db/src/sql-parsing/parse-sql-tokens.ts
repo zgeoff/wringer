@@ -11,6 +11,9 @@ export type SQLToken =
 export interface SQLLex {
   readonly tokens: readonly SQLToken[];
 
+  // Where each token starts in the SQL, in the order of `tokens`.
+  readonly starts: readonly number[];
+
   // False when a string, a quoted name or a block comment runs to the end of the SQL.
   readonly closed: boolean;
 }
@@ -56,6 +59,7 @@ const dialectRules: Readonly<Record<Dialect, readonly Rule[]>> = {
 export function parseSQLTokens(dialect: Dialect, sql: string): SQLLex {
   const rules = dialectRules[dialect];
   const tokens: SQLToken[] = [];
+  const starts: number[] = [];
   let index = 0;
 
   while (index < sql.length) {
@@ -63,16 +67,17 @@ export function parseSQLTokens(dialect: Dialect, sql: string): SQLLex {
 
     if (scan.token !== null) {
       tokens.push(scan.token);
+      starts.push(index);
     }
 
     if (!scan.closed) {
-      return { tokens, closed: false };
+      return { tokens, starts, closed: false };
     }
 
     index = scan.end;
   }
 
-  return { tokens, closed: true };
+  return { tokens, starts, closed: true };
 }
 
 const spacePattern = /\s/u;

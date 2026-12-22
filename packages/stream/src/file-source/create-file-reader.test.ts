@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { appendFile, open, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
@@ -91,18 +91,12 @@ test('it reads the rest of a file that was renamed before the new file at the pa
   await rename(ctx.logPath, join(ctx.directory, 'app.log.1'));
   await writeFile(ctx.logPath, 'rotated\n');
 
-  const rest = await ctx.readFrom({ offset: 7, identity: first.identity }, 1024);
-  const next = await ctx.readFrom({ offset: 22, identity: first.identity }, 1024);
+  const chunk = await ctx.readFrom({ offset: 7, identity: first.identity }, 1024);
 
-  expect(
-    [rest, next].map((chunk) => ({
-      start: chunk.start,
-      text: new TextDecoder().decode(chunk.bytes),
-    })),
-  ).toStrictEqual([
-    { start: 7, text: 'payment failed\n' },
-    { start: 0, text: 'rotated\n' },
-  ]);
+  expect({ start: chunk.start, text: new TextDecoder().decode(chunk.bytes) }).toStrictEqual({
+    start: 7,
+    text: 'payment failed\n',
+  });
 });
 
 test('it reads a renamed file on while no new file is at the path', async () => {
@@ -119,4 +113,37 @@ test('it reads a renamed file on while no new file is at the path', async () => 
   const chunk = await ctx.readFrom({ offset: 7, identity: first.identity }, 1024);
 
   expect(new TextDecoder().decode(chunk.bytes)).toBe('closing\n');
+});
+
+test('it reads each new file when one is rotated again before the reader has moved on to it', async () => {
+  const ctx = setupTest();
+  const opened = mock((path: string) => open(path, 'r'));
+  const reader = createFileReader(ctx.logPath, opened);
+
+  onTestFinished(() => reader.close());
+
+  await writeFile(ctx.logPath, 'booted\n');
+
+  const first = await reader.read({ offset: 0, identity: null }, 1024);
+
+  // The first log gains a line and is rotated after the reader has found its end.
+  opened.mockImplementationOnce(async (path) => {
+    await appendFile(path, 'last\n');
+    await rename(path, `${path}.2`);
+    await writeFile(path, 'second\n');
+
+    return open(path, 'r');
+  });
+
+  await reader.read({ offset: 7, identity: first.identity }, 1024);
+
+  await rename(ctx.logPath, `${ctx.logPath}.1`);
+  await writeFile(ctx.logPath, 'third\n');
+
+  const chunk = await reader.read({ offset: 12, identity: first.identity }, 1024);
+
+  expect({ start: chunk.start, text: new TextDecoder().decode(chunk.bytes) }).toStrictEqual({
+    start: 0,
+    text: 'second\n',
+  });
 });
