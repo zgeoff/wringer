@@ -1,20 +1,17 @@
-import { expect, test } from 'bun:test';
-import { open, rename, writeFile } from 'node:fs/promises';
+import { expect, onTestFinished, test } from 'bun:test';
+import { appendFile, open, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
-import { readFileFrom } from './read-file-from.ts';
-import type { FilePosition } from './read-file-from.ts';
+import { createFileReader } from './create-file-reader.ts';
 
 function setupTest() {
   const directory = createTempDir('read-file-from').path;
   const logPath = join(directory, 'app.log');
+  const reader = createFileReader(logPath, (path) => open(path, 'r'));
 
-  return {
-    directory,
-    logPath,
-    readFrom: (from: FilePosition, limitBytes: number) =>
-      readFileFrom(logPath, from, limitBytes, (path) => open(path, 'r')),
-  };
+  onTestFinished(() => reader.close());
+
+  return { directory, logPath, readFrom: reader.read };
 }
 
 test('it reads a file from the offset to its end', async () => {
@@ -81,4 +78,45 @@ test('it reads at most the limit from the offset', async () => {
     start: 7,
     text: 'ready',
   });
+});
+
+test('it reads the rest of a file that was renamed before the new file at the path', async () => {
+  const ctx = setupTest();
+
+  await writeFile(ctx.logPath, 'booted\n');
+
+  const first = await ctx.readFrom({ offset: 0, identity: null }, 1024);
+
+  await appendFile(ctx.logPath, 'payment failed\n');
+  await rename(ctx.logPath, join(ctx.directory, 'app.log.1'));
+  await writeFile(ctx.logPath, 'rotated\n');
+
+  const rest = await ctx.readFrom({ offset: 7, identity: first.identity }, 1024);
+  const next = await ctx.readFrom({ offset: 22, identity: first.identity }, 1024);
+
+  expect(
+    [rest, next].map((chunk) => ({
+      start: chunk.start,
+      text: new TextDecoder().decode(chunk.bytes),
+    })),
+  ).toStrictEqual([
+    { start: 7, text: 'payment failed\n' },
+    { start: 0, text: 'rotated\n' },
+  ]);
+});
+
+test('it reads a renamed file on while no new file is at the path', async () => {
+  const ctx = setupTest();
+  const renamed = join(ctx.directory, 'app.log.1');
+
+  await writeFile(ctx.logPath, 'booted\n');
+
+  const first = await ctx.readFrom({ offset: 0, identity: null }, 1024);
+
+  await rename(ctx.logPath, renamed);
+  await appendFile(renamed, 'closing\n');
+
+  const chunk = await ctx.readFrom({ offset: 7, identity: first.identity }, 1024);
+
+  expect(new TextDecoder().decode(chunk.bytes)).toBe('closing\n');
 });

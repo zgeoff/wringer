@@ -29,6 +29,9 @@ export interface FixtureHTTPServerOptions {
 
   // Never answers a DELETE, as a hung server does.
   readonly holdDelete?: boolean;
+
+  // Runs when the `hold` tool is called, which answers once it settles.
+  readonly hold?: () => Promise<void>;
 }
 
 interface FixtureRequest {
@@ -66,6 +69,7 @@ export async function createFixtureHTTPServer(
   let toolCalled = false;
 
   const mcpServer = createFixtureServer({
+    hold: options.hold,
     reveal: () =>
       JSON.stringify({
         tokenAuthorization: lastTokenAuthorization,

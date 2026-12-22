@@ -33,6 +33,13 @@ setTimeout(() => {
 }, 600);
 </script>`;
 
+// A page whose button and text hold characters that the snapshot escapes.
+const quotedPage = `<!doctype html>
+<title>Quoted</title>
+<button>Send "now"</button>
+<button>Reply: "it's late"</button>
+<p>"Later" is at C:\\orders</p>`;
+
 const closingPage = `<!doctype html>
 <title>Closing</title>
 <button onclick="window.close()">Close this tab</button>`;
@@ -168,6 +175,9 @@ export function createShopPageServer(): ShopPageServer {
       },
       '/changing': {
         GET: () => new Response(changingPage, { headers: { 'content-type': 'text/html' } }),
+      },
+      '/quoted': {
+        GET: () => new Response(quotedPage, { headers: { 'content-type': 'text/html' } }),
       },
       '/downloads': {
         GET: () => new Response(downloadsPage, { headers: { 'content-type': 'text/html' } }),

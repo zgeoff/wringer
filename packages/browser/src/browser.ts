@@ -8,7 +8,6 @@ import { makeChromiumLauncher } from './chromium-launch/make-chromium-launcher.t
 import { resolveInstallCommand } from './chromium-launch/resolve-install-command.ts';
 import { collectEndpointURLs } from './endpoints/collect-endpoint-urls.ts';
 import { readEndpointFailure } from './endpoints/read-endpoint-failure.ts';
-import type { SnapshotElement } from './find-snapshot-element.ts';
 import { isListedOrigin } from './is-listed-origin.ts';
 import {
   elementArgsSchema,
@@ -26,6 +25,7 @@ import {
 } from './page-service-contract.ts';
 import type { ElementTarget, PageArgs } from './page-service-contract.ts';
 import { pickActionEffect } from './pick-browser-effect.ts';
+import type { SnapshotElement } from './snapshot-elements/find-snapshot-element.ts';
 import { readSnapshot } from './snapshot-wait/read-snapshot.ts';
 import { snapshotArgsSchema } from './snapshot-wait/snapshot-args-schema.ts';
 import { toSnapshotRead } from './snapshot-wait/to-snapshot-read.ts';

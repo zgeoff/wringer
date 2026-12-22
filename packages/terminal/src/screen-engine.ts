@@ -32,6 +32,9 @@ export interface ScreenEngine {
   readonly resize: (size: ScreenSize) => void;
   readonly text: () => string;
 
+  // The text of each column of one row of `text`. The second column of a wide character is empty.
+  readonly rowCells: (row: number) => readonly string[];
+
   // The screen text with each soft-wrapped line joined, so a value that wrapped across rows reads
   // whole. A line can be longer than the columns, and its row index no longer matches the cursor's.
   readonly unwrappedText: () => string;

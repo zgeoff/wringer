@@ -149,7 +149,7 @@ export async function createTerminalSession(
 
       for (;;) {
         const screen = readScreen();
-        const match = findScreenMatch(options.engine.text(), pattern);
+        const match = findScreenMatch(options.engine, pattern);
 
         if (match !== null || ended || deadline.aborted) {
           return { match, screen };

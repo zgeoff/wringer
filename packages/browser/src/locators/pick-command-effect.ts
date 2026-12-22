@@ -1,6 +1,6 @@
 import type { Effect } from '@wringer/core';
-import type { SnapshotElement } from '../find-snapshot-element.ts';
 import { pickBrowserEffect } from '../pick-browser-effect.ts';
+import type { SnapshotElement } from '../snapshot-elements/find-snapshot-element.ts';
 import type { LocatorArgs } from './find-locator-problem.ts';
 
 // The command cannot see a ref's role before it runs, so only an element named by role and name,

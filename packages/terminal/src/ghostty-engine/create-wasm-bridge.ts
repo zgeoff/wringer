@@ -6,7 +6,9 @@ import type { GhosttyLayout } from './parse-ghostty-layout.ts';
 export interface WasmBridge {
   readonly layout: GhosttyLayout;
   readonly memory: WebAssembly.Memory;
-  readonly call: (name: string, ...args: number[]) => number;
+
+  // A 64-bit argument is a bigint.
+  readonly call: (name: string, ...args: (number | bigint)[]) => number;
 
   // Runs `use` with a buffer of `size` bytes in the library's memory, and frees it after.
   readonly withScratch: <Result>(size: number, use: (pointer: number) => Result) => Result;
@@ -26,7 +28,7 @@ export function createWasmBridge(module: WebAssembly.Module): WasmBridge {
 
   const memory = instanceSchema.parse(instance.exports).memory;
 
-  const call = (name: string, ...args: number[]): number => {
+  const call = (name: string, ...args: (number | bigint)[]): number => {
     const exported: unknown = instance.exports[name];
 
     if (typeof exported !== 'function') {

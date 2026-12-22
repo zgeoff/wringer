@@ -152,3 +152,20 @@ test('it keeps the digits of a sqlite3 integer beyond 2^53 and a small integer a
     },
   ]);
 });
+
+test('it keeps the digits of a psql integer and a psql numeric that a number would round', () => {
+  const parsed = parseExecResult({
+    result: {
+      exitCode: 0,
+      stdout:
+        '{"columns" : ["id","total","price"], "rows" : [{"id":9007199254740993,"total":12345678901234567890.123,"price":1.10}]}\n',
+      stderr: '',
+    },
+    output: 'columns-and-rows',
+    write: false,
+  });
+
+  expect(parsed.rows).toStrictEqual([
+    { id: '9007199254740993', total: '12345678901234567890.123', price: 1.1 },
+  ]);
+});

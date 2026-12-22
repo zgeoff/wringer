@@ -131,6 +131,75 @@ test('it runs a write that asks to write on a target that may write', async () =
   });
 });
 
+test.each([
+  {
+    name: 'two writes',
+    sql: "insert into notes (text) values ('a'); insert into notes (text) values ('b')",
+  },
+  { name: 'a transaction', sql: "begin; insert into notes (text) values ('a'); commit" },
+])('it refuses $name in one query and stores nothing', async (row) => {
+  const ctx = await setupTest();
+
+  ctx.seed.notes([]);
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['db', 'query'], { sql: row.sql, write: true });
+  const stored = await ctx.run('local', ['db', 'query'], { sql: 'select text from notes' });
+
+  expect({ error: result.envelope.error, stored: stored.envelope.data }).toStrictEqual({
+    error: {
+      code: 'usage',
+      message: 'A SQLite statement runs alone, with no second statement and nothing left open.',
+      hint: 'Split the statements into separate queries.',
+    },
+    stored: { columns: ['text'], rows: [], rowCount: 0 },
+  });
+});
+
+test('it refuses a second statement after a read', async () => {
+  const ctx = await setupTest();
+
+  ctx.seed.notes(['pay']);
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['db', 'query'], {
+    sql: 'select text from notes; select id from notes',
+  });
+
+  expect(result.envelope.error?.code).toBe('usage');
+});
+
+test('it creates a trigger whose body holds statements', async () => {
+  const ctx = await setupTest();
+
+  ctx.seed.notes([]);
+
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  await ctx.run('local', ['db', 'query'], {
+    sql: 'create trigger shout after insert on notes begin update notes set text = upper(text); end;',
+    write: true,
+  });
+
+  await ctx.run('local', ['db', 'query'], {
+    sql: "insert into notes (text) values ('pay')",
+    write: true,
+  });
+
+  const result = await ctx.run('local', ['db', 'query'], { sql: 'select text from notes' });
+
+  expect(result.envelope.data).toStrictEqual({
+    columns: ['text'],
+    rows: [{ text: 'PAY' }],
+    rowCount: 1,
+  });
+});
+
 test('it refuses a write that did not ask to write, with a usage error', async () => {
   const ctx = await setupTest();
 
