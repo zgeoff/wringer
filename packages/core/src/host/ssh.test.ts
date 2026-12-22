@@ -115,7 +115,7 @@ test('it stops the remote command and every process it started when the run time
 test('it stops a remote command whose process group starts only after the run timed out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'slow-setsid', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'slow-setsid', binary: ctx.fake.binary }, 100);
   const latePath = join(ctx.directory, 'late.txt');
 
   await Promise.allSettled([
