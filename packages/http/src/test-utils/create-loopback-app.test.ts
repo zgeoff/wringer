@@ -9,6 +9,15 @@ test('it answers a request with a 200 while it runs', async () => {
   expect(response.status).toBe(200);
 });
 
+test('it sends the start of a body on its stalled path, then nothing', async () => {
+  const app = createLoopbackApp();
+
+  const response = await fetch(`${app.url}/stalled`);
+  const chunk = await response.body?.getReader().read();
+
+  expect(new TextDecoder().decode(chunk?.value)).toBe('{"items":[');
+});
+
 test('it stops the app in the cleanup it registers, so a later cleanup finds the port refused', () => {
   const app = createLoopbackApp();
 

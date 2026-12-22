@@ -569,6 +569,21 @@ test('it answers a body that stalls after the headers past the request timeout w
   });
 });
 
+// Only a real fetch errors the body itself when the request's deadline aborts it.
+test('it answers a server that stalls part-way through a body with a timeout error', async () => {
+  const ctx = await setupTest();
+
+  await ctx.runOnLoopback(['attach']);
+  await ctx.runOnLoopback(['doctor']);
+
+  const result = await ctx.runOnLoopback(['http', 'request'], { path: '/stalled' });
+
+  expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
+    exitCode: 5,
+    code: 'timeout',
+  });
+});
+
 test('it answers a body that breaks off mid-read with an environment error', async () => {
   const ctx = await setupTest();
 
