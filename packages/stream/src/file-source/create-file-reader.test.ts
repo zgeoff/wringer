@@ -147,3 +147,35 @@ test('it reads each new file when one is rotated again before the reader has mov
     text: 'second\n',
   });
 });
+
+test('it reads past an empty new file that was itself rotated', async () => {
+  const ctx = setupTest();
+  const opened = mock((path: string) => open(path, 'r'));
+  const reader = createFileReader(ctx.logPath, opened);
+
+  onTestFinished(() => reader.close());
+
+  await writeFile(ctx.logPath, 'booted\n');
+
+  const first = await reader.read({ offset: 0, identity: null }, 1024);
+
+  // The new log is empty when the reader opens it, and is rotated right after.
+  opened.mockImplementationOnce(async (path) => {
+    await rename(path, `${path}.2`);
+    await writeFile(path, '');
+
+    const empty = await open(path, 'r');
+
+    await rename(path, `${path}.1`);
+    await writeFile(path, 'third\n');
+
+    return empty;
+  });
+
+  const chunk = await reader.read({ offset: 7, identity: first.identity }, 1024);
+
+  expect({ start: chunk.start, text: new TextDecoder().decode(chunk.bytes) }).toStrictEqual({
+    start: 0,
+    text: 'third\n',
+  });
+});

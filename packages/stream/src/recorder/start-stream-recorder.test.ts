@@ -71,6 +71,19 @@ function setupTest() {
       );
     },
 
+    // The file holds this many lines, and each read returns one.
+    feedLineByLine: (lineCount: number) => {
+      const line = new TextEncoder().encode('tick\n');
+
+      readFileCalls.mockImplementation((_reader, from) =>
+        Promise.resolve({
+          start: from.offset,
+          identity: '1:7',
+          bytes: from.offset < lineCount * line.length ? line : new Uint8Array(),
+        }),
+      );
+    },
+
     // Resolves once the recorder has finished its first read of a file source.
     firstFileRead: async () => {
       await waitFor(() => {
@@ -266,6 +279,21 @@ test('it ends its stop, and records that it stopped early, when a file source ne
   expect(recorded.split('\n').at(-2)).toInclude(
     '"line":"[wringer] the recorder stopped before it reached the end of the log"',
   );
+});
+
+test('it records no early stop when its last read reached the end of a file source', async () => {
+  const ctx = setupTest();
+
+  // Two passes of 256 reads.
+  ctx.feedLineByLine(512);
+
+  const recorder = await ctx.start({ app: { file: join(ctx.directory, 'app.log') } });
+
+  await recorder.stop();
+
+  const recorded = await ctx.readStream('app');
+
+  expect(recorded.split('\n').at(-2)).toInclude('"line":"tick"');
 });
 
 test('it records a longer file that replaced a file source from its start, without the old unfinished line', async () => {

@@ -348,7 +348,13 @@ async function followFile(
       await request.wait(filePollMs, request.signal);
     }
 
-    isCut = await readNew();
+    const hasMore = await readNew();
+
+    if (hasMore) {
+      const rest = await reader.read(state.position, 1);
+
+      isCut = rest.bytes.length > 0;
+    }
   } finally {
     await reader.close();
   }

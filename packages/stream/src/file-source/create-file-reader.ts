@@ -31,44 +31,47 @@ export function createFileReader(path: string, openFile: OpenFile): FileReader {
   let current: FileHandle | null = null;
   let next: FileHandle | null = null;
 
-  return {
-    read: async (from, limitBytes) => {
-      current ??= await openExisting(path, openFile);
+  const read = async (from: FilePosition, limitBytes: number): Promise<FileChunk> => {
+    current ??= await openExisting(path, openFile);
 
-      if (current === null) {
-        return { start: from.offset, identity: from.identity, bytes: new Uint8Array() };
-      }
+    if (current === null) {
+      return { start: from.offset, identity: from.identity, bytes: new Uint8Array() };
+    }
 
-      const chunk = await readChunk(current, from, limitBytes);
+    const chunk = await readChunk(current, from, limitBytes);
 
-      if (chunk.bytes.length > 0) {
+    if (chunk.bytes.length > 0) {
+      return chunk;
+    }
+
+    if (next === null) {
+      next = await openReplacement(path, chunk.identity, openFile);
+
+      if (next === null) {
         return chunk;
       }
 
-      if (next === null) {
-        next = await openReplacement(path, chunk.identity, openFile);
+      // The old file may have grown between the read that found its end and the rename.
+      const rest = await readChunk(current, from, limitBytes);
 
-        if (next === null) {
-          return chunk;
-        }
-
-        // The old file may have grown between the read that found its end and the rename.
-        const rest = await readChunk(current, from, limitBytes);
-
-        if (rest.bytes.length > 0) {
-          return rest;
-        }
+      if (rest.bytes.length > 0) {
+        return rest;
       }
+    }
 
-      const finished = current;
+    const finished = current;
 
-      current = next;
-      next = null;
+    current = next;
+    next = null;
 
-      await finished.close();
+    await finished.close();
 
-      return readChunk(current, from, limitBytes);
-    },
+    // The new file may be empty, and itself replaced by now.
+    return read(from, limitBytes);
+  };
+
+  return {
+    read,
     close: async () => {
       await Promise.all([current?.close(), next?.close()]);
 
@@ -124,13 +127,19 @@ async function openReplacement(
     return null;
   }
 
-  const stats = await latest.stat();
+  let replacement: FileHandle | null = null;
 
-  if (toIdentity(stats) !== identity) {
-    return latest;
+  try {
+    const stats = await latest.stat();
+
+    if (toIdentity(stats) !== identity) {
+      replacement = latest;
+    }
+  } finally {
+    if (replacement === null) {
+      await latest.close();
+    }
   }
 
-  await latest.close();
-
-  return null;
+  return replacement;
 }
