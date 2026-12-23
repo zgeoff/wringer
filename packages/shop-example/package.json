@@ -4,9 +4,6 @@
   "description": "An example shop app and its verify registry, which the browser lane drives end to end with every driver",
   "license": "MIT",
   "type": "module",
-  "scripts": {
-    "typecheck": "tsrs --fast --noEmit"
-  },
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
     "@orpc/client": "catalog:",

@@ -107,11 +107,14 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
   `deadcode format:check lint:full typecheck verify:lint test`. The `main` workflow runs
   `test:browser`, `test:docker` and `test:windows` on each merge. When you change either list,
   change `bun run check` in the same commit, except for `test:windows`, which runs only on Windows.
-- `bun run typecheck` runs `tsrs --fast` over the root and each package. A package's `build` script
-  emits its declarations with `tsrs`.
-- `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with
-  `TSRS_FAST=1`, and oxlint runs the type-aware rules through `tsrs-lint`, which `tsrs` ships. It
-  runs in CI, never in a git hook.
+- `bun run typecheck` runs `tsrs --fast` twice: over `tsconfig.json`, then over `tsconfig.web.json`
+  for `packages/shop-example`, which holds browser code. In one pass, a global that one package
+  declares reaches every package. `lint:full` checks each file under the nearest `tsconfig.json`, so
+  it catches a use of another package's global. A package's `build` script emits its declarations
+  with `tsrs`.
+- `lint:full` adds the type-aware rules and a type check, and fails on an unused disable directive.
+  It runs with `TSRS_FAST=1`, and oxlint runs the type-aware rules through `tsrs-lint`, which `tsrs`
+  ships. It runs in CI, never in a git hook.
 - release-please and the `main` workflow release and publish each package, once every test job of
   the run passed or was skipped.
 - lefthook runs oxlint, oxfmt, format-codemod and gitleaks before a commit, and commitlint on the
