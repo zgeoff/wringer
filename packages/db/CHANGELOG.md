@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.26](https://github.com/zgeoff/wringer/compare/@wringer/db@0.1.25...@wringer/db@0.1.26) (2026-12-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.8.5
+  * peerDependencies
+    * @wringer/core bumped to 0.8.5
+
 ## [0.1.25](https://github.com/zgeoff/wringer/compare/@wringer/db@0.1.24...@wringer/db@0.1.25) (2026-12-23)
 
 ### Dependencies
