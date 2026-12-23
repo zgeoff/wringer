@@ -1,7 +1,9 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { toSettledResult } from '@zgeoff/std';
 import { createStubBin } from '@zgeoff/testing/bin';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { createFakeGitHub } from '@zgeoff/testing/github';
+import { z } from 'zod';
 import { runGit } from '../git/run-git.ts';
 import { runProcess } from '../host/run-process.ts';
 import { createTestRepo } from '../test-utils/create-test-repo.ts';
@@ -22,6 +24,11 @@ async function setupTest(options: SetupOptions = {}) {
 
   const github = createFakeGitHub();
   const server = github.startServer();
+  const redirectTarget = createFakeGitHub();
+  const redirectServer = redirectTarget.startServer();
+
+  // A stand-in command goes in this folder, which comes first on the host's PATH.
+  const bin = createTempDir('bin').path;
 
   await repo.git('remote', 'add', 'origin', 'https://github.com/acme/shop.git');
 
@@ -30,6 +37,7 @@ async function setupTest(options: SetupOptions = {}) {
     env: {
       GITHUB_API_URL: server.url,
       GITHUB_TOKEN: token,
+      PATH: `${bin}:${process.env['PATH'] ?? ''}`,
       ...options.env,
     },
     runGit,
@@ -37,7 +45,16 @@ async function setupTest(options: SetupOptions = {}) {
     fetch,
   });
 
-  return { token, host, github, apiURL: server.url, git: repo.git, root: repo.root };
+  return {
+    token,
+    host,
+    github,
+    apiURL: server.url,
+    redirectTarget,
+    redirectURL: redirectServer.url,
+    bin,
+    git: repo.git,
+  };
 }
 
 test('#findOpen finds the one open pull request of a branch', async () => {
@@ -48,7 +65,7 @@ test('#findOpen finds the one open pull request of a branch', async () => {
   ctx.github.repos.seed({
     fullName: 'acme/shop',
     private: true,
-    files: { 'README.md': '# shop' },
+    files: { 'README.md': '# readme' },
   });
 
   ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
@@ -81,7 +98,14 @@ test('#findOpen finds none for a branch with no open pull request', async () => 
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -100,7 +124,14 @@ test('#findOpen lists every number when a branch has several open pull requests'
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
   ctx.github.branches.seed({ repo: 'acme/shop', name: 'release' });
 
   ctx.github.pulls.seed({
@@ -120,17 +151,21 @@ test('#findOpen lists every number when a branch has several open pull requests'
 
   const found = await ctx.host.findOpen({ branch: 'feature' });
 
-  expect(found).toStrictEqual({
-    kind: 'many',
-    numbers: [9, 7],
-  });
+  expect(found).toStrictEqual({ kind: 'many', numbers: [9, 7] });
 });
 
 test('#findOpen finds a pull request by number in any state, with its merged state', async () => {
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -151,7 +186,14 @@ test('#findOpen gives an empty description as an empty string', async () => {
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -170,7 +212,14 @@ test('#findOpen looks for the head under the owner of the branch push remote', a
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -187,25 +236,114 @@ test('#findOpen looks for the head under the owner of the branch push remote', a
 
   expect(found).toMatchObject({ kind: 'one', pr: { number: 7 } });
 
-  expect(ctx.github.requests.map((sent) => `${sent.method} ${sent.path}`)).toStrictEqual([
-    'GET /repos/acme/shop/pulls?state=open&head=someone%3Afeature&per_page=100',
+  const lookups = ctx.github.requests.map((sent) => {
+    const url = new URL(sent.path, ctx.apiURL);
+
+    return {
+      method: sent.method,
+      path: url.pathname,
+      query: Object.fromEntries(url.searchParams),
+    };
+  });
+
+  expect(lookups).toStrictEqual([
+    {
+      method: 'GET',
+      path: '/repos/acme/shop/pulls',
+      query: { state: 'open', head: 'someone:feature', per_page: '100' },
+    },
   ]);
 });
 
-test('#findOpen falls back to the branch remote, then to origin', async () => {
+test('#findOpen looks under the branch remote when the branch has no push remote', async () => {
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
+
+  ctx.github.pulls.seed({
+    repo: 'acme/shop',
+    number: 7,
+    head: 'feature',
+    files: { 'cart.ts': '' },
+    headRepo: 'someone/shop',
+  });
 
   await ctx.git('remote', 'add', 'fork', 'git@github.com:someone/shop.git');
   await ctx.git('config', 'branch.feature.remote', 'fork');
-  await ctx.host.findOpen({ branch: 'feature' });
-  await ctx.host.findOpen({ branch: 'other' });
 
-  expect(ctx.github.requests.map((sent) => `${sent.method} ${sent.path}`)).toStrictEqual([
-    'GET /repos/acme/shop/pulls?state=open&head=someone%3Afeature&per_page=100',
-    'GET /repos/acme/shop/pulls?state=open&head=acme%3Aother&per_page=100',
+  const found = await ctx.host.findOpen({ branch: 'feature' });
+
+  expect(found).toMatchObject({ kind: 'one', pr: { number: 7 } });
+
+  const lookups = ctx.github.requests.map((sent) => {
+    const url = new URL(sent.path, ctx.apiURL);
+
+    return {
+      method: sent.method,
+      path: url.pathname,
+      query: Object.fromEntries(url.searchParams),
+    };
+  });
+
+  expect(lookups).toStrictEqual([
+    {
+      method: 'GET',
+      path: '/repos/acme/shop/pulls',
+      query: { state: 'open', head: 'someone:feature', per_page: '100' },
+    },
+  ]);
+});
+
+test('#findOpen looks under origin when the branch has no remote', async () => {
+  const ctx = await setupTest();
+
+  ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
+
+  ctx.github.pulls.seed({
+    repo: 'acme/shop',
+    number: 7,
+    head: 'feature',
+    files: { 'cart.ts': '' },
+  });
+
+  await ctx.git('remote', 'add', 'fork', 'git@github.com:someone/shop.git');
+
+  const found = await ctx.host.findOpen({ branch: 'feature' });
+
+  expect(found).toMatchObject({ kind: 'one', pr: { number: 7 } });
+
+  const lookups = ctx.github.requests.map((sent) => {
+    const url = new URL(sent.path, ctx.apiURL);
+
+    return {
+      method: sent.method,
+      path: url.pathname,
+      query: Object.fromEntries(url.searchParams),
+    };
+  });
+
+  expect(lookups).toStrictEqual([
+    {
+      method: 'GET',
+      path: '/repos/acme/shop/pulls',
+      query: { state: 'open', head: 'acme:feature', per_page: '100' },
+    },
   ]);
 });
 
@@ -217,7 +355,7 @@ test('#readBody reads the description of a pull request', async () => {
   ctx.github.repos.seed({
     fullName: 'acme/shop',
     private: true,
-    files: { 'README.md': '# shop' },
+    files: { 'README.md': '# readme' },
   });
 
   ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
@@ -244,7 +382,7 @@ test('#writeBody replaces the description', async () => {
   ctx.github.repos.seed({
     fullName: 'acme/shop',
     private: true,
-    files: { 'README.md': '# shop' },
+    files: { 'README.md': '# readme' },
   });
 
   ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'write' });
@@ -259,12 +397,16 @@ test('#writeBody replaces the description', async () => {
 
   await ctx.host.writeBody(7, 'New text');
 
+  const writes = ctx.github.requests.map((sent) => {
+    const body: unknown = JSON.parse(sent.body);
+
+    return { method: sent.method, path: sent.path, body };
+  });
+
   expect(ctx.github.pulls.read({ repo: 'acme/shop', number: 7 })?.body).toBe('New text');
 
-  expect(
-    ctx.github.requests.map((sent) => ({ method: sent.method, path: sent.path, body: sent.body })),
-  ).toStrictEqual([
-    { method: 'PATCH', path: '/repos/acme/shop/pulls/7', body: '{"body":"New text"}' },
+  expect(writes).toStrictEqual([
+    { method: 'PATCH', path: '/repos/acme/shop/pulls/7', body: { body: 'New text' } },
   ]);
 });
 
@@ -272,13 +414,20 @@ test('it takes the repo from GITHUB_REPOSITORY over the origin remote', async ()
   const ctx = await setupTest({ env: { GITHUB_REPOSITORY: 'other/place' } });
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'other/place', files: { 'README.md': '# place' } });
+
+  ctx.github.repos.seed({
+    fullName: 'other/place',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'other/place', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'other/place',
     number: 7,
     head: 'feature',
-    files: { 'map.ts': '' },
+    files: { 'cart.ts': '' },
   });
 
   const found = await ctx.host.findOpen({ number: 7 });
@@ -288,9 +437,9 @@ test('it takes the repo from GITHUB_REPOSITORY over the origin remote', async ()
     pr: { url: 'https://github.com/other/place/pull/7' },
   });
 
-  expect(ctx.github.requests.map((sent) => `${sent.method} ${sent.path}`)).toStrictEqual([
-    'GET /repos/other/place/pulls/7',
-  ]);
+  expect(
+    ctx.github.requests.map((sent) => ({ method: sent.method, path: sent.path })),
+  ).toStrictEqual([{ method: 'GET', path: '/repos/other/place/pulls/7' }]);
 });
 
 test('it fails when the origin remote is not a GitHub URL', async () => {
@@ -301,15 +450,54 @@ test('it fails when the origin remote is not a GitHub URL', async () => {
   await expect(ctx.host.readBody(7)).rejects.toMatchObject({ code: 'environment' });
 });
 
-test.each([
-  [401, 'The GitHub token is not valid.'],
-  [403, 'The GitHub token cannot reach this pull request.'],
-  [404, 'The GitHub token cannot reach this pull request.'],
-])('it maps HTTP %i on a read to its message', async (status, message) => {
-  const ctx = await setupTest();
+test('it maps HTTP 401 on a read to the invalid token message', async () => {
+  const ctx = await setupTest({ env: { GITHUB_TOKEN: 'ghp_wrongtoken' } });
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
+
+  ctx.github.pulls.seed({
+    repo: 'acme/shop',
+    number: 7,
+    head: 'feature',
+    files: { 'cart.ts': '' },
+  });
+
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({
+    code: 'environment',
+    message: 'The GitHub token is not valid.',
+  });
+
+  expect(
+    ctx.github.requests.map((sent) => ({ method: sent.method, path: sent.path })),
+  ).toStrictEqual([{ method: 'GET', path: '/repos/acme/shop/pulls/7' }]);
+});
+
+test('it maps HTTP 403 for a token without the pull request permission to the unreachable message', async () => {
+  const ctx = await setupTest();
+
+  const app = ctx.github.apps.seed({ slug: 'cart-bot' });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  const installation = ctx.github.installations.seed({
+    appID: app.id,
+    repos: ['acme/shop'],
+    permissions: { contents: 'read' },
+  });
+
+  ctx.github.tokens.seed({ token: ctx.token, installationID: installation.id });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -325,12 +513,59 @@ test.each([
 
     accepted.push(own.status);
 
-    return Response.json({ message: 'forced' }, { status });
+    return own;
   });
 
-  await expect(ctx.host.readBody(7)).rejects.toMatchObject({ code: 'environment', message });
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({
+    code: 'environment',
+    message: 'The GitHub token cannot reach this pull request.',
+  });
 
-  expect(accepted).toStrictEqual([200]);
+  expect(accepted).toStrictEqual([403]);
+
+  expect(
+    ctx.github.requests.map((sent) => ({ method: sent.method, path: sent.path })),
+  ).toStrictEqual([{ method: 'GET', path: '/repos/acme/shop/pulls/7' }]);
+});
+
+test('it maps HTTP 404 for a private repo the token cannot see to the unreachable message', async () => {
+  const ctx = await setupTest();
+
+  ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.pulls.seed({
+    repo: 'acme/shop',
+    number: 7,
+    head: 'feature',
+    files: { 'cart.ts': '' },
+  });
+
+  const accepted: number[] = [];
+
+  ctx.github.intercept(async (_request, answer) => {
+    const own = await answer();
+
+    accepted.push(own.status);
+
+    return own;
+  });
+
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({
+    code: 'environment',
+    message: 'The GitHub token cannot reach this pull request.',
+  });
+
+  expect(accepted).toStrictEqual([404]);
+
+  expect(
+    ctx.github.requests.map((sent) => ({ method: sent.method, path: sent.path })),
+  ).toStrictEqual([{ method: 'GET', path: '/repos/acme/shop/pulls/7' }]);
 });
 
 test('it maps HTTP 401 on a write to the invalid token message', async () => {
@@ -341,7 +576,7 @@ test('it maps HTTP 401 on a write to the invalid token message', async () => {
   ctx.github.repos.seed({
     fullName: 'acme/shop',
     private: true,
-    files: { 'README.md': '# shop' },
+    files: { 'README.md': '# readme' },
   });
 
   ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'write' });
@@ -355,15 +590,27 @@ test('it maps HTTP 401 on a write to the invalid token message', async () => {
   });
 
   await expect(ctx.host.writeBody(7, 'x')).rejects.toMatchObject({
+    code: 'environment',
     message: 'The GitHub token is not valid.',
   });
+
+  expect(
+    ctx.github.requests.map((sent) => ({ method: sent.method, path: sent.path })),
+  ).toStrictEqual([{ method: 'PATCH', path: '/repos/acme/shop/pulls/7' }]);
 });
 
 test('it maps HTTP 404 for a missing pull request to the unreachable message', async () => {
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -373,8 +620,13 @@ test('it maps HTTP 404 for a missing pull request to the unreachable message', a
   });
 
   await expect(ctx.host.readBody(99)).rejects.toMatchObject({
+    code: 'environment',
     message: 'The GitHub token cannot reach this pull request.',
   });
+
+  expect(
+    ctx.github.requests.map((sent) => ({ method: sent.method, path: sent.path })),
+  ).toStrictEqual([{ method: 'GET', path: '/repos/acme/shop/pulls/99' }]);
 });
 
 test('it maps HTTP 422 on a write to the refused description message', async () => {
@@ -385,7 +637,7 @@ test('it maps HTTP 422 on a write to the refused description message', async () 
   ctx.github.repos.seed({
     fullName: 'acme/shop',
     private: true,
-    files: { 'README.md': '# shop' },
+    files: { 'README.md': '# readme' },
   });
 
   ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'write' });
@@ -413,14 +665,28 @@ test('it maps HTTP 422 on a write to the refused description message', async () 
     message: 'GitHub refused the description.',
   });
 
+  const written = z.object({ body: z.string() });
+
+  const sentLengths = ctx.github.requests.map(
+    (sent) => written.parse(JSON.parse(sent.body)).body.length,
+  );
+
   expect(accepted).toStrictEqual([200]);
+  expect(sentLengths).toStrictEqual([65_537]);
 });
 
 test('it reports any other status by its number', async () => {
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -468,7 +734,7 @@ test('it sends the GITHUB_TOKEN as a bearer token', async () => {
   ctx.github.repos.seed({
     fullName: 'acme/shop',
     private: true,
-    files: { 'README.md': '# shop' },
+    files: { 'README.md': '# readme' },
   });
 
   ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
@@ -488,14 +754,14 @@ test('it sends the GITHUB_TOKEN as a bearer token', async () => {
 });
 
 test('it takes the token from `gh auth token` when GITHUB_TOKEN is unset', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({ env: { GITHUB_TOKEN: undefined } });
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
 
   ctx.github.repos.seed({
     fullName: 'acme/shop',
     private: true,
-    files: { 'README.md': '# shop' },
+    files: { 'README.md': '# readme' },
   });
 
   ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
@@ -507,64 +773,48 @@ test('it takes the token from `gh auth token` when GITHUB_TOKEN is unset', async
     files: { 'cart.ts': '' },
   });
 
-  const bin = createTempDir('gh').path;
-
-  createStubBin(bin, 'gh', { script: `#!/bin/sh\necho ${ctx.token}\n` });
-
-  const path = `${bin}:${process.env['PATH'] ?? ''}`;
-
-  const host = createGitHubPullRequestHost({
-    root: ctx.root,
-    env: { GITHUB_API_URL: ctx.apiURL, PATH: path },
-    runGit,
-    runProcess,
-    fetch,
+  const gh = createStubBin(ctx.bin, 'gh', {
+    answers: [{ args: ['auth', 'token'], stdout: `${ctx.token}\n` }],
   });
 
-  const view = await host.readBody(7);
+  const view = await ctx.host.readBody(7);
 
   expect(view.number).toBe(7);
+  expect(gh.readCalls().map((call) => call.argv)).toStrictEqual([['auth', 'token']]);
 });
 
 test('it fails without a token when gh exits non-zero, and never leaks its output', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({ env: { GITHUB_TOKEN: undefined } });
 
-  const bin = createTempDir('gh').path;
-
-  createStubBin(bin, 'gh', {
-    script: `#!/bin/sh\necho ${ctx.token}; echo ${ctx.token} >&2; exit 1\n`,
+  const gh = createStubBin(ctx.bin, 'gh', {
+    answers: [
+      {
+        args: ['auth', 'token'],
+        exitCode: 1,
+        stdout: `${ctx.token}\n`,
+        stderr: `${ctx.token}\n`,
+      },
+    ],
   });
 
-  const path = `${bin}:${process.env['PATH'] ?? ''}`;
+  const settled = await toSettledResult(ctx.host.readBody(7));
 
-  const host = createGitHubPullRequestHost({
-    root: ctx.root,
-    env: { GITHUB_API_URL: ctx.apiURL, PATH: path },
-    runGit,
-    runProcess,
-    fetch,
+  expect(settled).toMatchObject({
+    status: 'rejected',
+    reason: { code: 'environment', message: 'No GitHub token was found.' },
   });
 
-  await expect(host.readBody(7)).rejects.toMatchObject({
-    code: 'environment',
-    message: 'No GitHub token was found.',
-  });
-
+  expect(`${Bun.inspect(settled)}${JSON.stringify(settled)}`).not.toContain(ctx.token);
+  expect(gh.readCalls().map((call) => call.argv)).toStrictEqual([['auth', 'token']]);
   expect(ctx.github.requests).toStrictEqual([]);
 });
 
 test('it fails without a token when gh is not installed', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({ env: { GITHUB_TOKEN: undefined, PATH: '/nonexistent' } });
 
-  const host = createGitHubPullRequestHost({
-    root: ctx.root,
-    env: { GITHUB_API_URL: ctx.apiURL, PATH: '/nonexistent' },
-    runGit,
-    runProcess,
-    fetch,
+  await expect(ctx.host.readBody(7)).rejects.toMatchObject({
+    message: 'No GitHub token was found.',
   });
-
-  await expect(host.readBody(7)).rejects.toMatchObject({ message: 'No GitHub token was found.' });
 
   expect(ctx.github.requests).toStrictEqual([]);
 });
@@ -575,7 +825,14 @@ test.each([401, 403, 404, 422, 502])(
     const ctx = await setupTest();
 
     ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-    ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+    ctx.github.repos.seed({
+      fullName: 'acme/shop',
+      private: true,
+      files: { 'README.md': '# readme' },
+    });
+
+    ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
     ctx.github.pulls.seed({
       repo: 'acme/shop',
@@ -594,27 +851,34 @@ test.each([401, 403, 404, 422, 502])(
       return Response.json({ message: `forced for ${ctx.token}` }, { status });
     });
 
-    const error = await ctx.host.readBody(7).catch((error_: unknown) => error_);
+    const settled = await toSettledResult(ctx.host.readBody(7));
 
-    expect(JSON.stringify({ error, message: String(error) })).not.toContain(ctx.token);
+    expect(settled.status).toBe('rejected');
+    expect(`${Bun.inspect(settled)}${JSON.stringify(settled)}`).not.toContain(ctx.token);
     expect(accepted).toStrictEqual([200]);
   },
 );
 
 test('it keeps a token that is not a header value out of the error', async () => {
-  const badToken = 'ghp_bad\ntoken';
+  const ctx = await setupTest({ env: { GITHUB_TOKEN: 'ghp_bad\ntoken' } });
+  const settled = await toSettledResult(ctx.host.readBody(7));
 
-  const ctx = await setupTest({ env: { GITHUB_TOKEN: badToken } });
-  const error = await ctx.host.readBody(7).catch((error_: unknown) => error_);
-
-  expect(String(error)).not.toContain('ghp_bad');
+  expect(settled.status).toBe('rejected');
+  expect(`${Bun.inspect(settled)}${JSON.stringify(settled)}`).not.toContain('ghp_bad');
 });
 
 test('it does not follow a redirect with the token', async () => {
   const ctx = await setupTest();
 
   ctx.github.tokens.seed({ token: ctx.token, user: 'mira' });
-  ctx.github.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+
+  ctx.github.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
+
+  ctx.github.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
 
   ctx.github.pulls.seed({
     repo: 'acme/shop',
@@ -624,13 +888,17 @@ test('it does not follow a redirect with the token', async () => {
     body: 'Hello',
   });
 
-  const target = createFakeGitHub();
-  const targetServer = target.startServer();
+  ctx.redirectTarget.tokens.seed({ token: ctx.token, user: 'mira' });
 
-  target.tokens.seed({ token: ctx.token, user: 'mira' });
-  target.repos.seed({ fullName: 'acme/shop', files: { 'README.md': '# shop' } });
+  ctx.redirectTarget.repos.seed({
+    fullName: 'acme/shop',
+    private: true,
+    files: { 'README.md': '# readme' },
+  });
 
-  target.pulls.seed({
+  ctx.redirectTarget.collaborators.seed({ repo: 'acme/shop', login: 'mira', permission: 'read' });
+
+  ctx.redirectTarget.pulls.seed({
     repo: 'acme/shop',
     number: 7,
     head: 'feature',
@@ -644,7 +912,7 @@ test('it does not follow a redirect with the token', async () => {
 
     accepted.push(own.status);
 
-    return Response.redirect(`${targetServer.url}/repos/acme/shop/pulls/7`, 302);
+    return Response.redirect(`${ctx.redirectURL}/repos/acme/shop/pulls/7`, 302);
   });
 
   await expect(ctx.host.readBody(7)).rejects.toMatchObject({
@@ -652,7 +920,7 @@ test('it does not follow a redirect with the token', async () => {
   });
 
   expect(accepted).toStrictEqual([200]);
-  expect(target.requests).toStrictEqual([]);
+  expect(ctx.redirectTarget.requests).toStrictEqual([]);
 });
 
 test('it refuses an API URL whose path resolves to another plain-HTTP host', async () => {
