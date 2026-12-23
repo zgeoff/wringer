@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.5](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.4...@wringer/core@0.8.5) (2026-12-23)
+
+### Features
+
+- **core:** run local launch targets on windows
+  ([#440](https://github.com/zgeoff/wringer/issues/440))
+  ([f3b93a9](https://github.com/zgeoff/wringer/commit/f3b93a90f31732a05a2e93017313b76ec85e700a))
+
 ## [0.8.4](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.3...@wringer/core@0.8.4) (2026-12-23)
 
 ### Bug Fixes

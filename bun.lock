@@ -29,7 +29,7 @@
     },
     "packages/browser": {
       "name": "@wringer/browser",
-      "version": "0.3.17",
+      "version": "0.3.18",
       "dependencies": {
         "@zgeoff/std": "catalog:",
         "tiny-invariant": "catalog:",
@@ -49,7 +49,7 @@
     },
     "packages/core": {
       "name": "@wringer/core",
-      "version": "0.8.4",
+      "version": "0.8.5",
       "dependencies": {
         "@zgeoff/std": "catalog:",
         "ts-pattern": "catalog:",
@@ -68,7 +68,7 @@
     },
     "packages/db": {
       "name": "@wringer/db",
-      "version": "0.1.25",
+      "version": "0.1.26",
       "dependencies": {
         "@zgeoff/std": "catalog:",
         "ts-pattern": "catalog:",
@@ -86,7 +86,7 @@
     },
     "packages/gunshi": {
       "name": "@wringer/gunshi",
-      "version": "0.8.6",
+      "version": "0.8.7",
       "bin": {
         "wringer-gunshi": "./src/wringer-gunshi.ts",
       },
@@ -109,7 +109,7 @@
     },
     "packages/http": {
       "name": "@wringer/http",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "devDependencies": {
         "@mswjs/interceptors": "catalog:",
         "@wringer/core": "workspace:*",
@@ -124,7 +124,7 @@
     },
     "packages/mcp": {
       "name": "@wringer/mcp",
-      "version": "0.1.23",
+      "version": "0.1.24",
       "dependencies": {
         "@modelcontextprotocol/client": "catalog:",
       },
@@ -167,7 +167,7 @@
     },
     "packages/stream": {
       "name": "@wringer/stream",
-      "version": "0.1.25",
+      "version": "0.1.26",
       "dependencies": {
         "xstate": "catalog:",
       },
@@ -185,7 +185,7 @@
     },
     "packages/terminal": {
       "name": "@wringer/terminal",
-      "version": "0.1.23",
+      "version": "0.1.24",
       "devDependencies": {
         "@wringer/core": "workspace:*",
         "@zgeoff/testing": "catalog:",
