@@ -15,7 +15,7 @@ export interface ProcessSupervisorOptions {
 
 // The supervisor is the repo's own CLI started again with a hidden command, detached in its own
 // process group, so it outlives the command that started it and loads the same registry. Calls
-// reach it over its Unix socket.
+// reach it over its Unix socket, or its named pipe on Windows.
 export function makeProcessSupervisorPort(options: ProcessSupervisorOptions): SupervisorPort {
   const exits = new Map<string, Promise<SupervisorExit>>();
 
@@ -45,7 +45,7 @@ export function makeProcessSupervisorPort(options: ProcessSupervisorOptions): Su
             readyTimeoutMs: request.readyTimeoutMs,
           }),
         ],
-        { cwd: options.root, detached: true, stdio: ['ignore', log, log] },
+        { cwd: options.root, detached: true, windowsHide: true, stdio: ['ignore', log, log] },
       );
 
       // A command that cannot start, such as one missing from the PATH, fails after spawn returns.

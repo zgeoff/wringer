@@ -4,6 +4,7 @@ import { match } from 'ts-pattern';
 import type { Actor } from 'xstate';
 import { createActor, waitFor } from 'xstate';
 import { buildSpawnError } from '../host/build-spawn-error.ts';
+import { mergeEnv } from '../host/merge-env.ts';
 import { readStreamLineBatches } from '../host/read-stream-line-batches.ts';
 import type { ProcessRequest } from '../host/run-process.ts';
 import { raceDeadline } from '../race-deadline.ts';
@@ -51,7 +52,7 @@ const defaultLogDrainMs = 2000;
 // function starts the process and feeds the machine what the process and its log do.
 export async function startLaunch(request: LaunchRequest): Promise<Launch> {
   const cwd = request.plan.cwd ?? request.host.cwd;
-  const env = { ...request.host.env, ...request.plan.env };
+  const env = mergeEnv(request.host.env, request.plan.env ?? {});
 
   await createLogFolder(request.host, request.logPath);
 
@@ -232,6 +233,12 @@ async function signalApp(stop: AppStop): Promise<void> {
     });
 
     await Promise.allSettled([raceDeadline(stopping, AbortSignal.timeout(stop.stopGraceMs))]);
+
+    // Without signals, the kill below ends the app at once, so an app that the stop command asked to
+    // stop gets its grace here.
+    if (!stop.host.canSignalApp) {
+      await waitForGroupExit(stop, AbortSignal.timeout(stop.stopGraceMs));
+    }
   }
 
   stop.host.killProcessGroup(stop.child.pid, 'SIGTERM');

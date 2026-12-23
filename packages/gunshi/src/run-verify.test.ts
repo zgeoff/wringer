@@ -1,6 +1,9 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
+import { createRepoState } from '@wringer/core';
 import { createTestRepo } from '@wringer/core/test-utils/create-test-repo.ts';
+import invariant from 'tiny-invariant';
+import { z } from 'zod';
 import { createCLIRunner } from './test-utils/create-cli-runner.ts';
 
 // These tests start the demo repo's verify script as a process, so `up` and `attach` start the real
@@ -22,8 +25,11 @@ async function setupTest() {
     repo.remove();
   });
 
+  const state = createRepoState(repo.root, '.wringer');
+
   return {
     run: cli.run,
+    readRun: (runID: string) => state.readRun(runID),
   };
 }
 
@@ -47,6 +53,47 @@ test('it starts the app under a supervisor process with `up`, and stops it with 
     down: { run: expect.any(String), stopped: true },
     errors: [],
   });
+});
+
+test('it reuses the live run when `up` runs again', async () => {
+  const ctx = await setupTest();
+  const first = await ctx.run('up');
+  const second = await ctx.run('up');
+
+  expect(second.envelope.data).toStrictEqual({
+    ...z.looseObject({}).parse(first.envelope.data),
+    reused: true,
+  });
+});
+
+test('it marks a run whose supervisor was killed as crashed, and starts a new one with `up`', async () => {
+  const ctx = await setupTest();
+  const first = await ctx.run('up');
+  const run = await ctx.readRun(z.object({ run: z.string() }).parse(first.envelope.data).run);
+
+  invariant(run?.supervisor, 'The run has no supervisor.');
+
+  process.kill(run.supervisor.pid, 'SIGKILL');
+
+  const status = await ctx.run('status');
+  const second = await ctx.run('up');
+
+  expect({ status: status.envelope.data, second: second.envelope.data }).toStrictEqual({
+    status: expect.objectContaining({ instance: run.runID, status: 'crashed' }),
+    second: expect.objectContaining({ status: 'running', reused: false }),
+  });
+});
+
+test('it answers each `status` while other commands read and write the same run', async () => {
+  const ctx = await setupTest();
+
+  await ctx.run('up');
+
+  const answers = await Promise.all(
+    ['status', 'doctor', 'status', 'doctor', 'status'].map((command) => ctx.run(command)),
+  );
+
+  expect(answers.map((answer) => answer.envelope.ok)).toStrictEqual([true, true, true, true, true]);
 });
 
 test('it exits with code 2 and a usage envelope for an unknown command', async () => {

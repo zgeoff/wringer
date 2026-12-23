@@ -105,8 +105,8 @@ Before you commit, grep the diff for `sk-ant`, `GOCSPX`, `AGE-SECRET-KEY`, `ops_
 - Leave `bun run lint:full`, the type-aware lint, to CI. It can run out of memory on a small host.
 - CI runs the shared checks on each pull request, then each script that `.github/ci.yml` lists:
   `deadcode format:check lint:full typecheck verify:lint test`. The `main` workflow runs
-  `test:browser` and `test:docker` on each merge. When you change either list, change
-  `bun run check` in the same commit.
+  `test:browser`, `test:docker` and `test:windows` on each merge. When you change either list,
+  change `bun run check` in the same commit, except for `test:windows`, which runs only on Windows.
 - `bun run typecheck` runs `tsrs --fast` over the root and each package. A package's `build` script
   emits its declarations with `tsrs`.
 - `lint:full` adds the type-aware rules and fails on an unused disable directive. It runs with

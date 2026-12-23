@@ -17,6 +17,7 @@ test('it reads the launch guard, the folder and the environment of this process'
     createSocketFolder: expect.any(Function),
     removeDirectory: expect.any(Function),
     listenSupervisorSocket: expect.any(Function),
+    canSignalApp: true,
     killProcessGroup: expect.any(Function),
     probeProcessGroup: expect.any(Function),
     runProcess: expect.any(Function),

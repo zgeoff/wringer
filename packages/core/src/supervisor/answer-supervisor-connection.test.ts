@@ -4,8 +4,10 @@ import { rm } from 'node:fs/promises';
 import { createConnection, createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { answerSupervisorConnection } from './answer-supervisor-connection.ts';
+import { buildPipeProof } from './build-pipe-proof.ts';
 
 // The stack closes both ends of the socket and the listener before it removes their folder.
 async function setupTest() {
@@ -60,10 +62,23 @@ async function setupTest() {
     close: () => {
       closing.abort();
     },
+    answerOnPipe: (pipeKey: string) =>
+      answerSupervisorConnection(
+        connection,
+        {
+          pipeKey,
+          answerRequest: (request) => Promise.resolve({ method: request.method }),
+          onTransportError: (error) => {
+            reports.push(error);
+          },
+        },
+        closing.signal,
+      ),
     answerHeld: () =>
       answerSupervisorConnection(
         connection,
         {
+          pipeKey: null,
           answerRequest: async () => {
             received.resolve();
 
@@ -81,6 +96,7 @@ async function setupTest() {
       answerSupervisorConnection(
         connection,
         {
+          pipeKey: null,
           answerRequest: () => Promise.resolve({ notes: 2 }),
           onTransportError: (error) => {
             reports.push(error);
@@ -158,4 +174,29 @@ test('it reports nothing when the caller sends a request and closes before the a
   await answering;
 
   expect(ctx.reports).toStrictEqual([]);
+});
+
+test('it answers the challenge on a pipe before it takes the request', async () => {
+  const ctx = await setupTest();
+
+  const lines = createInterface({ input: ctx.client });
+  const reader = lines[Symbol.asyncIterator]();
+  const answering = ctx.answerOnPipe('shelf-key');
+
+  ctx.client.write('a challenge\n');
+
+  const proof = await reader.next();
+
+  ctx.client.write(`${JSON.stringify({ service: 'shelf', method: 'count', args: null })}\n`);
+
+  const answer = await reader.next();
+
+  ctx.client.end();
+
+  await answering;
+
+  expect([proof.value, answer.value]).toStrictEqual([
+    buildPipeProof('shelf-key', 'a challenge'),
+    '{"ok":true,"result":{"method":"count"}}',
+  ]);
 });

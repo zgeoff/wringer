@@ -1,7 +1,9 @@
 import { appendFile } from 'node:fs/promises';
 import { createDirectory } from '../file-system/create-directory.ts';
 import { removeDirectory } from '../file-system/remove-directory.ts';
+import { buildGroupSpawnOptions } from '../host/build-group-spawn-options.ts';
 import { killProcessGroup } from '../host/kill-process-group.ts';
+import { openProcessGroup } from '../host/open-process-group.ts';
 import { probeProcessGroup } from '../host/probe-process-group.ts';
 import { runProcess } from '../host/run-process.ts';
 import type { ProcessRequest, ProcessResult } from '../host/run-process.ts';
@@ -38,6 +40,9 @@ export interface LaunchHost {
   readonly createSocketFolder: (preferredSocket: string) => Promise<string>;
   readonly removeDirectory: (path: string) => Promise<void>;
   readonly listenSupervisorSocket: (options: SupervisorSocketOptions) => Promise<SupervisorSocket>;
+
+  // False on Windows, where the only way to stop an app from outside ends it at once.
+  readonly canSignalApp: boolean;
   readonly killProcessGroup: (pid: number, signal?: NodeJS.Signals) => void;
 
   // True while a process of the group exists.
@@ -47,24 +52,32 @@ export interface LaunchHost {
 
 // The app gets a process group of its own, so a stop can signal every process it started.
 export function readLaunchHost(): LaunchHost {
+  const setprivPath = process.platform === 'win32' ? null : Bun.which('setpriv');
+
   return {
-    guard: buildLaunchGuard(Bun.which('setpriv')),
+    guard: buildLaunchGuard(setprivPath),
     cwd: process.cwd(),
     env: { ...process.env },
-    spawnApp: (argv, options) =>
-      Bun.spawn([...argv], {
+    spawnApp: (argv, options) => {
+      const app = Bun.spawn([...argv], {
+        ...buildGroupSpawnOptions(),
         cwd: options.cwd,
         env: { ...options.env },
         stdin: 'ignore',
         stdout: 'pipe',
         stderr: 'pipe',
-        detached: true,
-      }),
+      });
+
+      openProcessGroup(app, { endsWithOwner: true });
+
+      return app;
+    },
     appendLog: appendFile,
     createDirectory,
     createSocketFolder,
     removeDirectory,
     listenSupervisorSocket,
+    canSignalApp: process.platform !== 'win32',
     killProcessGroup,
     probeProcessGroup,
     runProcess,

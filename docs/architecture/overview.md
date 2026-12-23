@@ -55,7 +55,7 @@ Driver calls and host execs share the [command deadline](./deadlines-and-cancell
 ```mermaid
 flowchart LR
     CLI["Verify CLI"] -->|starts detached| Supervisor["Run supervisor"]
-    CLI <-->|Unix socket| Supervisor
+    CLI <-->|Unix socket or Windows pipe| Supervisor
     CLI <-->|local Git and files| Worktree["Worktree"]
     Supervisor <-->|run files| Worktree
     Supervisor -->|starts and stops| Launch["Launched app"]
@@ -76,7 +76,8 @@ dependencies only when starting the service. For a launch target, the supervisor
 locally and gets the endpoints from the launch plan's readiness check. For an attach target, the
 supervisor resolves any configured endpoints and owns the driver services while the deployment runs
 independently. If you choose SSH for target execution, app launch and the worktree's Git and disk
-access stay local.
+access stay local. On Windows, wringer runs local targets, and refuses SSH execution with
+`environment`.
 
 Use `report` or `publish` to read a branch's verdicts without a run. To write the description with
 `publish`, you need verdicts and an open pull request. See

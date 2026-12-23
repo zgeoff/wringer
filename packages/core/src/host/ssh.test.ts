@@ -118,17 +118,28 @@ test('it stops a remote command whose process group starts only after the run ti
   const host = makeSSHHost({ destination: 'slow-setsid', binary: ctx.fake.binary }, 100);
   const latePath = join(ctx.directory, 'late.txt');
 
-  await Promise.allSettled([
+  const controller = new AbortController();
+
+  const running = Promise.allSettled([
     host.run({
       argv: ['sh', '-c', 'sleep 30; echo late > "$0"', latePath],
       access: 'read-write',
-      signal: AbortSignal.timeout(150),
+      signal: controller.signal,
     }),
   ]);
 
-  const leaderText = await waitFor(() => readFile(ctx.fake.setsidPIDPath, 'utf8'));
+  // The remote setsid has written its ID, and starts the group only after a wait of its own.
+  const leader = await waitFor(async () => {
+    const text = await readFile(ctx.fake.setsidPIDPath, 'utf8');
 
-  const leader = Number(leaderText);
+    invariant(text.endsWith('\n'), 'The remote setsid has not started yet.');
+
+    return Number(text);
+  });
+
+  controller.abort(new DOMException('The run timed out.', 'TimeoutError'));
+
+  await running;
 
   await waitFor(
     () => {

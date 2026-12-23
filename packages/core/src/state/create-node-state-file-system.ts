@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { appendFile, readdir, rename, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import { appendFile, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import { readOptionalText } from '@zgeoff/std';
 import { createDirectory } from '../file-system/create-directory.ts';
 import { isErrorCode } from '../is-error-code.ts';
+import { replaceFile } from './replace-file.ts';
 
 // The file operations the run state needs. A missing file or folder reads as null or as no names;
 // every other failure, such as EACCES or EIO, rejects.
@@ -52,7 +53,7 @@ export function createNodeStateFileSystem(): StateFileSystem {
       const temporary = `${path}.${randomUUID()}.tmp`;
 
       await writeFile(temporary, text, { flag: 'wx' });
-      await rename(temporary, path);
+      await replaceFile(temporary, path);
     },
   };
 }

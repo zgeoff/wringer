@@ -433,20 +433,24 @@ test('it creates the secrets file with mode 0600 and keeps what it holds', async
   ]);
 });
 
-test('it keeps a secret in a file of mode 0600 and reads it back', async () => {
-  const ctx = setupTest();
-  const runID = runIDSchema.parse('mf3k2a-7q1z');
+// Windows has no file modes: the access list of the state folder decides who reads the file.
+test.skipIf(process.platform === 'win32')(
+  'it keeps a secret in a file of mode 0600 and reads it back',
+  async () => {
+    const ctx = setupTest();
+    const runID = runIDSchema.parse('mf3k2a-7q1z');
 
-  await ctx.state.appendSecret(runID, { name: 'notes.session', value: 'planted-session-value' });
+    await ctx.state.appendSecret(runID, { name: 'notes.session', value: 'planted-session-value' });
 
-  const info = await stat(buildRunPaths(ctx.stateDir, runID).secrets);
-  const secrets = await ctx.state.readSecrets(runID);
+    const info = await stat(buildRunPaths(ctx.stateDir, runID).secrets);
+    const secrets = await ctx.state.readSecrets(runID);
 
-  expect({ mode: info.mode & 0o777, secrets }).toStrictEqual({
-    mode: 0o600,
-    secrets: [{ name: 'notes.session', value: 'planted-session-value', origin: 'collected' }],
-  });
-});
+    expect({ mode: info.mode & 0o777, secrets }).toStrictEqual({
+      mode: 0o600,
+      secrets: [{ name: 'notes.session', value: 'planted-session-value', origin: 'collected' }],
+    });
+  },
+);
 
 test('it appends a secret the file already holds once', async () => {
   const ctx = setupTest();

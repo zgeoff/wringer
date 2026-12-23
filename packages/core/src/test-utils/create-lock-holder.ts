@@ -1,6 +1,5 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { killProcessGroup } from '../host/kill-process-group.ts';
 
 export interface LockHolder {
   // False when the process exited before it took the lock.
@@ -8,8 +7,7 @@ export interface LockHolder {
   readonly kill: () => Promise<void>;
 }
 
-// Another process, in a process group of its own, that takes the lock at `lockPath` and keeps it
-// until `kill` stops the whole group.
+// Another process that takes the lock at `lockPath` and keeps it until `kill` ends the process.
 export async function createLockHolder(lockPath: string): Promise<LockHolder> {
   await mkdir(dirname(lockPath), { recursive: true });
 
@@ -24,16 +22,15 @@ export async function createLockHolder(lockPath: string): Promise<LockHolder> {
   const holder = Bun.spawn([process.execPath, '-e', script], {
     cwd: join(import.meta.dir, '..', '..'),
     stdout: 'pipe',
-    detached: true,
   });
 
   const kill = async (): Promise<void> => {
-    killProcessGroup(holder.pid);
+    holder.kill('SIGKILL');
 
     await holder.exited;
   };
 
-  // The caller gets `kill` only once this returns, so a failed read stops the group here.
+  // The caller gets `kill` only once this returns, so a failed read stops the process here.
   try {
     const first = await holder.stdout.getReader().read();
 
