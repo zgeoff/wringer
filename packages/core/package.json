@@ -43,6 +43,8 @@
     "@zgeoff/testing": "catalog:",
     "ajv": "catalog:",
     "fast-check": "catalog:",
+    "graphql": "catalog:",
+    "msw": "catalog:",
     "tiny-invariant": "catalog:",
     "zod": "catalog:"
   },
