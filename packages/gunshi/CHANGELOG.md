@@ -2,20 +2,20 @@
 
 ## [0.8.7](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.8.6...@wringer/gunshi@0.8.7) (2026-12-23)
 
-
 ### Features
 
-* **core:** run local launch targets on windows ([#440](https://github.com/zgeoff/wringer/issues/440)) ([f3b93a9](https://github.com/zgeoff/wringer/commit/f3b93a90f31732a05a2e93017313b76ec85e700a))
-
+- **core:** run local launch targets on windows
+  ([#440](https://github.com/zgeoff/wringer/issues/440))
+  ([f3b93a9](https://github.com/zgeoff/wringer/commit/f3b93a90f31732a05a2e93017313b76ec85e700a))
 
 ### Dependencies
 
-* The following workspace dependencies were updated
-  * devDependencies
-    * @wringer/core bumped to 0.8.5
-    * @wringer/http bumped to 0.2.6
-  * peerDependencies
-    * @wringer/core bumped to 0.8.5
+- The following workspace dependencies were updated
+  - devDependencies
+    - @wringer/core bumped to 0.8.5
+    - @wringer/http bumped to 0.2.6
+  - peerDependencies
+    - @wringer/core bumped to 0.8.5
 
 ## [0.8.6](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.8.5...@wringer/gunshi@0.8.6) (2026-12-23)
 
