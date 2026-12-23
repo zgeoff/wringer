@@ -655,7 +655,7 @@ test('it maps HTTP 422 on a write to the refused description message', async () 
     message: 'GitHub refused the description.',
   });
 
-  const written = z.object({ body: z.string() });
+  const written = z.strictObject({ body: z.string() });
 
   const sentLengths = ctx.github.requests.map(
     (sent) => written.parse(JSON.parse(sent.body)).body.length,
