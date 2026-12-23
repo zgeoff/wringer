@@ -71,46 +71,56 @@ export interface MCPClient {
 // Calls the tools of the MCP servers that the target names, over stdio or Streamable HTTP. The
 // run's supervisor holds one connected client for each server, so a session and a stdio child last
 // between commands. A tool is a read only when the target lists it in `readTools`.
-export const mcp = defineDriver({
-  name: 'mcp',
-  options: optionsSchema,
-  targetConfig: mcpTargetConfigSchema,
-  services: {
-    clients: {
-      // Only the supervisor starts the clients. The MCP SDK takes tens of milliseconds to load, so
-      // it loads here, and a command's own process never pays for it.
-      start: async (ctx) => {
-        const clients = await import('./mcp-clients/start-mcp-clients.ts');
+export const mcp = makeMCPDriver();
 
-        return clients.startMCPClients({
-          config: ctx.config,
-          env: process.env,
-          root: process.cwd(),
-        });
+interface MCPDriverSettings {
+  // How long closing an HTTP session waits for the server's answer, when not the default.
+  readonly sessionEndTimeoutMs?: number | undefined;
+}
+
+export function makeMCPDriver(settings: MCPDriverSettings = {}) {
+  return defineDriver({
+    name: 'mcp',
+    options: optionsSchema,
+    targetConfig: mcpTargetConfigSchema,
+    services: {
+      clients: {
+        // Only the supervisor starts the clients. The MCP SDK takes tens of milliseconds to load, so
+        // it loads here, and a command's own process never pays for it.
+        start: async (ctx) => {
+          const clients = await import('./mcp-clients/start-mcp-clients.ts');
+
+          return clients.startMCPClients({
+            config: ctx.config,
+            env: process.env,
+            root: process.cwd(),
+            sessionEndTimeoutMs: settings.sessionEndTimeoutMs,
+          });
+        },
       },
     },
-  },
-  client: (session, fence): MCPClient => makeClient(session, fence),
-  commands: (command) => [
-    command({
-      path: ['mcp', 'tools'],
-      summary: 'List the tools of an MCP server, and which ones the target lists as reads',
-      args: toolsArgsSchema,
-      data: toolsDataSchema,
-      effect: 'read',
-      run: (args, ctx) => ctx.client.tools(args),
-    }),
-    command({
-      path: ['mcp', 'call'],
-      summary: 'Call a tool of an MCP server with --args, a JSON object, and keep the result',
-      args: callArgsSchema,
-      positionals: ['tool'],
-      data: callDataSchema,
-      decideEffect: (args, config) => pickMCPEffect(config.servers, args.server, args.tool),
-      run: (args, ctx) => ctx.client.call(args),
-    }),
-  ],
-});
+    client: (session, fence): MCPClient => makeClient(session, fence),
+    commands: (command) => [
+      command({
+        path: ['mcp', 'tools'],
+        summary: 'List the tools of an MCP server, and which ones the target lists as reads',
+        args: toolsArgsSchema,
+        data: toolsDataSchema,
+        effect: 'read',
+        run: (args, ctx) => ctx.client.tools(args),
+      }),
+      command({
+        path: ['mcp', 'call'],
+        summary: 'Call a tool of an MCP server with --args, a JSON object, and keep the result',
+        args: callArgsSchema,
+        positionals: ['tool'],
+        data: callDataSchema,
+        decideEffect: (args, config) => pickMCPEffect(config.servers, args.server, args.tool),
+        run: (args, ctx) => ctx.client.call(args),
+      }),
+    ],
+  });
+}
 
 type MCPSession = DriverSession<z.output<typeof optionsSchema>, MCPTargetConfig>;
 

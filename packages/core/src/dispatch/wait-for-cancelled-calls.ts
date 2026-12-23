@@ -12,6 +12,7 @@ const cancelBoundMs = supervisorCancelWaitMs + 1000;
 // stopped. Resolves with the failure of a cancel that could not stop its work, or null.
 export async function waitForCancelledCalls(
   calls: readonly Promise<unknown>[],
+  boundMs: number = cancelBoundMs,
 ): Promise<WringerError | null> {
   const failures: WringerError[] = [];
 
@@ -25,9 +26,7 @@ export async function waitForCancelledCalls(
 
   const watched = Promise.all(calls.map((call) => watch(call)));
 
-  const [settled] = await Promise.allSettled([
-    raceDeadline(watched, AbortSignal.timeout(cancelBoundMs)),
-  ]);
+  const [settled] = await Promise.allSettled([raceDeadline(watched, AbortSignal.timeout(boundMs))]);
 
   if (settled.status === 'rejected') {
     failures.push(buildUnconfirmedError());

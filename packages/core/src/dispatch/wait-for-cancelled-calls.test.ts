@@ -26,10 +26,13 @@ test('it resolves null for calls that answered or timed out', async () => {
 test('it keeps a cancel failure that came before the bound while another call never settles', async () => {
   const ctx = setupTest();
 
-  const failure = await waitForCancelledCalls([
-    Promise.reject(new WringerError('environment', { message: 'The page did not close.' })),
-    ctx.neverSettles,
-  ]);
+  const failure = await waitForCancelledCalls(
+    [
+      Promise.reject(new WringerError('environment', { message: 'The page did not close.' })),
+      ctx.neverSettles,
+    ],
+    50,
+  );
 
   expect(failure?.message).toBe('The page did not close.');
 });
@@ -37,7 +40,7 @@ test('it keeps a cancel failure that came before the bound while another call ne
 test('it answers a call that never settles with an environment error, as its work may still run', async () => {
   const ctx = setupTest();
 
-  const failure = await waitForCancelledCalls([ctx.neverSettles]);
+  const failure = await waitForCancelledCalls([ctx.neverSettles], 50);
 
   expect(failure?.code).toBe('environment');
 });

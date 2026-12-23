@@ -39,6 +39,9 @@ export interface SupervisorOptions {
 
   // The longest a stop waits for a startup step, or for one cleanup, that ignores the abort.
   readonly stopWaitMs: number;
+
+  // The longest the app's stop waits for its last output to reach its log, when not the default.
+  readonly logDrainMs?: number | undefined;
   readonly now: () => Date;
   readonly reportError: (message: string) => void;
   readonly signal?: AbortSignal | undefined;
@@ -216,6 +219,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<void> {
       appLog: run.childLog('app').path,
       targetName: options.target,
       readyTimeoutMs: options.readyTimeoutMs,
+      logDrainMs: options.logDrainMs,
       signal: lifetime.signal,
       onCrash: (reason) => {
         lifecycle.send({ type: 'stop', reason });
@@ -378,6 +382,7 @@ interface TargetStart {
   readonly appLog: string;
   readonly targetName: string;
   readonly readyTimeoutMs: number;
+  readonly logDrainMs: number | undefined;
   readonly signal: AbortSignal;
   readonly onCrash: (reason: string) => void;
   readonly onStopFailed: (reason: string) => void;
@@ -394,6 +399,7 @@ async function startTarget(target: TargetDefinition, start: TargetStart): Promis
       onCrash: start.onCrash,
       onStopFailed: start.onStopFailed,
       stopGraceMs: appStopGraceMs,
+      logDrainMs: start.logDrainMs,
     });
   }
 

@@ -6,7 +6,7 @@ import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
 import { createFakeSSH } from '../test-utils/create-fake-ssh.ts';
 import { probeProcess } from './probe-process.ts';
-import { ssh } from './ssh.ts';
+import { makeSSHHost, ssh } from './ssh.ts';
 
 // The stack stops the remote process groups before it removes the folder their logs sit in.
 async function setupTest() {
@@ -78,14 +78,25 @@ test('it passes stdin through to the remote command', async () => {
 test('it stops the remote command and every process it started when the run times out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'app-host', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'app-host', binary: ctx.fake.binary }, 100);
   const pidPath = join(ctx.directory, 'remote.pid');
+
+  const controller = new AbortController();
 
   const running = host.run({
     argv: ['sh', '-c', 'sleep 30 & echo $! > "$0"; wait', pidPath],
     access: 'read-write',
-    signal: AbortSignal.timeout(1000),
+    signal: controller.signal,
   });
+
+  // The run times out once the remote command has started its process, however long ssh took.
+  await waitFor(async () => {
+    const written = await readFile(pidPath, 'utf8');
+
+    invariant(written.endsWith('\n'), 'The remote command has not started its process yet.');
+  });
+
+  controller.abort(new DOMException('The run timed out.', 'TimeoutError'));
 
   const [settled] = await Promise.allSettled([running]);
   const pidText = await readFile(pidPath, 'utf8');
@@ -104,7 +115,7 @@ test('it stops the remote command and every process it started when the run time
 test('it stops a remote command whose process group starts only after the run timed out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'slow-setsid', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'slow-setsid', binary: ctx.fake.binary }, 100);
   const latePath = join(ctx.directory, 'late.txt');
 
   await Promise.allSettled([
@@ -134,19 +145,35 @@ test('it stops a remote command whose process group starts only after the run ti
 test('it stops a background process that outlived the remote command when the run times out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'app-host', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'app-host', binary: ctx.fake.binary }, 100);
   const pidPath = join(ctx.directory, 'remote.pid');
 
+  const controller = new AbortController();
+
   const running = host.run({
-    argv: ['sh', '-c', 'sleep 30 & echo $! > "$0"', pidPath],
+    argv: ['sh', '-c', 'sleep 30 & echo "$$ $!" > "$0"', pidPath],
     access: 'read-write',
-    signal: AbortSignal.timeout(1000),
+    signal: controller.signal,
   });
+
+  // The run times out once the remote command has exited and left its process behind.
+  await waitFor(async () => {
+    const written = await readFile(pidPath, 'utf8');
+
+    invariant(written.endsWith('\n'), 'The remote command has not started its process yet.');
+
+    const [commandPID] = written.split(' ');
+
+    invariant(!probeProcess(Number(commandPID)), 'The remote command has not exited yet.');
+  });
+
+  controller.abort(new DOMException('The run timed out.', 'TimeoutError'));
 
   const [settled] = await Promise.allSettled([running]);
   const pidText = await readFile(pidPath, 'utf8');
 
-  const pid = Number(pidText);
+  const [, childText] = pidText.split(' ');
+  const pid = Number(childText);
 
   const exited = await waitFor(() => {
     invariant(!probeProcess(pid), 'The remote command is still running.');
@@ -160,14 +187,25 @@ test('it stops a background process that outlived the remote command when the ru
 test('it kills a remote command that ignores SIGINT and SIGTERM when the run times out', async () => {
   const ctx = await setupTest();
 
-  const host = ssh({ destination: 'app-host', binary: ctx.fake.binary });
+  const host = makeSSHHost({ destination: 'app-host', binary: ctx.fake.binary }, 100);
   const pidPath = join(ctx.directory, 'remote.pid');
+
+  const controller = new AbortController();
 
   const running = host.run({
     argv: ['sh', '-c', 'trap "" INT TERM; sleep 30 & echo $! > "$0"; wait', pidPath],
     access: 'read-write',
-    signal: AbortSignal.timeout(500),
+    signal: controller.signal,
   });
+
+  // The run times out once the remote command has started its process, however long ssh took.
+  await waitFor(async () => {
+    const written = await readFile(pidPath, 'utf8');
+
+    invariant(written.endsWith('\n'), 'The remote command has not started its process yet.');
+  });
+
+  controller.abort(new DOMException('The run timed out.', 'TimeoutError'));
 
   await Promise.allSettled([running]);
 
@@ -191,7 +229,7 @@ test('it names a failed stop connection in the error of a run that timed out', a
 
   // The fake runs the remote side here and holds ssh's pipes until it ends, so it ends soon.
   const running = host.run({
-    argv: ['sleep', '2'],
+    argv: ['sleep', '1'],
     access: 'read-write',
     signal: AbortSignal.timeout(300),
   });

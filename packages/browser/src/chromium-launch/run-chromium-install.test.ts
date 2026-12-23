@@ -197,6 +197,7 @@ test('it kills a cancelled install that ignores the stop, before it gives up', a
   const installing = ctx.install({
     installArgv: ['sh', '-c', `trap "" TERM; echo $$ > "${pidPath}"; exec sleep 30`],
     signal: controller.signal,
+    stopGraceMs: 100,
   });
 
   const pid = await waitFor(async () => {
