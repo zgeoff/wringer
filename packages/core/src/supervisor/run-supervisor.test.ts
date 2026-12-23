@@ -1272,6 +1272,7 @@ test.each(['credentials-box', 'token-box'])(
       reason: expect.stringMatching(
         /^The endpoint web holds (?:URL credentials|the declared secret)/u,
       ),
+      hint: expect.stringMatching(/as a header/u),
     });
   },
 );

@@ -12,6 +12,7 @@ export function scrubRunEvent(event: RunEvent, secrets: SecretSet): RunEvent {
     .with({ type: 'crashed' }, (crashed) => ({
       ...crashed,
       reason: secrets.scrubText(crashed.reason),
+      ...(crashed.hint === undefined ? {} : { hint: secrets.scrubText(crashed.hint) }),
     }))
     .with({ type: 'internal-error' }, (failed) => ({
       ...failed,

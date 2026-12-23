@@ -48,6 +48,7 @@ test.each([
   (row) => {
     const steps = buildShutDownSteps({
       crashReason: row.crashReason,
+      crashHint: null,
       gaveUpOnStartup: row.gaveUpOnStartup,
       failures: row.failures,
       at: '2026-11-04T10:00:00.000Z',
@@ -57,9 +58,29 @@ test.each([
   },
 );
 
+test('#buildShutDownSteps says to stop the parts still up before the hint of the crash', () => {
+  const steps = buildShutDownSteps({
+    crashReason: 'The kiln is not installed.',
+    crashHint: 'Run `kiln-install`.',
+    gaveUpOnStartup: false,
+    failures: ['leaky/store: locked'],
+    at: '2026-11-04T10:00:00.000Z',
+  });
+
+  expect(steps.events).toStrictEqual([
+    {
+      type: 'crashed',
+      at: '2026-11-04T10:00:00.000Z',
+      reason: 'The kiln is not installed.; cleanup failed for leaky/store: locked',
+      hint: 'Stop each part the message names by hand before the next `up`. Run `kiln-install`.',
+    },
+  ]);
+});
+
 test('#buildShutDownSteps answers a failed cleanup with an environment error that names it', () => {
   const steps = buildShutDownSteps({
     crashReason: null,
+    crashHint: null,
     gaveUpOnStartup: false,
     failures: ['leaky/store: locked'],
     at: '2026-11-04T10:00:00.000Z',
@@ -74,6 +95,7 @@ test('#buildShutDownSteps answers a failed cleanup with an environment error tha
 test('#buildShutDownSteps answers a stop that gave up on the startup with an environment error', () => {
   const steps = buildShutDownSteps({
     crashReason: null,
+    crashHint: null,
     gaveUpOnStartup: true,
     failures: [],
     at: '2026-11-04T10:00:00.000Z',
@@ -89,6 +111,7 @@ test('#buildShutDownSteps answers a stop that gave up on the startup with an env
 test('#buildShutDownSteps answers a clean stop with no failure', () => {
   const steps = buildShutDownSteps({
     crashReason: 'the app exited with code 3',
+    crashHint: null,
     gaveUpOnStartup: false,
     failures: [],
     at: '2026-11-04T10:00:00.000Z',
@@ -105,6 +128,7 @@ test.each([
   (row) => {
     const steps = buildShutDownSteps({
       crashReason: null,
+      crashHint: null,
       gaveUpOnStartup: row.gaveUpOnStartup,
       failures: [],
       at: '2026-11-04T10:00:00.000Z',

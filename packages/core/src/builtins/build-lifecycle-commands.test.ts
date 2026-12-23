@@ -133,8 +133,39 @@ async function setupTest() {
       ),
   });
 
+  const flue = defineDriver({
+    name: 'flue',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    services: {
+      fan: {
+        start: () =>
+          Promise.reject(
+            new WringerError('environment', {
+              message: 'The fan of the flue is not installed.',
+              hint: 'Run `flue-install fan`, then run `up` again.',
+            }),
+          ),
+      },
+    },
+  });
+
+  const damper = defineDriver({
+    name: 'damper',
+    options: z.strictObject({}),
+    targetConfig: z.strictObject({}),
+    client: () => ({}),
+    services: {
+      plate: {
+        start: () =>
+          Promise.reject(new WringerError('environment', { message: 'It is stuck.', hint: ' ' })),
+      },
+    },
+  });
+
   const workshop = createWringer({ name: 'workshop' })
-    .use(kiln({}), loom({}), jam({}))
+    .use(kiln({}), loom({}), jam({}), flue({}), damper({}))
     .target('local', {
       mode: 'launch',
       access: 'read-write',
@@ -153,6 +184,26 @@ async function setupTest() {
       launch: () => ({
         command: ['sh', '-c', `echo '{"event":"listening","port":4006}'; exec sleep 60`],
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4006' } : null),
+      }),
+    })
+    .target('blocked', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      drivers: { flue: () => ({}) },
+      launch: () => ({
+        command: ['sh', '-c', `echo '{"event":"listening","port":4008}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4008' } : null),
+      }),
+    })
+    .target('stuck', {
+      mode: 'launch',
+      access: 'read-write',
+      host: local(),
+      drivers: { damper: () => ({}) },
+      launch: () => ({
+        command: ['sh', '-c', `echo '{"event":"listening","port":4009}'; exec sleep 60`],
+        ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4009' } : null),
       }),
     })
     .target('cracked', {
@@ -992,6 +1043,24 @@ test('#up keeps the secrets file of the run it would replace when its deadline p
   ]);
 });
 
+test('#up gives the hint of the driver service that failed to start', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWorkshop('blocked');
+
+  expect(result.envelope.error).toStrictEqual({
+    code: 'environment',
+    message: expect.stringContaining('The fan of the flue is not installed.'),
+    hint: 'Run `flue-install fan`, then run `up` again.',
+  });
+});
+
+test('#up points at the logs when the hint of the crash is blank', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.runWorkshop('stuck');
+
+  expect(result.envelope.error?.hint).toMatch(/^Read .*app\.log and supervisor\.log\.$/u);
+});
+
 test('#up ends the error with one period when the run crashes for a reason that ends in one', async () => {
   const ctx = await setupTest();
   const result = await ctx.runWorkshop('cracked');
@@ -1006,9 +1075,11 @@ test('#up marks the new run crashed when its supervisor cannot start', async () 
   const result = await ctx.runWithMissingSupervisor('local', ['up']);
   const view = await ctx.state.readRun(result.envelope.instance ?? '');
 
-  expect({ code: result.envelope.error?.code, status: view?.status }).toStrictEqual({
-    code: 'environment',
+  expect(result.envelope.error?.code).toBe('environment');
+
+  expect({ status: view?.status, crashHint: view?.crashHint }).toStrictEqual({
     status: 'crashed',
+    crashHint: expect.stringMatching(/^Check that .*no-such-cli runs from/u),
   });
 });
 

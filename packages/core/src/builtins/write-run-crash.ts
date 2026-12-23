@@ -7,7 +7,14 @@ export async function writeRunCrash(
   ctx: Pick<BuiltinContext, 'state' | 'now'>,
   runID: RunID,
   reason: string,
+  hint?: string,
 ): Promise<void> {
-  await ctx.state.appendEvent(runID, { type: 'crashed', at: ctx.now().toISOString(), reason });
+  await ctx.state.appendEvent(runID, {
+    type: 'crashed',
+    at: ctx.now().toISOString(),
+    reason,
+    ...(hint === undefined ? {} : { hint }),
+  });
+
   await ctx.state.writeManifest(runID);
 }

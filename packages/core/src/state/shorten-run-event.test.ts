@@ -60,6 +60,15 @@ test.each<{ name: string; event: RunEvent }>([
     },
   },
   {
+    name: 'a crash with a long hint',
+    event: {
+      type: 'crashed',
+      at: '2026-11-04T10:00:01.000Z',
+      reason: 'The kiln went out.',
+      hint: 'x'.repeat(5000),
+    },
+  },
+  {
     name: 'a message whose characters grow in JSON',
     event: {
       type: 'late-failure',

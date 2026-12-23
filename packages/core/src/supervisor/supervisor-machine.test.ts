@@ -37,8 +37,8 @@ function setupTest() {
     finishStartup: () => {
       startup.resolve(undefined);
     },
-    failStartup: (message: string) => {
-      startup.reject(new WringerError('environment', { message }));
+    failStartup: (message: string, hint: string) => {
+      startup.reject(new WringerError('environment', { message, hint }));
     },
     waitForState: (state: 'running' | 'waitingForStartup' | 'closed' | 'ended') =>
       waitFor(actor, (snapshot) => snapshot.matches(state), { timeout: 2000 }),
@@ -58,7 +58,7 @@ test('it shuts a running run down with the reason of the first stop', async () =
   await ctx.waitForState('ended');
 
   expect(ctx.shutDown.mock.calls).toStrictEqual([
-    [{ crashReason: 'the app crashed', gaveUpOnStartup: false }],
+    [{ crashReason: 'the app crashed', crashHint: null, gaveUpOnStartup: false }],
   ]);
 });
 
@@ -69,25 +69,46 @@ test('it aborts a startup that a stop interrupts and shuts down once the startup
 
   await ctx.waitForState('waitingForStartup');
 
-  ctx.failStartup('The launch was aborted.');
+  ctx.failStartup('The launch was aborted.', 'Run `up` again.');
 
   await ctx.waitForState('ended');
 
   expect({
     aborted: ctx.startupAborted(),
     shutDown: ctx.shutDown.mock.calls,
-  }).toStrictEqual({ aborted: true, shutDown: [[{ crashReason: null, gaveUpOnStartup: false }]] });
+  }).toStrictEqual({
+    aborted: true,
+    shutDown: [[{ crashReason: null, crashHint: null, gaveUpOnStartup: false }]],
+  });
 });
 
-test('it shuts down with the reason of a startup that failed on its own', async () => {
+test('it shuts down with the reason and the hint of a startup that failed on its own', async () => {
   const ctx = setupTest();
 
-  ctx.failStartup('The app never listened.');
+  ctx.failStartup('The app never listened.', 'Check its port.');
 
   await ctx.waitForState('ended');
 
   expect(ctx.shutDown.mock.calls).toStrictEqual([
-    [{ crashReason: 'The app never listened.', gaveUpOnStartup: false }],
+    [
+      {
+        crashReason: 'The app never listened.',
+        crashHint: 'Check its port.',
+        gaveUpOnStartup: false,
+      },
+    ],
+  ]);
+});
+
+test('it shuts down with no hint when the hint of the startup failure is blank', async () => {
+  const ctx = setupTest();
+
+  ctx.failStartup('The app never listened.', ' ');
+
+  await ctx.waitForState('ended');
+
+  expect(ctx.shutDown.mock.calls).toStrictEqual([
+    [{ crashReason: 'The app never listened.', crashHint: null, gaveUpOnStartup: false }],
   ]);
 });
 
@@ -109,7 +130,7 @@ test('it gives up on a startup that ignores the stop, then cleans up late once i
     lateBeforeStartup,
     lateAfterStartup: ctx.cleanUpLate.mock.calls.length,
   }).toStrictEqual({
-    shutDown: [[{ crashReason: null, gaveUpOnStartup: true }]],
+    shutDown: [[{ crashReason: null, crashHint: null, gaveUpOnStartup: true }]],
     lateBeforeStartup: 0,
     lateAfterStartup: 1,
   });

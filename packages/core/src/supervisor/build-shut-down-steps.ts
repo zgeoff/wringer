@@ -3,6 +3,7 @@ import { WringerError } from '../wringer-error.ts';
 
 export interface ShutDownFacts {
   readonly crashReason: string | null;
+  readonly crashHint: string | null;
 
   // True when the stop stopped waiting for a startup that ignored the abort.
   readonly gaveUpOnStartup: boolean;
@@ -20,6 +21,7 @@ export interface ShutDownSteps {
   readonly failure: WringerError | null;
 }
 
+const leftoverHint = 'Stop each part the message names by hand before the next `up`.';
 const unfinishedStartup = 'the startup had not finished when the stop stopped waiting for it';
 
 // A cleanup the deadline gave up on can leave its command running, so the commands of the parts
@@ -33,17 +35,28 @@ export function buildShutDownSteps(facts: ShutDownFacts): ShutDownSteps {
 
   const reasons = [...(facts.crashReason === null ? [] : [facts.crashReason]), ...leftovers];
 
+  // The crash's own hint can say to run `up` again, so the parts still up come before it.
+  const hint =
+    facts.crashHint !== null && leftovers.length > 0
+      ? `${leftoverHint} ${facts.crashHint}`
+      : facts.crashHint;
+
   const event: RunEvent =
     reasons.length === 0
       ? { type: 'run-ended', at: facts.at }
-      : { type: 'crashed', at: facts.at, reason: reasons.join('; ') };
+      : {
+          type: 'crashed',
+          at: facts.at,
+          reason: reasons.join('; '),
+          ...(hint === null ? {} : { hint }),
+        };
 
   const failure =
     leftovers.length === 0
       ? null
       : new WringerError('environment', {
           message: `The run ended, and a part may still be up: ${leftovers.join('; ')}.`,
-          hint: 'Stop each part the message names by hand before the next `up`.',
+          hint: leftoverHint,
         });
 
   return {
