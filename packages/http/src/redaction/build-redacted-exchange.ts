@@ -1,7 +1,9 @@
+import { hasSecretWord, isSecretName } from '@wringer/core';
 import type { Redaction } from './build-redaction.ts';
-import { redactBodyPaths } from './redact-body-paths.ts';
-import { redactQuery } from './redact-query.ts';
-import type { RedactedSecret } from './redact-query.ts';
+import { isOrdinaryValue } from './is-ordinary-value.ts';
+import { redactBody } from './redact-body.ts';
+import { redactURLParams } from './redact-url-params.ts';
+import type { RedactedSecret } from './redact-url-params.ts';
 
 export interface ExchangeRequest {
   readonly method: string;
@@ -41,17 +43,17 @@ export function buildRedactedExchange(
 ): RedactedExchange {
   const request = buildRedactedRequest(exchange.request, redaction);
   const headers = redactHeaders(exchange.response.headers, redaction);
-  const json = redactBodyPaths(exchange.response.json, redaction.bodyPaths);
+  const response = redactResponseBody(exchange.response, redaction);
 
   return {
     request: request.request,
     response: {
       status: exchange.response.status,
       headers: headers.headers,
-      body: json.isChanged ? JSON.stringify(json.value) : exchange.response.body,
-      json: json.value,
+      body: response.body,
+      json: response.json,
     },
-    secrets: [...request.secrets, ...headers.secrets, ...json.secrets],
+    secrets: [...request.secrets, ...headers.secrets, ...response.secrets],
   };
 }
 
@@ -60,10 +62,10 @@ export function buildRedactedRequest(
   request: ExchangeRequest,
   redaction: Redaction,
 ): RedactedRequest {
-  const path = redactQuery(request.path, redaction);
-  const url = redactQuery(request.url, redaction);
+  const path = redactURLParams(request.path, redaction);
+  const url = redactURLParams(request.url, redaction);
   const headers = redactHeaders(request.headers, redaction);
-  const json = redactBodyPaths(request.json, redaction.bodyPaths);
+  const json = redactBody(request.json, redaction);
 
   return {
     request: {
@@ -82,10 +84,6 @@ interface HeaderRedaction {
   readonly secrets: RedactedSecret[];
 }
 
-const redactedHeaderPattern = /token|secret|api-?key|session|passw/iu;
-
-const urlHeaders = new Set(['location', 'referer']);
-
 function redactHeaders(
   headers: Readonly<Record<string, string>>,
   redaction: Redaction,
@@ -97,16 +95,16 @@ function redactHeaders(
 
     if (lower === 'cookie' || lower === 'set-cookie') {
       result.headers[name] = redactCookies(lower, value, result.secrets);
-    } else if (redaction.headers.has(lower) || redactedHeaderPattern.test(lower)) {
-      result.headers[name] = redactWhole(lower, value, result.secrets);
-    } else if (urlHeaders.has(lower)) {
-      const query = redactQuery(value, redaction);
+    } else if (redaction.headers.has(lower) || hasSecretWord(name)) {
+      const redacted = redactWhole(lower, value);
 
-      result.headers[name] = query.text;
+      result.headers[name] = redacted.text;
 
-      result.secrets.push(...query.secrets);
+      if (redaction.headers.has(lower) || isSecretName(name) || !isOrdinaryValue(value)) {
+        result.secrets.push(...redacted.secrets);
+      }
     } else {
-      result.headers[name] = value;
+      result.headers[name] = redactURLs(lower, value, redaction, result.secrets);
     }
   }
 
@@ -114,7 +112,7 @@ function redactHeaders(
 }
 
 // A comma that starts a new cookie, not one inside an `Expires` date.
-const setCookieSeparator = /,\s(?=[^=;,\s]+=)/u;
+const setCookieSeparator = /,\s*(?=[^=;,\s]+=)/u;
 
 // Each cookie keeps its name and loses its value; the attributes of a `set-cookie` stay.
 function redactCookies(header: string, value: string, secrets: RedactedSecret[]): string {
@@ -146,33 +144,100 @@ function redactCookiePair(pair: string, secrets: RedactedSecret[]): string {
   const value = pair.slice(equals + 1).trim();
   const unquoted = /^"(?<inner>.*)"$/u.exec(value)?.groups?.['inner'];
 
-  // A server may echo the value without the quotes it was sent in.
-  for (const form of new Set([
-    value,
-    ...(unquoted === undefined || unquoted === '' ? [] : [unquoted]),
-  ])) {
-    secrets.push({ name: `http.cookie.${name}`, value: form });
+  // An ordinary value, such as `theme=dark`, is masked in the header only: as a secret of the run, it
+  // would mask the same word in everything the app says.
+  if (isSecretName(name) || !isOrdinaryValue(unquoted ?? value)) {
+    // A server may echo the value without the quotes it was sent in.
+    for (const form of new Set([
+      value,
+      ...(unquoted === undefined || unquoted === '' ? [] : [unquoted]),
+    ])) {
+      secrets.push({ name: `http.cookie.${name}`, value: form });
+    }
   }
 
   return `${pair.slice(0, equals + 1)}[redacted:http.cookie.${name}]`;
 }
 
+interface HeaderValueRedaction {
+  readonly text: string;
+  readonly secrets: readonly RedactedSecret[];
+}
+
 const authSchemePattern = /^[A-Za-z][A-Za-z0-9-]*\s+(?<token>\S.*)$/u;
 
-function redactWhole(name: string, value: string, secrets: RedactedSecret[]): string {
+function redactWhole(name: string, value: string): HeaderValueRedaction {
   if (value === '') {
-    return value;
+    return { text: value, secrets: [] };
   }
 
   const placeholderName = `http.header.${name}`;
-
-  secrets.push({ name: placeholderName, value });
-
+  const secrets = [{ name: placeholderName, value }];
   const token = authSchemePattern.exec(value)?.groups?.['token'];
 
   if (token !== undefined && (name === 'authorization' || name === 'proxy-authorization')) {
     secrets.push({ name: placeholderName, value: token });
   }
 
-  return `[redacted:${placeholderName}]`;
+  return { text: `[redacted:${placeholderName}]`, secrets };
+}
+
+// Where a header holds its URLs. A `refresh` header may quote its URL, and a `link` header holds each
+// one between angle brackets or in a parameter such as `anchor`.
+const urlPatterns: ReadonlyMap<string, RegExp> = new Map([
+  ['location', /^.*$/gsu],
+  ['content-location', /^.*$/gsu],
+  ['referer', /^.*$/gsu],
+  ['refresh', /(?<==\s*")[^"]+|(?<==\s*')[^']+|(?=[^\s"'])(?<==\s*).+$/gsu],
+  ['link', /(?<=<)[^<>]*(?=>)|[^<>"]+/gu],
+]);
+
+// In any other header, such as `x-original-url`, each word may be a URL.
+const wordPattern = /[^\s"'<>]+/gu;
+
+function redactURLs(
+  header: string,
+  value: string,
+  redaction: Redaction,
+  secrets: RedactedSecret[],
+): string {
+  return value.replaceAll(urlPatterns.get(header) ?? wordPattern, (url) => {
+    const redacted = redactURLParams(url, redaction);
+
+    secrets.push(...redacted.secrets);
+
+    return redacted.text;
+  });
+}
+
+interface ResponseBodyRedaction {
+  readonly body: string;
+  readonly json: unknown;
+  readonly secrets: readonly RedactedSecret[];
+}
+
+function redactResponseBody(
+  response: ExchangeResponse,
+  redaction: Redaction,
+): ResponseBodyRedaction {
+  if (response.json === null) {
+    const text = redactBody(response.body, redaction);
+
+    return { body: String(text.value), json: null, secrets: text.secrets };
+  }
+
+  const json = redactBody(response.json, redaction);
+
+  if (json.isChanged) {
+    return { body: JSON.stringify(json.value), json: json.value, secrets: json.secrets };
+  }
+
+  // The text can hold a value that the parsed JSON doesn't, such as the first of a repeated key.
+  const text = redactBody(response.body, redaction);
+
+  return {
+    body: String(text.value),
+    json: json.value,
+    secrets: [...json.secrets, ...text.secrets],
+  };
 }

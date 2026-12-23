@@ -295,7 +295,7 @@ function failOnSecretFile(document: ReportDocument): void {
     if (section.evidence === 'upload' && leaking !== undefined) {
       throw new WringerError('internal', {
         message: `The file ${leaking.evidence.path} holds a known secret, so nothing was uploaded or written.`,
-        hint: 'The scrubber missed it. Remove the run folder, and report the bug.',
+        hint: 'If the run learned the secret after it wrote the file, drive the feature again and record a new verdict, or run `publish --no-upload` to keep every file local. If not, the scrubber missed it: report the bug.',
       });
     }
   }

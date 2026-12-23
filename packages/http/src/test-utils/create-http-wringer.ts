@@ -9,6 +9,8 @@ type HttpOptions = NonNullable<Parameters<typeof http>[0]>;
 
 const emptySchema = z.strictObject({});
 const statusSchema = z.strictObject({ status: z.number() });
+const loginSchema = z.strictObject({ email: z.string(), password: z.string() });
+const loginResponseSchema = z.object({ access_token: z.string() });
 const pathSchema = z.strictObject({ path: z.string() });
 const tokenSchema = z.strictObject({ token: z.string() });
 const sentSchema = z.strictObject({ sent: z.string(), isReal: z.boolean() });
@@ -169,6 +171,31 @@ export function createHttpWringer(
           const response = await ctx.drivers.http.request({ method: 'POST', path: input.path });
 
           return { status: response.status };
+        },
+      }),
+    )
+    .action(
+      shop.defineAction({
+        name: 'log-in',
+        summary: 'Log in, then read the cart with the token of the response',
+        effect: 'write',
+        input: loginSchema,
+        data: statusSchema,
+        run: async (input, ctx) => {
+          const login = await ctx.drivers.http.request({
+            method: 'POST',
+            path: '/api/login',
+            json: input,
+          });
+
+          const answered = loginResponseSchema.parse(login.json);
+
+          const cart = await ctx.drivers.http.request({
+            path: '/api/cart',
+            headers: { authorization: `Bearer ${answered.access_token}` },
+          });
+
+          return { status: cart.status };
         },
       }),
     )

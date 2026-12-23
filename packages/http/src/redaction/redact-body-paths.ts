@@ -1,4 +1,5 @@
-import type { RedactedSecret } from './redact-query.ts';
+import { bodyPlaceholder } from './constants.ts';
+import type { RedactedSecret } from './redact-url-params.ts';
 
 export interface BodyRedaction {
   readonly value: unknown;
@@ -30,15 +31,13 @@ interface StepResult {
   readonly isMatched: boolean;
 }
 
-const placeholder = '[redacted:http.body]';
-
 function redactAt(value: unknown, steps: readonly Step[], secrets: RedactedSecret[]): StepResult {
   const [step, ...rest] = steps;
 
   if (step === undefined) {
     collectStrings(value, secrets);
 
-    return { value: placeholder, isMatched: true };
+    return { value: bodyPlaceholder, isMatched: true };
   }
 
   if (step.kind === 'each') {

@@ -53,6 +53,12 @@ test.each([
     expected: `the supervisor exited with code 1 before the run was ready; the end of its log:\ncannot reach postgres://[redacted]@db.local:5432/app`,
   },
   {
+    name: 'a URL password with a raw slash',
+    exit: { code: 1, signal: null },
+    log: 'cannot reach postgres://admin:one/two@db.local/app\n',
+    expected: `the supervisor exited with code 1 before the run was ready; the end of its log:\ncannot reach postgres://[redacted]@db.local/app`,
+  },
+  {
     name: 'URL credentials with an empty username',
     exit: { code: 1, signal: null },
     log: 'cannot reach postgres://:sample-password@db/app\n',

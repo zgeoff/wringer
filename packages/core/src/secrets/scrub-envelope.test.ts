@@ -28,7 +28,7 @@ function setupTest() {
   return { secrets, envelope };
 }
 
-test('#scrubEnvelope scrubs the kind and the path of an evidence item', () => {
+test('#scrubEnvelope scrubs the kind and the folder of an evidence item and keeps its file name', () => {
   const ctx = setupTest();
 
   const scrubbed = scrubEnvelope(
@@ -37,7 +37,7 @@ test('#scrubEnvelope scrubs the kind and the path of an evidence item', () => {
       evidence: [
         {
           kind: 'planted-shop-token',
-          path: '.wringer/planted-shop-token.txt',
+          path: '.planted-shop-token/planted-shop-token.txt',
           sha256: 'a'.repeat(64),
           scrub: 'text',
         },
@@ -49,7 +49,7 @@ test('#scrubEnvelope scrubs the kind and the path of an evidence item', () => {
   expect(scrubbed.evidence).toStrictEqual([
     {
       kind: '[redacted:SHOP_API_TOKEN]',
-      path: '.wringer/[redacted:SHOP_API_TOKEN].txt',
+      path: '.[redacted:SHOP_API_TOKEN]/planted-shop-token.txt',
       sha256: 'a'.repeat(64),
       scrub: 'text',
     },
@@ -65,6 +65,17 @@ test('#scrubEnvelope scrubs a cursor key and keeps its value', () => {
   );
 
   expect(scrubbed.cursors).toStrictEqual({ '[redacted:SHOP_API_TOKEN]': 3 });
+});
+
+test('#scrubEnvelope scrubs the folder of a path with backslashes', () => {
+  const ctx = setupTest();
+
+  const scrubbed = scrubEnvelope(
+    { ...ctx.envelope, truncatedPath: String.raw`planted-shop-token\payload.json` },
+    ctx.secrets,
+  );
+
+  expect(scrubbed.truncatedPath).toBe(String.raw`[redacted:SHOP_API_TOKEN]\payload.json`);
 });
 
 test('#scrubEnvelope scrubs the command, target, instance, feature and sha', () => {
@@ -91,7 +102,7 @@ test('#scrubEnvelope scrubs the command, target, instance, feature and sha', () 
   ]).toStrictEqual(Array.from({ length: 5 }, () => '[redacted:SHOP_API_TOKEN]'));
 });
 
-test('#scrubEnvelope scrubs the data, the truncated path and the error text', () => {
+test('#scrubEnvelope scrubs the data, the folder of the truncated path and the error text', () => {
   const ctx = setupTest();
 
   const scrubbed = scrubEnvelope(
@@ -100,7 +111,7 @@ test('#scrubEnvelope scrubs the data, the truncated path and the error text', ()
       ok: false,
       data: { 'planted-shop-token': ['planted-shop-token'] },
       truncated: true,
-      truncatedPath: 'planted-shop-token.json',
+      truncatedPath: 'planted-shop-token/payload.json',
       error: { code: 'internal', message: 'planted-shop-token', hint: 'planted-shop-token' },
     },
     ctx.secrets,
@@ -112,7 +123,7 @@ test('#scrubEnvelope scrubs the data, the truncated path and the error text', ()
     error: scrubbed.error,
   }).toStrictEqual({
     data: { '[redacted:SHOP_API_TOKEN]': ['[redacted:SHOP_API_TOKEN]'] },
-    truncatedPath: '[redacted:SHOP_API_TOKEN].json',
+    truncatedPath: '[redacted:SHOP_API_TOKEN]/payload.json',
     error: {
       code: 'internal',
       message: '[redacted:SHOP_API_TOKEN]',
