@@ -23,7 +23,7 @@
       "@zgeoff/gunshi-schema": "0.2.6",
       "@zgeoff/oxlint-config": "0.16.17",
       "@zgeoff/std": "0.8.5",
-      "@zgeoff/testing": "0.5.13",
+      "@zgeoff/testing": "0.5.15",
       "ajv": "8.20.0",
       "fast-check": "4.11.0",
       "graphql": "17.1.0",
