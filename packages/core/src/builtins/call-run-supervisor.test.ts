@@ -2,20 +2,23 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
 import type { RunView } from '../state/build-run-view.ts';
+import { callSupervisor } from '../supervisor/call-supervisor.ts';
 import { listenSupervisorSocket } from '../supervisor/listen-supervisor-socket.ts';
 import { makeProcessSupervisorPort } from '../supervisor/make-process-supervisor-port.ts';
 import { buildMockRunView } from '../test-utils/build-mock-run-view.ts';
+import type { SupervisorPort } from '../types.ts';
 import { WringerError } from '../wringer-error.ts';
 import { callRunSupervisor, isSupervisorGone } from './call-run-supervisor.ts';
 
 function setupTest() {
   const directory = createTempDir('call-run-supervisor').path;
 
-  const supervisor = makeProcessSupervisorPort({
-    selfCommand: ['true'],
-    root: directory,
-    stateDir: '.wringer',
-  });
+  const supervisor: SupervisorPort = {
+    ...makeProcessSupervisorPort({ selfCommand: ['true'], root: directory, stateDir: '.wringer' }),
+
+    // The port's own call, with a short wait for an answer after the caller's signal aborts.
+    call: (call) => callSupervisor(call, { cancelWaitMs: 100 }),
+  };
 
   return {
     socket: join(directory, 'supervisor.sock'),

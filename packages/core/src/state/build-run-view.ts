@@ -27,6 +27,7 @@ export interface RunView {
   readonly startedAt: string;
   readonly endedAt: string | null;
   readonly crashReason: string | null;
+  readonly crashHint: string | null;
   readonly endpoints: Endpoints;
   readonly services: readonly string[];
   readonly supervisor: SupervisorInfo | null;
@@ -58,6 +59,7 @@ export function buildRunView(input: BuildRunViewInput): RunView | undefined {
     startedAt: first.at,
     endedAt: null,
     crashReason: null,
+    crashHint: null,
     endpoints: {},
     services: [],
     supervisor: null,
@@ -96,7 +98,9 @@ function buildNextRunView(view: RunView, event: RunEvent): RunView {
       doctorResults: doctor.results,
     }))
     .with({ type: 'crashed' }, (crashed) =>
-      moved === view ? view : { ...moved, crashReason: crashed.reason },
+      moved === view
+        ? view
+        : { ...moved, crashReason: crashed.reason, crashHint: crashed.hint ?? null },
     )
     .with({ type: 'run-ended' }, (ended) =>
       moved === view ? view : { ...moved, endedAt: ended.at },

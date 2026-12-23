@@ -27,6 +27,7 @@ interface SupervisorStart {
   readonly signal: AbortSignal;
   readonly target: string;
   readonly stopWaitMs: number;
+  readonly logDrainMs?: number | undefined;
   readonly readsDeclaredFromRun: boolean;
 }
 
@@ -314,6 +315,7 @@ async function setupTest() {
       target: input.target,
       readyTimeoutMs: 5000,
       stopWaitMs: input.stopWaitMs,
+      logDrainMs: input.logDrainMs,
       now: () => new Date(),
       reportError: (message) => {
         reports.push(message);
@@ -389,6 +391,18 @@ async function setupTest() {
       target = 'box',
       stopWaitMs = 1000,
     ) => startSupervisor({ runID, signal, target, stopWaitMs, readsDeclaredFromRun: false }),
+
+    // The app of `held-box` leaves a process that holds its output, so its stop runs out the wait
+    // for the log, which this run keeps short.
+    runHeldSupervisor: (runID: string) =>
+      startSupervisor({
+        runID,
+        signal: teardown.signal,
+        target: 'held-box',
+        stopWaitMs: 4000,
+        logDrainMs: 100,
+        readsDeclaredFromRun: false,
+      }),
     runSupervisorFromRun: (runID: string) =>
       startSupervisor({
         runID,
@@ -826,7 +840,7 @@ test('#runSupervisor ends the run and frees its socket when a service call never
 
   await ctx.seed.run('shelf-run');
 
-  const supervising = ctx.runSupervisor('shelf-run', undefined, 'stuck-box');
+  const supervising = ctx.runSupervisor('shelf-run', undefined, 'stuck-box', 300);
 
   const ready = await waitFor(async () => {
     const view = await ctx.readRun('shelf-run');
@@ -955,7 +969,7 @@ test('#runSupervisor ends the run and frees its socket when a startup step ignor
 
   const teardown = new AbortController();
 
-  const supervising = ctx.runSupervisor('queue-run', teardown.signal, 'late');
+  const supervising = ctx.runSupervisor('queue-run', teardown.signal, 'late', 300);
 
   const supervisor = await waitFor(async () => {
     const view = await ctx.readRun('queue-run');
@@ -983,7 +997,7 @@ test('#runSupervisor stops a service that came up after the stop stopped waiting
 
   const teardown = new AbortController();
 
-  const supervising = ctx.runSupervisor('queue-run', teardown.signal, 'late');
+  const supervising = ctx.runSupervisor('queue-run', teardown.signal, 'late', 300);
 
   await waitFor(async () => {
     const view = await ctx.readRun('queue-run');
@@ -1015,7 +1029,7 @@ test('#runSupervisor ends a command the startup runs once the stop stops waiting
 
   const teardown = new AbortController();
 
-  const supervising = ctx.runSupervisor('press-run', teardown.signal, 'busy-box');
+  const supervising = ctx.runSupervisor('press-run', teardown.signal, 'busy-box', 300);
 
   await waitFor(async () => {
     const view = await ctx.readRun('press-run');
@@ -1046,7 +1060,7 @@ test('#runSupervisor logs and answers the failed stop of an app that the stop ca
 
   await ctx.seed.run('held-run');
 
-  const supervising = ctx.runSupervisor('held-run', undefined, 'held-box', 4000);
+  const supervising = ctx.runHeldSupervisor('held-run');
 
   const supervisor = await waitFor(async () => {
     const view = await ctx.readRun('held-run');
@@ -1084,7 +1098,7 @@ test('#runSupervisor lets a service that came up run a command from its stop aft
 
   const teardown = new AbortController();
 
-  const supervising = ctx.runSupervisor('mixed-run', teardown.signal, 'mixed-box');
+  const supervising = ctx.runSupervisor('mixed-run', teardown.signal, 'mixed-box', 300);
 
   await waitFor(async () => {
     const events = await ctx.readRunEvents('mixed-run');
@@ -1272,6 +1286,7 @@ test.each(['credentials-box', 'token-box'])(
       reason: expect.stringMatching(
         /^The endpoint web holds (?:URL credentials|the declared secret)/u,
       ),
+      hint: expect.stringMatching(/as a header/u),
     });
   },
 );

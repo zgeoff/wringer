@@ -11,7 +11,7 @@ import {
 import { createTestSession } from '@wringer/core/test-utils/create-test-session.ts';
 import { startStubServer } from '@zgeoff/testing/server';
 import { HttpResponse, delay, http } from 'msw';
-import type { HttpTransport, HttpTransportRoute } from './http.ts';
+import type { HttpTransport } from './http.ts';
 import { bodyEncoders } from './test-utils/body-encoders.ts';
 import { buildBrokenBody } from './test-utils/build-broken-body.ts';
 import { buildChunkedBody } from './test-utils/build-chunked-body.ts';
@@ -19,127 +19,39 @@ import { buildStalledBody } from './test-utils/build-stalled-body.ts';
 import { createHttpWringer } from './test-utils/create-http-wringer.ts';
 import { createLoopbackApp } from './test-utils/create-loopback-app.ts';
 import { createRawApp } from './test-utils/create-raw-app.ts';
+import { createRoutedTransport } from './test-utils/create-routed-transport.ts';
+import { createTwoParamTransport } from './test-utils/create-two-param-transport.ts';
 import { network } from './test-utils/network.ts';
 import { ADMIN_API_URL, SHOP_API_URL, shopRequests } from './test-utils/shop-handlers.ts';
 
-async function setupTest() {
-  const wringer = createHttpWringer(SHOP_API_URL);
+async function setupTest(
+  settings: {
+    baseURL?: string;
+    transport?: HttpTransport;
+    redaction?: Parameters<typeof createHttpWringer>[2];
+  } = {},
+) {
+  const wringer = createHttpWringer(
+    settings.baseURL ?? SHOP_API_URL,
+    settings.transport,
+    settings.redaction,
+  );
 
   const shop = await createTestSession({ wringer });
 
-  const transport = mock<HttpTransport>((url, init) => fetch(url, init));
-  const transportWringer = createHttpWringer(SHOP_API_URL, transport);
-
-  const transportShop = await createTestSession({
-    wringer: transportWringer,
-  });
-
-  const app = createLoopbackApp();
-  const loopbackWringer = createHttpWringer(app.url);
-
-  const loopbackShop = await createTestSession({
-    wringer: loopbackWringer,
-  });
-
-  // A real server, because msw answers inside the process and frames no body.
-  const answer = mock<(request: Request) => Response>(() => new Response());
-  const server = startStubServer((request) => answer(request));
-  const serverWringer = createHttpWringer(server.url);
-
-  const serverShop = await createTestSession({
-    wringer: serverWringer,
-  });
-
-  const answerRaw = mock<() => string>(() => 'HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n');
-  const rawApp = createRawApp(() => answerRaw());
-  const rawWringer = createHttpWringer(rawApp.url);
-
-  const rawShop = await createTestSession({
-    wringer: rawWringer,
-  });
-
-  const failing = mock<HttpTransport>((url, init) =>
-    url.pathname === '/'
-      ? fetch(url, init)
-      : Promise.reject(new Error(`connect failed for ${url.href}`)),
-  );
-
-  const failingWringer = createHttpWringer(SHOP_API_URL, failing);
-
-  const failingShop = await createTestSession({
-    wringer: failingWringer,
-  });
-
-  const redactingWringer = createHttpWringer(SHOP_API_URL, undefined, {
-    headers: ['x-shop-trace'],
-    query: ['signature'],
-    bodyPaths: ['$.method'],
-  });
-
-  const redactingShop = await createTestSession({
-    wringer: redactingWringer,
-  });
-
-  // A transport that declares the route, and leaves the session off when `route.auth` is false.
-  const routed: { url: string; route: HttpTransportRoute; session: string | null }[] = [];
-
-  const routedTransport = (
-    url: URL,
-    init: RequestInit,
-    route: HttpTransportRoute,
-  ): Promise<Response> => {
-    const headers = new Headers(init.headers);
-
-    if (route.auth) {
-      headers.set('x-session', 'on');
-    }
-
-    routed.push({ url: url.href, route, session: headers.get('x-session') });
-
-    return fetch(url, { ...init, headers });
-  };
-
-  const routedWringer = createHttpWringer(SHOP_API_URL, routedTransport);
-
-  const routedShop = await createTestSession({ wringer: routedWringer });
-
-  // A transport that declares two parameters, so it cannot receive the route.
-  const twoParamCalls: string[] = [];
-
-  const twoParamWringer = createHttpWringer(SHOP_API_URL, (url, init) => {
-    twoParamCalls.push(url.href);
-
-    return fetch(url, init);
-  });
-
-  const twoParamShop = await createTestSession({
-    wringer: twoParamWringer,
-  });
-
   return {
-    answer,
-    server,
-    runOnServer: (path: readonly string[], args: unknown = {}) =>
-      serverShop.dispatch(serverWringer, path, args, { ...serverShop.session, target: 'local' }),
-    serverRoot: serverShop.repo.root,
-    answerRaw,
-    runOnRawApp: (path: readonly string[], args: unknown = {}) =>
-      rawShop.dispatch(rawWringer, path, args, { ...rawShop.session, target: 'local' }),
-    routed,
-    twoParamCalls,
-    runRouted: (target: string, path: readonly string[], args: unknown = {}) =>
-      routedShop.dispatch(routedWringer, path, args, { ...routedShop.session, target }),
-    runTwoParam: (target: string, path: readonly string[], args: unknown = {}) =>
-      twoParamShop.dispatch(twoParamWringer, path, args, { ...twoParamShop.session, target }),
-    readRoutedEvidence: async (path: string) => {
-      const evidence: unknown = await Bun.file(join(routedShop.repo.root, path)).json();
+    stdout: () => shop.lines.join('\n'),
+    run: (target: string, path: readonly string[], args: unknown = {}) =>
+      shop.dispatch(wringer, path, args, { ...shop.session, target }),
+    readEvidence: async (path: string) => {
+      const evidence: unknown = await Bun.file(join(shop.repo.root, path)).json();
 
       return evidence;
     },
 
     // Every file wringer keeps for an upload or a report: the features folders and the run logs.
-    readSinks: async (root: string): Promise<string> => {
-      const stateDir = join(root, wringer.stateDir);
+    readSinks: async (): Promise<string> => {
+      const stateDir = join(shop.repo.root, wringer.stateDir);
 
       const names = await readdir(stateDir, { recursive: true });
 
@@ -157,40 +69,6 @@ async function setupTest() {
 
       return texts.join('\n');
     },
-    stdout: () => shop.lines.join('\n'),
-    redactingRoot: redactingShop.repo.root,
-    readRedactingEvidence: async (path: string) => {
-      const evidence: unknown = await Bun.file(join(redactingShop.repo.root, path)).json();
-
-      return evidence;
-    },
-    runRedacting: (path: readonly string[], args: unknown = {}) =>
-      redactingShop.dispatch(redactingWringer, path, args, {
-        ...redactingShop.session,
-        target: 'local',
-      }),
-    runFailing: (path: readonly string[], args: unknown = {}) =>
-      failingShop.dispatch(failingWringer, path, args, { ...failingShop.session, target: 'local' }),
-    root: shop.repo.root,
-    transport,
-    stopApp: () => app.stop(),
-    runWithTransport: (path: readonly string[], args: unknown = {}) =>
-      transportShop.dispatch(transportWringer, path, args, {
-        ...transportShop.session,
-        target: 'local',
-      }),
-    runOnLoopback: (path: readonly string[], args: unknown = {}) =>
-      loopbackShop.dispatch(loopbackWringer, path, args, {
-        ...loopbackShop.session,
-        target: 'local',
-      }),
-    readEvidence: async (path: string) => {
-      const evidence: unknown = await Bun.file(join(shop.repo.root, path)).json();
-
-      return evidence;
-    },
-    run: (target: string, path: readonly string[], args: unknown = {}) =>
-      shop.dispatch(wringer, path, args, { ...shop.session, target }),
   };
 }
 
@@ -479,12 +357,14 @@ test('it returns a redirect from a granted POST without following it', async () 
 });
 
 test('it fails the doctor with the refusal when nothing listens on the app port', async () => {
-  const ctx = await setupTest();
+  const app = createLoopbackApp();
 
-  await ctx.runOnLoopback(['attach']);
-  await ctx.stopApp();
+  const ctx = await setupTest({ baseURL: app.url });
 
-  const result = await ctx.runOnLoopback(['doctor']);
+  await ctx.run('local', ['attach']);
+  await app.stop();
+
+  const result = await ctx.run('local', ['doctor']);
 
   expect({ exitCode: result.exitCode, data: result.envelope.data }).toStrictEqual({
     exitCode: 1,
@@ -504,13 +384,15 @@ test('it fails the doctor with the refusal when nothing listens on the app port'
 });
 
 test('it answers a request the app port refuses with an environment error and exit code 4', async () => {
-  const ctx = await setupTest();
+  const app = createLoopbackApp();
 
-  await ctx.runOnLoopback(['attach']);
-  await ctx.runOnLoopback(['doctor']);
-  await ctx.stopApp();
+  const ctx = await setupTest({ baseURL: app.url });
 
-  const result = await ctx.runOnLoopback(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+  await app.stop();
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect({ exitCode: result.exitCode, error: result.envelope.error }).toStrictEqual({
     exitCode: 4,
@@ -522,16 +404,18 @@ test('it answers a request the app port refuses with an environment error and ex
 });
 
 test('it sends each request through the transport the repo passes', async () => {
-  const ctx = await setupTest();
+  const transport = mock<HttpTransport>((url, init) => fetch(url, init));
 
-  await ctx.runWithTransport(['attach']);
-  await ctx.runWithTransport(['doctor']);
+  const ctx = await setupTest({ transport });
 
-  const result = await ctx.runWithTransport(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect({
     data: result.envelope.data,
-    calls: ctx.transport.mock.calls,
+    calls: transport.mock.calls,
     requests: shopRequests,
   }).toStrictEqual({
     data: expect.objectContaining({ status: 200, json: { method: 'GET', path: '/api/cart' } }),
@@ -607,12 +491,14 @@ test('it answers a body that stalls after the headers past the request timeout w
 
 // Only a real fetch errors the body itself when the request's deadline aborts it.
 test('it answers a server that stalls part-way through a body with a timeout error', async () => {
-  const ctx = await setupTest();
+  const app = createLoopbackApp();
 
-  await ctx.runOnLoopback(['attach']);
-  await ctx.runOnLoopback(['doctor']);
+  const ctx = await setupTest({ baseURL: app.url });
 
-  const result = await ctx.runOnLoopback(['http', 'request'], { path: '/stalled' });
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/stalled' });
 
   expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
     exitCode: 5,
@@ -644,28 +530,33 @@ test('it answers a body that breaks off mid-read with an environment error', asy
   });
 });
 
+// A real server, because msw answers inside the process and frames no body.
 test('it asks the app for every encoding it can decode', async () => {
-  const ctx = await setupTest();
+  const server = startStubServer(() => new Response());
 
-  await ctx.runOnServer(['attach']);
-  await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  const ctx = await setupTest({ baseURL: server.url });
 
-  expect(ctx.server.requests.map((request) => request.headers['accept-encoding'])).toStrictEqual([
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
+
+  expect(server.requests.map((request) => request.headers['accept-encoding'])).toStrictEqual([
     'gzip, deflate, br, zstd',
   ]);
 });
 
 test('it asks the app for the encoding the caller names', async () => {
-  const ctx = await setupTest();
+  const server = startStubServer(() => new Response());
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  await ctx.runOnServer(['http', 'request'], {
+  await ctx.run('local', ['attach']);
+
+  await ctx.run('local', ['http', 'request'], {
     path: '/api/cart',
     header: ['Accept-Encoding: br'],
   });
 
-  expect(ctx.server.requests.map((request) => request.headers['accept-encoding'])).toStrictEqual([
+  expect(server.requests.map((request) => request.headers['accept-encoding'])).toStrictEqual([
     'br',
   ]);
 });
@@ -685,9 +576,7 @@ test.each([
     encoded: gzipSync('{"item":"mug"}'),
   },
 ])('it returns a sound $name response with its headers unchanged', async (row) => {
-  const ctx = await setupTest();
-
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () =>
       new Response(row.encoded, {
         status: 201,
@@ -695,9 +584,11 @@ test.each([
       }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect(result.envelope.data).toStrictEqual({
     status: 201,
@@ -713,20 +604,20 @@ test.each([
 });
 
 test('it returns a sound compressed response that the app sends in chunks', async () => {
-  const ctx = await setupTest();
-
   const encoded = gzipSync('{"item":"mug"}');
 
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () =>
       new Response(buildChunkedBody([encoded.subarray(0, 12), encoded.subarray(12)]), {
         headers: { 'content-encoding': 'gzip' },
       }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect(result.envelope.data).toStrictEqual({
     status: 200,
@@ -741,17 +632,17 @@ test('it returns a sound compressed response that the app sends in chunks', asyn
 });
 
 test('it decodes every member of a gzip body', async () => {
-  const ctx = await setupTest();
-
   const encoded = Buffer.concat([gzipSync('{"item":'), gzipSync('"mug"}')]);
 
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () => new Response(encoded, { headers: { 'content-encoding': 'gzip' } }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect(result.envelope.data).toStrictEqual({
     status: 200,
@@ -769,15 +660,15 @@ test('it decodes every member of a gzip body', async () => {
 test.each(['compress', 'gzip, compress', 'constructor'])(
   'it returns the body as it came when it cannot decode %s',
   async (encoding) => {
-    const ctx = await setupTest();
-
-    ctx.answer.mockImplementation(
+    const server = startStubServer(
       () => new Response('as it came', { headers: { 'content-encoding': encoding } }),
     );
 
-    await ctx.runOnServer(['attach']);
+    const ctx = await setupTest({ baseURL: server.url });
 
-    const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+    await ctx.run('local', ['attach']);
+
+    const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
     expect(result.envelope.data).toStrictEqual({
       status: 200,
@@ -830,15 +721,14 @@ test.each([
     headers: { 'content-encoding': 'gzip', 'content-length': '00' },
   },
 ])('it returns a $name response that has an encoding and no body', async (row) => {
-  const ctx = await setupTest();
-
   const headerLines = Object.entries(row.headers).map(([name, value]) => `${name}: ${value}\r\n`);
+  const app = createRawApp(() => `HTTP/1.1 ${row.statusLine}\r\n${headerLines.join('')}\r\n`);
 
-  ctx.answerRaw.mockReturnValue(`HTTP/1.1 ${row.statusLine}\r\n${headerLines.join('')}\r\n`);
+  const ctx = await setupTest({ baseURL: app.url });
 
-  await ctx.runOnRawApp(['attach']);
+  await ctx.run('local', ['attach']);
 
-  const result = await ctx.runOnRawApp(['http', 'request'], {
+  const result = await ctx.run('local', ['http', 'request'], {
     method: row.method,
     path: '/api/cart',
   });
@@ -852,9 +742,7 @@ test.each([
 });
 
 test('it returns a compressed redirect with each cookie, without following it', async () => {
-  const ctx = await setupTest();
-
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () =>
       new Response(gzipSync('moved'), {
         status: 302,
@@ -868,13 +756,15 @@ test('it returns a compressed redirect with each cookie, without following it', 
       }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect({
     data: result.envelope.data,
-    paths: ctx.server.requests.map((request) => request.path),
+    paths: server.requests.map((request) => request.path),
   }).toStrictEqual({
     data: {
       status: 302,
@@ -894,23 +784,21 @@ test('it returns a compressed redirect with each cookie, without following it', 
 });
 
 test('it returns the word an app says after a cookie holds the same word', async () => {
-  const ctx = await setupTest();
-
-  ctx.answer.mockImplementation(() =>
+  const server = startStubServer(() =>
     Response.json({ status: 'active' }, { headers: { 'set-cookie': 'plan=active; Path=/' } }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect(result.envelope.data).toMatchObject({ json: { status: 'active' } });
 });
 
 test('it gives an action the real token of a login, and keeps the login out of every sink', async () => {
-  const ctx = await setupTest();
-
-  ctx.answer.mockImplementation((request) => {
+  const server = startStubServer((request) => {
     if (request.method === 'POST') {
       return Response.json({ access_token: 'planted-access-4f7a', token_type: 'bearer' });
     }
@@ -920,14 +808,16 @@ test('it gives an action the real token of a login, and keeps the login out of e
     return new Response(null, { status: isLoggedIn ? 200 : 401 });
   });
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['action', 'log-in'], {
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['action', 'log-in'], {
     email: 'ada@mail.example',
     password: 'planted-password-4f7a',
   });
 
-  const sinks = await ctx.readSinks(ctx.serverRoot);
+  const sinks = await ctx.readSinks();
 
   expect({
     data: result.envelope.data,
@@ -938,16 +828,16 @@ test('it gives an action the real token of a login, and keeps the login out of e
 });
 
 test('it keeps the token of a form body out of the evidence and the output', async () => {
-  const ctx = await setupTest();
-
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () => new Response('access_token=planted-access-4f7a&token_type=bearer'),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/oauth/token' });
-  const sinks = await ctx.readSinks(ctx.serverRoot);
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/oauth/token' });
+  const sinks = await ctx.readSinks();
 
   expect({
     data: result.envelope.data,
@@ -961,16 +851,18 @@ test('it keeps the token of a form body out of the evidence and the output', asy
 });
 
 test('it masks a token in the path of a URL when the run knows it as a secret', async () => {
-  const ctx = await setupTest();
+  const server = startStubServer(() => new Response());
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  await ctx.runOnServer(['http', 'request'], {
+  await ctx.run('local', ['attach']);
+
+  await ctx.run('local', ['http', 'request'], {
     path: '/reset/planted-path-token',
     header: ['x-auth: planted-path-token'],
   });
 
-  const sinks = await ctx.readSinks(ctx.serverRoot);
+  const sinks = await ctx.readSinks();
 
   expect({
     leaks: sinks.includes('planted-path-token'),
@@ -979,9 +871,7 @@ test('it masks a token in the path of a URL when the run knows it as a secret', 
 });
 
 test('it keeps the token in the fragment of a redirect out of every sink', async () => {
-  const ctx = await setupTest();
-
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () =>
       new Response(null, {
         status: 302,
@@ -989,27 +879,29 @@ test('it keeps the token in the fragment of a redirect out of every sink', async
       }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/login' });
-  const sinks = await ctx.readSinks(ctx.serverRoot);
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/login' });
+  const sinks = await ctx.readSinks();
 
   expect(`${JSON.stringify(result.envelope)}${sinks}`).not.toContain('planted-redirect-token');
 });
 
 test.each(bodyEncoders)('it refuses a $name response that was cut short', async (encoder) => {
-  const ctx = await setupTest();
-
   const encoded = encoder.encode('{"items":["blue mug","red mug"]}');
   const cut = encoded.subarray(0, encoded.length / 2);
 
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () => new Response(cut, { headers: { 'content-encoding': encoder.encoding } }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], {
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], {
     path: '/api/cart?token=blue-kettle-7',
   });
 
@@ -1022,7 +914,7 @@ test.each(bodyEncoders)('it refuses a $name response that was cut short', async 
     error: {
       code: 'environment',
       message: expect.stringContaining(
-        `GET ${ctx.server.url}/api/cart?token=[redacted:http.query.token] failed: Error: the compressed body was cut short or damaged, or has extra bytes after its end (${encoder.encoding}: `,
+        `GET ${server.url}/api/cart?token=[redacted:http.query.token] failed: Error: the compressed body was cut short or damaged, or has extra bytes after its end (${encoder.encoding}: `,
       ),
       hint: 'Check that the app is up, then run `status`.',
     },
@@ -1033,20 +925,20 @@ test.each(bodyEncoders)('it refuses a $name response that was cut short', async 
 test.each(bodyEncoders)(
   'it refuses a $name response that the app cuts short in chunks',
   async (encoder) => {
-    const ctx = await setupTest();
-
     const encoded = encoder.encode('{"items":["blue mug","red mug"]}');
 
-    ctx.answer.mockImplementation(
+    const server = startStubServer(
       () =>
         new Response(buildChunkedBody([encoded.subarray(0, -1)]), {
           headers: { 'content-encoding': encoder.encoding },
         }),
     );
 
-    await ctx.runOnServer(['attach']);
+    const ctx = await setupTest({ baseURL: server.url });
 
-    const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+    await ctx.run('local', ['attach']);
+
+    const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
     expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
       exitCode: 4,
@@ -1058,17 +950,17 @@ test.each(bodyEncoders)(
 test.each(bodyEncoders)(
   'it refuses a $name response with extra bytes after its end',
   async (encoder) => {
-    const ctx = await setupTest();
-
     const encoded = Buffer.concat([encoder.encode('{"item":"mug"}'), Buffer.from('extra')]);
 
-    ctx.answer.mockImplementation(
+    const server = startStubServer(
       () => new Response(encoded, { headers: { 'content-encoding': encoder.encoding } }),
     );
 
-    await ctx.runOnServer(['attach']);
+    const ctx = await setupTest({ baseURL: server.url });
 
-    const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+    await ctx.run('local', ['attach']);
+
+    const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
     expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
       exitCode: 4,
@@ -1078,18 +970,18 @@ test.each(bodyEncoders)(
 );
 
 test('it refuses a compressed response that ends before its first byte', async () => {
-  const ctx = await setupTest();
-
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () =>
       new Response(buildChunkedBody([]), {
         headers: { 'content-encoding': 'gzip' },
       }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
     exitCode: 4,
@@ -1098,17 +990,17 @@ test('it refuses a compressed response that ends before its first byte', async (
 });
 
 test('it decodes a response with a list of encodings', async () => {
-  const ctx = await setupTest();
-
   const encoded = brotliCompressSync(gzipSync('{"item":"mug"}'));
 
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () => new Response(encoded, { headers: { 'content-encoding': 'gzip, br' } }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect(result.envelope.data).toStrictEqual({
     status: 200,
@@ -1124,17 +1016,17 @@ test('it decodes a response with a list of encodings', async () => {
 });
 
 test('it answers a compressed body that stalls with a timeout error', async () => {
-  const ctx = await setupTest();
-
   const start = gzipSync('{"item":"mug"}').subarray(0, 12);
 
-  ctx.answer.mockImplementation(
+  const server = startStubServer(
     () => new Response(buildStalledBody(start), { headers: { 'content-encoding': 'gzip' } }),
   );
 
-  await ctx.runOnServer(['attach']);
+  const ctx = await setupTest({ baseURL: server.url });
 
-  const result = await ctx.runOnServer(['http', 'request'], { path: '/api/cart' });
+  await ctx.run('local', ['attach']);
+
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
   expect({ exitCode: result.exitCode, code: result.envelope.error?.code }).toStrictEqual({
     exitCode: 5,
@@ -1185,11 +1077,9 @@ test('it keeps a planted query token and cookie out of the features folder, the 
     header: ['cookie: sid=planted-cookie-token'],
   });
 
-  const everything = [
-    await ctx.readSinks(ctx.root),
-    ctx.stdout(),
-    JSON.stringify(result.envelope),
-  ].join('\n');
+  const everything = [await ctx.readSinks(), ctx.stdout(), JSON.stringify(result.envelope)].join(
+    '\n',
+  );
 
   expect({
     leaked: everything.match(/planted-(?:query|cookie)-token/gu),
@@ -1198,17 +1088,23 @@ test('it keeps a planted query token and cookie out of the features folder, the 
 });
 
 test('it redacts a configured header, query parameter and body path in the evidence', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({
+    redaction: {
+      headers: ['x-shop-trace'],
+      query: ['signature'],
+      bodyPaths: ['$.method'],
+    },
+  });
 
-  await ctx.runRedacting(['attach']);
-  await ctx.runRedacting(['doctor']);
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
 
-  const result = await ctx.runRedacting(['http', 'request'], {
+  const result = await ctx.run('local', ['http', 'request'], {
     path: '/api/cart?signature=planted-signature',
     header: ['x-shop-trace: planted-trace'],
   });
 
-  const evidence = await ctx.readRedactingEvidence(result.envelope.evidence[0]?.path ?? '');
+  const evidence = await ctx.readEvidence(result.envelope.evidence[0]?.path ?? '');
 
   expect({ data: result.envelope.data, evidence }).toStrictEqual({
     data: expect.objectContaining({
@@ -1232,12 +1128,18 @@ test('it redacts a configured header, query parameter and body path in the evide
 });
 
 test('it answers a transport failure on a redacted query without the value', async () => {
-  const ctx = await setupTest();
+  const transport = mock<HttpTransport>((url, init) =>
+    url.pathname === '/'
+      ? fetch(url, init)
+      : Promise.reject(new Error(`connect failed for ${url.href}`)),
+  );
 
-  await ctx.runFailing(['attach']);
-  await ctx.runFailing(['doctor']);
+  const ctx = await setupTest({ transport });
 
-  const result = await ctx.runFailing(['http', 'request'], {
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  const result = await ctx.run('local', ['http', 'request'], {
     path: '/api/cart?token=planted-query-token',
   });
 
@@ -1265,12 +1167,18 @@ test('it scrubs an Authorization token that an action passes on into its data', 
 });
 
 test('it writes no evidence file for a request with evidence off, and the action gets the real response', async () => {
-  const ctx = await setupTest();
+  const ctx = await setupTest({
+    redaction: {
+      headers: ['x-shop-trace'],
+      query: ['signature'],
+      bodyPaths: ['$.method'],
+    },
+  });
 
-  await ctx.runRedacting(['attach']);
-  await ctx.runRedacting(['doctor']);
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
 
-  const result = await ctx.runRedacting(['action', 'send-auth'], { token: 'planted-auth-token' });
+  const result = await ctx.run('local', ['action', 'send-auth'], { token: 'planted-auth-token' });
 
   expect({ evidence: result.envelope.evidence, data: result.envelope.data }).toStrictEqual({
     evidence: [],
@@ -1300,11 +1208,9 @@ test('it keeps two planted set-cookie values out of every sink when the body ech
 
   const result = await ctx.run('local', ['http', 'request'], { path: '/api/login' });
 
-  const everything = [
-    await ctx.readSinks(ctx.root),
-    ctx.stdout(),
-    JSON.stringify(result.envelope),
-  ].join('\n');
+  const everything = [await ctx.readSinks(), ctx.stdout(), JSON.stringify(result.envelope)].join(
+    '\n',
+  );
 
   expect(everything.match(/planted-(?:first|second)-cookie/gu)).toBeNull();
 });
@@ -1326,11 +1232,9 @@ test('it keeps the unquoted copy of a quoted request cookie out of every sink wh
     header: ['cookie: sid="planted-quoted-request-cookie"'],
   });
 
-  const everything = [
-    await ctx.readSinks(ctx.root),
-    ctx.stdout(),
-    JSON.stringify(result.envelope),
-  ].join('\n');
+  const everything = [await ctx.readSinks(), ctx.stdout(), JSON.stringify(result.envelope)].join(
+    '\n',
+  );
 
   expect({
     leaked: everything.match(/planted-quoted-request-cookie/gu),
@@ -1355,11 +1259,9 @@ test('it keeps the unquoted copy of a quoted set-cookie out of every sink when t
 
   const result = await ctx.run('local', ['http', 'request'], { path: '/api/login' });
 
-  const everything = [
-    await ctx.readSinks(ctx.root),
-    ctx.stdout(),
-    JSON.stringify(result.envelope),
-  ].join('\n');
+  const everything = [await ctx.readSinks(), ctx.stdout(), JSON.stringify(result.envelope)].join(
+    '\n',
+  );
 
   expect({
     leaked: everything.match(/planted-quoted-response-cookie/gu),
@@ -1377,11 +1279,9 @@ test('it refuses an action post to a URL with a password on a read-only target w
     path: '//visitor:planted-url-pass@shop.example/',
   });
 
-  const everything = [
-    await ctx.readSinks(ctx.root),
-    ctx.stdout(),
-    JSON.stringify(result.envelope),
-  ].join('\n');
+  const everything = [await ctx.readSinks(), ctx.stdout(), JSON.stringify(result.envelope)].join(
+    '\n',
+  );
 
   expect({
     leaked: everything.match(/planted-url-pass/gu),
@@ -1390,51 +1290,57 @@ test('it refuses an action post to a URL with a password on a read-only target w
 });
 
 test('it sends to the default endpoint with the session when no flag is given', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
-  await ctx.runRouted('multi', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('multi', ['attach']);
+  await ctx.run('multi', ['doctor']);
 
-  await ctx.runRouted('multi', ['http', 'request'], { path: '/api/cart' });
+  routed.calls.splice(0);
 
-  expect(ctx.routed).toStrictEqual([
+  await ctx.run('multi', ['http', 'request'], { path: '/api/cart' });
+
+  expect(routed.calls).toStrictEqual([
     { url: `${SHOP_API_URL}/api/cart`, route: { endpoint: 'web', auth: true }, session: 'on' },
   ]);
 });
 
 test('it sends --no-auth to the default endpoint without the session', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
-  await ctx.runRouted('multi', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('multi', ['attach']);
+  await ctx.run('multi', ['doctor']);
 
-  await ctx.runRouted('multi', ['http', 'request'], { path: '/api/cart', auth: false });
+  routed.calls.splice(0);
 
-  expect(ctx.routed).toStrictEqual([
+  await ctx.run('multi', ['http', 'request'], { path: '/api/cart', auth: false });
+
+  expect(routed.calls).toStrictEqual([
     { url: `${SHOP_API_URL}/api/cart`, route: { endpoint: 'web', auth: false }, session: null },
   ]);
 });
 
 test('it sends --endpoint to a named endpoint with the session', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
-  await ctx.runRouted('multi', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('multi', ['attach']);
+  await ctx.run('multi', ['doctor']);
 
-  const result = await ctx.runRouted('multi', ['http', 'request'], {
+  routed.calls.splice(0);
+
+  const result = await ctx.run('multi', ['http', 'request'], {
     path: '/api/users',
     endpoint: 'admin',
   });
 
   expect({
     json: result.envelope.data,
-    routed: ctx.routed,
+    routed: routed.calls,
   }).toStrictEqual({
     json: expect.objectContaining({ json: { method: 'GET', path: '/api/users', app: 'admin' } }),
     routed: [
@@ -1448,46 +1354,52 @@ test('it sends --endpoint to a named endpoint with the session', async () => {
 });
 
 test('it sends --endpoint with --no-auth to a named endpoint without the session', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
-  await ctx.runRouted('multi', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('multi', ['attach']);
+  await ctx.run('multi', ['doctor']);
 
-  await ctx.runRouted('multi', ['http', 'request'], {
+  routed.calls.splice(0);
+
+  await ctx.run('multi', ['http', 'request'], {
     path: '/api/users',
     endpoint: 'admin',
     auth: false,
   });
 
-  expect(ctx.routed).toStrictEqual([
+  expect(routed.calls).toStrictEqual([
     { url: `${ADMIN_API_URL}/api/users`, route: { endpoint: 'admin', auth: false }, session: null },
   ]);
 });
 
 test('it accepts the default endpoint by name', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
-  await ctx.runRouted('multi', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('multi', ['attach']);
+  await ctx.run('multi', ['doctor']);
 
-  await ctx.runRouted('multi', ['http', 'request'], { path: '/api/cart', endpoint: 'web' });
+  routed.calls.splice(0);
 
-  expect(ctx.routed.map((call) => call.route)).toStrictEqual([{ endpoint: 'web', auth: true }]);
+  await ctx.run('multi', ['http', 'request'], { path: '/api/cart', endpoint: 'web' });
+
+  expect(routed.calls.map((call) => call.route)).toStrictEqual([{ endpoint: 'web', auth: true }]);
 });
 
 test('it refuses an unknown endpoint with a usage error that lists the names, and sends nothing', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
-  await ctx.runRouted('multi', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('multi', ['attach']);
+  await ctx.run('multi', ['doctor']);
 
-  const result = await ctx.runRouted('multi', ['http', 'request'], {
+  routed.calls.splice(0);
+
+  const result = await ctx.run('multi', ['http', 'request'], {
     path: '/api/cart',
     endpoint: 'billing',
   });
@@ -1495,7 +1407,7 @@ test('it refuses an unknown endpoint with a usage error that lists the names, an
   expect({
     exitCode: result.exitCode,
     error: result.envelope.error,
-    routed: ctx.routed,
+    routed: routed.calls,
   }).toStrictEqual({
     exitCode: 2,
     error: {
@@ -1508,19 +1420,21 @@ test('it refuses an unknown endpoint with a usage error that lists the names, an
 });
 
 test('it sends --endpoint to an endpoint that only the target names', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('target-only', ['attach']);
-  await ctx.runRouted('target-only', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('target-only', ['attach']);
+  await ctx.run('target-only', ['doctor']);
 
-  const result = await ctx.runRouted('target-only', ['http', 'request'], {
+  routed.calls.splice(0);
+
+  const result = await ctx.run('target-only', ['http', 'request'], {
     path: '/api/users',
     endpoint: 'admin',
   });
 
-  expect({ exitCode: result.exitCode, routed: ctx.routed }).toStrictEqual({
+  expect({ exitCode: result.exitCode, routed: routed.calls }).toStrictEqual({
     exitCode: 0,
     routed: [
       {
@@ -1533,29 +1447,33 @@ test('it sends --endpoint to an endpoint that only the target names', async () =
 });
 
 test('it checks an endpoint that only the target names at the default health path', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('target-only', ['attach']);
-  await ctx.runRouted('target-only', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  expect(ctx.routed).toStrictEqual([
+  await ctx.run('target-only', ['attach']);
+  await ctx.run('target-only', ['doctor']);
+
+  expect(routed.calls).toStrictEqual([
     { url: `${SHOP_API_URL}/`, route: { endpoint: 'web', auth: true }, session: 'on' },
     { url: `${ADMIN_API_URL}/`, route: { endpoint: 'admin', auth: true }, session: 'on' },
   ]);
 });
 
 test('it applies baseURL to the default endpoint only', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('based', ['attach']);
-  await ctx.runRouted('based', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('based', ['attach']);
+  await ctx.run('based', ['doctor']);
 
-  await ctx.runRouted('based', ['http', 'request'], { path: '/api/cart' });
-  await ctx.runRouted('based', ['http', 'request'], { path: '/api/users', endpoint: 'admin' });
+  routed.calls.splice(0);
 
-  expect(ctx.routed.map((call) => call.url)).toStrictEqual([
+  await ctx.run('based', ['http', 'request'], { path: '/api/cart' });
+  await ctx.run('based', ['http', 'request'], { path: '/api/users', endpoint: 'admin' });
+
+  expect(routed.calls.map((call) => call.url)).toStrictEqual([
     `${SHOP_API_URL}/api/cart`,
     `${ADMIN_API_URL}/api/users`,
   ]);
@@ -1614,13 +1532,15 @@ test('it grants a write on a named endpoint only to a grant that names it', asyn
 });
 
 test('it checks every endpoint at its own health path, with the session unless healthAuth is false', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  const result = await ctx.runRouted('multi', ['doctor']);
+  await ctx.run('multi', ['attach']);
 
-  expect({ passed: result.envelope.data, routed: ctx.routed }).toStrictEqual({
+  const result = await ctx.run('multi', ['doctor']);
+
+  expect({ passed: result.envelope.data, routed: routed.calls }).toStrictEqual({
     passed: expect.objectContaining({ passed: true }),
     routed: [
       { url: `${SHOP_API_URL}/`, route: { endpoint: 'web', auth: true }, session: 'on' },
@@ -1707,15 +1627,17 @@ test('it names a named endpoint in the doctor failure when its transport throws'
 });
 
 test('it refuses --no-auth for a two-parameter transport before it sends anything', async () => {
-  const ctx = await setupTest();
+  const twoParam = createTwoParamTransport();
 
-  await ctx.runTwoParam('local', ['attach']);
-  await ctx.runTwoParam('local', ['doctor']);
+  const ctx = await setupTest({ transport: twoParam.transport });
 
-  ctx.twoParamCalls.splice(0);
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  twoParam.calls.splice(0);
   shopRequests.splice(0);
 
-  const result = await ctx.runTwoParam('local', ['http', 'request'], {
+  const result = await ctx.run('local', ['http', 'request'], {
     path: '/api/cart',
     auth: false,
   });
@@ -1724,7 +1646,7 @@ test('it refuses --no-auth for a two-parameter transport before it sends anythin
     exitCode: result.exitCode,
     code: result.envelope.error?.code,
     hint: result.envelope.error?.hint,
-    calls: ctx.twoParamCalls,
+    calls: twoParam.calls,
     requests: shopRequests,
   }).toStrictEqual({
     exitCode: 2,
@@ -1736,13 +1658,15 @@ test('it refuses --no-auth for a two-parameter transport before it sends anythin
 });
 
 test('it refuses a two-parameter transport when a healthAuth is false, at the doctor', async () => {
-  const ctx = await setupTest();
+  const twoParam = createTwoParamTransport();
 
-  await ctx.runTwoParam('public', ['attach']);
+  const ctx = await setupTest({ transport: twoParam.transport });
 
-  const result = await ctx.runTwoParam('public', ['doctor']);
+  await ctx.run('public', ['attach']);
 
-  expect({ data: result.envelope.data, calls: ctx.twoParamCalls }).toStrictEqual({
+  const result = await ctx.run('public', ['doctor']);
+
+  expect({ data: result.envelope.data, calls: twoParam.calls }).toStrictEqual({
     data: {
       passed: false,
       results: [
@@ -1754,37 +1678,41 @@ test('it refuses a two-parameter transport when a healthAuth is false, at the do
 });
 
 test('it still sends with a two-parameter transport when nothing leaves the session off', async () => {
-  const ctx = await setupTest();
+  const twoParam = createTwoParamTransport();
 
-  await ctx.runTwoParam('local', ['attach']);
-  await ctx.runTwoParam('local', ['doctor']);
+  const ctx = await setupTest({ transport: twoParam.transport });
 
-  ctx.twoParamCalls.splice(0);
+  await ctx.run('local', ['attach']);
+  await ctx.run('local', ['doctor']);
+
+  twoParam.calls.splice(0);
   shopRequests.splice(0);
 
-  const result = await ctx.runTwoParam('local', ['http', 'request'], { path: '/api/cart' });
+  const result = await ctx.run('local', ['http', 'request'], { path: '/api/cart' });
 
-  expect({ exitCode: result.exitCode, calls: ctx.twoParamCalls }).toStrictEqual({
+  expect({ exitCode: result.exitCode, calls: twoParam.calls }).toStrictEqual({
     exitCode: 0,
     calls: [`${SHOP_API_URL}/api/cart`],
   });
 });
 
 test('it records the endpoint and the session choice in each request evidence', async () => {
-  const ctx = await setupTest();
+  const routed = createRoutedTransport();
 
-  await ctx.runRouted('multi', ['attach']);
-  await ctx.runRouted('multi', ['doctor']);
+  const ctx = await setupTest({ transport: routed.transport });
 
-  ctx.routed.splice(0);
+  await ctx.run('multi', ['attach']);
+  await ctx.run('multi', ['doctor']);
 
-  const result = await ctx.runRouted('multi', ['http', 'request'], {
+  routed.calls.splice(0);
+
+  const result = await ctx.run('multi', ['http', 'request'], {
     path: '/api/users',
     endpoint: 'admin',
     auth: false,
   });
 
-  const evidence = await ctx.readRoutedEvidence(result.envelope.evidence[0]?.path ?? '');
+  const evidence = await ctx.readEvidence(result.envelope.evidence[0]?.path ?? '');
 
   expect(evidence).toStrictEqual({
     endpoint: 'admin',

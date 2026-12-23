@@ -50,12 +50,6 @@ commit-msg:
 pre-push:
   # Sequential, to bound memory on a small host or with parallel agents.
   piped: true
-  # The baseline's chex-test job runs rig related, which wringer does not
-  # install, so exclude_tags drops it and the test job below runs wringer's own
-  # related-test runner.
-  exclude_tags:
-    - chex-test
-  # these run before the baseline's jobs
   jobs:
     - name: chex-baseline
       files: echo package.json
@@ -65,9 +59,7 @@ pre-push:
           exit 1
         fi
         # {files}
-    - name: test
-      files:
-        unset $(git rev-parse --local-env-vars); bun
-        node_modules/@zgeoff/chex/src/branch/read-branch-files.ts
-      glob: '*.{ts,tsx,toml}'
-      run: '{clear-git-env} bun x --no-install diet -- bun run test:related {files}'
+    # the baseline's chex-test job runs rig related, which skips test:related, so
+    # the sweep of killed runs' test folders runs here
+    - name: stale-test-folders
+      run: '{clear-git-env} bun scripts/remove-stale-test-folders.ts'

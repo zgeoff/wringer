@@ -136,11 +136,14 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
     try {
       await ctx.session.supervisor.start({ runID, target: ctx.targetName, readyTimeoutMs });
     } catch (error) {
+      const failure = toWringerError(error);
+
       // A run whose supervisor never started can never finish starting, so it ends here.
       await writeRunCrash(
         ctx,
         runID,
-        `the supervisor could not start: ${toWringerError(error).message}`,
+        `the supervisor could not start: ${failure.message}`,
+        failure.hint,
       );
 
       throw error;
@@ -302,7 +305,7 @@ async function waitForReady(
     if (view?.status === 'crashed' || view?.status === 'ended') {
       throw new WringerError('environment', {
         message: formatStartCrash(runID, view.crashReason),
-        hint: `Read .wringer/runs/${runID}/children/app.log and supervisor.log.`,
+        hint: view.crashHint ?? `Read .wringer/runs/${runID}/children/app.log and supervisor.log.`,
       });
     }
 

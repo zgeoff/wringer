@@ -17,7 +17,13 @@ export interface ChromiumInstallRequest {
   readonly readBuild: () => Promise<string>;
   readonly signal: AbortSignal;
   readonly emit: Emit;
+
+  // How long a cancelled install gets to stop before it is killed, when not the default.
+  readonly stopGraceMs?: number | undefined;
 }
+
+// A cancelled install gets this long to stop its download before it is killed.
+const defaultStopGraceMs = 2000;
 
 // The install gets this process's environment, as the run's supervisor does, so both read the same
 // `PLAYWRIGHT_BROWSERS_PATH`.
@@ -36,7 +42,10 @@ export async function runChromiumInstall(request: ChromiumInstallRequest): Promi
 
   request.emit('browser-install', { build, command: request.installCommand });
 
-  const result = await runInstall(request.installArgv, request.signal);
+  const result = await runInstall(request.installArgv, {
+    signal: request.signal,
+    stopGraceMs: request.stopGraceMs ?? defaultStopGraceMs,
+  });
 
   const retryHint = `Run \`${request.installCommand}\`, then start the run again.`;
 
@@ -79,16 +88,19 @@ async function probeMissingChromium(request: ChromiumInstallRequest): Promise<bo
 
 const streamTailChars = 1000;
 
-// A cancelled install gets this long to stop its download before it is killed.
-const stopGraceMs = 2000;
+interface InstallStop {
+  readonly signal: AbortSignal;
+  readonly stopGraceMs: number;
+}
 
 type InstallResult =
   | { readonly kind: 'unstarted'; readonly reason: string }
   | { readonly kind: 'exited'; readonly exitCode: number | null; readonly output: string };
 
 // The command's work waits for the install to exit, so a cancelled one never outlives it.
-async function runInstall(argv: readonly string[], signal: AbortSignal): Promise<InstallResult> {
+async function runInstall(argv: readonly string[], options: InstallStop): Promise<InstallResult> {
   const [command = 'bun', ...args] = argv;
+  const signal = options.signal;
 
   signal.throwIfAborted();
 
@@ -112,7 +124,7 @@ async function runInstall(argv: readonly string[], signal: AbortSignal): Promise
 
     setTimeout(() => {
       install.kill('SIGKILL');
-    }, stopGraceMs).unref();
+    }, options.stopGraceMs).unref();
   };
 
   signal.addEventListener('abort', stop, { once: true });

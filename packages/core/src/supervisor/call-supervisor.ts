@@ -16,8 +16,18 @@ export interface SupervisorCall {
   readonly signal: AbortSignal;
 }
 
-export async function callSupervisor(call: SupervisorCall): Promise<unknown> {
-  const line = await exchangeLine(call);
+// The longest a call waits for the supervisor's answer once the caller's signal aborts.
+export const supervisorCancelWaitMs = 2000;
+
+export interface CallSupervisorOptions {
+  readonly cancelWaitMs?: number;
+}
+
+export async function callSupervisor(
+  call: SupervisorCall,
+  options: CallSupervisorOptions = {},
+): Promise<unknown> {
+  const line = await exchangeLine(call, options.cancelWaitMs ?? supervisorCancelWaitMs);
 
   const response = supervisorResponseSchema.parse(JSON.parse(line));
 
@@ -31,10 +41,7 @@ export async function callSupervisor(call: SupervisorCall): Promise<unknown> {
   return response.result;
 }
 
-// The longest a call waits for the supervisor's answer once the caller's signal aborts.
-export const supervisorCancelWaitMs = 2000;
-
-async function exchangeLine(call: SupervisorCall): Promise<string> {
+async function exchangeLine(call: SupervisorCall, cancelWaitMs: number): Promise<string> {
   const address = await readAddress(call.socket);
 
   // An abort that came before the listener never fires it, so a late call would still run.
@@ -54,10 +61,12 @@ async function exchangeLine(call: SupervisorCall): Promise<string> {
       connection.destroy();
 
       const failure =
-        call.request.deadlineAt === undefined ? buildLateError() : buildUnconfirmedError();
+        call.request.deadlineAt === undefined
+          ? buildLateError()
+          : buildUnconfirmedError(cancelWaitMs);
 
       reply.reject(failure);
-    }, supervisorCancelWaitMs);
+    }, cancelWaitMs);
   };
 
   call.signal.addEventListener('abort', onAbort, { once: true });
@@ -146,9 +155,9 @@ function buildLateError(): WringerError {
 
 // A timeout tells the caller the cancelled work stopped, so a cancel the supervisor never answered
 // fails with an environment error.
-export function buildUnconfirmedError(): WringerError {
+export function buildUnconfirmedError(cancelWaitMs = supervisorCancelWaitMs): WringerError {
   return new WringerError('environment', {
-    message: `The run's supervisor did not confirm within ${supervisorCancelWaitMs} ms that the cancelled call stopped, so its work may still run.`,
+    message: `The run's supervisor did not confirm within ${cancelWaitMs} ms that the cancelled call stopped, so its work may still run.`,
     hint: 'Run `up --restart` to start a new run.',
   });
 }

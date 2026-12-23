@@ -6,14 +6,10 @@
     "es2024": true
   },
   "ignorePatterns": [".claude/**", ".reviews/**", ".worktrees/**"],
-  // the browser lane runs `*.browser.test.ts` against a real browser, 10 s per test, and the windows
-  // lane runs `*.windows.test.ts` on a Windows runner, 15 s per test
   "rules": {
     // `use` is the public builder step, and `findOpen` is the pull request port's published name
     "zgeoff/function-verb": ["error", { "exemptNames": ["use"] }],
     "zgeoff/verb-contract": ["error", { "exemptNames": ["findOpen"] }],
-    "zgeoff/max-test-timeout": ["error", { "lanes": { "browser": 10000, "windows": 15000 } }],
-    "zgeoff/test-beside-module": ["error", { "lanes": { "browser": 10000, "windows": 15000 } }],
     "zgeoff/no-void": "error",
     "typescript/no-floating-promises": ["error", { "ignoreVoid": false }]
   }

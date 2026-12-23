@@ -133,6 +133,7 @@ function setupTest() {
         },
         {
           ...clients,
+          cancelAttemptBoundMs: 200,
 
           // The cancel session reaches a server that never answers it.
           openPostgres: (url, sessionName) => {
@@ -527,7 +528,7 @@ test('it starts a second cancel attempt within the attempt and close bounds', as
 
   controller.abort();
 
-  // Two bounds of 2 s each end the first attempt and its close, in real time. Each poll moves the
+  // A bound each ends the first attempt and its close, in real time. Each poll moves the
   // fake clock past the cancel loop's retry wait, because the I/O between them is real.
   await waitFor(
     () => {

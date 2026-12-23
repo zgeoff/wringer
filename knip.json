@@ -5,9 +5,11 @@
   // the shared oxlint config loads the plugin, and the synced start-up stub in .claude/ imports
   // the package, so knip sees neither
   "ignoreDependencies": ["@stylistic/eslint-plugin", "@zgeoff/agent-hooks", "@zgeoff/diet"],
-  // the test script names its roots, so knip reads no package's tests from it
+  // the Bun plugin takes its test files from a `bun test` script, and rig runs the tests
+  "bun": { "entry": ["**/*.test.{ts,tsx}"] },
   "workspaces": {
-    ".": { "entry": ["scripts/**/*.test.ts"] },
+    // rig loads its config by name
+    ".": { "entry": ["rig.config.ts", "scripts/**/*.test.ts"] },
     "packages/*": { "entry": ["src/**/*.test.ts"] },
     // the root `test:docker` script runs the image build before the docker tests
     "packages/db": { "entry": ["src/**/*.test.ts", "src/test-utils/create-test-images.ts"] },

@@ -13,6 +13,7 @@ export interface MCPClientsOptions {
   readonly config: MCPTargetConfig;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly root: string;
+  readonly sessionEndTimeoutMs?: number | undefined;
 }
 
 // One connected client per server lives here for the whole run, created on first use, so a session
@@ -60,6 +61,7 @@ export function startMCPClients(options: MCPClientsOptions): ServiceInstance {
       root: options.root,
       signal,
       noteSecret,
+      sessionEndTimeoutMs: options.sessionEndTimeoutMs,
     });
 
     connections.set(name, connecting);

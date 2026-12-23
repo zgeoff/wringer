@@ -224,6 +224,7 @@ test('it fails a stop with an environment error when a process outside the app h
     onCrash: mock<(reason: string) => void>(),
     onStopFailed: mock<(reason: string) => void>(),
     stopGraceMs: 5000,
+    logDrainMs: 100,
   });
 
   ctx.stopOutputHolder(pidPath);
@@ -261,6 +262,7 @@ test('it lets the process that launched the app exit after a stop gave up on a p
     '  onCrash: () => {},',
     '  onStopFailed: () => {},',
     '  stopGraceMs: 5000,',
+    '  logDrainMs: 100,',
     '});',
     'await launch.stop().catch((error) => console.log(error.message));',
   ].join('\n');
@@ -309,6 +311,7 @@ test('it keeps the startup failure and adds the failed stop when an app that nev
       onCrash: mock<(reason: string) => void>(),
       onStopFailed: mock<(reason: string) => void>(),
       stopGraceMs: 5000,
+      logDrainMs: 100,
     }),
   ]);
 
@@ -347,6 +350,7 @@ test('it reports the failed stop of an app that never got ready to its caller', 
       onCrash: mock<(reason: string) => void>(),
       onStopFailed,
       stopGraceMs: 5000,
+      logDrainMs: 100,
     }),
   ]);
 
@@ -408,9 +412,9 @@ test('it settles a stop whose log drain ran past its bound only once the last ap
     {
       ...host,
       appendLog: async (path, text) => {
-        // Holds the app's last line past the stop's 2 s wait for its log.
+        // Holds the app's last line past the stop's wait for its log.
         if (text.includes('closing')) {
-          await once(AbortSignal.timeout(2500), 'abort');
+          await once(AbortSignal.timeout(500), 'abort');
         }
 
         await host.appendLog(path, text);
@@ -433,6 +437,7 @@ test('it settles a stop whose log drain ran past its bound only once the last ap
       onCrash: mock<(reason: string) => void>(),
       onStopFailed: mock<(reason: string) => void>(),
       stopGraceMs: 5000,
+      logDrainMs: 100,
     },
   );
 

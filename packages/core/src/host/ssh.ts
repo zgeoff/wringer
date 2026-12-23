@@ -27,6 +27,8 @@ export interface SSHOptions {
 // ssh exits 255 when it fails to connect or log in; any other code is the remote command's.
 const sshConnectionFailedExitCode = 255;
 const stopTimeoutMs = 10_000;
+const defaultStopSignalWaitMs = 1000;
+const stopPollMs = 100;
 
 interface RemoteIO {
   readonly stdin?: string | undefined;
@@ -34,6 +36,13 @@ interface RemoteIO {
 }
 
 export function ssh(options: SSHOptions): Host {
+  return makeSSHHost(options, defaultStopSignalWaitMs);
+}
+
+// A stop waits up to `stopSignalWaitMs` after each signal for the remote group to exit.
+export function makeSSHHost(options: SSHOptions, stopSignalWaitMs: number): Host {
+  const stopSignalPolls = Math.ceil(stopSignalWaitMs / stopPollMs);
+
   return {
     kind: 'ssh',
     run: async (request) => {
@@ -59,7 +68,9 @@ export function ssh(options: SSHOptions): Host {
 
       const stopRemote = (): void => {
         stops.push(
-          sendRemote(buildGroupStopArgv(groupFile), { signal: AbortSignal.timeout(stopTimeoutMs) }),
+          sendRemote(buildGroupStopArgv(groupFile, stopSignalPolls), {
+            signal: AbortSignal.timeout(stopTimeoutMs),
+          }),
         );
       };
 
@@ -178,8 +189,8 @@ function joinShellWords(words: readonly string[]): string {
 }
 
 // An abort can land before the remote command records its group, so the stop waits 2 s for the
-// file. SIGINT goes first, so psql cancels its query on the server; SIGTERM and SIGKILL follow, each
-// 1 s after the one before, to what still runs. dash's `kill` refuses `--`.
+// file. SIGINT goes first, so psql cancels its query on the server; SIGTERM and SIGKILL follow to
+// what still runs, each once the wait after the one before has passed. dash's `kill` refuses `--`.
 const groupStopScript = [
   'i=0',
   'while [ ! -f "$1" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i + 1)); done',
@@ -187,13 +198,13 @@ const groupStopScript = [
   'for signal in INT TERM KILL; do',
   '  kill -"$signal" "-$group" 2>/dev/null || break',
   '  i=0',
-  '  while kill -0 "-$group" 2>/dev/null && [ "$i" -lt 10 ]; do sleep 0.1; i=$((i + 1)); done',
+  '  while kill -0 "-$group" 2>/dev/null && [ "$i" -lt "$2" ]; do sleep 0.1; i=$((i + 1)); done',
   'done',
   'rm -f "$1"',
 ].join('\n');
 
-function buildGroupStopArgv(groupFile: string): readonly string[] {
-  return ['sh', '-c', groupStopScript, 'wringer', groupFile];
+function buildGroupStopArgv(groupFile: string, signalPolls: number): readonly string[] {
+  return ['sh', '-c', groupStopScript, 'wringer', groupFile, String(signalPolls)];
 }
 
 // Killing the local ssh leaves the remote command running, so the command runs in a group of its
