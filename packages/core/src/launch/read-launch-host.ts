@@ -68,7 +68,7 @@ export function readLaunchHost(): LaunchHost {
         stderr: 'pipe',
       });
 
-      openProcessGroup(app.pid, { endsWithOwner: true });
+      openProcessGroup(app, { endsWithOwner: true });
 
       return app;
     },

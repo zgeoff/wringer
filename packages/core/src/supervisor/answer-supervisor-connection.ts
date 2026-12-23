@@ -2,8 +2,8 @@ import { createInterface } from 'node:readline';
 import type { Duplex } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import { toWringerError } from '../to-wringer-error.ts';
+import { buildPipeProof } from './build-pipe-proof.ts';
 import { formatSocketLine } from './format-socket-line.ts';
-import { buildPipeProof } from './pipe-address.ts';
 import { supervisorRequestSchema } from './supervisor-request.ts';
 import type { SupervisorRequest, SupervisorResponse } from './supervisor-request.ts';
 

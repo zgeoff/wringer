@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { createTempDir } from '@zgeoff/testing/fs';
 import { answerSupervisorConnection } from './answer-supervisor-connection.ts';
-import { buildPipeProof } from './pipe-address.ts';
+import { buildPipeProof } from './build-pipe-proof.ts';
 
 // The stack closes both ends of the socket and the listener before it removes their folder.
 async function setupTest() {

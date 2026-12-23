@@ -151,7 +151,7 @@ function spawnFollowed(argv: readonly string[]) {
       stderr: 'pipe',
     });
 
-    openProcessGroup(child.pid, { endsWithOwner: false });
+    openProcessGroup(child, { endsWithOwner: false });
 
     return child;
   } catch (error) {

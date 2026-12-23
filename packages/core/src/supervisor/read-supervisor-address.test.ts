@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createTempDir } from '@zgeoff/testing/fs';
-import { buildPipeAddress } from './pipe-address.ts';
+import { buildPipeAddress } from './build-pipe-address.ts';
 import { readSupervisorAddress } from './read-supervisor-address.ts';
 
 function setupTest() {

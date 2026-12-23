@@ -1,3 +1,4 @@
+import { findEnvValue } from '../host/find-env-value.ts';
 import { secretKeyPattern } from './create-secret-set.ts';
 import type { Secret } from './create-secret-set.ts';
 import { isURLText, parseURLCredentials } from './parse-url-credentials.ts';
@@ -10,11 +11,14 @@ export interface EnvSecretSources {
 
 // A declared name with a value is a declared secret. Any other value under a key that
 // `secretKeyPattern` matches is collected, unless it is all digits or a URL with no password.
-export function collectEnvSecrets(sources: EnvSecretSources): readonly Secret[] {
+export function collectEnvSecrets(
+  sources: EnvSecretSources,
+  platform = process.platform,
+): readonly Secret[] {
   const secrets: Secret[] = [];
 
   for (const name of sources.declared) {
-    const value = sources.env[name];
+    const value = findEnvValue(sources.env, name, platform);
 
     if (value !== undefined && value !== '') {
       secrets.push({ name, value, origin: 'declared' });

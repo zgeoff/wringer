@@ -144,6 +144,42 @@ test('it gives a server time to save its state after the shell that started it h
   expect(saved).toBe('tills\n');
 });
 
+test('it gives a server that the stop command asked to stop its grace on a host without signals', async () => {
+  const ctx = await setupTest();
+
+  const savedPath = join(ctx.directory, 'saved');
+  const askedPath = join(ctx.directory, 'asked');
+
+  const launch = await ctx.startAppOn(
+    { ...readLaunchHost(), canSignalApp: false },
+    {
+      plan: {
+        command: [
+          'sh',
+          '-c',
+          `(while kill -0 $$ 2>/dev/null; do :; done; echo tills > "$0") & echo '{"port":4100}'; while [ ! -f "$1" ]; do :; done`,
+          savedPath,
+          askedPath,
+        ],
+        stop: ['touch', askedPath],
+        ready: (line) => (line['port'] === 4100 ? { web: 'http://127.0.0.1:4100' } : null),
+      },
+      logPath: ctx.logPath,
+      readyTimeoutMs: 10_000,
+      signal: new AbortController().signal,
+      onCrash: mock<(reason: string) => void>(),
+      onStopFailed: mock<(reason: string) => void>(),
+      stopGraceMs: 5000,
+    },
+  );
+
+  await launch.stop();
+
+  const saved = await readFile(savedPath, 'utf8');
+
+  expect(saved).toBe('tills\n');
+});
+
 test('it kills a server that ignores SIGTERM once the grace is over, after its shell has ended', async () => {
   const ctx = await setupTest();
 

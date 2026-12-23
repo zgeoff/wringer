@@ -3,8 +3,8 @@ import { createConnection } from 'node:net';
 import { createInterface } from 'node:readline';
 import { isErrorCode } from '../is-error-code.ts';
 import { WringerError } from '../wringer-error.ts';
+import { buildPipeProof } from './build-pipe-proof.ts';
 import { formatSocketLine } from './format-socket-line.ts';
-import { buildPipeProof } from './pipe-address.ts';
 import { readSupervisorAddress } from './read-supervisor-address.ts';
 import type { SupervisorAddress } from './read-supervisor-address.ts';
 import { supervisorResponseSchema } from './supervisor-request.ts';
@@ -84,19 +84,21 @@ async function exchangeLine(call: SupervisorCall, cancelWaitMs: number): Promise
     connection.write(`${formatSocketLine(call.request)}\n`);
   };
 
-  const challenge = randomUUID();
-  let awaitedProof = address.pipeKey === null ? null : buildPipeProof(address.pipeKey, challenge);
+  const handshake = address.pipeKey === null ? null : buildHandshake(address.pipeKey);
+  let awaitedProof = handshake?.proof ?? null;
 
   // On a pipe, the request goes out only once the supervisor has proved that it is this run's.
   lines.on('line', (line) => {
     if (awaitedProof === null) {
       reply.resolve(line);
-    } else if (line === awaitedProof) {
+    } else if (line !== awaitedProof) {
+      reply.reject(buildUnreachableError('another program answers on its pipe'));
+    } else if (call.signal.aborted) {
+      reply.reject(buildLateError());
+    } else {
       awaitedProof = null;
 
       sendRequest();
-    } else {
-      reply.reject(buildUnreachableError('another program answers on its pipe'));
     }
   });
 
@@ -104,10 +106,10 @@ async function exchangeLine(call: SupervisorCall, cancelWaitMs: number): Promise
     reply.reject(new WringerError('environment', { message: 'The supervisor closed the socket.' }));
   });
 
-  if (awaitedProof === null) {
+  if (handshake === null) {
     sendRequest();
   } else {
-    connection.write(`${challenge}\n`);
+    connection.write(`${handshake.challenge}\n`);
   }
 
   try {
@@ -160,4 +162,15 @@ export function buildUnconfirmedError(cancelWaitMs = supervisorCancelWaitMs): Wr
     message: `The run's supervisor did not confirm within ${cancelWaitMs} ms that the cancelled call stopped, so its work may still run.`,
     hint: 'Run `up --restart` to start a new run.',
   });
+}
+
+interface Handshake {
+  readonly challenge: string;
+  readonly proof: string;
+}
+
+function buildHandshake(key: string): Handshake {
+  const challenge = randomUUID();
+
+  return { challenge, proof: buildPipeProof(key, challenge) };
 }

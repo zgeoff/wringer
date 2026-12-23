@@ -1,4 +1,6 @@
+import { buildGroupSpawnOptions } from '../../../core/src/host/build-group-spawn-options.ts';
 import { killProcessGroup } from '../../../core/src/host/kill-process-group.ts';
+import { openProcessGroup } from '../../../core/src/host/open-process-group.ts';
 import { parseCLIOutput } from './parse-cli-output.ts';
 import type { CLIOutput } from './parse-cli-output.ts';
 
@@ -29,15 +31,20 @@ export interface CLIRunner {
 // Starts a verify script as a process in a process group of its own, so a test's cleanup stops it
 // and anything it started in that group when it hangs past the test.
 export function createCLIRunner(options: CLIRunnerOptions): CLIRunner {
-  const start = (argv: readonly string[]) =>
-    Bun.spawn([process.execPath, options.script, ...argv], {
+  const start = (argv: readonly string[]) => {
+    const child = Bun.spawn([process.execPath, options.script, ...argv], {
       cwd: options.cwd,
       env: { ...(options.env ?? process.env) },
-      detached: true,
+      ...buildGroupSpawnOptions(),
       stdin: 'ignore',
       stdout: 'pipe',
       stderr: 'pipe',
     });
+
+    openProcessGroup(child, { endsWithOwner: false });
+
+    return child;
+  };
 
   return {
     run: async (...argv) => {

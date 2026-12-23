@@ -237,9 +237,7 @@ async function signalApp(stop: AppStop): Promise<void> {
     // Without signals, the kill below ends the app at once, so an app that the stop command asked to
     // stop gets its grace here.
     if (!stop.host.canSignalApp) {
-      await Promise.allSettled([
-        raceDeadline(stop.child.exited, AbortSignal.timeout(stop.stopGraceMs)),
-      ]);
+      await waitForGroupExit(stop, AbortSignal.timeout(stop.stopGraceMs));
     }
   }
 

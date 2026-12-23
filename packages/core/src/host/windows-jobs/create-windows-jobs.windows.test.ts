@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { probeProcess } from '../probe-process.ts';
@@ -7,7 +7,10 @@ import type { WindowsJobOptions } from './create-windows-jobs.ts';
 
 function setupTest() {
   const jobs = createWindowsJobs();
-  const serverScript = 'setInterval(() => {}, 1000)';
+
+  // A test may leave the server running, and nothing may kill it by an ID that Windows can reuse,
+  // so the server ends by itself.
+  const serverScript = 'setTimeout(() => {}, 10_000)';
 
   return {
     jobs,
@@ -31,12 +34,6 @@ function setupTest() {
       const first = await child.stdout.getReader().read();
 
       const serverPID = Number(new TextDecoder().decode(first.value).trim());
-
-      onTestFinished(() => {
-        if (probeProcess(serverPID)) {
-          process.kill(serverPID);
-        }
-      });
 
       return { child, serverPID };
     },

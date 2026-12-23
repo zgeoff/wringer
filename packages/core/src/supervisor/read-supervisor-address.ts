@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { pipeAddressSchema } from './pipe-address.ts';
+import { pipeAddressSchema } from './pipe-address-schema.ts';
 
 export interface SupervisorAddress {
   // What to connect to: the socket's own path, or the name of a Windows pipe.

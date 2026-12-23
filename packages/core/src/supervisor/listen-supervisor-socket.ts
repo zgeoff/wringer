@@ -6,7 +6,7 @@ import { createBackgroundWork } from '@zgeoff/std';
 import { removeFile } from '../file-system/remove-file.ts';
 import { answerSupervisorConnection } from './answer-supervisor-connection.ts';
 import type { SupervisorConnectionOptions } from './answer-supervisor-connection.ts';
-import { buildPipeAddress } from './pipe-address.ts';
+import { buildPipeAddress } from './build-pipe-address.ts';
 
 export interface SupervisorSocketOptions extends Omit<SupervisorConnectionOptions, 'pipeKey'> {
   readonly path: string;
@@ -68,11 +68,17 @@ export async function listenSupervisorSocket(
 
   await listening.promise;
 
-  if (address !== null) {
-    await writeFile(options.path, JSON.stringify(address));
-  }
+  try {
+    if (address !== null) {
+      await writeFile(options.path, JSON.stringify(address));
+    }
 
-  await chmod(options.path, 0o600);
+    await chmod(options.path, 0o600);
+  } catch (error) {
+    // The caller gets `close` only once this returns, and an open server keeps the process alive.
+    server.close();
+    throw error;
+  }
 
   return {
     close: async (graceMs) => {

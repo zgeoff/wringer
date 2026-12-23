@@ -156,7 +156,7 @@ function startProcess(plan: ProcessPlan, options: StartOptions) {
       stderr: 'pipe',
     });
 
-    openProcessGroup(child.pid, { endsWithOwner: false });
+    openProcessGroup(child, { endsWithOwner: false });
 
     return child;
   } catch (error) {

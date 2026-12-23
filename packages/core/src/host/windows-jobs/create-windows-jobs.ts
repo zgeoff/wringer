@@ -30,7 +30,6 @@ interface WindowsJob {
 const canTerminate = 0x00_01;
 const canSetQuota = 0x01_00;
 const canWait = 0x10_00_00;
-const waitTimedOut = 0x01_02;
 const noHandle = 0n;
 const killedExitCode = 1;
 
@@ -59,30 +58,29 @@ export function createWindowsJobs(): WindowsJobs {
         throw new Error(`OpenProcess failed with error ${kernel.readLastError()}`);
       }
 
-      const job = createJob(kernel, options);
+      try {
+        const job = createJob(kernel, process, options);
 
-      // This also fails for a child that has exited already, whose job then stays empty.
-      if (kernel.assignProcess(job, process) === 0) {
-        const code = kernel.readLastError();
-        const isRunning = kernel.waitForObject(process, 0) === waitTimedOut;
+        close(pid);
 
-        if (isRunning) {
-          kernel.closeHandle(job);
-          kernel.closeHandle(process);
-          throw new Error(`AssignProcessToJobObject failed with error ${code}`);
-        }
+        jobs.set(pid, { job, process });
+      } catch (error) {
+        kernel.closeHandle(process);
+        throw error;
       }
-
-      close(pid);
-
-      jobs.set(pid, { job, process });
     },
     kill: (pid) => {
       const open = jobs.get(pid);
 
       if (open !== undefined) {
-        kernel.terminateJob(open.job, killedExitCode);
+        const isKilled = kernel.terminateJob(open.job, killedExitCode) !== 0;
+        const code = kernel.readLastError();
+
         kernel.terminateProcess(open.process, killedExitCode);
+
+        if (!isKilled) {
+          throw new Error(`TerminateJobObject failed with error ${code}`);
+        }
       }
     },
     probe: (pid) => {
@@ -131,18 +129,31 @@ function loadKernel() {
 
 type Kernel = ReturnType<typeof loadKernel>;
 
-const extendedLimitClass = 9;
-const extendedLimitBytes = 144;
-const limitFlagsAt = 16;
-const killOnJobClose = 0x20_00;
-
-function createJob(kernel: Kernel, options: WindowsJobOptions): bigint {
+// A job that holds the process already.
+function createJob(kernel: Kernel, process: bigint, options: WindowsJobOptions): bigint {
   const job = kernel.createJob(null, null);
 
   if (job === noHandle) {
     throw new Error(`CreateJobObjectW failed with error ${kernel.readLastError()}`);
   }
 
+  try {
+    updateJobLimits(kernel, job, options);
+    assignProcess(kernel, job, process);
+  } catch (error) {
+    kernel.closeHandle(job);
+    throw error;
+  }
+
+  return job;
+}
+
+const extendedLimitClass = 9;
+const extendedLimitBytes = 144;
+const limitFlagsAt = 16;
+const killOnJobClose = 0x20_00;
+
+function updateJobLimits(kernel: Kernel, job: bigint, options: WindowsJobOptions): void {
   const limits = new Uint8Array(extendedLimitBytes);
 
   const flags = options.endsWithOwner ? killOnJobClose : 0;
@@ -152,8 +163,21 @@ function createJob(kernel: Kernel, options: WindowsJobOptions): bigint {
   if (kernel.setJob(job, extendedLimitClass, ptr(limits), limits.byteLength) === 0) {
     throw new Error(`SetInformationJobObject failed with error ${kernel.readLastError()}`);
   }
+}
 
-  return job;
+const waitTimedOut = 0x01_02;
+
+// Windows also refuses a process that has exited already, whose job then stays empty.
+function assignProcess(kernel: Kernel, job: bigint, process: bigint): void {
+  if (kernel.assignProcess(job, process) !== 0) {
+    return;
+  }
+
+  const code = kernel.readLastError();
+
+  if (kernel.waitForObject(process, 0) === waitTimedOut) {
+    throw new Error(`AssignProcessToJobObject failed with error ${code}`);
+  }
 }
 
 const accountingClass = 1;

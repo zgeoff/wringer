@@ -44,3 +44,14 @@ test('it collects the password of a URL value as well as the whole value', () =>
     'planted-pass-word',
   ]);
 });
+
+test('it collects a declared name that differs only in case on win32', () => {
+  const secrets = collectEnvSecrets(
+    { declared: ['SHELF_CODE'], env: { Shelf_Code: 'planted-shelf-code' } },
+    'win32',
+  );
+
+  expect(secrets).toStrictEqual([
+    { name: 'SHELF_CODE', value: 'planted-shelf-code', origin: 'declared' },
+  ]);
+});

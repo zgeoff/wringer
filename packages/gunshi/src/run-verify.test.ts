@@ -55,6 +55,17 @@ test('it starts the app under a supervisor process with `up`, and stops it with 
   });
 });
 
+test('it reuses the live run when `up` runs again', async () => {
+  const ctx = await setupTest();
+  const first = await ctx.run('up');
+  const second = await ctx.run('up');
+
+  expect(second.envelope.data).toStrictEqual({
+    ...z.looseObject({}).parse(first.envelope.data),
+    reused: true,
+  });
+});
+
 test('it marks a run whose supervisor was killed as crashed, and starts a new one with `up`', async () => {
   const ctx = await setupTest();
   const first = await ctx.run('up');

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { buildOutdatedRunRefusal } from '../dispatch/pick-command-plan.ts';
 import { writeLateFailure } from '../dispatch/write-late-failure.ts';
 import { findOwnValue } from '../find-own-value.ts';
+import { findSSHRefusal } from '../host/find-ssh-refusal.ts';
 import { collectEnvSecrets } from '../secrets/collect-env-secrets.ts';
 import type { Secret } from '../secrets/create-secret-set.ts';
 import { pickScopeRefusal } from '../secrets/pick-scope-refusal.ts';
@@ -43,7 +44,9 @@ export interface StartRunRequest {
 // `up` and `attach` hold the target's lock across check-and-create, so two at once never start two
 // supervisors. A live run is reused, keeping its doctor pass, unless the caller asks for a restart.
 export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise<RunData> {
-  const refusal = pickScopeRefusal(ctx.wringer.features, ctx.secrets);
+  // A target whose drivers never run a command on its host would otherwise start, and fail later.
+  const hostRefusal = ctx.target.host.kind === 'ssh' ? findSSHRefusal() : null;
+  const refusal = hostRefusal ?? pickScopeRefusal(ctx.wringer.features, ctx.secrets);
 
   if (refusal !== null) {
     return Promise.reject(refusal);
