@@ -27,7 +27,7 @@ bunx wringer-gunshi guide
 ```
 
 Then ask your coding agent to add a verify CLI, following the guide. wringer runs on Linux, macOS
-and Windows, except that a target over SSH needs Linux or macOS.
+and Windows. To reach a target over SSH, run wringer on Linux or macOS.
 
 ## Usage
 

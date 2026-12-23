@@ -76,7 +76,7 @@ another process that took over an ID. A child that the app starts in the instant
 joins its job escapes the stop.
 
 Windows has no `SIGTERM`, so a stop ends the app at once. To let the app save its state first, give
-the launch plan a `stop` command. The app then gets the usual grace to exit by itself.
+the launch plan a `stop` command. The app then gets the usual grace period to exit by itself.
 
 The supervisor listens on a named pipe. It writes the pipe's name and a random key to the file where
 the socket sits on Linux and macOS. Other accounts can list pipe names, and can take a name that a
@@ -98,8 +98,8 @@ runs recorded as running and keeps their recorded status if the probe is inconcl
 When the supervisor is gone, a start can record a crash for a run still marked live and create a
 fresh run. A stop can record the crash and clear the pointer, while `status` can record the crash
 without clearing it. Clean up any surviving resources separately. Where `setpriv` is available,
-wringer uses it to request a parent-death signal for the app. On Windows, the app's job ends the app
-with the supervisor.
+wringer uses it to request a parent-death signal for the app. On Windows, the app's job object ends
+the app when the supervisor exits.
 
 Check the latest recorded status under the same run lock as the append. If a probe finds the socket
 gone after the supervisor wrote `run-ended`, drop the stale `crashed` event and have `status` read
