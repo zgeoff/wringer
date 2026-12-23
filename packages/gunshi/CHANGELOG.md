@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.6](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.8.5...@wringer/gunshi@0.8.6) (2026-12-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @wringer/core bumped to 0.8.4
+    * @wringer/http bumped to 0.2.5
+  * peerDependencies
+    * @wringer/core bumped to 0.8.4
+
 ## [0.8.5](https://github.com/zgeoff/wringer/compare/@wringer/gunshi@0.8.4...@wringer/gunshi@0.8.5) (2026-12-22)
 
 ### Dependencies

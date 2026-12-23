@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.4](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.3...@wringer/core@0.8.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **core:** keep the hint of the error that crashed a run ([#437](https://github.com/zgeoff/wringer/issues/437)) ([645e959](https://github.com/zgeoff/wringer/commit/645e9592959d7ab08221b99414e358c00efe84e5))
+
 ## [0.8.3](https://github.com/zgeoff/wringer/compare/@wringer/core@0.8.2...@wringer/core@0.8.3) (2026-12-22)
 
 ### Bug Fixes
