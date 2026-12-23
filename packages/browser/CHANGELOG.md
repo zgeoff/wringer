@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.16](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.15...@wringer/browser@0.3.16) (2026-12-23)
+
+
+### Bug Fixes
+
+* recheck granted refs, and fix terminal text and keys ([#429](https://github.com/zgeoff/wringer/issues/429)) ([a975b1c](https://github.com/zgeoff/wringer/commit/a975b1c980c5ee36227ce3034f931e188c48a9f4))
+
 ## [0.3.15](https://github.com/zgeoff/wringer/compare/@wringer/browser@0.3.14...@wringer/browser@0.3.15) (2026-12-22)
 
 ### Dependencies
