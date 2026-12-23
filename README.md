@@ -26,7 +26,8 @@ bun add --dev --exact @wringer/core @wringer/gunshi zod
 bunx wringer-gunshi guide
 ```
 
-Then ask your coding agent to add a verify CLI, following the guide.
+Then ask your coding agent to add a verify CLI, following the guide. wringer runs on Linux, macOS
+and Windows, except that a target over SSH needs Linux or macOS.
 
 ## Usage
 

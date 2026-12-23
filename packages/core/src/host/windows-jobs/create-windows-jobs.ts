@@ -7,7 +7,7 @@ export interface WindowsJobOptions {
 
 export interface WindowsJobs {
   // Puts a child in a job of its own. Call it in the same tick as the spawn, while the runtime's own
-  // handle keeps the ID on that child.
+  // handle keeps the ID on that child. It throws for a running child that it cannot put in a job.
   readonly open: (pid: number, options: WindowsJobOptions) => void;
 
   // Ends every process in the child's job. Does nothing for a child with no open job.
@@ -64,9 +64,11 @@ export function createWindowsJobs(): WindowsJobs {
       // This also fails for a child that has exited already, whose job then stays empty.
       if (kernel.assignProcess(job, process) === 0) {
         const code = kernel.readLastError();
+        const isRunning = kernel.waitForObject(process, 0) === waitTimedOut;
 
-        if (kernel.waitForObject(process, 0) === waitTimedOut) {
-          kernel.terminateProcess(process, killedExitCode);
+        if (isRunning) {
+          kernel.closeHandle(job);
+          kernel.closeHandle(process);
           throw new Error(`AssignProcessToJobObject failed with error ${code}`);
         }
       }

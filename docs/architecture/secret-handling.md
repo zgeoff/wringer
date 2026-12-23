@@ -42,9 +42,11 @@ secrets wringer has yet to learn. If the command's deadline passes during the re
 reports `timeout`.
 
 Wringer requests owner-only permissions when creating the file because the file holds the original
-values. Skip malformed records when reading the file so you can still read the rest. Keep the file
-when reusing a run. After clearing or replacing the run pointer, wringer tries to remove the old
-run's secrets file. Under the run lock, wringer skips writes to runs recorded as ended or crashed.
+values. Windows ignores that request, so there the access list of the worktree's folder decides who
+can read the file. Skip malformed records when reading the file so you can still read the rest. Keep
+the file when reusing a run. After clearing or replacing the run pointer, wringer tries to remove
+the old run's secrets file. Under the run lock, wringer skips writes to runs recorded as ended or
+crashed.
 
 ## Output
 

@@ -20,7 +20,8 @@ that answers each command with one JSON envelope for your agent.
 bun add @wringer/core
 ```
 
-It runs on [Bun](https://bun.sh) 1.3 or newer.
+It runs on [Bun](https://bun.sh) 1.3 or newer, on Linux, macOS and Windows. A target over SSH needs
+Linux or macOS; on Windows, [run it from WSL](../../docs/architecture/run-ownership.md#windows).
 
 ## Usage
 

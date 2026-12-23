@@ -5,7 +5,15 @@ import { readWindowsJobs } from './windows-jobs/read-windows-jobs.ts';
 // `buildGroupSpawnOptions`. Call it in the same tick as the spawn. A group on Linux and macOS exists
 // from the spawn, so only Windows has something to open.
 export function openProcessGroup(pid: number, options: WindowsJobOptions): void {
-  if (process.platform === 'win32') {
+  if (process.platform !== 'win32') {
+    return;
+  }
+
+  try {
     readWindowsJobs().open(pid, options);
+  } catch (error) {
+    // No later stop would reach what this child starts, so it must not run on.
+    process.kill(pid, 'SIGKILL');
+    throw error;
   }
 }
