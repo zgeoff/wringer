@@ -17,7 +17,12 @@ export function openProcessGroup(
     readWindowsJobs().open(child.pid, options);
   } catch (error) {
     // No later stop would reach what this child starts, so it must not run on.
-    child.kill('SIGKILL');
+    try {
+      child.kill('SIGKILL');
+    } catch {
+      // The child has exited already, and the caller needs the first error.
+    }
+
     throw error;
   }
 }

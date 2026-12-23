@@ -1,4 +1,5 @@
 import { buildGroupSpawnOptions } from '../../../core/src/host/build-group-spawn-options.ts';
+import { closeProcessGroup } from '../../../core/src/host/close-process-group.ts';
 import { killProcessGroup } from '../../../core/src/host/kill-process-group.ts';
 import { openProcessGroup } from '../../../core/src/host/open-process-group.ts';
 import { parseCLIOutput } from './parse-cli-output.ts';
@@ -61,6 +62,8 @@ export function createCLIRunner(options: CLIRunnerOptions): CLIRunner {
         child.exited,
       ]);
 
+      closeProcessGroup(child.pid);
+
       return { exitCode, ...parseCLIOutput(stdout) };
     },
     runToEnd: async (argv, deadlineMs) => {
@@ -77,6 +80,7 @@ export function createCLIRunner(options: CLIRunnerOptions): CLIRunner {
       ]);
 
       clearTimeout(deadline);
+      closeProcessGroup(child.pid);
     },
   };
 }

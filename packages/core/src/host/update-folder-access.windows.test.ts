@@ -41,6 +41,25 @@ test('it takes away the access that other accounts had to a file in the folder',
   expect([before.includes('Everyone'), after.includes('Everyone')]).toStrictEqual([true, false]);
 });
 
+test('it takes away access that the folder itself gave to other accounts', async () => {
+  const ctx = setupTest();
+  const file = join(ctx.path, 'secrets.ndjson');
+
+  await mkdir(ctx.path);
+
+  await ctx.runAccessTool(ctx.path, '/grant', '*S-1-1-0:(OI)(CI)R');
+
+  await writeFile(file, 'planted');
+
+  const before = await ctx.runAccessTool(file);
+
+  await updateFolderAccess(ctx.path, AbortSignal.timeout(10_000));
+
+  const after = await ctx.runAccessTool(file);
+
+  expect([before.includes('Everyone'), after.includes('Everyone')]).toStrictEqual([true, false]);
+});
+
 test('it lets this account read and write under the folder', async () => {
   const ctx = setupTest();
   const file = join(ctx.path, 'state.json');

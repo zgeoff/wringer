@@ -18,6 +18,8 @@ export async function updateFolderAccess(path: string, signal: AbortSignal): Pro
     `${name}:(OI)(CI)F`,
   ]);
 
+  // The reset drops each entry the folder has of its own, which the second call would keep.
+  await runSystemTool(['icacls.exe', path, '/reset'], signal);
   await runSystemTool(['icacls.exe', path, '/inheritance:r', ...grants], signal);
 }
 
