@@ -433,7 +433,7 @@ test('it creates the secrets file with mode 0600 and keeps what it holds', async
   ]);
 });
 
-// Windows has no file modes: the folder's own access list decides who reads the file.
+// Windows has no file modes: the access list of the state folder decides who reads the file.
 test.skipIf(process.platform === 'win32')(
   'it keeps a secret in a file of mode 0600 and reads it back',
   async () => {

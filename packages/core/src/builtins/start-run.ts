@@ -4,6 +4,7 @@ import { buildOutdatedRunRefusal } from '../dispatch/pick-command-plan.ts';
 import { writeLateFailure } from '../dispatch/write-late-failure.ts';
 import { findOwnValue } from '../find-own-value.ts';
 import { findSSHRefusal } from '../host/find-ssh-refusal.ts';
+import { updateFolderAccess } from '../host/update-folder-access.ts';
 import { collectEnvSecrets } from '../secrets/collect-env-secrets.ts';
 import type { Secret } from '../secrets/create-secret-set.ts';
 import { pickScopeRefusal } from '../secrets/pick-scope-refusal.ts';
@@ -99,6 +100,10 @@ export function startRun(ctx: BuiltinContext, request: StartRunRequest): Promise
         message: `The command's deadline passed before run ${runID} started.`,
         hint: 'Pass a longer `--timeout-ms`, then run `up` again.',
       });
+    }
+
+    if (process.platform === 'win32') {
+      await updateFolderAccess(ctx.stateDir, ctx.signal);
     }
 
     await ctx.state.appendEvent(runID, {
