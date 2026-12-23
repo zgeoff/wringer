@@ -650,28 +650,17 @@ test('it maps HTTP 422 on a write to the refused description message', async () 
     body: 'Hello',
   });
 
-  const accepted: number[] = [];
-
-  ctx.github.intercept(async (_request, answer) => {
-    const own = await answer();
-
-    accepted.push(own.status);
-
-    return Response.json({ message: 'Validation Failed' }, { status: 422 });
-  });
-
   await expect(ctx.host.writeBody(7, 'x'.repeat(65_537))).rejects.toMatchObject({
     code: 'environment',
     message: 'GitHub refused the description.',
   });
 
-  const written = z.object({ body: z.string() });
+  const written = z.strictObject({ body: z.string() });
 
   const sentLengths = ctx.github.requests.map(
     (sent) => written.parse(JSON.parse(sent.body)).body.length,
   );
 
-  expect(accepted).toStrictEqual([200]);
   expect(sentLengths).toStrictEqual([65_537]);
 });
 
