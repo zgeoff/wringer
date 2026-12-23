@@ -75,8 +75,11 @@ export async function listenSupervisorSocket(
 
     await chmod(options.path, 0o600);
   } catch (error) {
-    // The caller gets `close` only once this returns, and an open server keeps the process alive.
+    // The caller gets `close` only once this returns, and an open server or connection keeps the
+    // process alive.
     server.close();
+
+    destroyAll(connections);
     throw error;
   }
 
@@ -91,10 +94,14 @@ export async function listenSupervisorSocket(
           options.onUnfinished(stopped.unfinished);
         }
       } finally {
-        for (const connection of connections) {
-          connection.destroy();
-        }
+        destroyAll(connections);
       }
     },
   };
+}
+
+function destroyAll(connections: Iterable<Socket>): void {
+  for (const connection of connections) {
+    connection.destroy();
+  }
 }
