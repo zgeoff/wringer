@@ -123,6 +123,10 @@ function isOwnedBy(name: string, owner: TestFolderOwner): boolean {
   return parsed?.namespace === owner.namespace && parsed.pid === owner.pid;
 }
 
+// Prints each process as `ps -o pid=,args=` does.
+const windowsProcessQuery =
+  'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }';
+
 // `ps -o pid=,args=` prints each process as its PID, then its arguments joined by spaces.
 export function parseProcessLines(text: string): readonly ProcessLine[] {
   return text.split('\n').flatMap((row) => {
@@ -133,10 +137,15 @@ export function parseProcessLines(text: string): readonly ProcessLine[] {
 }
 
 export function readProcesses(): readonly ProcessLine[] {
-  const result = Bun.spawnSync(['ps', '-A', '-o', 'pid=,args='], { stdout: 'pipe' });
+  const command =
+    process.platform === 'win32'
+      ? ['powershell', '-NoProfile', '-Command', windowsProcessQuery]
+      : ['ps', '-A', '-o', 'pid=,args='];
+
+  const result = Bun.spawnSync(command, { stdout: 'pipe' });
 
   if (result.exitCode !== 0) {
-    throw new Error(`ps exited with code ${result.exitCode}`);
+    throw new Error(`${command[0]} exited with code ${result.exitCode}`);
   }
 
   return parseProcessLines(result.stdout.toString());
