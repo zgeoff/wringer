@@ -1,6 +1,11 @@
 import { WringerError } from '../wringer-error.ts';
+import { buildGroupSpawnOptions } from './build-group-spawn-options.ts';
 import { buildSpawnError } from './build-spawn-error.ts';
+import { closeProcessGroup } from './close-process-group.ts';
+import { findEnvValue } from './find-env-value.ts';
 import { killProcessGroup } from './kill-process-group.ts';
+import { mergeEnv } from './merge-env.ts';
+import { openProcessGroup } from './open-process-group.ts';
 import { readStreamChunks } from './read-stream-chunks.ts';
 
 export interface ProcessRequest {
@@ -31,10 +36,10 @@ export interface ProcessBytesResult {
 
 // Keeps stdout as the bytes the command wrote, for output that must reach another command unchanged.
 export async function runProcessBytes(request: ProcessRequest): Promise<ProcessBytesResult> {
-  const env = { ...process.env, ...request.env };
+  const env = mergeEnv(process.env, request.env ?? {});
   const cwd = request.cwd ?? process.cwd();
   const [command] = request.argv;
-  const executable = resolveExecutable(command, { PATH: env['PATH'] ?? '', cwd });
+  const executable = resolveExecutable(command, { PATH: findEnvValue(env, 'PATH') ?? '', cwd });
 
   const plan = pickProcessPlan({
     argv: request.argv,
@@ -63,6 +68,7 @@ export async function runProcessBytes(request: ProcessRequest): Promise<ProcessB
   ]);
 
   request.signal?.removeEventListener('abort', killGroup);
+  closeProcessGroup(child.pid);
 
   const outcome = pickProcessOutcome({
     command: plan.command,
@@ -141,14 +147,18 @@ interface StartOptions {
 // which would otherwise hold the output pipes open past the deadline.
 function startProcess(plan: ProcessPlan, options: StartOptions) {
   try {
-    return Bun.spawn([...plan.argv], {
+    const child = Bun.spawn([...plan.argv], {
+      ...buildGroupSpawnOptions(),
       cwd: options.cwd,
       env: { ...options.env },
       stdin: options.stdin === undefined ? 'ignore' : Buffer.from(options.stdin),
       stdout: 'pipe',
       stderr: 'pipe',
-      detached: true,
     });
+
+    openProcessGroup(child.pid, { endsWithOwner: false });
+
+    return child;
   } catch (error) {
     throw buildSpawnError(plan.command, error);
   }

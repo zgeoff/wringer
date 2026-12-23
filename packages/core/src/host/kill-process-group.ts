@@ -1,4 +1,5 @@
 import { isErrorCode } from '../is-error-code.ts';
+import { readWindowsJobs } from './windows-jobs/read-windows-jobs.ts';
 
 export interface KillProcessGroupHost {
   kill: (pid: number, signal: NodeJS.Signals) => void;
@@ -20,6 +21,13 @@ export function killProcessGroup(
   signal: NodeJS.Signals = 'SIGKILL',
   host: KillProcessGroupHost = processHost,
 ): void {
+  // Windows has no signals, so each one ends the group at once. It must be open already.
+  if (host.platform === 'win32') {
+    readWindowsJobs().kill(pid);
+
+    return;
+  }
+
   try {
     host.kill(-pid, signal);
   } catch (error) {

@@ -10,5 +10,6 @@ scripts:
 slow-tests:
   test-browser: always
   test-docker: always
+  test-windows: always
   # builds what ships, so it never skips
   pack: always

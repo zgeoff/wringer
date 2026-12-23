@@ -1,6 +1,9 @@
 import { WringerError } from '../wringer-error.ts';
+import { buildGroupSpawnOptions } from './build-group-spawn-options.ts';
 import { buildSpawnError } from './build-spawn-error.ts';
+import { closeProcessGroup } from './close-process-group.ts';
 import { killProcessGroup } from './kill-process-group.ts';
+import { openProcessGroup } from './open-process-group.ts';
 import { readStreamChunks } from './read-stream-chunks.ts';
 import { readStreamLines } from './read-stream-lines.ts';
 
@@ -95,6 +98,8 @@ export async function followProcess(request: FollowProcessRequest): Promise<Foll
     clearTimeout(drain);
 
     request.signal.removeEventListener('abort', killGroup);
+
+    closeProcessGroup(child.pid);
   }
 }
 
@@ -139,12 +144,16 @@ function pickFollowPlan(input: FollowPlanInput): FollowPlan | WringerError {
 
 function spawnFollowed(argv: readonly string[]) {
   try {
-    return Bun.spawn([...argv], {
+    const child = Bun.spawn([...argv], {
+      ...buildGroupSpawnOptions(),
       stdin: 'ignore',
       stdout: 'pipe',
       stderr: 'pipe',
-      detached: true,
     });
+
+    openProcessGroup(child.pid, { endsWithOwner: false });
+
+    return child;
   } catch (error) {
     throw buildSpawnError(argv.join(' '), error);
   }

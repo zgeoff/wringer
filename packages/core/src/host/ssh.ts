@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { toWringerError } from '../to-wringer-error.ts';
 import { WringerError } from '../wringer-error.ts';
 import { findRemoteStopFailure } from './find-remote-stop-failure.ts';
+import { findSSHRefusal } from './find-ssh-refusal.ts';
 import { followProcess } from './follow-process.ts';
 import type { Host } from './host.ts';
 import { quoteShellWord } from './quote-shell-word.ts';
@@ -36,6 +37,8 @@ export function ssh(options: SSHOptions): Host {
   return {
     kind: 'ssh',
     run: async (request) => {
+      throwSSHRefusal();
+
       const user = request.access === 'read-only' ? options.readOnlyUser : undefined;
       const prefix = options.prefix ?? [];
       const groupFile = `/tmp/wringer-${randomUUID()}.pgid`;
@@ -94,6 +97,8 @@ export function ssh(options: SSHOptions): Host {
       return ran.value;
     },
     follow: async (request) => {
+      throwSSHRefusal();
+
       const user = request.access === 'read-only' ? options.readOnlyUser : undefined;
 
       // Killing the local ssh leaves a plain remote command running, and an idle `tail -f` never
@@ -121,6 +126,14 @@ export function ssh(options: SSHOptions): Host {
       return followed.exitCode;
     },
   };
+}
+
+function throwSSHRefusal(): void {
+  const refusal = findSSHRefusal();
+
+  if (refusal !== null) {
+    throw refusal;
+  }
 }
 
 interface SSHArgvInput {

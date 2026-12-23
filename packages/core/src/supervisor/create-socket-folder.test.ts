@@ -95,3 +95,12 @@ test('it moves to a socket the supervisor listens on and answers when the temp f
 
   expect(answer).toStrictEqual({ method: 'ping' });
 });
+
+test('it keeps a long path on win32, where no socket file limits it', async () => {
+  const ctx = setupTest();
+  const preferred = join(ctx.directory, 'run'.repeat(40), 'sock');
+
+  const socket = await createSocketFolder(preferred, 'win32');
+
+  expect(socket).toBe(preferred);
+});

@@ -1,5 +1,5 @@
 # Runs on each merge to main, each day and on dispatch: the shared checks of the commit, after
-# pick-tests, and the slow tests: the browser and Docker lanes, and the pack job. On a push, the
+# pick-tests, and the slow tests: the browser, Docker and Windows lanes, and the pack job. On a push, the
 # release jobs then ship the commit that the run tested, once every other job passed or was
 # skipped: release-please opens or updates the release PR and tags a merged one, and the publish
 # job sends each package version that npm lacks, from tarballs that the pack job made.
@@ -73,6 +73,22 @@ jobs:
       # The script builds the Postgres, sqlite3 and SSH images, then runs the Docker tests.
       - run: bun run test:docker
 
+  # Starts, reads and stops real runs of a launch target. A `*.windows.test.ts` file runs only here.
+  test-windows:
+    needs: [pick-tests, checks]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['test-windows'] }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run test:windows
+
   # Packs each public package with no credential, so a package's build script never shares a
   # runner with one. The publish job sends these tarballs, after it checks their digests.
   pack:
@@ -110,7 +126,7 @@ jobs:
   # run of that merge tags the release. Its queue keeps every waiting run; the default replaces a
   # waiting run, which would skip its release.
   release:
-    needs: [pick-tests, checks, test-browser, test-docker, pack]
+    needs: [pick-tests, checks, test-browser, test-docker, test-windows, pack]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') }}
@@ -136,7 +152,7 @@ jobs:
   # the trusted publishers name this file and the release environment. queue: max keeps every
   # waiting run; the default replaces a waiting run, which would skip its publish.
   publish:
-    needs: [pick-tests, checks, test-browser, test-docker, pack, release]
+    needs: [pick-tests, checks, test-browser, test-docker, test-windows, pack, release]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}

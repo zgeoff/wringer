@@ -41,7 +41,11 @@ export function createDemoWringer(): Wringer {
       access: 'read-write',
       host: local(),
       launch: () => ({
-        command: ['sh', '-c', `echo '{"event":"listening","port":4300}'; exec sleep 60`],
+        command: [
+          process.execPath,
+          '-e',
+          'console.log(JSON.stringify({ event: "listening", port: 4300 })); setTimeout(() => {}, 60_000);',
+        ],
         ready: (line) => (line['event'] === 'listening' ? { web: 'http://127.0.0.1:4300' } : null),
       }),
     })

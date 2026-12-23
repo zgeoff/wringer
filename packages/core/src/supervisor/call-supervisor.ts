@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { createConnection } from 'node:net';
 import { createInterface } from 'node:readline';
 import { isErrorCode } from '../is-error-code.ts';
 import { WringerError } from '../wringer-error.ts';
 import { formatSocketLine } from './format-socket-line.ts';
+import { buildPipeProof } from './pipe-address.ts';
+import { readSupervisorAddress } from './read-supervisor-address.ts';
+import type { SupervisorAddress } from './read-supervisor-address.ts';
 import { supervisorResponseSchema } from './supervisor-request.ts';
 import type { SupervisorRequest } from './supervisor-request.ts';
 
@@ -31,12 +35,14 @@ export async function callSupervisor(call: SupervisorCall): Promise<unknown> {
 export const supervisorCancelWaitMs = 2000;
 
 async function exchangeLine(call: SupervisorCall): Promise<string> {
+  const address = await readAddress(call.socket);
+
   // An abort that came before the listener never fires it, so a late call would still run.
   if (call.signal.aborted) {
     throw buildLateError();
   }
 
-  const connection = createConnection({ path: call.socket });
+  const connection = createConnection({ path: address.path });
   const lines = createInterface({ input: connection });
   const reply = Promise.withResolvers<string>();
   let giveUp: ReturnType<typeof setTimeout> | undefined;
@@ -65,15 +71,35 @@ async function exchangeLine(call: SupervisorCall): Promise<string> {
     reply.reject(toConnectionError(error));
   });
 
-  lines.once('line', (line) => {
-    reply.resolve(line);
+  const sendRequest = (): void => {
+    connection.write(`${formatSocketLine(call.request)}\n`);
+  };
+
+  const challenge = randomUUID();
+  let awaitedProof = address.pipeKey === null ? null : buildPipeProof(address.pipeKey, challenge);
+
+  // On a pipe, the request goes out only once the supervisor has proved that it is this run's.
+  lines.on('line', (line) => {
+    if (awaitedProof === null) {
+      reply.resolve(line);
+    } else if (line === awaitedProof) {
+      awaitedProof = null;
+
+      sendRequest();
+    } else {
+      reply.reject(buildUnreachableError('another program answers on its pipe'));
+    }
   });
 
   lines.once('close', () => {
     reply.reject(new WringerError('environment', { message: 'The supervisor closed the socket.' }));
   });
 
-  connection.write(`${formatSocketLine(call.request)}\n`);
+  if (awaitedProof === null) {
+    sendRequest();
+  } else {
+    connection.write(`${challenge}\n`);
+  }
 
   try {
     return await reply.promise;
@@ -86,6 +112,34 @@ async function exchangeLine(call: SupervisorCall): Promise<string> {
   }
 }
 
+// A run whose address file is gone has no supervisor, as one whose socket is gone.
+async function readAddress(socket: string): Promise<SupervisorAddress> {
+  try {
+    return await readSupervisorAddress(socket);
+  } catch (error) {
+    throw error instanceof Error ? toConnectionError(error) : error;
+  }
+}
+
+function toConnectionError(error: Error): WringerError {
+  const dead = isErrorCode(error, 'ECONNREFUSED') || isErrorCode(error, 'ENOENT');
+  const code = dead ? 'not-running' : 'environment';
+
+  return buildUnreachableError(error.message, code);
+}
+
+// A pipe's name belongs to the supervisor for as long as it lives, so a program with another answer
+// means the supervisor is gone.
+function buildUnreachableError(
+  reason: string,
+  code: 'not-running' | 'environment' = 'not-running',
+): WringerError {
+  return new WringerError(code, {
+    message: `The run's supervisor is not reachable: ${reason}`,
+    hint: 'Run `up --restart`, or `attach` again, to start a new run.',
+  });
+}
+
 function buildLateError(): WringerError {
   return new WringerError('timeout', { message: 'The supervisor did not answer in time.' });
 }
@@ -96,15 +150,5 @@ export function buildUnconfirmedError(): WringerError {
   return new WringerError('environment', {
     message: `The run's supervisor did not confirm within ${supervisorCancelWaitMs} ms that the cancelled call stopped, so its work may still run.`,
     hint: 'Run `up --restart` to start a new run.',
-  });
-}
-
-function toConnectionError(error: Error): WringerError {
-  const dead = isErrorCode(error, 'ECONNREFUSED') || isErrorCode(error, 'ENOENT');
-  const code = dead ? 'not-running' : 'environment';
-
-  return new WringerError(code, {
-    message: `The run's supervisor is not reachable: ${error.message}`,
-    hint: 'Run `up --restart`, or `attach` again, to start a new run.',
   });
 }

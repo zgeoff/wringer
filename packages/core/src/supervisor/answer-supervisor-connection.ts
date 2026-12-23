@@ -3,6 +3,7 @@ import type { Duplex } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import { toWringerError } from '../to-wringer-error.ts';
 import { formatSocketLine } from './format-socket-line.ts';
+import { buildPipeProof } from './pipe-address.ts';
 import { supervisorRequestSchema } from './supervisor-request.ts';
 import type { SupervisorRequest, SupervisorResponse } from './supervisor-request.ts';
 
@@ -14,11 +15,15 @@ export type SupervisorRequestHandler = (
 export interface SupervisorConnectionOptions {
   readonly answerRequest: SupervisorRequestHandler;
 
+  // On a pipe, the key that answers the challenge in the caller's first line. Null for a socket,
+  // where the first line is the request.
+  readonly pipeKey: string | null;
+
   // A connection that fails, such as one the client resets, ends that connection only.
   readonly onTransportError: (error: unknown) => void;
 }
 
-// Answers the first line, then ends the connection, and settles once the answer has flushed. Every
+// Answers the request, then ends the connection, and settles once the answer has flushed. Every
 // failure is caught here. When `closing` aborts, a connection that sent no request yet ends at once,
 // so it cannot keep the process alive.
 export async function answerSupervisorConnection(
@@ -56,6 +61,7 @@ export async function answerSupervisorConnection(
   lines.on('error', fail);
 
   let answering = false;
+  let challengeKey = options.pipeKey;
 
   // A destroyed connection never ends the line loop, so the reader closes too.
   const endIdle = (): void => {
@@ -73,6 +79,13 @@ export async function answerSupervisorConnection(
 
   try {
     for await (const line of lines) {
+      if (challengeKey !== null) {
+        connection.write(`${buildPipeProof(challengeKey, line)}\n`);
+
+        challengeKey = null;
+        continue;
+      }
+
       answering = true;
 
       const response = await answerLine(line, options.answerRequest, caller.signal);
