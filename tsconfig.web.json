@@ -4,5 +4,6 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"]
   },
   "include": ["packages/shop-example"],
+  // git ignores build output
   "exclude": ["**/dist"]
 }
