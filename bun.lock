@@ -10,10 +10,10 @@
         "@tsconfig/strictest": "2.0.9",
         "@types/bun": "1.5.0",
         "@zgeoff/agent-hooks": "0.3.24",
-        "@zgeoff/bun-test-extended": "0.2.4",
+        "@zgeoff/bun-test-extended": "0.2.5",
         "@zgeoff/chex": "0.10.8",
         "@zgeoff/commitlint-config": "0.1.2",
-        "@zgeoff/diet": "0.3.15",
+        "@zgeoff/diet": "0.3.19",
         "@zgeoff/format-codemod": "0.4.2",
         "@zgeoff/oxlint-config": "catalog:",
         "@zgeoff/rig": "0.3.25",
@@ -208,10 +208,10 @@
     "@orpc/openapi": "1.17.3",
     "@orpc/openapi-client": "1.17.3",
     "@orpc/server": "1.17.3",
-    "@zgeoff/gunshi-schema": "0.2.0",
+    "@zgeoff/gunshi-schema": "0.2.6",
     "@zgeoff/oxlint-config": "0.16.17",
     "@zgeoff/std": "0.8.5",
-    "@zgeoff/testing": "0.5.12",
+    "@zgeoff/testing": "0.5.13",
     "ajv": "8.20.0",
     "fast-check": "4.11.0",
     "graphql": "17.1.0",
@@ -628,17 +628,17 @@
 
     "@zgeoff/agent-hooks": ["@zgeoff/agent-hooks@0.3.24", "", { "bin": { "agent-hooks": "dist/cli.js" } }, "sha512-M7dB1v/T7RM/aOukwJHE0MQhStl4k0rAps6yhPN3KEfh/RKKUpAj0PVjzQRYmhH2kBaEa5JnVhJkdzrCqjbUkg=="],
 
-    "@zgeoff/bun-test-extended": ["@zgeoff/bun-test-extended@0.2.4", "", { "dependencies": { "jest-extended": "7.0.0", "jest-matcher-utils": "30.5.2" } }, "sha512-pjHhfUFSQVOG97CPobmUJ3v1xbigRe5DOD+7VDoe5IIYvAOMkctmkHznj4EKKnZSpQp0b3/jqvYuzIFrpeaZMw=="],
+    "@zgeoff/bun-test-extended": ["@zgeoff/bun-test-extended@0.2.5", "", { "dependencies": { "jest-extended": "7.0.0", "jest-matcher-utils": "30.5.2" } }, "sha512-ACs3hSj1OgnnGXP9sizH2y9OyCVzzzvfkcWiGv8rK88dkgfrmhjeVl4F/CXeZFTk6huBpz1UHNUFFm+lfiwZxA=="],
 
     "@zgeoff/chex": ["@zgeoff/chex@0.10.8", "", { "dependencies": { "@zgeoff/commitlint-config": "0.1.2", "@zgeoff/std": "0.8.2", "oxc-parser": "0.162.0", "ts-pattern": "5.9.2", "yaml": "2.9.1" }, "bin": { "chex": "src/cli.ts" } }, "sha512-j+WS8e9CjQrku9GBB+XdG4rf5ZHOzVNZMDaWszGsnKPYAAKN0bJy68OyI8zmzjt2A6n5UCy41h8RV/YMitpAfg=="],
 
     "@zgeoff/commitlint-config": ["@zgeoff/commitlint-config@0.1.2", "", { "peerDependencies": { "@commitlint/cli": ">=21.0.0" } }, "sha512-D5OJIMD4wBDJ4ad1z8LubHoRQNYDRtwu3LCGZj9m2TLmnpLuuN82/myTx6U7pBSteUGpqH19EJhTIthLCi1Vvg=="],
 
-    "@zgeoff/diet": ["@zgeoff/diet@0.3.15", "", { "bin": { "diet": "diet.sh" } }, "sha512-G6wkGdD3mjI2NsTK6wJRMfHb5beth2m97IMtxHRP3e2mCwrDoyzgf+VxlV4UjN6pcRchf9uJxP5j0q2Ak6layg=="],
+    "@zgeoff/diet": ["@zgeoff/diet@0.3.19", "", { "bin": { "diet": "diet.sh" } }, "sha512-HQFX8n4IwYXsAVgxE9iPlRml3y7+9XG9twe7q8BU+nOKs5h2IzR/9HF0ykqIO0Lelna6Y3UuVdtWK4HzlkPUlA=="],
 
     "@zgeoff/format-codemod": ["@zgeoff/format-codemod@0.4.2", "", { "dependencies": { "gunshi": "1.0.0-rc.13", "oxc-parser": "0.160.0" }, "bin": { "format-codemod": "dist/cli.js" } }, "sha512-CxSjQgx/wUVmSiz+04fvvKTxchc/rCDXk/exVdRn1MLyrPMcRdD1Gp4Qe+qHgtOVvWk+/MeOJXusSxydwKL1TQ=="],
 
-    "@zgeoff/gunshi-schema": ["@zgeoff/gunshi-schema@0.2.0", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2" }, "peerDependencies": { "gunshi": "1.0.0-rc.13" } }, "sha512-hp5RwBTGAOWRbxo9UUciontsfgeh+tnMpEhsttUagMsilPeKCVPD4pJsEQ1r6DPGOwuFB5p+mJD5FTZTtAKUJQ=="],
+    "@zgeoff/gunshi-schema": ["@zgeoff/gunshi-schema@0.2.6", "", { "dependencies": { "@zgeoff/std": "0.8.5", "ts-pattern": "5.9.2" }, "peerDependencies": { "gunshi": "1.0.0-rc.13" } }, "sha512-EKD0n4VCCfOUFViKCh7EJQZiQK3sAUFErqJCcf1oRNSejCHpri8jrG1NT3RI/jrOHoWzQXilYifl+zKsY8d2Mg=="],
 
     "@zgeoff/oxlint-config": ["@zgeoff/oxlint-config@0.16.17", "", { "dependencies": { "@stylistic/eslint-plugin": "6.1.0", "oxc-parser": "0.163.0" }, "peerDependencies": { "oxlint": ">=1.78.0" } }, "sha512-4VXFom3zXl3iqieDonTx2FeERIBwIFmSiE4hi9L4/84AeHR7jcFHL+jHt5WXaHZEgiXtHDWYCe3CsWC+TSzKEA=="],
 
@@ -646,7 +646,7 @@
 
     "@zgeoff/std": ["@zgeoff/std@0.8.5", "", {}, "sha512-neBJvzBWDlvOgajtOhZAkYQDJlYT3UmNdvHQ7sOkR95uuXFgCsxcgKg3xkJPuyM9Asksmm9rSfCSbS2U2meEYA=="],
 
-    "@zgeoff/testing": ["@zgeoff/testing@0.5.12", "", { "dependencies": { "@zgeoff/std": "0.8.4", "bun-pty": "0.6.3" }, "peerDependencies": { "@mswjs/interceptors": ">=0.45.11 <0.46", "@octokit/openapi-types": ">=28.0.0 <30", "graphql": ">=17.0.0 <18", "msw": ">=3.0.4 <4", "zod": ">=4.0.0 <5" }, "optionalPeers": ["@mswjs/interceptors", "@octokit/openapi-types", "graphql", "msw", "zod"] }, "sha512-A49K7oTw4XUhVA4CbgbkgUk5mgzDI4nhnhzrLAwbTsDEEs24uQeCgMwdLWLY+QyV3LxfGH6aqcQBLFGYV26D0w=="],
+    "@zgeoff/testing": ["@zgeoff/testing@0.5.13", "", { "dependencies": { "@zgeoff/std": "0.8.5", "bun-pty": "0.6.3" }, "peerDependencies": { "@mswjs/interceptors": ">=0.45.11 <0.46", "@octokit/openapi-types": ">=28.0.0 <30", "graphql": ">=17.0.0 <18", "msw": ">=3.0.4 <4", "zod": ">=4.0.0 <5" }, "optionalPeers": ["@mswjs/interceptors", "@octokit/openapi-types", "graphql", "msw", "zod"] }, "sha512-5ZGhrc04eRcuVQ+eiExJJa0dRJRE/bTivzY9zEYX+hR3v7bnS5lpYAOSNwf/N5WLBgABN/U1YI3S8WMvA9folA=="],
 
     "acorn": ["acorn@8.19.2", "", { "bin": { "acorn": "bin/acorn" } }, "sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA=="],
 
@@ -1014,15 +1014,11 @@
 
     "@zgeoff/format-codemod/oxc-parser": ["oxc-parser@0.160.0", "", { "dependencies": { "@oxc-project/types": "^0.160.0" }, "optionalDependencies": { "@oxc-parser/binding-android-arm-eabi": "0.160.0", "@oxc-parser/binding-android-arm64": "0.160.0", "@oxc-parser/binding-darwin-arm64": "0.160.0", "@oxc-parser/binding-darwin-x64": "0.160.0", "@oxc-parser/binding-freebsd-x64": "0.160.0", "@oxc-parser/binding-linux-arm-gnueabihf": "0.160.0", "@oxc-parser/binding-linux-arm-musleabihf": "0.160.0", "@oxc-parser/binding-linux-arm64-gnu": "0.160.0", "@oxc-parser/binding-linux-arm64-musl": "0.160.0", "@oxc-parser/binding-linux-ppc64-gnu": "0.160.0", "@oxc-parser/binding-linux-riscv64-gnu": "0.160.0", "@oxc-parser/binding-linux-riscv64-musl": "0.160.0", "@oxc-parser/binding-linux-s390x-gnu": "0.160.0", "@oxc-parser/binding-linux-x64-gnu": "0.160.0", "@oxc-parser/binding-linux-x64-musl": "0.160.0", "@oxc-parser/binding-openharmony-arm64": "0.160.0", "@oxc-parser/binding-win32-arm64-msvc": "0.160.0", "@oxc-parser/binding-win32-ia32-msvc": "0.160.0", "@oxc-parser/binding-win32-x64-msvc": "0.160.0" } }, "sha512-IIc9PydmdnTcH1hucWCHfTUbAuHWPDEs8+WlmW7td3jJnaYrbzvPQgcc99FEJc0gURrVU8EskpAr2VMyJ8VbzA=="],
 
-    "@zgeoff/gunshi-schema/@zgeoff/std": ["@zgeoff/std@0.8.2", "", {}, "sha512-3GwQndxinmtbsNq8VWFFYSgtcYgBtg5PjPUNw9XyZXFqpyulndaxYaGrHr36VCN92l0NtbxDDzcnCTpflDYKFQ=="],
-
     "@zgeoff/oxlint-config/oxc-parser": ["oxc-parser@0.163.0", "", { "dependencies": { "@oxc-project/types": "^0.163.0" }, "optionalDependencies": { "@oxc-parser/binding-android-arm-eabi": "0.163.0", "@oxc-parser/binding-android-arm64": "0.163.0", "@oxc-parser/binding-darwin-arm64": "0.163.0", "@oxc-parser/binding-darwin-x64": "0.163.0", "@oxc-parser/binding-freebsd-x64": "0.163.0", "@oxc-parser/binding-linux-arm-gnueabihf": "0.163.0", "@oxc-parser/binding-linux-arm-musleabihf": "0.163.0", "@oxc-parser/binding-linux-arm64-gnu": "0.163.0", "@oxc-parser/binding-linux-arm64-musl": "0.163.0", "@oxc-parser/binding-linux-ppc64-gnu": "0.163.0", "@oxc-parser/binding-linux-riscv64-gnu": "0.163.0", "@oxc-parser/binding-linux-riscv64-musl": "0.163.0", "@oxc-parser/binding-linux-s390x-gnu": "0.163.0", "@oxc-parser/binding-linux-x64-gnu": "0.163.0", "@oxc-parser/binding-linux-x64-musl": "0.163.0", "@oxc-parser/binding-openharmony-arm64": "0.163.0", "@oxc-parser/binding-win32-arm64-msvc": "0.163.0", "@oxc-parser/binding-win32-ia32-msvc": "0.163.0", "@oxc-parser/binding-win32-x64-msvc": "0.163.0" } }, "sha512-ktvP6q6QTdmtb5E8pFIdKBaD2r17TFtswwxNuZUxY9rwIR200wVPP3OmG209vYjcronGfz9A34twqRcP7d0D2w=="],
 
     "@zgeoff/rig/@zgeoff/diet": ["@zgeoff/diet@0.3.17", "", { "bin": { "diet": "diet.sh" } }, "sha512-QWZm0txdXqVAFYAS384qMKl63VWHfYlQCLH8z9xf63T1GKs+toV0lRw6yNGF04wuZBDqgsmk9MVUFoNORPsvmw=="],
 
     "@zgeoff/rig/@zgeoff/std": ["@zgeoff/std@0.8.4", "", {}, "sha512-YKw9QOtfCqtGXdZ8wkuIJ+yJOOrlYNuyWOWfv7xCiMLfwCHsAzaq7mi8s1yNiKdvsAUhXF/fll0CPPNEg9EdBw=="],
-
-    "@zgeoff/testing/@zgeoff/std": ["@zgeoff/std@0.8.4", "", {}, "sha512-YKw9QOtfCqtGXdZ8wkuIJ+yJOOrlYNuyWOWfv7xCiMLfwCHsAzaq7mi8s1yNiKdvsAUhXF/fll0CPPNEg9EdBw=="],
 
     "cliui/string-width": ["string-width@7.2.0", "", { "dependencies": { "emoji-regex": "^10.3.0", "get-east-asian-width": "^1.0.0", "strip-ansi": "^7.1.0" } }, "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ=="],
 
