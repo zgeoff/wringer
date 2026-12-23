@@ -1,7 +1,7 @@
 import { rename } from 'node:fs/promises';
 import { isErrorCode } from '../is-error-code.ts';
 
-export interface ReplaceFileHost {
+interface ReplaceFileHost {
   readonly rename: (from: string, to: string) => Promise<void>;
   readonly platform: NodeJS.Platform;
 }
