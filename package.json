@@ -52,7 +52,7 @@
     "test:browser": "bun run --filter @wringer/browser browser:install && bun scripts/remove-stale-test-folders.ts && rig browser",
     "test:docker": "bun packages/db/src/test-utils/create-test-images.ts && rig docker",
     "test:windows": "bun test --timeout 15000 .windows.test.ts packages/core/src/state packages/core/src/supervisor/listen-supervisor-socket.test.ts packages/gunshi/src/run-verify.test.ts",
-    "typecheck": "tsrs --fast --noEmit && bun run --filter '*' typecheck",
+    "typecheck": "tsrs --fast -p tsconfig.json --noEmit && tsrs --fast -p tsconfig.web.json --noEmit",
     "verify": "bun packages/shop-example/src/verify-wringer.ts",
     "verify:lint": "bun packages/shop-example/src/verify-wringer.ts lint --brief",
     "verify:shop": "bun packages/shop-example/src/verify-shop.ts",

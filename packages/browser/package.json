@@ -28,8 +28,7 @@
   },
   "scripts": {
     "browser:install": "playwright-core install chromium-headless-shell",
-    "build": "rm -rf dist && tsrs -p tsconfig.build.json",
-    "typecheck": "tsrs --fast --noEmit"
+    "build": "rm -rf dist && tsrs -p tsconfig.build.json"
   },
   "dependencies": {
     "@zgeoff/std": "catalog:",

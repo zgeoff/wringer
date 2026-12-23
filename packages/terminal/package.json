@@ -29,8 +29,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsrs -p tsconfig.build.json",
-    "build:ghostty": "bash scripts/build-ghostty-vt.sh",
-    "typecheck": "tsrs --fast --noEmit"
+    "build:ghostty": "bash scripts/build-ghostty-vt.sh"
   },
   "devDependencies": {
     "@wringer/core": "workspace:*",
