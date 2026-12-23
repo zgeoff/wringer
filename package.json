@@ -26,6 +26,7 @@
       "@zgeoff/testing": "0.5.13",
       "ajv": "8.20.0",
       "fast-check": "4.11.0",
+      "graphql": "17.1.0",
       "gunshi": "1.0.0-rc.13",
       "msw": "3.0.10",
       "playwright-core": "1.65.2",
