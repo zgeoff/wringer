@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.22](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.21...@wringer/terminal@0.1.22) (2026-12-23)
+
+### Bug Fixes
+
+- recheck granted refs, and fix terminal text and keys
+  ([#429](https://github.com/zgeoff/wringer/issues/429))
+  ([a975b1c](https://github.com/zgeoff/wringer/commit/a975b1c980c5ee36227ce3034f931e188c48a9f4))
+
 ## [0.1.21](https://github.com/zgeoff/wringer/compare/@wringer/terminal@0.1.20...@wringer/terminal@0.1.21) (2026-12-22)
 
 ### Dependencies
