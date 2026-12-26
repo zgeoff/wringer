@@ -459,6 +459,9 @@ test('#runSupervisor reports a failed final log write when a signal stopped the 
 
     invariant(view?.status === 'running', 'The run is not running yet.');
 
+    // The log shows the run as running before the supervisor writes its manifest.
+    await stat(join(ctx.runFolder('shelf-run'), 'manifest.json'));
+
     return view;
   });
 
@@ -486,6 +489,9 @@ test('#runSupervisor ends and frees its socket when its final log write fails', 
     const view = await ctx.readRun('shelf-run');
 
     invariant(view?.status === 'running', 'The run is not running yet.');
+
+    // The log shows the run as running before the supervisor writes its manifest.
+    await stat(join(ctx.runFolder('shelf-run'), 'manifest.json'));
 
     return view;
   });
