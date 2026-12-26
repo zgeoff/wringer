@@ -381,6 +381,16 @@ async function setupTest() {
     keepSecret: (runID: string, secret: CollectedSecret) => state.appendSecret(runID, secret),
     readLog: (runID: string) => readFile(buildRunPaths(state.paths.root, runID).log, 'utf8'),
     runFolder: (runID: string) => buildRunPaths(state.paths.root, runID).directory,
+
+    // The supervisor writes the manifest after the run-ready event, so the run reads as running
+    // before the startup write lands. A folder in the manifest's place fails every later write.
+    blockManifest: async (runID: string) => {
+      const manifest = buildRunPaths(state.paths.root, runID).manifest;
+
+      await waitFor(() => stat(manifest));
+      await rm(manifest);
+      await mkdir(join(manifest, 'blocked'), { recursive: true });
+    },
     appendEvent,
     removeDirectory,
     listenSocket,
@@ -462,8 +472,7 @@ test('#runSupervisor reports a failed final log write when a signal stopped the 
     return view;
   });
 
-  await rm(join(ctx.runFolder('shelf-run'), 'manifest.json'));
-  await mkdir(join(ctx.runFolder('shelf-run'), 'manifest.json', 'blocked'), { recursive: true });
+  await ctx.blockManifest('shelf-run');
 
   ctx.openStopGate();
   signal.abort();
@@ -490,8 +499,7 @@ test('#runSupervisor ends and frees its socket when its final log write fails', 
     return view;
   });
 
-  await rm(join(ctx.runFolder('shelf-run'), 'manifest.json'));
-  await mkdir(join(ctx.runFolder('shelf-run'), 'manifest.json', 'blocked'), { recursive: true });
+  await ctx.blockManifest('shelf-run');
 
   ctx.openStopGate();
 
