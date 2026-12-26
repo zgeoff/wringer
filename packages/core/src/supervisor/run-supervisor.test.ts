@@ -381,6 +381,7 @@ async function setupTest() {
     keepSecret: (runID: string, secret: CollectedSecret) => state.appendSecret(runID, secret),
     readLog: (runID: string) => readFile(buildRunPaths(state.paths.root, runID).log, 'utf8'),
     runFolder: (runID: string) => buildRunPaths(state.paths.root, runID).directory,
+    runPaths: (runID: string) => buildRunPaths(state.paths.root, runID),
     appendEvent,
     removeDirectory,
     listenSocket,
@@ -460,13 +461,13 @@ test('#runSupervisor reports a failed final log write when a signal stopped the 
     invariant(view?.status === 'running', 'The run is not running yet.');
 
     // The log shows the run as running before the supervisor writes its manifest.
-    await stat(join(ctx.runFolder('shelf-run'), 'manifest.json'));
+    await stat(ctx.runPaths('shelf-run').manifest);
 
     return view;
   });
 
-  await rm(join(ctx.runFolder('shelf-run'), 'manifest.json'));
-  await mkdir(join(ctx.runFolder('shelf-run'), 'manifest.json', 'blocked'), { recursive: true });
+  await rm(ctx.runPaths('shelf-run').manifest);
+  await mkdir(join(ctx.runPaths('shelf-run').manifest, 'blocked'), { recursive: true });
 
   ctx.openStopGate();
   signal.abort();
@@ -491,13 +492,13 @@ test('#runSupervisor ends and frees its socket when its final log write fails', 
     invariant(view?.status === 'running', 'The run is not running yet.');
 
     // The log shows the run as running before the supervisor writes its manifest.
-    await stat(join(ctx.runFolder('shelf-run'), 'manifest.json'));
+    await stat(ctx.runPaths('shelf-run').manifest);
 
     return view;
   });
 
-  await rm(join(ctx.runFolder('shelf-run'), 'manifest.json'));
-  await mkdir(join(ctx.runFolder('shelf-run'), 'manifest.json', 'blocked'), { recursive: true });
+  await rm(ctx.runPaths('shelf-run').manifest);
+  await mkdir(join(ctx.runPaths('shelf-run').manifest, 'blocked'), { recursive: true });
 
   ctx.openStopGate();
 
@@ -518,8 +519,8 @@ test('#runSupervisor ends and closes its socket when its first log write fails',
 
   await ctx.seed.run('shelf-run');
 
-  await rm(join(ctx.runFolder('shelf-run'), 'log.ndjson'));
-  await mkdir(join(ctx.runFolder('shelf-run'), 'log.ndjson', 'blocked'), { recursive: true });
+  await rm(ctx.runPaths('shelf-run').log);
+  await mkdir(join(ctx.runPaths('shelf-run').log, 'blocked'), { recursive: true });
 
   await ctx.runSupervisor('shelf-run');
 
