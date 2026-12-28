@@ -9,9 +9,9 @@
         "@stylistic/eslint-plugin": "6.1.0",
         "@tsconfig/strictest": "2.0.9",
         "@types/bun": "1.5.0",
-        "@zgeoff/agent-hooks": "0.3.36",
+        "@zgeoff/agent-hooks": "0.3.37",
         "@zgeoff/bun-test-extended": "0.2.5",
-        "@zgeoff/chex": "0.10.27",
+        "@zgeoff/chex": "0.10.28",
         "@zgeoff/commitlint-config": "0.1.2",
         "@zgeoff/diet": "0.3.23",
         "@zgeoff/format-codemod": "0.4.2",
@@ -630,11 +630,11 @@
 
     "@wringer/terminal": ["@wringer/terminal@workspace:packages/terminal"],
 
-    "@zgeoff/agent-hooks": ["@zgeoff/agent-hooks@0.3.36", "", { "bin": { "agent-hooks": "dist/cli.js" } }, "sha512-iiGd/qGHtJtWyBNsMkxZTh/Qm0E1nPr9m7VIWSKZ1yAIKzFPRLzwE16Q4D2bgc5WQIkGlAXGrfV3W9F0YjgWrg=="],
+    "@zgeoff/agent-hooks": ["@zgeoff/agent-hooks@0.3.37", "", { "bin": { "agent-hooks": "dist/cli.js" } }, "sha512-d/IrLoqhSzo91kgdLcggSe7OC/NukTbnBmGzA/Try0yVktjWX4pTOe4jJhVkZCRpiSn/XimMKY+45UjgJasNEw=="],
 
     "@zgeoff/bun-test-extended": ["@zgeoff/bun-test-extended@0.2.5", "", { "dependencies": { "jest-extended": "7.0.0", "jest-matcher-utils": "30.5.2" } }, "sha512-ACs3hSj1OgnnGXP9sizH2y9OyCVzzzvfkcWiGv8rK88dkgfrmhjeVl4F/CXeZFTk6huBpz1UHNUFFm+lfiwZxA=="],
 
-    "@zgeoff/chex": ["@zgeoff/chex@0.10.27", "", { "dependencies": { "@zgeoff/commitlint-config": "0.1.2", "@zgeoff/std": "0.8.5", "oxc-parser": "0.163.0", "ts-pattern": "5.9.2", "yaml": "2.9.1" }, "bin": { "chex": "src/cli.ts" } }, "sha512-k91y3oCCjq0+DuvPdORw3G7hIoAxbvp/7WQuJB4rPuCl7fWnauNnn70Zqyt2v5xVNRKIXl1wCJYWY2ZpQyWqoQ=="],
+    "@zgeoff/chex": ["@zgeoff/chex@0.10.28", "", { "dependencies": { "@zgeoff/commitlint-config": "0.1.2", "@zgeoff/std": "0.8.5", "oxc-parser": "0.163.0", "ts-pattern": "5.9.2", "yaml": "2.9.1" }, "bin": { "chex": "src/cli.ts" } }, "sha512-3PL66vzKXM82ZGouJ7HQy/QrQPfkWqL0o0d6U6uUoqaQ6oM7Dqvzt+VKrwWtiJx869OChFiob4ZZMAkZTjHv3Q=="],
 
     "@zgeoff/commitlint-config": ["@zgeoff/commitlint-config@0.1.2", "", { "peerDependencies": { "@commitlint/cli": ">=21.0.0" } }, "sha512-D5OJIMD4wBDJ4ad1z8LubHoRQNYDRtwu3LCGZj9m2TLmnpLuuN82/myTx6U7pBSteUGpqH19EJhTIthLCi1Vvg=="],
 
